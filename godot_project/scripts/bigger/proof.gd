@@ -288,7 +288,7 @@ func _frames(each: Callable, most: float) -> Dictionary:
 	var sum: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
 	return {"frames": times.size(), "fps": roundi(1000.0 * times.size() / sum), "slowest_1_percent_ms": snappedf(times[int(times.size() * 0.99)], 0.1), "slowest_frame_ms": snappedf(times[-1], 0.1), "frames_over_33_ms": times.filter(func(t: float) -> bool: return t > 33.0).size()}
 
-const VIEWS := {"suburb": [Vector3(-52, 1.7, -720), Vector3(-44, 2.5, -800)], "junction": [Vector3(-85, 14, -625), Vector3(-50, 0, -680)], "avenue": [Vector3(120, 1.7, -684), Vector3(300, 6, -702)], "street": [Vector3(20, 1.7, -565), Vector3(75, 3, -540)], "above": [Vector3(-160, 70, -520), Vector3(120, 0, -680)], "bay": [Vector3(300, 60, -600), Vector3(830, 40, -430)], "island": [Vector3(-900, 420, 900), Vector3(500, 0, -500)]}
+const VIEWS := {"suburb": [Vector3(-52, 1.7, -720), Vector3(-44, 2.5, -800)], "junction": [Vector3(-85, 14, -625), Vector3(-50, 0, -680)], "avenue": [Vector3(120, 1.7, -684), Vector3(300, 6, -702)], "above": [Vector3(-160, 70, -520), Vector3(120, 0, -680)], "bay": [Vector3(300, 60, -600), Vector3(830, 40, -430)], "island": [Vector3(-900, 420, 900), Vector3(500, 0, -500)]}
 
 func _pictures() -> void:
 	streamer.ahead = Vector3.ZERO

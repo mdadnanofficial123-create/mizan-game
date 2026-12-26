@@ -126,6 +126,8 @@ Roads there follow the ground, with cuttings where it is too steep.
 down. Code in `scripts/bigger/`. It reads the real plan, builds curved streets, junctions, kerbs and pavements, places houses of the present
 kit turned to their street, and loads and lets go of tiles on the way.
 
+![Proof](docs/bigger_world_proof.jpg)
+
 Measured on this laptop (16 GB, RTX 5050, 1280 x 720, other programs running at the same time, so figures vary between runs):
 
 | | Result |
@@ -148,10 +150,10 @@ What this shows:
   repeated after that, only the 22 seconds above.
 - **Tiles saved as files are no gain in the simple form:** 0.65 to 0.78 s to load and 60 MB each, because every file holds its own copy of the shared
   textures. So tiles are built, not saved, until a form without those copies is measured.
-  A test of that form was written but has not given a result yet.
+  A test of that form is in `proof.gd` but has not been run: the computer was busy with other work.
 - Rare long frames remain. They probably come from new materials being prepared for the first time; this was not looked into.
 
-Not in the proof: people, traffic, physics of vehicles, breaking, sounds, insides, hills, water, saves. Their cost comes on top. Not tested on a
+In the far city only buildings are drawn, no roads or trees yet. Not in the proof: people, traffic, physics of vehicles, breaking, sounds, insides, hills, water, saves. Their cost comes on top. Not tested on a
 weaker computer. Where two junctions lie very close, kerbs and crossings still overlap.
 
 ## 7. Budget
