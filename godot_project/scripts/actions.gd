@@ -97,7 +97,7 @@ func facing(reach: float, narrow := false) -> Node3D:
 		var side := ahead.angle_to(to) if d > 0.01 else 0.0
 		if narrow and side > 1.0:
 			continue
-		var score := d + side * 0.6 - (1.0 if narrow and game.fight.upset(n) else 0.0)
+		var score := d + side * 0.6 - (2.0 if narrow and game.fight.against(n) else 0.0)
 		if score < low:
 			low = score
 			best = n

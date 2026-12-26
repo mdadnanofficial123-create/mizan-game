@@ -78,7 +78,73 @@ static func solve(sk: Skeleton3D, pose: Dictionary) -> Dictionary:
 		var local: Basis = (g[i] as Transform3D).basis if parent[i] < 0 else (g[parent[i]] as Transform3D).basis.inverse() * (g[i] as Transform3D).basis
 		turn.append(local.orthonormalized().get_rotation_quaternion())
 		places.append((g[i] as Transform3D).origin)
-	return {"turn": turn, "hips": root.affine_inverse() * at, "at": places}
+	return {"turn": turn, "hips": root.affine_inverse() * at, "at": places, "ends": ends(d, g)}
+
+## Where the feet stand and where the hands are on the chest: what the eye follows between two poses.
+static func ends(d: Dictionary, g: Array) -> Array:
+	var ix: Dictionary = d["ix"]
+	var chest: Transform3D = (g[ix["chest"]] as Transform3D).orthonormalized().affine_inverse()
+	return [(g[ix["foot.L"]] as Transform3D).orthonormalized(), (g[ix["foot.R"]] as Transform3D).orthonormalized(),
+		chest * (g[ix["hand.L"]] as Transform3D).orthonormalized(), chest * (g[ix["hand.R"]] as Transform3D).orthonormalized()]
+
+## The way of the feet and hands from one pose to another. A foot is lifted to its new place, a hand passes in front of the body.
+static func between(a: Array, b: Array, x: float, late: float, H: float) -> Array:
+	var out := []
+	for n in 4:
+		var from: Transform3D = a[n]
+		var to: Transform3D = b[n]
+		var k := x if n < 2 else late
+		var at := from.origin.lerp(to.origin, k)
+		var arc := sin(PI * k)
+		if n < 2:
+			var way := Vector2(to.origin.x - from.origin.x, to.origin.z - from.origin.z).length()
+			at.y += arc * minf(way * 0.35, 0.035 * H) if way > 0.012 * H else 0.0
+		else:
+			at.z += arc * minf(from.origin.distance_to(to.origin) * 0.16, 0.06 * H)
+		out.append(Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)), at))
+	return out
+
+## Bends arms and legs so that hands and feet are at `goals`. `turn` holds the local rotations and is changed.
+static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array) -> void:
+	var ix: Dictionary = d["ix"]
+	var local: Array = d["local"]
+	var g := {}
+	var up := (d["rest"][ix["root"]] as Transform3D)
+	up = up * Transform3D(Basis(turn[ix["hips"]] as Quaternion), hips)
+	g["hips"] = up
+	for bone: String in ["spine", "chest"]:
+		up = up * Transform3D(Basis(turn[ix[bone]] as Quaternion), (local[ix[bone]] as Transform3D).origin)
+	g["chest"] = up
+	var chest := up.orthonormalized()
+	for n in 4:
+		var side := ".L" if n % 2 == 0 else ".R"
+		var goal: Transform3D = goals[n] if n < 2 else chest * (goals[n] as Transform3D)
+		var base: Transform3D = g["hips"]
+		var names := ["thigh" + side, "shin" + side, "foot" + side]
+		if n >= 2:
+			var sh: int = ix["shoulder" + side]
+			base = chest * Transform3D(Basis(turn[sh] as Quaternion), (local[sh] as Transform3D).origin)
+			names = ["upper_arm" + side, "forearm" + side, "hand" + side]
+		var i: int = ix[names[0]]
+		var j: int = ix[names[1]]
+		var k: int = ix[names[2]]
+		var a := base * Transform3D(Basis(turn[i] as Quaternion), (local[i] as Transform3D).origin)
+		var b := a * Transform3D(Basis(turn[j] as Quaternion), (local[j] as Transform3D).origin)
+		var end := b * (local[k] as Transform3D).origin
+		var l1 := (local[j] as Transform3D).origin.length()
+		var l2 := (local[k] as Transform3D).origin.length()
+		# The joint keeps to the side it bends to.
+		var line := (end - a.origin).normalized()
+		var pole := b.origin - a.origin
+		pole -= line * pole.dot(line)
+		if pole.length() < 0.012:
+			pole = a.basis.z if n < 2 else -a.basis.z
+		var ways := reach(a.origin, goal.origin, l1, l2, pole)
+		var first := Basis(Quaternion(a.basis.y.normalized(), ways[0])) * a.basis
+		var second := Basis(Quaternion(b.basis.y.normalized(), ways[1])) * b.basis
+		turn[i] = (base.basis.inverse() * first).orthonormalized().get_rotation_quaternion()
+		turn[j] = (first.inverse() * second).orthonormalized().get_rotation_quaternion()
+		turn[k] = (second.inverse() * goal.basis).orthonormalized().get_rotation_quaternion()
 
 static func _euler(v: Vector3) -> Basis:
 	return Basis(Vector3.UP, deg_to_rad(v.y)) * Basis(Vector3.RIGHT, deg_to_rad(v.x)) * Basis(Vector3.BACK, deg_to_rad(v.z))

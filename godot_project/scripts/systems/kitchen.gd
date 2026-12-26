@@ -38,7 +38,7 @@ func cook() -> void:
 	var pick: int = await game.popup.ask("In the kitchen", "%s, %d plates. %s" % [game.city.bag.name_of(r["id"]), plates, "It smells wonderful." if how > 0.7 else "It will do."], ["Eat with the family", "Take a plate to the neighbours", "Pack it all for later"])
 	match pick:
 		0:
-			game.city.bag.eat(r["id"])
+			await game.city.bag.eat(r["id"])
 			plates -= 1
 			var ate := mini(plates, 2)
 			plates -= ate
@@ -73,5 +73,5 @@ func fridge() -> void:
 			game.city.bag.list().append([s[0], 1, s[2]])
 			continue
 		match await game.sheet.open(game.city.bag.name_of(s[0]), "", [{"text": "Have it now"}, {"text": "Put it in the bag"}]):
-			0: game.city.bag.eat(s[0])
+			0: await game.city.bag.eat(s[0])
 			_: game.city.bag.list().append([s[0], 1, s[2]])

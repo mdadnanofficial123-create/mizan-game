@@ -4,29 +4,45 @@ extends RefCounted
 
 const Rig := preload("res://scripts/world/rig.gd")
 
-# [half step, share of the cycle on the ground, seconds, foot lift]
-const GAITS := {"walk": [0.225, 0.60, 1.0, 0.045], "jog": [0.25, 0.36, 0.62, 0.085], "run": [0.29, 0.28, 0.60, 0.13], "carry_walk": [0.205, 0.62, 0.9, 0.04], "sneak": [0.19, 0.60, 1.0, 0.05]}
+## Every gait, as measured on people: metres per second for a person of 1.76 m, seconds for two steps, the share of
+## the cycle a foot is on the ground, how wide the joints swing, and how far the arms go.
+const GAITS := {
+	"stroll": {"speed": 0.85, "time": 1.28, "ground": 0.64, "wide": 0.74, "arms": 0.55},
+	"walk": {"speed": 1.40, "time": 1.02, "ground": 0.60, "wide": 1.0, "arms": 1.0},
+	"brisk": {"speed": 2.05, "time": 0.84, "ground": 0.55, "wide": 1.12, "arms": 1.35},
+	"jog": {"speed": 3.1, "time": 0.72, "ground": 0.35, "wide": 0.86, "arms": 0.8, "run": true},
+	"run": {"speed": 5.4, "time": 0.64, "ground": 0.26, "wide": 1.08, "arms": 1.2, "run": true},
+	"carry_walk": {"speed": 1.30, "time": 1.04, "ground": 0.62, "wide": 0.94, "arms": 0.0},
+	"guard_walk": {"speed": 1.25, "time": 0.84, "ground": 0.66, "wide": 0.55, "arms": 0.2},
+	"sneak": {"speed": 1.10, "time": 1.10, "ground": 0.63, "wide": 0.85, "arms": 0.4, "low": true},
+}
+const LADDER := ["stroll", "walk", "brisk", "jog", "run"]
+## Joint angles in degrees over one cycle of one leg, from the moment the heel lands: [when, angle].
+const WALK_HIP := [[0.0, 28.0], [0.1, 24.0], [0.2, 14.0], [0.3, 4.0], [0.4, -5.0], [0.5, -10.0], [0.6, -5.0], [0.7, 12.0], [0.8, 26.0], [0.9, 31.0]]
+const WALK_KNEE := [[0.0, 5.0], [0.1, 16.0], [0.2, 14.0], [0.3, 7.0], [0.4, 5.0], [0.5, 11.0], [0.6, 36.0], [0.7, 60.0], [0.8, 44.0], [0.9, 13.0]]
+const WALK_PITCH := [[0.0, -20.0], [0.07, -6.0], [0.12, 0.0], [0.34, 0.0], [0.42, 9.0], [0.5, 28.0], [0.6, 62.0], [0.7, 56.0], [0.8, 16.0], [0.9, -13.0]]
+const RUN_HIP := [[0.0, 32.0], [0.1, 26.0], [0.2, 11.0], [0.3, -4.0], [0.38, -9.0], [0.5, 8.0], [0.6, 28.0], [0.7, 45.0], [0.8, 50.0], [0.9, 42.0]]
+const RUN_KNEE := [[0.0, 16.0], [0.1, 34.0], [0.16, 38.0], [0.25, 28.0], [0.35, 17.0], [0.45, 42.0], [0.55, 80.0], [0.65, 98.0], [0.75, 86.0], [0.85, 48.0], [0.93, 22.0]]
+const RUN_PITCH := [[0.0, -9.0], [0.05, 0.0], [0.18, 0.0], [0.28, 24.0], [0.38, 56.0], [0.5, 74.0], [0.6, 62.0], [0.75, 34.0], [0.9, 2.0]]
 const LOOPS := ["idle", "blocking", "crouched", "talk", "carry", "guard", "hold", "warm_up"]
 
 static var _libraries := {}
 
 ## Metres per second at which the feet of this clip do not slide.
 static func natural_speed(height: float, gait: String) -> float:
-	var g: Array = GAITS[gait]
-	return 2.0 * g[0] * height / (g[1] * g[2])
+	return GAITS[gait]["speed"] * height / 1.76
 
 ## The clip for this speed and how fast to play it, as [clip, speed].
 static func gait(height: float, speed: float, carrying := false, low := false, now := "") -> Array:
-	var id := "walk"
-	if low:
-		id = "sneak"
-	elif carrying:
-		id = "carry_walk"
-	elif speed > (2.65 if now == "run" else 2.9) * height:
-		id = "run"
-	elif speed > (1.2 if now in ["jog", "run"] else 1.35) * height:
-		id = "jog"
-	return [id, clampf(speed / natural_speed(height, id), 0.45, 1.9)]
+	var id := "sneak" if low else "carry_walk"
+	if not low and not carrying:
+		var best := 99.0
+		for g: String in LADDER:
+			var off := absf(log(maxf(speed, 0.2) / natural_speed(height, g))) - (0.07 if g == now else 0.0)
+			if off < best:
+				best = off
+				id = g
+	return [id, clampf(speed / natural_speed(height, id), 0.4, 1.7)]
 
 ## Walks on in another gait with the same foot in front.
 static func stride(anim: AnimationPlayer, clip: String, speed: float) -> void:
@@ -53,13 +69,8 @@ static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var path := str(model.get_path_to(sk))
 	var old := body.begins_with("elder")
 	for gait: String in GAITS:
-		var frames := []
-		var length: float = GAITS[gait][2] * (1.12 if old else 1.0)
-		var n := 16
-		for i in n + 1:
-			frames.append([length * i / n, _gait(gait, float(i) / n, old, body == "elder_m")])
-		lib.add_animation(gait, _clip(sk, path, frames, true))
-	var clips := _clips(old, body.ends_with("_f"))
+		lib.add_animation(gait, _clip(sk, path, _stride_frames(sk, gait, old, body == "elder_m"), true))
+	var clips := _clips(old, body.ends_with("_f"), (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["foot.L"]] as Transform3D).origin.y / float(Rig.info(sk)["H"]))
 	for id: String in clips:
 		lib.add_animation(id, _clip(sk, path, clips[id], id in LOOPS))
 	_libraries[body] = lib
@@ -115,16 +126,21 @@ static func _soft(sk: Skeleton3D, a: Animation, frames: Array, loop: bool, track
 			n += 1
 		return [n, smoothstep(0.0, 1.0, inverse_lerp(frames[n - 1][0], frames[n][0], t))]
 	var kernel := [[-1.0, 1.0], [-0.5, 2.0], [0.0, 3.0], [0.5, 2.0], [1.0, 1.0]]
-	for i: int in tracks:
-		var late := _late(sk.get_bone_name(i)) * soft
-		var still := true
-		for p: Dictionary in poses:
-			still = still and (p["turn"][i] as Quaternion).is_equal_approx(poses[0]["turn"][i])
-		if still:
-			a.rotation_track_insert_key(tracks[i], 0.0, poses[0]["turn"][i])
-			continue
-		for c in count + 1:
-			var t := a.length * c / count
+	var d := Rig.info(sk)
+	var H: float = d["H"]
+	for c in count + 1:
+		var t := a.length * c / count
+		var turn := []
+		turn.resize(sk.get_bone_count())
+		var hips := Vector3.ZERO
+		for k: Array in kernel:
+			var m: Array = moment.call(t + k[0] * soft)
+			hips += (poses[m[0] - 1]["hips"] as Vector3).lerp(poses[m[0]]["hips"], m[1]) * k[1] / 9.0
+		for i in turn.size():
+			if not tracks.has(i):
+				turn[i] = (poses[0]["turn"][i] as Quaternion)
+				continue
+			var late := _late(sk.get_bone_name(i)) * soft
 			var sum := Quaternion(0, 0, 0, 0)
 			var first: Quaternion
 			for k: Array in kernel:
@@ -137,80 +153,210 @@ static func _soft(sk: Skeleton3D, a: Animation, frames: Array, loop: bool, track
 			var end: Quaternion = sum.normalized()
 			if not loop and t > a.length - soft:
 				end = end.slerp(poses[-1]["turn"][i], inverse_lerp(a.length - soft, a.length, t))
-			a.rotation_track_insert_key(tracks[i], t, end)
-	for c in count + 1:
-		var t := a.length * c / count
-		var sum := Vector3.ZERO
-		for k: Array in kernel:
-			var m: Array = moment.call(t + k[0] * soft)
-			sum += (poses[m[0] - 1]["hips"] as Vector3).lerp(poses[m[0]]["hips"], m[1]) * k[1] / 9.0
-		a.position_track_insert_key(at, t, sum)
+			turn[i] = end
+		var now: Array = moment.call(t)
+		var hand: Array = moment.call(t - 0.4 * soft)
+		var goals := Rig.between(poses[now[0] - 1]["ends"], poses[now[0]]["ends"], now[1], now[1], H)
+		var hands := Rig.between(poses[hand[0] - 1]["ends"], poses[hand[0]]["ends"], hand[1], hand[1], H)
+		goals[2] = hands[2]
+		goals[3] = hands[3]
+		Rig.limbs(d, turn, hips, goals)
+		for i: int in tracks:
+			a.rotation_track_insert_key(tracks[i], t, turn[i])
+		a.position_track_insert_key(at, t, hips)
 
-## One moment of a walk or run. t goes from 0 to 1 over two steps.
-static func _gait(id: String, t: float, old: bool, stick: bool) -> Dictionary:
-	var g: Array = GAITS[id]
-	var half: float = g[0] * (0.82 if old else 1.0)
-	var ground: float = g[1]
-	var lift: float = g[3]
-	var run := id in ["run", "jog"]
-	var p := {}
-	for left: bool in [true, false]:
-		var k := fposmod(t + (0.0 if left else 0.5), 1.0)
-		var z: float
-		var y := 0.045
-		var pitch: float  # Degrees the toes point down.
-		if k < ground:
-			var s := k / ground
-			z = lerpf(half, -half, s)
-			pitch = lerpf(-16.0 if not run else -4.0, 0.0, clampf(s * 5.0, 0.0, 1.0)) + smoothstep(0.62, 1.0, s) * (38.0 if not run else 48.0)
-			y += smoothstep(0.62, 1.0, s) * (0.034 if not run else 0.045)
+## The value of a curve that comes round again, smooth through all its points.
+static func _curve(points: Array, k: float) -> float:
+	k = fposmod(k, 1.0)
+	var n := points.size()
+	var i := n - 1
+	while i > 0 and k < points[i][0]:
+		i -= 1
+	var at := func(j: int) -> Array: return [points[posmod(j, n)][0] + floorf(float(j) / n), points[posmod(j, n)][1]]
+	var a: Array = at.call(i)
+	var b: Array = at.call(i + 1)
+	var before: Array = at.call(i - 1)
+	var after: Array = at.call(i + 2)
+	return cubic_interpolate_in_time(a[1], b[1], before[1], after[1], k - a[0], b[0] - a[0], before[0] - a[0], after[0] - a[0])
+
+## Two steps of a gait. The legs swing as measured legs do. While a foot is down it turns over the heel and then
+## over the ball, and that point moves back exactly as fast as the body moves on, so it cannot slide.
+static func _stride_frames(sk: Skeleton3D, id: String, old: bool, stick: bool) -> Array:
+	var g: Dictionary = GAITS[id]
+	var d := Rig.info(sk)
+	var H: float = d["H"]
+	var ix: Dictionary = d["ix"]
+	var rest: Array = d["rest"]
+	var run: bool = g.get("run", false)
+	var low: bool = g.get("low", false)
+	var down: float = g["ground"]
+	var wide: float = g["wide"] * (0.85 if old else 1.0)
+	var length: float = g["time"]
+	var travel := natural_speed(H, id) * length  # Metres in one cycle.
+	var hip_at: Vector3 = (rest[ix["thigh.L"]] as Transform3D).origin
+	var ankle: Vector3 = (rest[ix["foot.L"]] as Transform3D).origin
+	var ball: Vector3 = (rest[ix["toes.L"]] as Transform3D).origin
+	var foot_dir: Vector3 = (rest[ix["foot.L"]] as Transform3D).basis.y.normalized()
+	var foot_top: Vector3 = (rest[ix["foot.L"]] as Transform3D).basis.z.normalized()
+	var l1: float = (d["local"][ix["shin.L"]] as Transform3D).origin.length()
+	var l2: float = (d["local"][ix["foot.L"]] as Transform3D).origin.length()
+	var hips_to_hip: float = hip_at.y - (rest[ix["hips"]] as Transform3D).origin.y
+	var from_ball := Vector2(ankle.z - ball.z, ankle.y - ball.y)
+	var from_heel := Vector2(0.032 * H, ankle.y)
+	var turn := func(v: Vector2, deg: float) -> Vector2:  # As [forward, up], toes going down.
+		var a := deg_to_rad(deg)
+		return Vector2(v.x * cos(a) + v.y * sin(a), v.y * cos(a) - v.x * sin(a))
+	var n := 32
+	var pitches := []
+	var free := []   # The ankle from the hip joint, as the joints swing.
+	var plant := []  # The ankle over the ground while the foot is down, from where the flat foot stands.
+	for i in n + 1:
+		# The curves are written for a foot that leaves the ground at `lift`, and stretched to this gait.
+		var k := float(i) / n
+		var lift := 0.38 if run else 0.6
+		var c := k / down * lift if k < down else lift + (k - down) / (1.0 - down) * (1.0 - lift)
+		var hip := _curve(RUN_HIP if run else WALK_HIP, c) * wide + (26.0 if low else 0.0)
+		var knee := _curve(RUN_KNEE if run else WALK_KNEE, c) * lerpf(1.0, wide, 0.6) + (46.0 if low else 0.0)
+		var pitch := _curve(RUN_PITCH if run else WALK_PITCH, c) * (wide if not run else 1.0)
+		var th := deg_to_rad(hip)
+		var sh := deg_to_rad(hip - knee)
+		free.append(Vector2(sin(th) * l1 + sin(sh) * l2, -cos(th) * l1 - cos(sh) * l2))
+		pitches.append(pitch)
+		# Toes up: it rests on the heel. Toes down: on the ball.
+		if pitch < 0.0:
+			var heel_z := ankle.z - from_heel.x
+			plant.append(Vector2(heel_z - ankle.z, 0.0) + (turn.call(from_heel, pitch) as Vector2))
 		else:
-			var s := (k - ground) / (1.0 - ground)
-			z = lerpf(-half, half, smoothstep(0.0, 1.0, s))
-			y += sin(PI * pow(s, 0.75)) * lift + (1.0 - s) * (0.034 if not run else 0.045)
-			pitch = lerpf(38.0 if not run else 60.0, -16.0 if not run else -4.0, smoothstep(0.1, 0.9, s))
-		var a := deg_to_rad(pitch + 24.0)
-		var m := 1.0 if left else -1.0
-		var toe := deg_to_rad(clampf(24.0 + pitch * (0.35 if k < ground else 1.0), 8.0, 80.0) - 16.0)
-		p["leg_l" if left else "leg_r"] = {"to": Vector3(m * (0.040 if not run else 0.030), y, z - (0.02 if run else 0.0)), "knee": Vector3(m * 0.08, 0.1, 1), "foot": Vector3(m * 0.06, -sin(a), cos(a)), "top": Vector3(0, cos(a), sin(a)), "toes": Vector3(m * 0.06, -sin(toe), cos(toe)), "toe_top": Vector3(0, 1, 0.2)}
-	var swing := cos(TAU * t)  # 1 when the left foot is in front.
-	var bob := cos(TAU * 2.0 * t)
+			plant.append(Vector2(ball.z - ankle.z, ball.y) + (turn.call(from_ball, pitch) as Vector2))
+	# Where the foot comes down: where both legs reach the ground with the hips as high as they can be.
+	var reach := (l1 + l2) * 0.990
+	var ahead := 0.0
+	var best := -1.0
+	for m in 41:
+		var x := travel * down * (0.30 + 0.01 * m)
+		var least := 9.0
+		for i in n + 1:
+			var k := float(i) / n
+			if k <= down:
+				var z: float = (plant[i] as Vector2).x - travel * k + x
+				least = minf(least, (plant[i] as Vector2).y + sqrt(maxf(0.0, reach * reach - z * z)))
+		if least > best:
+			best = least
+			ahead = x
+	ahead += 0.022 * H
+	# The height of the hips comes from the leg that carries. In the air the body flies.
+	var high := []
+	for i in n:
+		var sum := 0.0
+		var share := 0.0
+		for half in 2:
+			var j := (i + half * n / 2) % n
+			var k := float(j) / n
+			if k <= down:
+				var w := sin(PI * clampf(k / down, 0.04, 0.96))
+				sum += w * ((plant[j] as Vector2).y - (free[j] as Vector2).y)
+				share += w
+		high.append(sum / share if share > 0.0 else NAN)
 	if run:
-		p["dip"] = Vector3(0, -0.045 - 0.018 * cos(TAU * 2.0 * t - 1.0), 0.0)
-		p["pelvis"] = Vector3(8.0 if id == "jog" else 13.0, swing * -7.0, 0)
-		p["spine"] = Vector3(3, swing * 16.0, 0)
-		p["head"] = Vector3(-7, swing * -8.0, 0)
+		var air := (0.5 - down) * length
+		var first := int(ceilf(down * n - 0.001))
+		for half in 2:
+			var a: int = (first - 1 + half * n / 2) % n
+			var gap := n / 2 - first + 1
+			for m in range(1, gap):
+				var s := float(m) / gap
+				high[(a + m) % n] = lerpf(high[a], high[(a + gap) % n], s) + 4.905 * air * air * s * (1.0 - s)
+	for round in (3 if run else 2):
+		var soft := []
+		for i in n:
+			soft.append((high[(i + n - 1) % n] + high[i] * 2.0 + high[(i + 1) % n]) / 4.0)
+		high = soft
+	# No planted foot may be out of reach.
+	for i in n:
+		for half in 2:
+			var j := (i + half * n / 2) % n
+			var k := float(j) / n
+			if k <= down:
+				var z: float = (plant[j] as Vector2).x - travel * k + ahead
+				high[i] = minf(high[i], (plant[j] as Vector2).y + sqrt(maxf(0.01, reach * reach - z * z)))
+	if OS.has_environment("GAIT"):
+		print("FACT %s %s hips %.1f to %.1f cm, planted from %.2f to %.2f m" % [sk.get_meta("body"), id, 100 * high.min(), 100 * high.max(), ahead, ahead - travel * down])
+	var frames := []
+	for i in n + 1:
+		var t := float(i) / n
+		var p := {}
+		var top: float = high[i % n]
 		for left: bool in [true, false]:
+			var j := (i + (0 if left else n / 2)) % n
+			var k := float(j) / n
+			var at: Vector2
+			if k <= down:
+				at = Vector2((plant[j] as Vector2).x - travel * k + ahead, (plant[j] as Vector2).y)
+			else:
+				# In the air the joints lead, tied to where the foot left and where it lands.
+				var s := (k - down) / (1.0 - down)
+				var off := down * n
+				var e := int(off)
+				var hl: float = lerpf(high[(e + (0 if left else n / 2)) % n], high[(e + 1 + (0 if left else n / 2)) % n], off - e)
+				var leave := (plant[e] as Vector2).lerp(plant[e + 1], off - e) + Vector2(ahead - travel * down, 0) - ((free[e] as Vector2).lerp(free[e + 1], off - e) + Vector2(0, hl))
+				var land := (plant[0] as Vector2) + Vector2(ahead, 0) - ((free[0] as Vector2) + Vector2(0, high[(0 if left else n / 2)]))
+				at = (free[j] as Vector2) + Vector2(0, top) + leave.lerp(land, smoothstep(0.0, 1.0, s))
+				var clear: float = (plant[j] as Vector2).y + 0.012 * H * sin(PI * s)
+				at.y = maxf(at.y, clear)
 			var m := 1.0 if left else -1.0
-			var s := -swing * m
-			p["arm_l" if left else "arm_r"] = {"up": Vector3(m * 0.22, -1, s * (0.75 if id == "run" else 0.5) - 0.18), "fore": Vector3(m * -0.12, 0.10 + s * 0.35, 1), "curl": 0.7, "palm": Vector3(-m, 0, 0)}
-	else:
-		p["dip"] = Vector3(sin(TAU * t) * 0.008, -0.017 - 0.008 * bob, 0.0)
-		p["pelvis"] = Vector3(2.0 + (9.0 if old else 0.0) + (24.0 if id == "sneak" else 0.0), swing * -6.0, sin(TAU * t) * -2.0)
-		p["spine"] = Vector3(12.0 if old else 1.0, swing * 9.0, 0)
-		p["head"] = Vector3(-14.0 if old else 0.0, swing * -3.0, 0)
-		for left: bool in [true, false]:
-			var m := 1.0 if left else -1.0
-			var s := -swing * m * (0.6 if old else 1.0)
-			p["arm_l" if left else "arm_r"] = {"up": Vector3(m * 0.19, -1, s * 0.36 - 0.04), "fore": Vector3(m * 0.02, -1, s * 0.40 + 0.30), "curl": 0.28}
-		if id == "sneak":
-			p["dip"] += Vector3(0, -0.075, 0)
-			p["head"] = Vector3(-20, 0, 0)
-		if stick:
-			p["arm_l"] = _stick(swing * -0.05)
-		if id == "carry_walk":
-			p["arm"] = _carry()
-			p.erase("arm_l")
-			p.erase("arm_r")
-	return p
+			var pitch: float = pitches[j]
+			var tilt := Basis(Vector3.RIGHT, deg_to_rad(pitch))
+			var bend := clampf(pitch, -20.0, 60.0) * (0.0 if k <= down and pitch > 0.0 else 0.55)
+			var toe_dir: Vector3 = Basis(Vector3.RIGHT, deg_to_rad(bend)) * (rest[ix["toes.L"]] as Transform3D).basis.y.normalized()
+			var out := 0.07 if not run else 0.03
+			p["leg_l" if left else "leg_r"] = {"to": Vector3(m * (0.032 if not run else 0.022) , at.y / H, at.x / H), "knee": Vector3(m * 0.07, 0.1, 1),
+				"foot": tilt * Vector3(m * out, foot_dir.y, foot_dir.z), "top": tilt * Vector3(0, foot_top.y, foot_top.z), "toes": Vector3(m * out, toe_dir.y, toe_dir.z), "toe_top": Vector3(0, 1, 0.2)}
+		var swing := cos(TAU * t)  # 1 as the left heel lands in front.
+		var late := cos(TAU * (t - 0.04))
+		var side := sin(TAU * t)  # 1 while the left foot carries.
+		var arms: float = g["arms"]
+		p["hips"] = Vector3(side * (0.011 if not run else 0.005), (top - hips_to_hip) / H, 0.0)
+		if run:
+			var hard := arms
+			p["pelvis"] = Vector3(4.0 + 5.0 * hard, swing * -6.0 * hard, side * 3.0)
+			p["spine"] = Vector3(3.0, late * 15.0 * hard, side * -2.0)
+			p["head"] = Vector3(-7.0, late * -9.0 * hard, 0)
+			for left: bool in [true, false]:
+				var m := 1.0 if left else -1.0
+				var s := -late * m
+				p["arm_l" if left else "arm_r"] = {"up": Vector3(m * 0.24, -1, s * 0.62 * hard - 0.22), "fore": Vector3(m * (-0.10 - 0.16 * maxf(s, 0.0)), 0.02 + s * 0.42 * hard, 1), "curl": 0.7, "palm": Vector3(-m, 0, 0)}
+		else:
+			p["pelvis"] = Vector3(1.5 + (9.0 if old else 0.0) + (22.0 if low else 0.0) + maxf(arms - 1.0, 0.0) * 5.0, swing * -5.5 * wide, side * -3.2)
+			p["spine"] = Vector3(12.0 if old else 0.5, late * 8.5 * wide, side * 2.6)
+			p["head"] = Vector3((-14.0 if old else 0.0) + (-19.0 if low else 0.0) + 0.8 * cos(TAU * 2.0 * t), late * -3.0 * wide, side * 0.6)
+			for left: bool in [true, false]:
+				var m := 1.0 if left else -1.0
+				var s := -late * m * arms * (0.6 if old else 1.0)
+				p["arm_l" if left else "arm_r"] = {"up": Vector3(m * 0.17, -1, s * 0.27 - 0.03), "fore": Vector3(m * (0.02 - 0.07 * maxf(s, 0.0)), -1, s * 0.36 + 0.24 + 0.10 * maxf(s, 0.0)), "curl": 0.30}
+			if stick:
+				p["arm_l"] = _stick(swing * -0.05)
+			if id == "guard_walk":
+				p["arm"] = _fists()
+				p["pelvis"] += Vector3(5, -10, 0)
+				p.erase("arm_l")
+				p.erase("arm_r")
+			if id == "carry_walk":
+				p["arm"] = _carry()
+				p.erase("arm_l")
+				p.erase("arm_r")
+		frames.append([length * (1.1 if old else 1.0) * t, p])
+	return frames
 
 static func _stick(z: float) -> Dictionary:
 	return {"to": Vector3(0.165, 0.515, 0.13 + z), "elbow": Vector3(0.5, -0.4, -1), "hand": Vector3(0.05, -0.62, 0.8), "palm": Vector3(-0.9, -0.35, 0), "curl": 0.8}
 
+static func _fists() -> Dictionary:
+	return {"from": "chest", "to": Vector3(0.062, 0.055, 0.165), "elbow": Vector3(0.7, -1, 0), "hand": Vector3(-0.1, 1, 0.25), "palm": Vector3(-0.85, 0, -0.5), "curl": 1.0}
+
 static func _carry() -> Dictionary:
 	return {"from": "chest", "to": Vector3(0.095, -0.120, 0.120), "elbow": Vector3(0.8, -1, -0.5), "hand": Vector3(-0.35, -0.1, 1), "palm": Vector3(-0.75, 0.65, 0), "curl": 0.25}
 
-static func _clips(old: bool, female: bool) -> Dictionary:
+static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	var stoop := {"pelvis": Vector3(6, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-14, 0, 0)} if old else {}
 	if old and not female:
 		stoop["arm_l"] = _stick(0.0)
@@ -219,8 +365,16 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		p.merge(more, true)
 		return p
 	var H := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
+	# People do not stand like posts: feet a little apart and turned out, elbows loose, more weight on one leg.
+	var easy := {"dip": Vector3(0.010, -0.010, 0), "leg_l": {"to": Vector3(0.042, ankle, 0.012), "knee": Vector3(0.22, 0, 1), "foot": Vector3(0.24, -0.42, 0.9), "toes": Vector3(0.24, -0.05, 1)},
+		"leg_r": {"to": Vector3(-0.052, ankle, -0.012), "knee": Vector3(-0.30, 0, 1), "foot": Vector3(-0.34, -0.42, 0.9), "toes": Vector3(-0.34, -0.05, 1)}}
+	if not stoop.has("arm_l"):
+		easy["arm_l"] = {"up": Vector3(0.17, -1, -0.06), "fore": Vector3(0.0, -1, 0.30), "curl": 0.34}
+	easy["arm_r"] = {"up": Vector3(-0.17, -1, -0.04), "fore": Vector3(0.0, -1, 0.26), "curl": 0.30}
 	var breathe := func(k: float, more := {}) -> Dictionary:
-		var p: Dictionary = st.call({"dip": Vector3(0.004 * sin(k * PI), -0.003 - 0.002 * k, 0)})
+		var p: Dictionary = st.call(easy)
+		p["dip"] = Vector3(0.010 - 0.016 * smoothstep(0.0, 1.0, k), -0.010 - 0.002 * k, 0)
+		p["pelvis"] = (p.get("pelvis", Vector3.ZERO) as Vector3) + Vector3(0, 1.5 - 3.0 * k, -1.8 + 3.0 * k)
 		p["spine"] = (p.get("spine", Vector3.ZERO) as Vector3) + Vector3(-1.6 * k, 0, 0)
 		p["head"] = (p.get("head", Vector3.ZERO) as Vector3) + Vector3(1.2 * k, 3.0 * sin(k * 2.0), 0)
 		p.merge(more, true)
@@ -252,13 +406,26 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 	help2["arm_r"]["to"] = Vector3(-0.04, 0.60, 0.19)
 	help2["arm_r"]["curl"] = 0.8
 	var guard := {"dip": Vector3(0, -0.03, -0.01), "pelvis": Vector3(5, -18, 0), "head": Vector3(-2, 16, 0), "leg_l": {"to": Vector3(0.055, 0.045, 0.09)}, "leg_r": {"to": Vector3(-0.065, 0.045, -0.10)},
-		"arm": {"from": "chest", "to": Vector3(0.062, 0.055, 0.165), "elbow": Vector3(0.7, -1, 0), "hand": Vector3(-0.1, 1, 0.25), "palm": Vector3(-0.5, 0, 0.85), "curl": 0.35}}
+		"arm": {"from": "chest", "to": Vector3(0.062, 0.055, 0.165), "elbow": Vector3(0.7, -1, 0), "hand": Vector3(-0.1, 1, 0.25), "palm": Vector3(-0.85, 0, -0.5), "curl": 1.0}}
 	var guard2 := guard.duplicate(true)
 	guard2["dip"] = Vector3(0, -0.038, -0.006)
 	var wind := guard.duplicate(true)
 	wind.merge({"spine": Vector3(0, -22, 0), "arm_r": {"from": "chest", "to": Vector3(-0.115, 0.03, 0.02), "elbow": Vector3(-0.7, -0.5, -1), "hand": Vector3(0.1, 0.1, 1), "palm": Vector3(0.9, -0.3, 0), "curl": 1.0}}, true)
 	var hit := guard.duplicate(true)
 	hit.merge({"dip": Vector3(0, -0.035, 0.05), "spine": Vector3(8, 34, 0), "arm_r": {"from": "chest", "to": Vector3(0.0, 0.07, 0.315), "elbow": Vector3(-0.8, -0.6, 0), "hand": Vector3(0.05, 0, 1), "palm": Vector3(0.2, -1, 0), "curl": 1.0}}, true)
+	var jab := guard.duplicate(true)
+	jab.merge({"dip": Vector3(0, -0.035, 0.035), "pelvis": Vector3(6, -28, 0), "spine": Vector3(5, -16, 0), "head": Vector3(0, 38, 0), "arm_l": {"from": "chest", "to": Vector3(-0.015, 0.075, 0.325), "elbow": Vector3(0.8, -0.5, 0), "hand": Vector3(-0.05, 0, 1), "palm": Vector3(-0.2, -1, 0), "curl": 1.0}}, true)
+	var hook1 := guard.duplicate(true)
+	hook1.merge({"dip": Vector3(0.01, -0.05, 0), "spine": Vector3(4, 26, 0), "arm_l": {"from": "chest", "to": Vector3(0.150, 0.030, 0.060), "elbow": Vector3(1, 0, -0.4), "hand": Vector3(-0.5, 0.3, 0.8), "palm": Vector3(-0.7, -0.3, -0.4), "curl": 1.0}}, true)
+	var hook2 := guard.duplicate(true)
+	hook2.merge({"dip": Vector3(-0.01, -0.04, 0.045), "pelvis": Vector3(6, -34, 0), "spine": Vector3(6, -30, 0), "head": Vector3(0, 50, 0), "arm_l": {"from": "chest", "to": Vector3(-0.030, 0.085, 0.215), "elbow": Vector3(1, 0.15, 0.2), "hand": Vector3(-1, 0.05, 0.25), "palm": Vector3(-0.2, -0.3, -1), "curl": 1.0}}, true)
+	var knee := guard.duplicate(true)
+	knee.merge({"dip": Vector3(0.015, -0.02, 0), "pelvis": Vector3(-4, -6, 0), "leg_r": {"to": Vector3(-0.05, 0.27, 0.10), "knee": Vector3(-0.1, 0.6, 1), "foot": Vector3(0, -0.4, 0.9)}}, true)
+	var kicked := guard.duplicate(true)
+	kicked.merge({"dip": Vector3(0.015, -0.025, 0.05), "pelvis": Vector3(-22, 8, 0), "spine": Vector3(12, 0, 0), "leg_r": {"to": Vector3(-0.02, 0.47, 0.44), "knee": Vector3(-0.1, 0.7, 1), "foot": Vector3(0, 0.75, 0.65), "top": Vector3(0, 0.6, -0.8)}}, true)
+	var reel := func(side: float) -> Dictionary:
+		return {"dip": Vector3(side * -0.02, -0.05, -0.05), "pelvis": Vector3(-6, side * 14.0, 0), "spine": Vector3(4, side * 22.0, side * -8.0), "head": Vector3(-6, side * 34.0, side * -14.0), "leg_l": {"to": Vector3(0.055, 0.045, 0.05)}, "leg_r": {"to": Vector3(-0.065, 0.045, -0.13)}, "arm": {"up": Vector3(0.45, -0.85, 0.2), "fore": Vector3(0.1, 0.1, 1), "curl": 0.5}}
+	var doubled := {"dip": Vector3(0, -0.07, -0.08), "pelvis": Vector3(26, 0, 0), "spine": Vector3(26, 0, 0), "head": Vector3(6, 0, 0), "leg_l": {"to": Vector3(0.055, 0.045, 0.05)}, "leg_r": {"to": Vector3(-0.065, 0.045, -0.12)}, "arm": {"from": "chest", "to": Vector3(0.02, -0.17, 0.11), "elbow": Vector3(0.9, -0.6, -0.2), "hand": Vector3(-1, -0.1, 0.2), "palm": Vector3(0, 0, -1), "curl": 0.4}}
 	var shove1 := guard.duplicate(true)
 	shove1["arm"] = {"from": "chest", "to": Vector3(0.07, 0.02, 0.095), "elbow": Vector3(0.8, -1, -0.5), "hand": Vector3(0, 1, 0.3), "palm": Vector3(0, -0.2, 1), "curl": 0.1}
 	var shove2 := guard.duplicate(true)
@@ -288,13 +455,13 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 	var calm := func(y: float) -> Dictionary: return {"dip": Vector3(0, -0.01, -0.02), "head": Vector3(2, 0, 0), "arm": {"from": "chest", "to": Vector3(0.075, 0.02 + y, 0.205), "elbow": Vector3(0.8, -1, 0), "hand": Vector3(0.05, 0.75, 0.7), "palm": Vector3(0, -0.6, 0.8), "curl": 0.05}}
 	var air := {"dip": Vector3(0, 0.01, 0), "pelvis": Vector3(6, 0, 0), "leg_l": {"to": Vector3(0.05, 0.12, 0.05), "foot": Vector3(0, -0.7, 0.8)}, "leg_r": {"to": Vector3(-0.05, 0.10, -0.08), "foot": Vector3(0, -0.8, 0.6)}, "arm": {"up": Vector3(0.6, -0.8, 0.15), "fore": Vector3(0.35, -0.5, 0.7), "curl": 0.2}}
 	var squat := {"dip": Vector3(0, -0.10, -0.03), "pelvis": Vector3(24, 0, 0), "spine": Vector3(8, 0, 0), "arm": {"up": Vector3(0.3, -0.9, -0.25), "fore": Vector3(0.1, -0.6, 0.6)}}
-	var stand: Dictionary = st.call()
+	var stand: Dictionary = st.call(easy)
 	var crouched := {"dip": Vector3(0, -0.12, -0.03), "pelvis": Vector3(26, 0, 0), "spine": Vector3(12, 0, 0), "head": Vector3(-26, 0, 0), "leg_l": {"to": Vector3(0.05, 0.045, 0.06)}, "leg_r": {"to": Vector3(-0.05, 0.045, -0.07)}, "arm": {"up": Vector3(0.2, -0.9, 0.25), "fore": Vector3(0.0, -0.5, 0.8), "curl": 0.3}}
 	var crouched2 := crouched.duplicate(true)
 	crouched2["dip"] = Vector3(0, -0.126, -0.03)
 	var kick1 := {"dip": Vector3(0, -0.02, 0), "pelvis": Vector3(4, -14, 0), "leg_r": {"to": Vector3(-0.05, 0.13, -0.17), "foot": Vector3(0, -0.8, 0.6)}, "arm_l": {"up": Vector3(0.6, -0.7, 0.4), "fore": Vector3(0.3, -0.3, 0.8)}, "arm_r": {"up": Vector3(-0.5, -0.8, -0.4), "fore": Vector3(-0.3, -0.7, 0.2)}}
 	var kick2 := {"dip": Vector3(0, -0.02, 0.01), "pelvis": Vector3(-10, 14, 0), "leg_r": {"to": Vector3(-0.03, 0.16, 0.25), "foot": Vector3(0.1, -0.35, 1)}, "arm_l": {"up": Vector3(0.6, -0.7, -0.3), "fore": Vector3(0.3, -0.5, 0.5)}, "arm_r": {"up": Vector3(-0.5, -0.8, 0.4), "fore": Vector3(-0.2, -0.3, 0.8)}}
-	return {
+	var out := {
 		"idle": [[0.0, breathe.call(0.0)], [1.6, breathe.call(1.0)], [3.6, breathe.call(0.35)], [5.0, breathe.call(0.0)]],
 		"talk": [[0.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))], [0.7, st.call(say.call(0.11, -0.01, -5.0, -1.0))], [1.4, st.call(say.call(0.06, -0.035, 0.0, -1.0))], [2.2, st.call(say.call(0.10, 0.015, 6.0, -1.0))], [3.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))]],
 		"carry": [[0.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}], [1.5, {"spine": Vector3(-5, 0, 0), "dip": Vector3(0, -0.004, 0), "arm": _carry()}], [3.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}]],
@@ -318,6 +485,12 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		"calm": [[0.0, stand], [0.3, calm.call(0.02)], [0.7, calm.call(-0.02)], [1.1, calm.call(0.015)], [1.5, calm.call(-0.01)], [1.9, stand]],
 		"guard": [[0.0, guard], [0.5, guard2], [1.0, guard]],
 		"strike": [[0.0, guard], [0.12, wind], [0.24, hit], [0.32, hit], [0.55, guard]],
+		"jab": [[0.0, guard], [0.10, jab], [0.15, jab], [0.34, guard]],
+		"hook": [[0.0, guard], [0.11, hook1], [0.22, hook2], [0.29, hook2], [0.52, guard]],
+		"front_kick": [[0.0, guard], [0.15, knee], [0.27, kicked], [0.35, kicked], [0.48, knee], [0.70, guard]],
+		"reel_l": [[0.0, guard], [0.09, reel.call(1.0)], [0.26, reel.call(1.0)], [0.60, guard]],
+		"reel_r": [[0.0, guard], [0.09, reel.call(-1.0)], [0.26, reel.call(-1.0)], [0.60, guard]],
+		"reel_low": [[0.0, guard], [0.10, doubled], [0.38, doubled], [0.80, guard]],
 		"push": [[0.0, guard], [0.12, shove1], [0.28, shove2], [0.40, shove2], [0.65, guard]],
 		"block": [[0.0, guard], [0.10, block], [0.50, block], [0.70, guard]],
 		"blocking": [[0.0, block], [0.5, block2], [1.0, block]],
@@ -330,3 +503,15 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		"cap_on": [[0.0, stand], [0.35, cap3], [0.75, cap2], [1.0, cap1], [1.35, stand]],
 		"cap_off": [[0.0, stand], [0.30, cap1], [0.55, cap2], [0.90, cap3], [1.35, stand]],
 	}
+	# Whoever moves only the arms goes on standing at ease.
+	for id: String in out:
+		for f: Array in out[id]:
+			var p: Dictionary = f[1]
+			if not p.has("leg_l") and not p.has("leg") and not p.has("hips"):
+				p = p.duplicate()
+				p["leg_l"] = easy["leg_l"]
+				p["leg_r"] = easy["leg_r"]
+				if not p.has("dip"):
+					p["dip"] = easy["dip"]
+				f[1] = p
+	return out

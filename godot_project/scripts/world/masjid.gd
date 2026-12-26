@@ -234,15 +234,7 @@ static func wudu_area(w: Node3D, c: Vector3) -> void:
 		Kit.box(w, Vector3(0.5, 0.02, 0.05), c + Vector3(1.2, 0.045, -3.3 + i * 0.2), steel)
 	Kit.box(w, Vector3(0.3, 0.05, 6.7), c + Vector3(1.5, 0.98, 0), stone)
 	for i in 5:
-		var z := -2.5 + i * 1.25
-		var p := c + Vector3(1.62, 0.8, z)
-		Kit.limb(w, p, p + Vector3(-0.26, 0, 0), 0.028, 0.024, steel, 8)
-		Kit.limb(w, p + Vector3(-0.25, 0, 0), p + Vector3(-0.27, -0.09, 0), 0.024, 0.02, steel, 8)
-		Kit.limb(w, p + Vector3(-0.12, 0, 0), p + Vector3(-0.12, 0.09, 0), 0.012, 0.012, steel, 6)
-		Kit.box(w, Vector3(0.03, 0.02, 0.13), p + Vector3(-0.12, 0.1, 0), steel)
-		Kit.put(w, Kit.lathe([Vector2(0.2, 0), Vector2(0.17, 0.06), Vector2(0.16, 0.26), Vector2(0.21, 0.3), Vector2(0.21, 0.35), Vector2(0, 0.35)], 14), stone, c + Vector3(0.55, 0.03, z))
-		_bar_of_soap(w, c + Vector3(1.5, 1.02, z + 0.35))
-		w.taps.append({"seat": c + Vector3(0.55, 0.0, z), "stream": stream(w, p + Vector3(-0.275, -0.09, 0), 0.7), "women": i < 2})
+		tap(w, c + Vector3(1.62, 0, -2.5 + i * 1.25), 0.0, i < 2)
 	for z: float in [-3.4, 3.4]:
 		Kit.limb(w, c + Vector3(-1.5, 0, z), c + Vector3(-1.5, 2.7, z), 0.06, 0.06, stone, 8)
 	# Screens round the women's side.
@@ -257,6 +249,24 @@ static func wudu_area(w: Node3D, c: Vector3) -> void:
 	w._lamp(c + Vector3(0, 2.4, 1.5), 1.1, 5.0)
 	w._lamp(c + Vector3(0, 2.4, -1.8), 1.1, 5.0)
 	w._place("wudu_area", c + Vector3(-1.1, 0, 0.9), 2.6, 2.0)
+
+## A low tap on a wall with a stool before it. `at` is on the floor by the wall. Unturned, the wall is to the east.
+static func tap(w: Node3D, at: Vector3, turn := 0.0, women := false) -> Dictionary:
+	var n := Node3D.new()
+	w.add_child(n)
+	n.position = at
+	n.rotation.y = turn
+	var steel := Kit.mat(Color("c9ced2"), 0.2)
+	var p := Vector3(0, 0.8, 0)
+	Kit.limb(n, p, p + Vector3(-0.26, 0, 0), 0.028, 0.024, steel, 8)
+	Kit.limb(n, p + Vector3(-0.25, 0, 0), p + Vector3(-0.27, -0.09, 0), 0.024, 0.02, steel, 8)
+	Kit.limb(n, p + Vector3(-0.12, 0, 0), p + Vector3(-0.12, 0.09, 0), 0.012, 0.012, steel, 6)
+	Kit.box(n, Vector3(0.03, 0.02, 0.13), p + Vector3(-0.12, 0.1, 0), steel)
+	Kit.put(n, Kit.lathe([Vector2(0.2, 0), Vector2(0.17, 0.06), Vector2(0.16, 0.26), Vector2(0.21, 0.3), Vector2(0.21, 0.35), Vector2(0, 0.35)], 14), Kit.mat(Color("c8c5bc"), 0.6), Vector3(-0.86, 0.0, 0))
+	_bar_of_soap(n, Vector3(-0.12, 1.02, 0.35))
+	var t := {"seat": n.transform * Vector3(-0.86, 0, 0), "yaw": PI / 2 + turn, "high": 0.35, "stream": stream(n, p + Vector3(-0.275, -0.09, 0), 0.66), "women": women}
+	w.taps.append(t)
+	return t
 
 static func _bar_of_soap(w: Node3D, at: Vector3) -> void:
 	Kit.blob(w, at, Vector3(0.05, 0.025, 0.035), Kit.mat(Color("e6e4cf"), 0.4), 8)

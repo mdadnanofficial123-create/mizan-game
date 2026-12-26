@@ -2,7 +2,7 @@ extends Node
 ## Traffic rules, police and fines. Cameras and patrols see some things. Fines come as bills on the phone.
 
 const Roads := preload("res://scripts/world/roads.gd")
-const KINDS := {"red_light": ["Driving through a red light", 18, 2], "speeding": ["Driving too fast", 14, 2], "parking": ["Bad parking", 8, 0], "noise": ["Horn near a masjid at prayer time", 10, 1], "crash": ["Hitting something and driving on", 25, 3], "fled": ["Not stopping for the police", 60, 5]}
+const KINDS := {"red_light": ["Driving through a red light", 18, 2], "speeding": ["Driving too fast", 14, 2], "parking": ["Bad parking", 8, 0], "noise": ["Horn near a masjid at prayer time", 10, 1], "crash": ["Hitting something and driving on", 25, 3], "hit_run": ["Leaving somebody you hurt in the road", 120, 6], "fled": ["Not stopping for the police", 60, 5]}
 const LIMIT := 15.5  # Metres a second in town, about 56 km/h.
 const QUIET := 9.0  # Near a masjid or the school.
 

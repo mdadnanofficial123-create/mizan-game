@@ -11,6 +11,7 @@ signal ran_red
 signal crashed(force: float)
 signal ran_dry
 signal sliding
+signal dressed
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
@@ -28,6 +29,8 @@ var hull: Node3D
 var last_speed := 0.0
 var fall := 0.0
 var skid_wait := 0.0
+var hit_at := Vector3.ZERO  # Where it was hit last, and by what.
+var hit_on: Node
 
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -47,6 +50,7 @@ func dress(color: Color) -> void:
 	box.size = Vector3(spec["wide"] * 2.0, 1.3, spec["half"] * 2.0)
 	shape.shape = box
 	shape.position.y = 0.95
+	dressed.emit()
 
 func show_car(on: bool) -> void:
 	visible = on
@@ -132,6 +136,11 @@ func _physics_process(delta: float) -> void:
 	if absf(real) < absf(speed) * 0.6:
 		var force := absf(speed) - absf(real)
 		if force > 3.0:
+			hit_at = global_position + basis.z * float(spec["half"]) * signf(speed) + Vector3(0, 0.7, 0)
+			if get_slide_collision_count() > 0:
+				hit_at = get_slide_collision(0).get_position()
+				hit_at.y = maxf(hit_at.y, global_position.y + 0.55)
+				hit_on = get_slide_collision(0).get_collider()
 			crashed.emit(force)
 			if not state.is_empty():
 				state["dents"] = minf(100.0, float(state["dents"]) + force * 1.4)
@@ -176,10 +185,14 @@ func _sway(delta: float, turn: float, pull: float) -> void:
 	hull.rotation.z = lerpf(hull.rotation.z, lean, minf(1.0, delta * 6.0))
 	hull.position.y = lerpf(hull.position.y, clampf(-absf(pull) * 0.002, -0.04, 0.0), minf(1.0, delta * 5.0))
 
+## Brakes for people while the driver is not pressing on, and always for children.
 func _mind_people() -> void:
 	braking = false
+	var pressing := Input.is_action_pressed("move_forward") if speed >= 0.0 else Input.is_action_pressed("move_back")
 	var way := basis.z * (1.0 if speed >= 0.0 else -1.0)
 	for o: Array in people.call():
+		if pressing and not o[2]:
+			continue
 		var to: Vector3 = o[0] - global_position
 		var ahead: float = to.dot(way) - float(spec["half"]) - o[1]
 		if absf(to.dot(basis.x)) < float(spec["wide"]) + 0.3 + o[1] and to.dot(way) > 0.0 and ahead < 0.9 + speed * speed / 18.0:

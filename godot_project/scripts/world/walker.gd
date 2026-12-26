@@ -83,6 +83,7 @@ static func umbrella(color: Color, high: float) -> Node3D:
 
 ## Called by the crowd every physics step.
 func step(delta: float) -> void:
+	alive.feet_on = visible and anim.is_playing() and crowd != null and crowd.near_eye(global_position)
 	if busy or not visible:
 		speed = 0.0
 		return
@@ -124,6 +125,7 @@ func step(delta: float) -> void:
 		var gait := Moves.gait(tall, speed, brolly != null and brolly.visible, false, anim.current_animation)
 		Look.talk(model, false)
 		Moves.stride(anim, gait[0], gait[1])
+		alive.feet_speed = speed
 		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12))
 		turned = rotation.y
 	else:

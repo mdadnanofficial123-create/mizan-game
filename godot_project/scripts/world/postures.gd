@@ -43,13 +43,31 @@ const TABLE := {
 	"cradle": {"head": Vector3(24, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.01, -0.055, 0.155), "elbow": Vector3(1, -0.8, 0), "hand": Vector3(-1, 0.05, 0.1), "palm": Vector3(0, 0.9, -0.4), "curl": 0.3},
 		"arm_r": {"from": "chest", "to": Vector3(-0.055, -0.075, 0.150), "elbow": Vector3(-1, -0.8, 0), "hand": Vector3(1, 0.1, 0.15), "palm": Vector3(0, 0.9, -0.4), "curl": 0.3}},
 	"carry": {"spine": Vector3(-3, 0, 0), "arm": {"from": "chest", "to": Vector3(0.095, -0.120, 0.120), "elbow": Vector3(0.8, -1, -0.5), "hand": Vector3(-0.35, -0.1, 1), "palm": Vector3(-0.75, 0.65, 0), "curl": 0.25}},
+	# --- Eating, drinking and holding things, over any legs ---
+	"at_ease": {"dip": Vector3(0.006, -0.010, 0), "leg_l": {"to": Vector3(0.045, 0.045, 0.012), "knee": Vector3(0.22, 0, 1)}, "leg_r": {"to": Vector3(-0.052, 0.045, -0.012), "knee": Vector3(-0.30, 0, 1)}},
+	"eat_hold": {"spine": Vector3(4, 0, 0), "head": Vector3(14, -4, 0), "arm_r": {"from": "chest", "to": Vector3(-0.045, -0.055, 0.160), "elbow": Vector3(-0.8, -1, -0.2), "hand": Vector3(0.45, 0.25, 0.85), "palm": Vector3(0.75, 0.55, -0.3), "curl": 0.62}},
+	"eat_bite": {"spine": Vector3(7, 0, 0), "head": Vector3(9, 0, 0), "arm_r": {"from": "head", "to": Vector3(-0.058, -0.072, 0.112), "elbow": Vector3(-0.85, -0.9, 0.15), "hand": Vector3(0.70, 0.62, -0.05), "palm": Vector3(0.45, 0.1, -0.9), "curl": 0.62}},
+	"drink_hold": {"spine": Vector3(3, 0, 0), "head": Vector3(10, -4, 0), "arm_r": {"from": "chest", "to": Vector3(-0.060, -0.060, 0.165), "elbow": Vector3(-0.8, -1, -0.2), "hand": Vector3(0.35, 0.05, 1), "palm": Vector3(1, 0, -0.3), "curl": 0.72}},
+	"drink_up": {"spine": Vector3(-3, 0, 0), "head": Vector3(-19, 0, 0), "arm_r": {"from": "head", "to": Vector3(-0.045, -0.030, 0.150), "elbow": Vector3(-0.8, -0.7, 0.4), "hand": Vector3(0.40, 0.88, 0.10), "palm": Vector3(0.85, -0.3, 0.30), "curl": 0.72}},
+	"spray": {"spine": Vector3(6, 0, 0), "head": Vector3(6, 0, 0), "arm": {"from": "chest", "to": Vector3(0.030, -0.035, 0.200), "elbow": Vector3(0.8, -0.9, -0.2), "hand": Vector3(-0.2, 0, 1), "palm": Vector3(-0.9, 0, 0), "curl": 0.8}},
+	# --- Off their feet ---
+	"flung_back": {"hips": Vector3(0, 0.40, 0), "pelvis": Vector3(-46, 0, 8), "spine": Vector3(18, 8, 0), "head": Vector3(26, 0, 0), "leg_l": {"thigh": Vector3(0.18, -0.10, 1), "shin": Vector3(0.05, -0.55, 0.8)}, "leg_r": {"thigh": Vector3(-0.22, -0.55, 1), "shin": Vector3(-0.05, -0.9, 0.35)},
+		"arm_l": {"up": Vector3(0.9, 0.1, 0.35), "fore": Vector3(0.4, 0.5, 0.9), "curl": 0.2}, "arm_r": {"up": Vector3(-0.8, 0.3, 0.2), "fore": Vector3(-0.5, 0.2, 0.9), "curl": 0.2}},
+	"flung_front": {"hips": Vector3(0, 0.38, 0), "pelvis": Vector3(58, 0, -6), "spine": Vector3(-14, 6, 0), "head": Vector3(-26, 0, 0), "leg_l": {"thigh": Vector3(0.15, -0.45, -0.9), "shin": Vector3(0.05, 0.05, -1)}, "leg_r": {"thigh": Vector3(-0.15, -0.8, -0.5), "shin": Vector3(-0.05, -0.25, -1)},
+		"arm": {"up": Vector3(0.4, -0.1, 1), "fore": Vector3(0.05, 0.25, 1), "curl": 0.05}},
+	"lying": {"hips": Vector3(0, 0.062, 0), "pelvis": Vector3(-86, 0, 0), "spine": Vector3(-2, 4, 0), "head": Vector3(6, 24, 0), "leg_l": {"thigh": Vector3(0.12, 0.0, 1), "shin": Vector3(0.10, -0.02, 1), "knee": Vector3(0.2, 1, 0), "foot": Vector3(0.5, 0.75, 0.3), "top": Vector3(0.2, 0.3, -1)}, "leg_r": {"thigh": Vector3(-0.18, 0.62, 0.8), "shin": Vector3(0.0, -0.72, 0.55), "knee": Vector3(-0.2, 1, 0.2)},
+		"arm_l": {"up": Vector3(1, -0.05, -0.35), "fore": Vector3(0.75, -0.04, -0.6), "world": true, "palm": Vector3(0, 1, 0), "curl": 0.35}, "arm_r": {"from": "chest", "to": Vector3(-0.03, 0.105, 0.085), "elbow": Vector3(-1, 0.1, 0), "hand": Vector3(1, 0, 0.2), "palm": Vector3(0, -1, 0), "curl": 0.3}},
+	"prone": {"hips": Vector3(0, 0.068, 0), "pelvis": Vector3(87, 0, 0), "spine": Vector3(-3, 0, 0), "head": Vector3(-6, 52, 0), "leg_l": {"thigh": Vector3(0.10, -0.02, -1), "shin": Vector3(0.06, 0.02, -1), "knee": Vector3(0, -1, 0), "foot": Vector3(0.3, -0.1, -1), "top": Vector3(0, -1, 0)}, "leg_r": {"thigh": Vector3(-0.55, -0.02, -0.8), "shin": Vector3(0.1, 0.0, -1), "knee": Vector3(-0.5, -1, 0), "foot": Vector3(-0.3, -0.1, -1), "top": Vector3(0, -1, 0)},
+		"arm": {"up": Vector3(0.95, -0.08, 0.35), "fore": Vector3(-0.25, -0.08, 1), "world": true, "palm": Vector3(0, -1, 0), "curl": 0.1}},
+	"sit_up": {"hips": Vector3(0, 0.075, -0.16), "pelvis": Vector3(-26, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(12, 0, 0), "leg_l": {"to": Vector3(0.07, 0.045, 0.14), "knee": Vector3(0.2, 1, 0.3)}, "leg_r": {"to": Vector3(-0.08, 0.045, 0.23), "knee": Vector3(-0.3, 1, 0.2)},
+		"arm": {"to": Vector3(0.15, 0.03, -0.27), "elbow": Vector3(0.6, 0.2, -1), "hand": Vector3(0.3, 0, -1), "palm": Vector3(0, -1, 0), "curl": 0.05}},
 	# --- Wudu. The legs come from the base pose, seated at the taps or standing at a basin ---
 	"w_hands": {"spine": Vector3(16, 0, 0), "head": Vector3(16, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.055, -0.090, 0.165), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.75, -0.1, 0.65), "palm": Vector3(-0.2, 0.9, 0.1), "curl": 0.3},
 		"arm_r": {"from": "chest", "to": Vector3(-0.050, -0.070, 0.165), "elbow": Vector3(-0.9, -0.7, -0.3), "hand": Vector3(0.75, -0.1, 0.65), "palm": Vector3(-0.1, -1, 0.1), "curl": 0.35}},
 	"w_mouth": {"spine": Vector3(14, 0, 0), "head": Vector3(14, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.060, -0.100, 0.150), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.5, 0, 0.8), "palm": Vector3(-0.3, 0.9, 0)},
-		"arm_r": {"from": "head", "to": Vector3(-0.062, -0.025, 0.105), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.85, 0.42, -0.10), "palm": Vector3(0, 0.55, -0.85), "curl": 0.35}},
+		"arm_r": {"from": "head", "to": Vector3(-0.060, -0.052, 0.108), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.85, 0.42, -0.10), "palm": Vector3(0, 0.55, -0.85), "curl": 0.35}},
 	"w_nose": {"spine": Vector3(14, 0, 0), "head": Vector3(12, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.060, -0.100, 0.150), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.5, 0, 0.8), "palm": Vector3(-0.3, 0.9, 0)},
-		"arm_r": {"from": "head", "to": Vector3(-0.058, 0.005, 0.110), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.80, 0.52, -0.10), "palm": Vector3(0, 0.45, -0.9), "curl": 0.45}},
+		"arm_r": {"from": "head", "to": Vector3(-0.056, -0.028, 0.112), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.80, 0.52, -0.10), "palm": Vector3(0, 0.45, -0.9), "curl": 0.45}},
 	"w_face": {"spine": Vector3(16, 0, 0), "head": Vector3(12, 0, 0), "arm": {"from": "head", "to": Vector3(0.048, -0.035, 0.090), "elbow": Vector3(0.9, -0.9, 0.2), "hand": Vector3(-0.12, 1, 0.02), "palm": Vector3(-0.25, 0, -1), "curl": 0.12}},
 	"w_face_low": {"spine": Vector3(16, 0, 0), "head": Vector3(8, 0, 0), "arm": {"from": "head", "to": Vector3(0.060, -0.080, 0.080), "elbow": Vector3(0.9, -0.9, 0.2), "hand": Vector3(-0.22, 1, 0.06), "palm": Vector3(-0.4, 0, -1), "curl": 0.2}},
 	"w_right": {"spine": Vector3(12, -6, 0), "head": Vector3(16, -14, 0), "arm_r": {"from": "chest", "to": Vector3(-0.055, -0.030, 0.215), "elbow": Vector3(-0.8, -1, 0), "hand": Vector3(0.1, 0.35, 1), "palm": Vector3(0.7, 0.6, 0), "curl": 0.15},
@@ -89,6 +107,23 @@ static func pose(id: String, base := "") -> Dictionary:
 				p[k] = b[k]
 	_ready_poses[key] = p
 	return p
+
+## Any pose held while sitting on a seat of this height. The feet keep to the floor in front of it.
+static func on_seat(id: String, high: float, tall: float) -> Dictionary:
+	var p: Dictionary = pose(id, "bench").duplicate(true)
+	p["hips"] = seated("bench", high, tall)[0]["hips"]
+	return p
+
+## A sitting pose on a seat of this height, as [pose, how far the whole body must be lifted].
+## Long legs fold more on a low seat. Short legs hang from a high one.
+static func seated(id: String, high: float, tall: float) -> Array:
+	var p: Dictionary = pose(id).duplicate(true)
+	if not p.has("hips"):
+		return [p, 0.0]
+	var want := high / tall + 0.050
+	var hips := clampf(want, 0.17, 0.305)
+	p["hips"] = Vector3(0, hips, (p["hips"] as Vector3).z)
+	return [p, (want - hips) * tall]
 
 static func mirrored(p: Dictionary) -> Dictionary:
 	var out := {}
@@ -135,12 +170,26 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5) -> void:
 	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
 	if old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()
+	var now := []
+	for i in sk.get_bone_count():
+		now.append(sk.get_bone_global_pose(i))
+	var from_ends := Rig.ends(d, now)
 	var move := func(k: float) -> void:
 		# The trunk leads. Arms, hands and head arrive a little later, as they do in life.
+		var turn := from.duplicate() as Array
 		for n in used.size():
 			var i := used[n]
-			sk.set_bone_pose_rotation(i, from[i].slerp(goal["turn"][i], smoothstep(0.0, 1.0, k * 1.24 - late[n])))
-		sk.set_bone_pose_position(hips, start.lerp(goal["hips"], smoothstep(0.0, 1.0, k * 1.24)))
+			turn[i] = from[i].slerp(goal["turn"][i], smoothstep(0.0, 1.0, k * 1.24 - late[n]))
+		var x := smoothstep(0.0, 1.0, k * 1.24)
+		var hips_at := start.lerp(goal["hips"], x)
+		if k < 1.0:
+			Rig.limbs(d, turn, hips_at, Rig.between(from_ends, goal["ends"], x, smoothstep(0.0, 1.0, k * 1.24 - 0.12), d["H"]))
+		else:
+			for i in used:
+				turn[i] = goal["turn"][i]
+		for i in used:
+			sk.set_bone_pose_rotation(i, turn[i])
+		sk.set_bone_pose_position(hips, hips_at)
 	if seconds <= 0.02 or not model.is_inside_tree():
 		move.call(1.0)
 		return

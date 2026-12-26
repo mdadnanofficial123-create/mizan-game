@@ -493,3 +493,8 @@ func stand_in_rows() -> Array:
 func rows_done() -> void:
 	player_prays = false
 	_leave_masjid()
+
+## Close enough to the camera for the feet to be seen.
+func near_eye(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and at.distance_squared_to(cam.global_position) < 200.0

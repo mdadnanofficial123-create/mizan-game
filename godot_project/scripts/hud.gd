@@ -2,6 +2,7 @@ extends Control
 ## In-game HUD. Goals sit top right, who you are top left, the map and time bottom left,
 ## and everything spoken or shown as text shares the subtitle area at the bottom.
 
+const Vitals := preload("res://scripts/ui/vitals.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
 const CityMap := preload("res://scripts/ui/city_map.gd")
@@ -40,6 +41,7 @@ var missions: Node
 var show_all := false
 var notes := 0
 var meter_box: VBoxContainer
+var vitals: Control
 var calm_edge: TextureRect
 var meter_text: Label
 var meter_bar: ProgressBar
@@ -118,6 +120,10 @@ func _build_map() -> void:
 	v.add_child(dots)
 	map = Minimap.new()
 	v.add_child(map)
+	vitals = Vitals.new()
+	add_child(vitals)
+	vitals.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	vitals.position += Vector2(16 + map.custom_minimum_size.x + 14, -14 - 66)
 
 func _build_bottom() -> void:
 	bottom = VBoxContainer.new()
@@ -204,6 +210,7 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	map.people = people
 	map.goals = goals
 	city.world = world
+	vitals.game = player.get_parent()
 	city.player = player
 	city.goals = goals
 
@@ -319,7 +326,7 @@ func meter(text: String, value: float) -> void:
 ## Dark, soft edges around the view while the player is still in prayer.
 func vignette(alpha: float) -> void:
 	calm_edge.modulate.a = alpha
-	for c: Control in [who.get_parent(), map.get_parent(), tasks]:
+	for c: Control in [who.get_parent(), map.get_parent(), tasks, vitals]:
 		c.modulate.a = 1.0 - alpha  # Goals and numbers can wait.
 
 func hide_prompt() -> void:

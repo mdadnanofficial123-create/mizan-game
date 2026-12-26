@@ -2,6 +2,8 @@ extends Node
 ## What you know of the city: places found, viewpoints, your own mark on the map, taxis, and
 ## prayer places in the districts.
 
+const Kit := preload("res://scripts/world/kit.gd")
+const Masjid := preload("res://scripts/world/masjid.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
 const VIEWS := {"summit": [Vector3(0, 0, 288), "the top of the hill"], "old_roofs": [Vector3(-148, 0, -115.5), "the roofs of the Old Quarter"], "works_roof": [Vector3(110, 0, 66), "the warehouse roof"], "home_roof": [Vector3(-83, 0, 27), "the roof by the small houses"]}
 
@@ -14,11 +16,26 @@ func start() -> void:
 	for id: String in ["old_masjid", "west_masjid", "seamen"]:
 		var v: Dictionary = game.world.venues[id]
 		var wudu: Vector3 = v["door"] + (v["door"] - v["at"]).normalized().rotated(Vector3.UP, PI / 2) * 2.6
+		var out: Vector3 = (v["door"] - v["at"]).normalized()
+		_taps(wudu, out)
 		game.place("wudu_" + id, wudu, 1.6, func() -> String: return "" if GameState.wudu else "Make wudu", func() -> void: await game._use("wudu_area", null))
 	game.hud.city.clicked.connect(func(at: Variant) -> void: set_mark(at))
 	game.city.phone.apps["Taxi"] = ["From 3 coins, to any place you know", taxi]
 	for id: String in ["home", "clinic", "library"]:
 		known[id] = true
+
+## Two taps on a low tiled wall beside a prayer place.
+func _taps(at: Vector3, out: Vector3) -> void:
+	var turn := atan2(-out.z, out.x) + PI  # The wall is on the side of the building.
+	var n := Node3D.new()
+	game.world.add_child(n)
+	n.position = Vector3(at.x, 0, at.z)
+	n.rotation.y = turn
+	Kit.box(n, Vector3(0.16, 1.3, 2.6), Vector3(0.75, 0.65, 0), Kit.mat(Color("d8e8e4"), 0.35), true)
+	Kit.box(n, Vector3(0.19, 0.08, 2.6), Vector3(0.75, 1.3, 0), Kit.mat(Color("2f8f86"), 0.4))
+	Kit.box(n, Vector3(0.45, 0.02, 2.4), Vector3(0.4, 0.02, 0), Kit.mat(Color("3b4046"), 0.4))
+	for z: float in [-0.62, 0.62]:
+		Masjid.tap(game.world, n.transform * Vector3(0.67, 0.02, z), turn)
 
 func place_of(id: String) -> Vector3:
 	return Vector3(-12, 0, -4.6) if id == "home" else game.world.venues[id]["door"]

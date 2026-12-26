@@ -220,7 +220,12 @@ static func _bathroom(w: Node3D) -> void:
 	Kit.box(w, Vector3(3.74, 1.4, 0.03), Vector3(-9.0, 0.7, -19.86), tiles)
 	Kit.box(w, Vector3(3.74, 1.4, 0.03), Vector3(-9.0, 0.7, -15.87), tiles)
 	Kit.box(w, Vector3(0.03, 1.4, 3.98), Vector3(-7.14, 0.7, -17.87), tiles)
-	w.home_tap = {"seat": Vector3(-8.9, 0.05, -19.0), "stream": preload("res://scripts/world/masjid.gd").stream(w, Vector3(-8.9, 1.12, -19.6), 0.2), "women": false}
+	# A low tap with a stool, between the shower and the toilet.
+	w.home_tap = preload("res://scripts/world/masjid.gd").tap(w, Vector3(-7.17, 0.03, -17.85))
+	w.home_tap["home"] = true
+	Kit.box(w, Vector3(0.45, 0.012, 0.45), Vector3(-7.5, 0.036, -17.85), Kit.mat(Color("8fa3a6"), 0.4))
+	for i in 5:
+		Kit.box(w, Vector3(0.38, 0.012, 0.025), Vector3(-7.5, 0.042, -18.0 + i * 0.075), Kit.mat(Color("3b4046"), 0.4))
 	Furnish.put(w, "bathroomSink", Vector3(-8.9, 0.03, -19.55), 0.0, 0.7, {}, true, 0.98)
 	Kit.box(w, Vector3(0.75, 0.9, 0.03), Vector3(-8.9, 1.75, -19.84), Kit.mat(Color("d9e8ec"), 0.05))
 	Furnish.put(w, "toilet", Vector3(-7.55, 0.03, -16.45), -PI / 2.0, 0.5, {}, true, 0.8)

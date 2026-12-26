@@ -55,7 +55,7 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 		c.state = state
 		c.dress(Color(state["color"]))
 	c.traffic = traffic
-	c.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3])
+	c.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3, not GameState.explore or game.actions.is_child(n)])
 	c.road_grip = func() -> float: return game.weather.grip()
 	c.ran_red.connect(func() -> void:
 		game.hud.show_toast("That light was red. People crossing trust you to stop.")
@@ -240,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode in ["bus", "lift"]:
 		get_viewport().set_input_as_handled()
 		skip = true
-	elif mode == "drive" and absf(car.speed) < 1.5:
+	elif mode == "drive" and absf(car.speed) < (4.0 if car.has_node("Burning") else 1.5):
 		get_viewport().set_input_as_handled()
 		_stop_driving()
 
@@ -307,6 +307,11 @@ func _drive() -> void:
 	game.sound.play("car_door_open")
 	game.sound.later("car_door_close", 0.55)
 	game.sound.later("engine_start", 0.9)
+	if car.state.get("burnt", false):
+		mode = ""
+		game.hud.show_toast("There is nothing left to drive. Call a tow truck on your phone.")
+		return
+	car.hull.rotation = Vector3.ZERO
 	car.driving = true
 	player.set_frozen(true)
 	var open_air: bool = car.spec["model"] == "motorbike"
@@ -321,7 +326,28 @@ func _drive() -> void:
 	player.spring_arm.spring_length = 6.5
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
-		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It brakes for people.", 7.0)
+		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. Let go of W and it brakes for people. Press on, and it will not.", 7.0)
+
+## The rider leaves the motorbike without wanting to.
+func thrown_off(push: Vector3) -> void:
+	if mode != "drive":
+		return
+	var c := car
+	c.speed = 0.0
+	c.driving = false
+	mode = ""
+	game.sound.motor(-1.0)
+	game.hud.meter("", 0.0)
+	c.hull.rotation.z = 1.25  # The machine lies on its side until somebody lifts it.
+	player.model.rotation = Vector3(0, c.rotation.y, 0)
+	player.global_position = c.global_position + Vector3(0, 0.3, 0)
+	player.get_node("CollisionShape3D").set_deferred("disabled", false)
+	player.spring_arm.spring_length = player.zoom
+	if GameState.explore:
+		game.city.garage.left(c)
+	player.Postures.release(player.model)
+	game.city.body.throw(push, 1.6)
+	game.city.body.hurt(push.length() * 2.2, "a fall from the motorbike")
 
 func _stop_driving() -> void:
 	for off: Vector3 in [Vector3(1.6, 0, 0.3), Vector3(-1.6, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:

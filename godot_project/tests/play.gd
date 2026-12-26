@@ -242,9 +242,9 @@ func walk() -> void:
 	key(KEY_W, false)
 	# start, key, seconds, axis, must pass (+) or must stay short of (-) this value along the key's direction
 	for t: Array in [
-		["walks into the masjid", Vector3(19, 0.1, -8), KEY_W, 2.2, true, -13.0],
+		["walks into the masjid", Vector3(19, 0.1, -8), KEY_W, 3.2, true, -13.0],
 		["closed front door is solid", Vector3(-14, 0.1, -7), KEY_W, 1.4, false, -9.0],
-		["walks through the open front door", Vector3(-14, 0.1, -7), KEY_W, 1.6, true, -10.5],
+		["walks through the open front door", Vector3(-14, 0.1, -7), KEY_W, 2.4, true, -10.5],
 		["home wall is solid", Vector3(-20, 0.1, -7), KEY_W, 1.4, false, -9.0],
 		["walks into the shop", Vector3(13, 0.1, 6), KEY_S, 1.6, true, 9.0],
 		["shop window is solid", Vector3(16.1, 0.1, 6), KEY_S, 1.4, false, 7.6],
@@ -465,6 +465,7 @@ func drive() -> void:
 	car.global_position = Vector3(1.75, 0.02, 34)
 	car.rotation.y = PI
 	car.speed = 13.0
+	key(KEY_W, false)
 	who.global_position = Vector3(1.75, 0, 12)
 	var least := 99.0
 	for i in 300:
@@ -472,6 +473,7 @@ func drive() -> void:
 		least = minf(least, car.global_position.z - who.global_position.z - 2.1)
 	check(least > 0.3 and absf(car.speed) < 0.1, "the car stops for a person (%.1f m away)" % least)
 	who.global_position = Vector3(60, 0, 60)
+	key(KEY_W, true)
 	car.global_position = Vector3(-16, 0.02, 0)
 	car.rotation.y = PI
 	await wait(2.5)
@@ -530,10 +532,9 @@ func prayers() -> void:
 	check(g.hud.banner_tr.text == line, "nobody moves before the imam")
 	await wait(1.6)
 	await tap(KEY_E)
-	await wait(0.3)
 	var a0: Quaternion = imam.get_bone_pose_rotation(bone)
 	var b0: Quaternion = mine.get_bone_pose_rotation(bone)
-	await wait(0.2)
+	await wait(0.35)
 	check(imam.get_bone_pose_rotation(bone).angle_to(a0) > mine.get_bone_pose_rotation(bone).angle_to(b0), "the imam moves first")
 	await settle()
 	check(gs.prayed.has("dhuhr") and gs.prayer_total == 2, "Dhuhr is prayed behind him")
@@ -703,7 +704,7 @@ func fights() -> void:
 		count = gs.wrongs(a.id_of(bad)).size()
 		match how:
 			"strike":
-				for i in 8:
+				for i in 16:
 					if f.foe == null and f.trouble.is_empty():
 						break
 					p.face(bad.global_position)
@@ -750,7 +751,7 @@ func fights() -> void:
 		if p.down:
 			break
 	check(p.down, "without defence the player is knocked down")
-	await wait(4.0)
+	await wait(6.0)
 	check(not p.down and not p.frozen and f.foe == null, "and gets up again")
 	# A child can only push.
 	gs.new_life({})
@@ -925,7 +926,8 @@ func park_life() -> void:
 		await wait(0.3)
 		g._guard(g._wudu)
 		await wait(1.0)
-		var tap: Dictionary = g.world.taps[2] if place == "taps" else g.world.home_tap
+		var tap: Dictionary = g.Wudu._tap(g, place == "home")
+		check(absf(angle_difference(p.model.rotation.y, tap["yaw"])) < 0.05, place + ": you face the tap")
 		check(tap["stream"].visible and p.frozen and p.global_position.distance_to(tap["seat"]) < 0.3, place + ": water runs and you sit or stand at it")
 		var time := 1.0
 		while g.busy and time < 40.0:
@@ -1263,7 +1265,7 @@ func start() -> void:
 ## Answers the list on the left by the text of a row. An empty text closes it.
 func sheet(text: String) -> bool:
 	var g := current_scene
-	for i in 240:
+	for i in 720:
 		if g.sheet.visible:
 			break
 		await process_frame

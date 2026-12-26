@@ -120,8 +120,9 @@ func _use(s: Array) -> bool:
 	return true
 
 func eat(id: String) -> void:
-	game.player.act("interact")
+	await game.city.meals.have(id, items[id])
 	game.city.needs.eat(items[id])
+	game.city.body.heal(float(items[id].get("food", 0)) * 0.12 + float(items[id].get("water", 0)) * 0.06)
 	if not GameState.city.get("said_bismillah", false):
 		GameState.city["said_bismillah"] = true
 		game.hud.show_toast("Bismillah. You eat with your right hand, and slowly.")

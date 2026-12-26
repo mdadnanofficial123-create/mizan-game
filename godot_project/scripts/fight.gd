@@ -13,16 +13,28 @@ var game: Node3D
 var foe: Node3D  # The person who is angry with the player.
 var began := false  # The other one began it.
 var heat := 0  # How angry. At 0 it is over.
+var most := 3
 var worn := 0
 var breath := 5
 var hits := 0
 var next := 0.0
 var lands := -1.0
+var theirs := "strike"  # The blow that is on its way.
 var acting := 0.0
 var away := 0.0
 var cool := 0.0
 var trouble := {}  # {bad, weak, heat, left, swing}: one person pushing another about.
 var quiet := 0.0
+var chain := 0  # Which blow of a combination comes next.
+var chain_time := 0.0
+var guard_since := 0.0  # How long the guard has been up. A guard raised just in time turns the blow aside.
+var bruise := 0.0  # Blows since the last time the other one lost heart.
+var opening := 0.0  # The other one is off balance.
+var sparring := false  # Training with somebody who agreed to it.
+var panel: Control
+const CHAIN := [["jab", 0.12, 0.30, "reel_r"], ["strike", 0.22, 0.40, "reel_l"], ["hook", 0.20, 0.42, "reel_r"], ["front_kick", 0.27, 0.62, "reel_low"]]
+
+signal bout_over(won: bool)
 var spot: Area3D
 var mark: MeshInstance3D
 
@@ -40,9 +52,16 @@ func _ready() -> void:
 	game.add_child(spot)
 	mark = Kit.put(game, Kit.lathe([Vector2(0, -0.16), Vector2(0.12, 0.02), Vector2(0, 0.14)], 4), Kit.mat(Style.ROSE, 0.4, false, 0.8))
 	mark.visible = false
+	panel = load("res://scripts/ui/fight_panel.gd").new()
+	panel.fight = self
+	game.hud.add_child(panel)
 
 func upset(n: Node3D) -> bool:
 	return n != null and (n == foe or (not trouble.is_empty() and n in [trouble["bad"], trouble["weak"]]))
+
+## The one to be stopped. Blows go there first, never to the person who is being protected.
+func against(n: Node3D) -> bool:
+	return n != null and (n == foe or (not trouble.is_empty() and n == trouble["bad"]))
 
 func young() -> bool:
 	return game.actions.is_child(game.player)
@@ -68,43 +87,96 @@ func _hit(kind: String) -> void:
 	var p: CharacterBody3D = game.player
 	if kind == "strike" and young():
 		kind = "push"
-	var n: Node3D = game.actions.facing(1.7, true)
+	var n: Node3D = game.actions.facing(1.9, true)
+	if foe and n == null and foe.global_position.distance_to(p.global_position) < 2.1:
+		n = foe
 	cool = 0.6
 	if n and kind == "strike" and game.actions.is_child(n):
 		game.hud.show_toast("You stop your hand. A child is never hit.")
 		return
 	if n:
 		p.face(n.global_position)
-	p.act(kind)
-	p.action_time = 0.5
-	await game.actions.wait(0.24)
-	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 1.9:
-		_landed(n, kind)
+	var clip := kind
+	var reach := 0.24
+	var reel := "hurt"
+	var tired: bool = not game.city.body.spend(0.055)
+	if kind == "strike":
+		if chain_time <= 0.0:
+			chain = 0
+		var c: Array = CHAIN[chain % CHAIN.size()]
+		clip = c[0]
+		reach = c[1]
+		cool = float(c[2]) * (1.6 if tired else 1.0)
+		reel = c[3]
+		chain += 1
+		chain_time = cool + 0.55
+	p.act(clip)
+	if tired:
+		p.anim.speed_scale = 0.75
+	p.action_time = cool * 0.85
+	# A step into the blow.
+	if n and n.global_position.distance_to(p.global_position) > 1.15:
+		p.shove = (n.global_position - p.global_position).normalized() * 1.7
+	await game.actions.wait(reach)
+	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 2.0:
+		_landed(n, kind, reel, clip)
+	elif clip != "push":
+		game.sound.play("cloth", null, -6.0)
 
-func _landed(n: Node3D, kind: String) -> void:
+## The instant of contact: a flash of dust, a short halt, a sound and a shake.
+func _contact(at: Vector3, force: float, stopped := false) -> void:
+	game.sound.play("hit" if not stopped else "thud", at, -4.0 + force * 5.0)
+	game.city.wreck._puff(at, Color(0.95, 0.92, 0.85, 0.55) if not stopped else Color(0.7, 0.8, 0.95, 0.5), 7, 0.28, 1.7, 0.22)
+	game.city.body.shake(0.16 + force * 0.25)
+	var halted: Array = [game.player.anim, foe.anim if foe else null]
+	for a: Variant in halted:
+		if a:
+			a.speed_scale *= 0.05
+	await get_tree().create_timer(0.055).timeout
+	for a: Variant in halted:
+		if a and is_instance_valid(a) and a.speed_scale < 0.1:
+			a.speed_scale = 1.0
+
+func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 	var p: CharacterBody3D = game.player
 	var protecting: bool = not trouble.is_empty() and n == trouble["bad"]
 	var needed: bool = not n.has_meta("down") and ((n == foe and began and heat > 0) or protecting)
-	game.sound.play("hit")
+	var at: Vector3 = n.global_position + Vector3(0, n.tall * (0.62 if clip == "front_kick" else 0.82), 0) + (p.global_position - n.global_position).normalized() * 0.2
 	if n.has_meta("down"):
+		_contact(at, 0.3)
 		_wrong(n, kind)
+		return
+	# Somebody who is ready for it can stop a blow, but not twice, and not when off balance.
+	if n == foe and kind == "strike" and opening <= 0.0 and acting <= 0.0 and randf() < (0.30 if sparring else 0.16):
+		n.anim.speed_scale = 1.0
+		n.anim.play("block", 0.06)
+		acting = 0.45
+		_contact(at, 0.1, true)
+		opening = 0.8
 		return
 	if n.rest_pose != "":
 		game.Postures.release(n.model)
 		n.set_meta("sat", n.rest_pose)
 		n.rest_pose = ""
-	_knock(n, (n.global_position - p.global_position), 0.45 if kind == "push" else 0.25)
+	_contact(at, 0.8 if clip in ["front_kick", "hook"] else 0.4)
+	_knock(n, (n.global_position - p.global_position), 0.45 if kind == "push" else (0.6 if clip == "front_kick" else 0.2), reel if kind == "strike" else "hurt")
 	if not needed:
 		_wrong(n, kind)
 		return
 	if protecting:
 		_turn_on_player()
-	next = maxf(next, 1.4)
+	next = maxf(next, 0.9 if chain < CHAIN.size() else 1.5)
 	if kind == "strike":
 		hits += 1
-		heat -= 1
+		bruise += 1.0 + (1.0 if clip == "front_kick" else 0.0) + (1.0 if opening > 0.0 else 0.0)
+		if bruise >= 2.0:
+			bruise = 0.0
+			heat -= 1
+		if GameState.explore:
+			GameState.practise("defence", 0.5)
 		if heat <= 0:
-			game.actions.knock_down(n, 12.0)
+			if not sparring:
+				game.actions.knock_down(n, 12.0)
 			_end("struck")
 	else:
 		worn += 1
@@ -235,6 +307,10 @@ func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
 	foe = n
 	began = they_began
 	heat = how_angry
+	most = how_angry
+	bruise = 0.0
+	chain = 0
+	opening = 0.0
 	worn = 0
 	hits = 0
 	breath = 5
@@ -245,14 +321,18 @@ func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
 	n.busy = true
 	n.rest_pose = ""
 	game.player.stance = "guard"
+	game.player.lock = n
 	if GameState.steps.get("knows_defence", 0) == 0:
 		GameState.steps["knows_defence"] = 1
-		game.hud.show_toast("Hold the right mouse button to block and press Space to step aside. E calms, V holds back, X pushes away. Or simply walk away.", 7.0)
+		game.hud.show_toast("Left mouse strikes, and keeps a combination going. Hold right mouse to block. Raise the guard just in time and the blow is turned aside. Space steps away, E calms, V holds back. Or simply walk away.", 7.0)
 
 func _physics_process(delta: float) -> void:
 	var p: CharacterBody3D = game.player
 	cool = maxf(cool - delta, 0.0)
+	chain_time = maxf(chain_time - delta, 0.0)
+	opening = maxf(opening - delta, 0.0)
 	p.blocking = InputMap.has_action("block") and Input.is_action_pressed("block") and _ready_to_act() and p.action_time <= 0.0
+	guard_since = guard_since + delta if p.blocking else 0.0
 	_scene(delta)
 	if foe:
 		_foe(delta)
@@ -262,7 +342,7 @@ func _physics_process(delta: float) -> void:
 	if at:
 		mark.global_position = at.global_position + Vector3(0, at.tall + 0.35, 0)
 		mark.rotation.y += delta * 2.0
-	if foe:
+	if foe and not GameState.explore:
 		game.hud.meter("Breath", breath / 5.0)
 
 func _foe(delta: float) -> void:
@@ -291,13 +371,17 @@ func _foe(delta: float) -> void:
 		var speed := 2.1 if d > 1.25 else -0.9
 		n.global_position += to / maxf(d, 0.01) * speed * delta
 		var gait: Array = game.crowd.Walker.Moves.gait(n.tall, absf(speed))
-		n.play(gait[0])
-		n.anim.speed_scale = gait[1] * signf(speed)
+		var clip := "guard_walk" if d < 3.5 else str(gait[0])
+		if n.anim.current_animation != clip:
+			n.anim.play(clip, 0.2)
+		n.anim.speed_scale = (absf(speed) / game.crowd.Walker.Moves.natural_speed(n.tall, clip) if clip == "guard_walk" else gait[1]) * signf(speed)
 	elif next <= 0.0:
-		next = randf_range(1.5, 2.5)
-		lands = 0.42
-		acting = 0.95
-		n.anim.play("push" if young() else "strike", 0.12, 0.58)
+		next = randf_range(1.5, 2.5) if randf() < 0.65 else 0.9
+		theirs = "push" if young() else ["jab", "strike", "strike", "hook", "front_kick"].pick_random()
+		var pace: float = {"jab": 0.42, "strike": 0.58, "hook": 0.55, "front_kick": 0.62, "push": 0.58}[theirs]
+		lands = {"jab": 0.12, "strike": 0.245, "hook": 0.22, "front_kick": 0.27, "push": 0.245}[theirs] / pace
+		acting = lands + 0.5
+		n.anim.play(theirs, 0.12, pace)
 		n.anim.speed_scale = 1.0
 	else:
 		n.anim.speed_scale = 1.0
@@ -306,16 +390,31 @@ func _foe(delta: float) -> void:
 
 func _lands(d: float) -> void:
 	var p: CharacterBody3D = game.player
-	if d > 1.75 or p.dodging > 0.0 or p.blocking:
-		if p.blocking and d <= 1.75:
-			game.sound.play("hit")
+	var at := p.global_position + Vector3(0, p.tall * 0.8, 0) + (foe.global_position - p.global_position).normalized() * 0.25
+	if d > (2.0 if theirs == "front_kick" else 1.75) or p.dodging > 0.0 or p.blocking:
+		if p.blocking and d <= 2.0:
+			_contact(at, 0.1, true)
+			if guard_since < 0.28:
+				# Turned aside: the other one stumbles, and there is a moment to answer or to hold them.
+				opening = 1.5
+				acting = 1.2
+				next = maxf(next, 1.6)
+				foe.anim.speed_scale = 1.0
+				foe.anim.play("reel_l", 0.06)
+				game.hud.meter("Turned aside!", 1.0)
+				get_tree().create_timer(0.9).timeout.connect(func() -> void: game.hud.meter("", 0.0))
+				GameState.practise("defence", 1.0)
+			else:
+				game.city.body.spend(0.10)
 		worn += 1
 		_tire()
 		return
 	breath -= 1
-	game.sound.play("hit")
-	p.act("hurt")
-	p.shove = (p.global_position - foe.global_position).normalized() * 2.2
+	_contact(at, 0.7)
+	p.act({"jab": "reel_r", "strike": "reel_l", "hook": "reel_r", "front_kick": "reel_low"}.get(theirs, "hurt"))
+	p.shove = (p.global_position - foe.global_position).normalized() * (3.2 if theirs == "front_kick" else 2.0)
+	chain = 0
+	game.city.body.hurt({"jab": 4.0, "strike": 7.0, "hook": 8.0, "front_kick": 10.0}.get(theirs, 2.0) * (0.4 if sparring else 1.0), "a blow")
 	if breath <= 0:
 		_player_falls()
 
@@ -328,7 +427,12 @@ func _tire() -> void:
 			_end("tired")
 
 func _player_falls() -> void:
-	tumble("lost")
+	if not GameState.explore or foe == null:
+		tumble("lost")
+		return
+	var push: Vector3 = (game.player.global_position - foe.global_position).normalized() * 2.4 + Vector3(0, 1.5, 0)
+	_end("lost")
+	game.city.body.throw(push, 1.8, true)
 
 ## The player ends up on the ground, and gets up again after a moment.
 func tumble(end := "") -> void:
@@ -348,7 +452,14 @@ func _end(how: String) -> void:
 	var n := foe
 	foe = null
 	game.player.stance = ""
+	game.player.lock = null
 	game.hud.meter("", 0.0)
+	if sparring:
+		sparring = false
+		n.busy = false
+		n.anim.speed_scale = 1.0
+		bout_over.emit(how != "lost" and how != "left")
+		return
 	if not n.has_meta("down"):
 		_resume(n)
 	if not began:
@@ -382,11 +493,11 @@ func _resume(n: Node3D) -> void:
 	else:
 		game.crowd._wander(n)
 
-func _knock(n: Node3D, dir: Vector3, far: float) -> void:
+func _knock(n: Node3D, dir: Vector3, far: float, clip := "hurt") -> void:
 	dir.y = 0.0
 	dir = dir.normalized() * far
 	n.anim.speed_scale = 1.0
-	n.anim.play("hurt", 0.05)
+	n.anim.play(clip, 0.05)
 	acting = 0.7 if n == foe else acting
 	lands = -1.0 if n == foe else lands
 	var from := n.global_position + Vector3(0, 0.6, 0)
@@ -505,6 +616,8 @@ func drop() -> void:
 	if foe:
 		var n := foe
 		foe = null
+		sparring = false
+		game.player.lock = null
 		game.player.stance = ""
 		game.hud.meter("", 0.0)
 		_resume(n)

@@ -7,6 +7,7 @@ signal got_off
 signal splashed
 signal fell(speed: float)
 signal stepped
+signal jumped
 
 const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -14,8 +15,8 @@ const Controls := preload("res://scripts/controls.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
-@export var walk_speed := 3.5
-@export var run_speed := 6.0
+@export var walk_speed := 2.15
+@export var run_speed := 5.8
 @export var jump_velocity := 4.5
 @export var turn_speed := 12.0
 @export var mouse_sensitivity := 0.003
@@ -30,12 +31,14 @@ var crouched := false
 var sat := 0.0
 var stance := ""  # "guard" while somebody is angry with the player.
 var blocking := false
+var lock: Node3D  # The opponent the body stays turned to in a fight.
 var dodging := 0.0
 var shove := Vector3.ZERO  # Pushed by someone, or stepping aside.
 var down := false
 var winded := false  # Out of breath in a race.
 var world: Node3D
 var pace := 1.0  # Slower when tired, hungry or carrying much.
+var limp := false  # Badly hurt.
 var weary := false  # Too tired to run.
 var swimming := false
 var ladder := {}
@@ -89,6 +92,8 @@ func _use_model(m: Node3D, turn: float) -> void:
 	m.rotation.y = turn
 	tall = Look.height(m)
 	alive = Look.Alive.of(m)
+	alive.feet_rays = true
+	alive.feet_not = [get_rid()] as Array[RID]
 	anim = m.get_node("AnimationPlayer") as AnimationPlayer
 	_play("idle")
 
@@ -186,6 +191,7 @@ func _physics_process(delta: float) -> void:
 		return
 	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		velocity.y = jump_velocity
+		jumped.emit()
 		_play("jump")
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -195,7 +201,7 @@ func _physics_process(delta: float) -> void:
 	if blocking:
 		move_dir *= 0.35
 	crouched = Input.is_action_pressed("crouch") and is_on_floor()
-	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded and not weary else walk_speed) * pace
+	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded and not weary and not limp else walk_speed) * pace * (0.62 if limp else 1.0)
 	# Weight: getting going takes a step, stopping a little less.
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
 	velocity.x = flat.x
@@ -214,7 +220,11 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < -5.0:
 		global_position = Vector3(0, 0.5, 1)
 
-	if move_dir.length() > 0.1 and not blocking:
+	var facing_foe: bool = lock != null and is_instance_valid(lock) and stance != "" and not Input.is_action_pressed("run")
+	if facing_foe:
+		var to := lock.global_position - global_position
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(to.x, to.z), minf(1.0, 11.0 * delta))
+	elif move_dir.length() > 0.1 and not blocking:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(move_dir.x, move_dir.z), turn_speed * delta)
 
 	landing = maxf(landing - delta, 0.0)
@@ -232,6 +242,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if blocking:
 		_play("blocking")
+	elif flat.length() > 0.35 and facing_foe:
+		var ahead := Vector3(flat.x, 0, flat.y).dot(model.global_basis.z)
+		Moves.stride(anim, "guard_walk", flat.length() / Moves.natural_speed(tall, "guard_walk") * (1.0 if ahead > -0.2 else -1.0))
 	elif flat.length() > 0.35:
 		var gait := Moves.gait(tall, flat.length(), carrying or holds_brolly(), crouched, anim.current_animation)
 		Moves.stride(anim, gait[0], gait[1])
@@ -243,6 +256,8 @@ func _carry_body(delta: float) -> void:
 	var now := Vector2(velocity.x, velocity.z).length() if not frozen and ride == null and seat.is_empty() and not swimming and ladder.is_empty() else 0.0
 	var turn := angle_difference(turned, model.rotation.y) / delta
 	turned = model.rotation.y
+	alive.feet_on = anim != null and anim.is_playing() and is_on_floor() and ride == null and seat.is_empty() and not swimming and ladder.is_empty() and not down
+	alive.feet_speed = now
 	alive.lean_goal = Vector2(clampf((now - speed_before) / delta * 0.014, -0.10, 0.13), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
 	speed_before = now
 	var at: Variant = interest
@@ -415,7 +430,8 @@ func sit(s: Dictionary) -> void:
 	sat = 0.0
 	velocity = Vector3.ZERO
 	_set_focus(null, "")
-	var lift: float = maxf(0.0, float(s["high"]) + 0.05 * tall - 0.305 * tall) if s.has("high") else 0.0
+	var place := Postures.seated(s.get("pose", "bench"), s["high"], tall) if s.has("high") else [Postures.pose(s.get("pose", "bench")), 0.0]
+	var lift: float = place[1]
 	# Turn with the back to the seat, a step back, and only then down.
 	var front: Vector3 = s["pos"] + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * (0.34 if s.has("high") else 0.0)
 	front.y = global_position.y
@@ -426,7 +442,7 @@ func sit(s: Dictionary) -> void:
 		Moves.stride(anim, "walk", 1.3)
 	t.tween_callback(func() -> void:
 		if is_same(seat, s):
-			Postures.apply(model, s.get("pose", "bench"), 0.42))
+			Postures.take(model, place[0], 0.42))
 	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), 0.36)
 	focus_prompt = "Get up"
 	focus_changed.emit(null)
