@@ -99,6 +99,7 @@ All paths are inside `godot_project/`.
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
 | What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |
 | Sinking vehicles, air, death of the player, saving now and then | `scripts/systems/peril.gd`; the sinking itself is in `scripts/world/drive_car.gd` |
+| Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
@@ -172,6 +173,7 @@ All paths are inside `godot_project/`.
 - **Steadiness:** `--headless --fixed-fps 144 -s tests/steady.gd` measures how much aircraft jump in front of the camera (should be under 1 mm).
 - **Sinking car and end screen:** `--resolution 1280x720 --fixed-fps 30 -s tests/sink.gd` with `SHOT_DIR` set.
 - **Rooms and front doors:** `--resolution 1280x720 -s tests/places.gd` with `SHOT_DIR` set.
+- **Wide views:** `--resolution 1280x720 -s tests/views.gd` with `SHOT_DIR` set.
 - **Loading screen:** `--resolution 1280x720 -s tests/loading.gd` prints how long every part of the start takes.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 

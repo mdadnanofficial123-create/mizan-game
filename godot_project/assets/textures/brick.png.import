@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ddoy4n051dje6"
+path="res://.godot/imported/brick.png-4bf3e9334781bbf789eb43597a2fc6b0.image"
+
+[deps]
+
+source_file="res://assets/textures/brick.png"
+dest_files=["res://.godot/imported/brick.png-4bf3e9334781bbf789eb43597a2fc6b0.image"]
+
+[params]
+

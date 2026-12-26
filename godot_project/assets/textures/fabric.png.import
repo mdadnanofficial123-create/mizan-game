@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bug7csbcm87yh"
+path="res://.godot/imported/fabric.png-8a984c4bc1f589812119bc671f8e8301.image"
+
+[deps]
+
+source_file="res://assets/textures/fabric.png"
+dest_files=["res://.godot/imported/fabric.png-8a984c4bc1f589812119bc671f8e8301.image"]
+
+[params]
+

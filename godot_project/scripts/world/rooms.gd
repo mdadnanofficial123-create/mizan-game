@@ -33,6 +33,9 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	for x: float in [-hw, hw]:
 		w._wall(at.call(x, -hd), at.call(x, hd), H, paint)
 	w._flat(size, c, Color(info.get("floor", "bfa98a")), 0.03)
+	# Tiles where things get wet or dirty, carpet where people sit on the ground, and boards everywhere else.
+	var under := 13 if info["kind"] in ["ward", "butcher", "barber", "flowers", "cafe", "food", "grocer", "pharmacy"] else (8 if info["kind"] in ["madrasa", "masjid"] else (2 if info["kind"] in ["station", "gym", "depot", "works"] else 4))
+	w.get_child(-1).set_meta("skin", under)
 	Kit.box(w, Vector3(size.x + 0.3, 0.2, size.y + 0.3), c + Vector3(0, H + 0.1, 0), paint, true)
 	var floors: int = info.get("floors", 0)
 	var over: float = float(info["high"]) - H - 0.2 if info.has("high") else floors * 3.1
@@ -63,8 +66,8 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	w.add_child(n)
 	# A rug, a lamp, plants and a picture, so that no room is bare.
 	if info["kind"] not in ["masjid", "garage", "store", "gym", "butcher", "station", "ward", "class", "madrasa"]:
-		Kit.box(n, Vector3(minf(hw * 1.1, 6.0), 0.012, minf(hd * 0.9, 4.0)), Vector3(0, 0.046, hd * 0.2), Kit.mat(tone.lerp(Color("d9c48f"), 0.35)))
-		Kit.box(n, Vector3(minf(hw * 1.1, 6.0) - 0.5, 0.014, minf(hd * 0.9, 4.0) - 0.5), Vector3(0, 0.048, hd * 0.2), Kit.mat(tone.lerp(Color("f1e6cc"), 0.6)))
+		Kit.box(n, Vector3(minf(hw * 1.1, 6.0), 0.012, minf(hd * 0.9, 4.0)), Vector3(0, 0.046, hd * 0.2), Kit.mat(tone.lerp(Color("d9c48f"), 0.35))).set_meta("skin", 8)
+		Kit.box(n, Vector3(minf(hw * 1.1, 6.0) - 0.5, 0.014, minf(hd * 0.9, 4.0) - 0.5), Vector3(0, 0.048, hd * 0.2), Kit.mat(tone.lerp(Color("f1e6cc"), 0.6))).set_meta("skin", 8)
 	for x: float in [-1.0, 1.0]:
 		var pot := Vector3(x * (hw - 0.55), 0.03, hd - 0.6)
 		Kit.put(n, Kit.lathe([Vector2(0.16, 0), Vector2(0.22, 0.36), Vector2(0, 0.34)], 10), Kit.mat(Color("b5653f")), pot)

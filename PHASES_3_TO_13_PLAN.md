@@ -168,6 +168,10 @@ Added after that. Textures start now, directly after the draw distance:
 
 - [ ] Better graphics, little by little: textures for a few surfaces at a time (roads, walls, ground first), frame rate measured
   after every batch, and made faster before more is added.
+  First batch done: 13 textures of our own (tools/make_textures.py) on walls, roofs, floors, roads and lawns.
+- [ ] Real shapes, not blocks with pictures on them (User): buildings with frames, ledges, balconies and soft edges, trees with
+  branches and leaves, thick natural grass, objects with more detail. Group by group, with the frame rate measured, and
+  simpler versions far away.
 - [ ] Voices for people and their dialogue, then the adhan and the prayers. The adhan and the Qur'an are never spoken by a computer
   voice. They need real recordings that may be used, and the user sees every file before it is downloaded.
 

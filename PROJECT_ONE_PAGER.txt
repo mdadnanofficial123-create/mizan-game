@@ -12,7 +12,7 @@ The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushe
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
-Next, in this order: textures and voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
+Next, in this order: real shapes instead of blocks (trees, grass, building fronts, objects), voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -100,6 +100,8 @@ WHAT WORKS TODAY
   message. Each can be passed by, and has three or four ways through. Some come back days later.
 - People see what you do and talk. The phone shows who knows you, and the news of the street.
 - In rain some stay at home, others open umbrellas, and so do you if you carry one.
+- Walls, roofs, floors, roads and lawns have textures with relief: brick, stone, plaster, concrete, boards, tiles, tar and
+  more. All 13 are made by tools/make_textures.py. Nothing was downloaded for them.
 - Houses are drawn at any distance. Small things and people fade instead of popping up or vanishing.
 - Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
 - Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
@@ -148,7 +150,7 @@ WHAT WORKS TODAY
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
 - All 35 test bots pass (758 checks), one of them playing every encounter through every way out. On a trip through the whole
-  open city at 1080p on the main computer: about 96 to 163 frames per second, slowest 1% at 14.2 ms or better. Before every
+  open city at 1080p on the main computer: about 94 to 155 frames per second, slowest 1% at 13.9 ms or better. Before every
   building could be entered and seen from far it was 112 to 193. Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
@@ -249,6 +251,7 @@ PHASE_2_PLAN.md           Phase 2 in detail
 GAME_DESIGN.md            The full design: every system, district, activity and chapter
 PHASES_3_TO_13_PLAN.md    The order of building, phase by phase
 STORY_NOTES.md            Story and writing ideas for phases 8, 10 and 11
+tools/                    Scripts that make the textures
 CLAUDE.md                 Working rules for Claude, including keeping these files current
 _archive/before_phase1    The project before the first version. Older versions are in git
 

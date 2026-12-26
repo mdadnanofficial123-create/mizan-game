@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c7gsysq0r2kd2"
+path="res://.godot/imported/ceramic.png-169b97915955e5fe283c92baa961d63e.image"
+
+[deps]
+
+source_file="res://assets/textures/ceramic.png"
+dest_files=["res://.godot/imported/ceramic.png-169b97915955e5fe283c92baa961d63e.image"]
+
+[params]
+

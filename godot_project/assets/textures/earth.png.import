@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dl6vk3yedthrw"
+path="res://.godot/imported/earth.png-0694a7eaec31b5f9ae8151305b6cccd7.image"
+
+[deps]
+
+source_file="res://assets/textures/earth.png"
+dest_files=["res://.godot/imported/earth.png-0694a7eaec31b5f9ae8151305b6cccd7.image"]
+
+[params]
+

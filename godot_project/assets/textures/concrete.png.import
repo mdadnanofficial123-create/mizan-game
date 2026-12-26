@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bhsv6ce1lgyy2"
+path="res://.godot/imported/concrete.png-8a358c51f81529195a3aed05934b1218.image"
+
+[deps]
+
+source_file="res://assets/textures/concrete.png"
+dest_files=["res://.godot/imported/concrete.png-8a358c51f81529195a3aed05934b1218.image"]
+
+[params]
+

@@ -174,7 +174,8 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 		var tint := Color.WHITE
 		if plain:
 			tint = plain.albedo_color
-			m = Kit.painted(plain.roughness, plain.normal_enabled)
+			tint.a8 = 12 * (int(mi.get_meta("skin")) if mi.has_meta("skin") else Kit.skin_for(tint, plain.roughness, plain.normal_enabled, size))
+			m = Kit.painted(plain.roughness)
 		var key := "%d|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide]
 		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
 		var first: int = pile["v"].size()

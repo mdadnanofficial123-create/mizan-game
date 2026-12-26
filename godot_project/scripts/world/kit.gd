@@ -25,14 +25,69 @@ static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> St
 	_mats[key] = m
 	return m
 
-## Takes its colour from the corners of the mesh. Many differently coloured pieces can share it.
-static func painted(rough: float, plaster: bool) -> StandardMaterial3D:
+# --- Textures ----------------------------------------------------------------
+
+## The surfaces made by tools/make_textures.py, in this order, and how many metres each picture covers.
+const SKINS := ["plaster", "concrete", "brick", "wood", "stone", "tiles", "metal", "fabric", "asphalt", "paving", "grass", "earth", "ceramic"]
+const METRES := [3.0, 4.0, 2.0, 1.4, 2.4, 2.4, 1.6, 0.7, 3.0, 2.0, 2.0, 3.0, 1.2]
+static var _skins: Texture2DArray
+
+static func skins() -> Texture2DArray:
+	if _skins == null:
+		var all: Array[Image] = []
+		for id: String in SKINS:
+			var im: Image = (load("res://assets/textures/%s.png" % id) as Image).duplicate()
+			im.convert(Image.FORMAT_RGBA8)
+			im.generate_mipmaps()
+			all.append(im)
+		_skins = Texture2DArray.new()
+		_skins.create_from_images(all)
+	return _skins
+
+## Which texture suits a piece, from its colour and size. 0 is none, else the place in SKINS plus one.
+static func skin_for(color: Color, rough: float, plaster: bool, size: Vector3) -> int:
+	var longest := size[size.max_axis_index()]
+	if longest < 0.22:
+		return 0
+	if minf(size.x, size.z) < 0.13 and size.y > 1.6 and longest < 3.0 and color.s > 0.25 and rough > 0.4:
+		return 4  # Doors.
+	var flat := size.y < 0.4 and minf(size.x, size.z) > 1.0
+	if color.h > 0.17 and color.h < 0.45 and color.s > 0.25 and rough > 0.7 and flat:
+		return 11
+	if color.h > 0.035 and color.h < 0.13 and color.s > 0.27 and color.s < 0.68 and color.v < 0.72 and rough > 0.45:
+		return 6 if size.y > 0.8 and size.y < 4.0 and minf(size.x, size.z) > 4.0 else 4
+	if (color.h < 0.05 or color.h > 0.95) and color.s > 0.4 and color.v < 0.85 and rough > 0.6 and minf(size.x, size.z) > 1.2:
+		return 6 if size.y > 0.8 else 8
+	if rough <= 0.55:
+		return 7 if color.s < 0.25 and color.v < 0.8 else (13 if color.s < 0.12 and longest > 1.5 and rough > 0.3 else 0)
+	if flat and color.s > 0.45 and color.v < 0.75:
+		return 8
+	if flat and color.h > 0.05 and color.h < 0.15 and color.s > 0.2:
+		return 12 if maxf(size.x, size.z) > 14.0 else 8
+	if flat and size.y < 0.12 and color.s < 0.2 and color.v > 0.55 and longest > 2.5 and longest < 40.0:
+		return 13
+	# All pieces of a wall, also the small ones round a door, get the same stone.
+	if size.y > 0.4 and longest > 0.9 and (longest > 3.5 or minf(size.x, size.z) < 0.45) and rough > 0.7 and not plaster and color.v < 0.9:
+		if color.s < 0.09:
+			return 2
+		if color.h < 0.06 and color.s > 0.3:
+			return 3
+		return [3, 5, 1, 1, 1, 5, 3][absi(hash(color.to_html())) % 7]
+	if color.s < 0.12 and color.v < 0.8 and longest > 0.6:
+		return 2
+	return 1 if longest > 0.9 and rough > 0.6 and color.s < 0.3 else 0
+
+## Takes its colour from the corners of the mesh, and the texture from their alpha. Many pieces can share it.
+static func painted(rough: float) -> ShaderMaterial:
 	rough = snappedf(rough, 0.1)
-	var key := "painted|%s|%s" % [rough, plaster]
+	var key := "painted|%s" % rough
 	if not _mats.has(key):
-		var m: StandardMaterial3D = mat(Color.WHITE, rough, plaster).duplicate()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/surface.gdshader")
+		m.set_shader_parameter("skins", skins())
+		m.set_shader_parameter("patches", _noise(0.012))
+		m.set_shader_parameter("metres", PackedFloat32Array(METRES + [1.0, 1.0, 1.0]))
+		m.set_shader_parameter("rough", rough)
 		_mats[key] = m
 	return _mats[key]
 
@@ -111,6 +166,9 @@ static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("tint", color)
 		m.set_shader_parameter("grain", _noise(0.012))
 		m.set_shader_parameter("slab", slab)
+		m.set_shader_parameter("skins", skins())
+		m.set_shader_parameter("kind", 9.0 if slab > 0.0 else 8.0)
+		m.set_shader_parameter("metres", 2.0 if slab > 0.0 else 3.0)
 		_mats[key] = m
 	return _mats[key]
 

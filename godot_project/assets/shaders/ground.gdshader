@@ -1,7 +1,10 @@
 shader_type spatial;
-// Paving and asphalt in world space: soft grain, and slab joints when `slab` is above zero.
+// Paving and asphalt in world space: a stone or tar texture, and slab joints when `slab` is above zero.
 uniform vec3 tint : source_color = vec3(0.6);
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform sampler2DArray skins : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float kind = 8.0;
+uniform float metres = 3.0;
 uniform float slab = 0.0;
 global uniform float wet;
 global uniform float rain_now;
@@ -21,27 +24,45 @@ float ring(vec2 p) {
 void fragment() {
 	vec2 w = world.xz;
 	float coarse = texture(grain, w * 0.021).r;
-	float fine = texture(grain, w * 0.23).r;
-	vec3 col = tint * (0.8 + 0.24 * coarse + 0.16 * fine);
+	vec2 at = w / metres;
+	float shade = 1.0;
+	vec2 slope = vec2(0.0);
+	float near = 1.0 - smoothstep(25.0, 70.0, -VERTEX.z);
 	if (slab > 0.0) {
-		vec2 g = abs(fract(w / slab) - 0.5) * slab;
-		float edge = slab * 0.5 - max(g.x, g.y);
+		vec2 g = fract(w / slab) - 0.5;
+		vec2 far = abs(g) * slab;
+		float edge = slab * 0.5 - max(far.x, far.y);
 		float soft = max(fwidth(w.x), fwidth(w.y));
-		float joint = 1.0 - smoothstep(0.012, 0.028 + soft, edge);
-		col *= 1.0 - 0.3 * joint * clamp(1.0 - soft * 4.0, 0.0, 1.0);
+		float seen = clamp(1.0 - soft * 4.0, 0.0, 1.0);
+		float joint = 1.0 - smoothstep(0.008, 0.022 + soft, edge);
+		shade *= 1.0 - 0.42 * joint * seen;
 		vec2 id = floor(w / slab);
-		col *= 0.96 + 0.08 * fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
+		float own = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
+		shade *= 0.92 + 0.16 * own;
+		at += own * vec2(7.3, 3.1); // Every slab is cut from another part of the stone.
+		// Worn edges, and slabs that do not lie quite level.
+		vec2 out_ = far.x > far.y ? vec2(sign(g.x), 0.0) : vec2(0.0, sign(g.y));
+		slope += out_ * (1.0 - smoothstep(0.0, 0.035, edge)) * 0.35;
+		slope += (vec2(own, fract(own * 17.0)) - 0.5) * 0.035;
 	}
-	float rough = 0.95;
+	vec4 s = texture(skins, vec3(at, kind));
+	slope += (s.gb - 0.5) * 2.0;
+	vec3 col = tint * (s.r * s.r * 2.6 + 0.35) * (0.84 + 0.32 * coarse) * shade;
+	float rough = s.a;
 	if (wet > 0.01) {
 		// Rain darkens the ground and gathers in the low places.
 		float pool = smoothstep(0.62 - wet * 0.16, 0.7 - wet * 0.14, texture(grain, w * 0.035 + 0.4).r) * wet;
 		col *= mix(1.0, 0.68, wet * (0.6 + 0.4 * pool));
 		rough = mix(rough, mix(0.55, 0.13, pool), wet);
+		slope *= 1.0 - pool;
 		if (rain_now > 0.01 && pool > 0.1) {
 			col += (ring(w * 3.0) + ring(w * 4.3 + 3.0)) * 0.12 * pool * rain_now;
 		}
 	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
+	if (near > 0.0) {
+		vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		NORMAL = normalize((VIEW_MATRIX * vec4(n + vec3(slope.x, 0.0, slope.y) * near, 0.0)).xyz);
+	}
 }
