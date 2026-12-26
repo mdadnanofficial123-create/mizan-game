@@ -57,7 +57,7 @@ func _put_out(item: String, v: Dictionary, side: float) -> void:
 		first = false
 	var shape := BoxShape3D.new()
 	shape.size = (box.size * model.scale).max(Vector3.ONE * 0.06)
-	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 1.4, half * 2.0)
+	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 0.06 if item == "pots" else 0.3, half * 2.0)
 	body.of = OF.get(item, "wood")
 	body.add_child(model)
 	body.set_meta("item", item)
