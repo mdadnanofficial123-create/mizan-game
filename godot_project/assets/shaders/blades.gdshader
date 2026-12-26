@@ -4,13 +4,24 @@ render_mode cull_disabled;
 global uniform vec3 wind;
 global uniform float wet;
 global uniform vec3 walker_at;
-uniform vec3 tint : source_color = vec3(0.4, 0.55, 0.28);
+uniform sampler2D lawns : source_color, filter_nearest, repeat_disable;
+uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
+uniform sampler2D hills : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 hills_at = vec4(0.0, 0.0, 1.0, 1.0);
+varying vec3 tint;
 varying float high;
 varying float tone;
+varying float own;
+varying float lush;
 
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	high = clamp(VERTEX.y / 0.32, 0.0, 1.0);
+	vec4 lawn = textureLod(lawns, (root.xz - area.xy) / area.zw, 0.0);
+	bool grows = lawn.a > 0.5 && all(greaterThan(root.xz, area.xy)) && all(lessThan(root.xz, area.xy + area.zw));
+	tint = lawn.rgb;
+	high = UV.y;
+	own = COLOR.r;
+	lush = 0.5 + 0.5 * sin(root.x * 0.31 + sin(root.z * 0.23) * 2.0) * sin(root.z * 0.27 + 1.3);
 	tone = fract(sin(dot(root.xz, vec2(12.9, 78.2))) * 43758.5);
 	float t = TIME * (1.0 + wind.y * 1.6);
 	float wave = sin(t * 1.6 + root.x * 0.45 + root.z * 0.38) + 0.4 * sin(t * 4.3 + root.x * 2.1);
@@ -22,10 +33,26 @@ void vertex() {
 	move += normalize(off + vec2(0.001)) * near * 0.26 * high;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(move.x, -near * 0.15 * high, move.y, 0.0)).xyz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
+	vec2 h = (root.xz - hills_at.xy) / hills_at.zw;
+	float ground = 0.02;
+	if (all(greaterThan(h, vec2(0.0))) && all(lessThan(h, vec2(1.0)))) {
+		// The dots stand on the corners, not in the middles.
+		ground = max(0.02, textureLod(hills, (h * vec2(47.0, 27.0) + 0.5) / vec2(48.0, 28.0), 0.0).r);
+	}
+	VERTEX.y += (ground - root.y) / max(length(MODEL_MATRIX[1].xyz), 0.01);
+	if (!grows) {
+		VERTEX = vec3(0.0, -50.0, 0.0);
+	}
 }
 
 void fragment() {
-	ALBEDO = tint * mix(0.62, 1.18, high) * (0.85 + 0.3 * tone) * mix(1.0, 0.78, wet);
-	ROUGHNESS = 0.85;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 dry = vec3(0.62, 0.56, 0.30);
+	vec3 col = mix(tint * vec3(0.92, 1.0, 0.80), tint * vec3(1.12, 1.04, 0.72), tone);
+	col = mix(col, dry, smoothstep(0.86, 1.0, own) * 0.7 + (1.0 - lush) * 0.12);
+	float rib = 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.14, abs(UV.x - 0.5)));
+	ALBEDO = col * mix(0.38, 1.22, high) * rib * mix(1.0, 0.78, wet);
+	ROUGHNESS = mix(0.7, 0.35, wet);
+	SPECULAR = 0.3;
+	BACKLIGHT = col * vec3(0.4, 0.45, 0.15) * high;
+	NORMAL = normalize((VIEW_MATRIX * vec4((UV.x - 0.5) * 0.5, 1.0, 0.15, 0.0)).xyz);
 }

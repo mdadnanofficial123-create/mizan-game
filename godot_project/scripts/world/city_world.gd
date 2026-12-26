@@ -5,6 +5,9 @@ extends Node3D
 ## Every interactable spot is registered in `places` by the id used in CHAPTERS.json.
 
 const Loading := preload("res://scripts/ui/loading.gd")
+const Massing := preload("res://scripts/world/massing.gd")
+const Facade := preload("res://scripts/world/facade.gd")
+const Flora := preload("res://scripts/world/flora.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Outskirts := preload("res://scripts/world/outskirts.gd")
 const Halls := preload("res://scripts/world/halls.gd")
@@ -59,6 +62,7 @@ var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop
 var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),
 	"Fuel station": Vector2(63, -60), "East Side": Vector2(63.7, -19.5), "Market": Vector2(63.7, 17), "City Park": Vector2(-24, 57), "Football pitch": Vector2(-62.5, 66), "Library": Vector2(20, 66), "Garden Street": Vector2(-63, -63), "Riverside": Vector2(0, 97)}
 var panes: Array[Transform3D] = []
+var pane_looks := []  # Beside `panes`: [style, colour of the house, whether people come near]
 var rng := RandomNumberGenerator.new()
 
 var parked_cars: Array[Dictionary] = []  # {node, kind, color}
@@ -129,7 +133,9 @@ func merge_since(first: int) -> void:
 		mi.material_override = pile["m"]
 		if wide:
 			# Houses, streets and hills are always drawn. Only small things fade out in the distance.
-			if not pile["big"]:
+			if pile["tiny"]:
+				Kit.fade_far(mi, 75.0, 22.0)
+			elif not pile["big"]:
 				Kit.fade_far(mi, 190.0, 40.0)
 		add_child(mi)
 	for mi in done:
@@ -163,6 +169,11 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 	var tile := Vector2i(floori(t.origin.x / 40.0), floori(t.origin.z / 40.0))
 	var size: Vector3 = (t.basis * mi.mesh.get_aabb().size).abs()
 	var big := size[size.max_axis_index()] > 3.5
+	# Bars, knobs and cups: too small to see from the other end of the street.
+	var longest := size[size.max_axis_index()]
+	var tiny := wide and (longest < 0.5 or size.x + size.y + size.z - longest < 0.13)
+	if tiny:
+		big = false
 	if big and wide:
 		tile = Vector2i(floori(t.origin.x / 80.0), floori(t.origin.z / 80.0))
 	for s in mi.mesh.get_surface_count():
@@ -176,10 +187,10 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 			tint = plain.albedo_color
 			tint.a8 = 12 * (int(mi.get_meta("skin")) if mi.has_meta("skin") else Kit.skin_for(tint, plain.roughness, plain.normal_enabled, size))
 			m = Kit.painted(plain.roughness)
-		var key := "%d|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide]
-		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
+		var key := "%d|%s|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide, tiny]
+		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
 		var first: int = pile["v"].size()
-		var a := mi.mesh.surface_get_arrays(s)
+		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
 		var normals: PackedVector3Array = turn * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
@@ -263,46 +274,41 @@ func _slab(a: Vector3, along: Vector3, from: float, to: float, low: float, high:
 func day_glass() -> StandardMaterial3D:
 	return Kit.day_mat("window_inside", Color("a9cfe4"), 0.75)
 
-## Rows of window panes on all four sides of a block, drawn together in _windows().
-func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1) -> void:
+## Rows of windows on all four sides of a block. facade.gd draws them all together.
+func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1, tone := Color("cfc6b6"), near := true) -> void:
+	var style := Facade.style_for(c)
 	for side in 4:
 		var turn := Basis(Vector3.UP, side * PI / 2.0)
-		var wide := size.x if side % 2 == 0 else size.z
+		var wide_ := size.x if side % 2 == 0 else size.z
 		var deep := size.z if side % 2 == 0 else size.x
-		var n := int((wide - 1.0) / 2.6)
+		var n := int((wide_ - 1.0) / 2.6)
 		var y := first
 		while y < size.y - 0.9:
 			for i in n:
 				panes.append(Transform3D(turn, c + turn * Vector3((i - (n - 1) / 2.0) * 2.6, y, deep / 2.0 + 0.02)))
+				pane_looks.append([style, tone, near])
 			y += step
 
 func _windows() -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.4, 1.5, 0.05)
-	var parts := {}
-	for t in panes:
-		(parts.get_or_add(Vector2i(floori(t.origin.x / 90.0), floori(t.origin.z / 90.0)) if wide else Vector2i.ZERO, []) as Array).append(t)
-	for key: Vector2i in parts:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = mesh
-		mm.instance_count = parts[key].size()
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, parts[key][i])
-			mm.set_instance_custom_data(i, Color(rng.randf(), 0, 0))
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.material_override = Kit.window_mat()
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+	Facade.windows(self, panes, pane_looks)
 
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	Kit.box(self, size, c + Vector3(0, size.y / 2.0, 0), Kit.mat(color), solid)
-	_panes(c, size)
+	var near := solid or c.length() < 200.0
+	_panes(c, size, 1.7, 3.1, color, near)
+	if near:
+		Facade.dress(self, c, size, color)
 	if c.y == 0.0:
 		_map(c, Vector2(size.x, size.z), Color("8d8a84"))
 		if solid:
+			blocks.append({"at": c, "size": size})
+
+## A closed building of any shape on this plot. massing.gd has the shapes.
+func _mass(c: Vector3, size: Vector3, color: Color, kind: String, near := true, ground := -1.0) -> void:
+	Massing.build(self, c, size, color, kind, near, ground)
+	if c.y == 0.0:
+		_map(c, Vector2(size.x, size.z), Color("8d8a84"))
+		if near:
 			blocks.append({"at": c, "size": size})
 
 func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
@@ -328,10 +334,8 @@ func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 	add_child(l)
 	room_lights.get_or_add(id, []).append(l)
 
-func _tree(pos: Vector3, h := 3.4) -> void:
-	Kit.limb(self, pos, pos + Vector3(0, h, 0), 0.16, 0.1, Kit.mat(Color("6d5138")), 7)
-	for i in 3:
-		Kit.blob(self, pos + Vector3(cos(i * 2.1) * 0.6, h + 0.3 + i * 0.35, sin(i * 2.1) * 0.6), Vector3.ONE * (1.35 - i * 0.15), Kit.leaf(Color("557a3e") if i % 2 == 0 else Color("648a47")), 8, 0.08)
+func _tree(pos: Vector3, h := 3.4, kind := "") -> void:
+	Flora.tree(self, pos, h / 3.4, kind)
 	Kit.block(self, Vector3(0.4, 3, 0.4), pos + Vector3(0, 1.5, 0))
 	trees.append(Vector3(pos.x, h, pos.z))
 
@@ -389,7 +393,7 @@ func _park(c: Vector3) -> void:
 	# Cats' corner, bin and the lost toy's spot.
 	Kit.put(self, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.26, 0.1), Vector2(0.2, 0.08), Vector2(0, 0.06)], 12), Kit.mat(Color("5b8fb0")), Vector3(-28.4, 0.03, 12.6))
 	for i in 3:
-		Kit.blob(self, Vector3(-30.2 + i * 0.9, 0.4, 11.0), Vector3(0.7, 0.55, 0.6), Kit.leaf(Color("4f7339")), 8, 0.1)
+		Flora.bush(self, Vector3(-30.2 + i * 0.9, 0.5, 11.0), Vector3(0.7, 0.55, 0.6))
 	var bin := Bin.instantiate() as Node3D
 	bin.position = Vector3(-7.4, 0, 13.4)
 	add_child(bin)

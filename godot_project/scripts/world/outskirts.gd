@@ -22,7 +22,7 @@ const HILLS := [[0.0, 288.0, 17.0, 27.0], [-46.0, 280.0, 9.0, 20.0], [42.0, 300.
 
 static func build(w: Node3D) -> void:
 	var done := 0
-	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, Airport.build]:
+	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, Airport.build, load("res://scripts/world/bridges.gd").build]:
 		var before := w.get_child_count()
 		part.call(w)
 		w.merge_since(before)
@@ -57,15 +57,15 @@ static func _old_quarter(w: Node3D) -> void:
 			# The sixth row is one long run of roofs, joined by planks.
 			var h: float = 4.4 if k == 6 else heights[(i * 3 + k * 5) % 4]
 			var tone := Color(tones[(i * 5 + k * 3) % 6])
-			w._block(c, Vector3(10, h, 10), tone)
-			for s: float in [-1.0, 1.0]:
-				Kit.box(w, Vector3(10.2, 0.4, 0.2), c + Vector3(0, h + 0.2, s * 5.0), Kit.mat(tone.darkened(0.1)))
+			if k == 6:
+				w._block(c, Vector3(10, h, 10), tone)
+				for s: float in [-1.0, 1.0]:
+					Kit.box(w, Vector3(10.2, 0.4, 0.2), c + Vector3(0, h + 0.2, s * 5.0), Kit.mat(tone.darkened(0.1)))
+			else:
+				w._mass(c, Vector3(10, h + (3.1 if (i + k * 2) % 5 == 0 else 0.0), 10), tone, "old", true, 3.4)
 			if k == 6 and i < 7:
 				for z: float in [-0.35, 0.35]:
 					Kit.box(w, Vector3(3.6, 0.1, 0.6), c + Vector3(6.5, h + 0.02, z), Kit.mat(Color("8a6748")), true)
-			else:
-				for s: float in [-1.0, 1.0]:
-					Kit.box(w, Vector3(0.2, 0.4, 10.0), c + Vector3(s * 5.0, h + 0.2, 0), Kit.mat(tone.darkened(0.1)))
 			var side: float = 1.0 if (i + k) % 2 == 0 else -1.0
 			Districts._door(w, c + Vector3(1.5, 0, side * 5.02), 0.0 if side > 0.0 else PI, Color(["6f4d34", "1f7a78", "7c2f3d", "3f6f8c"][(i + k * 3) % 4]))
 			if (i * 7 + k * 3) % 5 == 0:
@@ -135,7 +135,7 @@ static func _bazaar(w: Node3D) -> void:
 			if rooms.has(n):
 				Rooms.build(w, c, 10.6, 9.6, 3 if s > 0.0 else 1, rooms[n])
 			else:
-				w._block(c, Vector3(9.6, 5.0, 11.0), Color(["d8c09a", "cfae84", "e0cda8"][n % 3]))
+				w._mass(c, Vector3(9.6, 5.0, 11.0), Color(["d8c09a", "cfae84", "e0cda8"][n % 3]), "bazaar")
 				Districts._shopfront(w, c + Vector3(-s * 4.82, 0, 0), -s * PI / 2.0, 8.0, signs[n % signs.size()], goods[n % goods.size()])
 			n += 1
 	# Cloth over the covered street, held by arches.
@@ -192,10 +192,9 @@ static func _lawn(w: Node3D, c: Vector3, size: Vector2, trees: int) -> void:
 # --- Downtown ----------------------------------------------------------------
 
 static func _tower(w: Node3D, c: Vector3, size: Vector3, tone: String) -> void:
-	w._block(c, size, Color(tone))
+	w._mass(c, size, Color(tone), "tower", true, 4.1)
 	Kit.box(w, Vector3(size.x + 0.6, 4.0, size.z + 0.6), c + Vector3(0, 2.0, 0), Kit.night_mat("lobby", Color("5b7480"), Color("ffe2b0"), 0.7))
 	Kit.box(w, Vector3(size.x + 0.9, 0.3, size.z + 0.9), c + Vector3(0, 4.1, 0), Kit.mat(Color("d9dbdb"), 0.5))
-	Kit.box(w, Vector3(size.x * 0.6, 3.0, size.z * 0.6), c + Vector3(0, size.y + 1.5, 0), Kit.mat(Color("9aa0a3")))
 
 static func _downtown(w: Node3D) -> void:
 	for t: Array in [[106, -190, 16, 44, 16, "9fb0ba"], [130, -190, 15, 30, 16, "c4ccd0"], [106, -166, 16, 26, 15, "b8a994"], [166, -190, 16, 36, 16, "aab6bd"], [190, -190, 15, 50, 16, "8fa3b0"], [190, -166, 15, 28, 15, "c9c2b4"],
@@ -214,7 +213,7 @@ static func _downtown(w: Node3D) -> void:
 	w._flat(Vector2(42, 26), Vector3(118, 0, -131), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.5))
 	_fountain(w, Vector3(118, 0, -131), 4.0)
 	for x: float in [102.0, 110.0, 126.0, 134.0]:
-		w._tree(Vector3(x, 0, -140), 3.2)
+		w._tree(Vector3(x, 0, -140), 3.4, "palm")
 		w._bench(Vector3(x + 2.0, 0, -122), PI)
 	_lawn(w, Vector3(178, 0, -132), Vector2(42, 20), 5)
 	Rooms.build(w, Vector3(102, 0, -80), 9.0, 8.0, 0, {"id": "kitchen", "name": "Layla's Kitchen", "kind": "cafe", "color": "e0cda8", "sign": "7c2f3d", "keeper": "sister", "who": "cook", "hours": [7, 23]})
@@ -303,7 +302,7 @@ static func _west(w: Node3D) -> void:
 	Kit.put(w, Kit.lathe([Vector2(5.0, 0), Vector2(4.8, 1.6), Vector2(3.6, 3.4), Vector2(1.6, 4.6), Vector2(0, 5.2)], 20), Kit.mat(Color("1f7a78")), m + Vector3(0, 3.6, 1))
 	Kit.put(w, Kit.lathe([Vector2(1.0, 0), Vector2(0.9, 15), Vector2(1.5, 15.4), Vector2(1.5, 16.2), Vector2(0.7, 16.4), Vector2(0.7, 19), Vector2(0, 22)], 14), Kit.mat(Color("efe8da")), m + Vector3(13, 0, 6))
 	Kit.block(w, Vector3(1.9, 16, 1.9), m + Vector3(13, 8, 6))
-	w._tree(m + Vector3(17, 0, -4), 3.2)
+	w._tree(m + Vector3(17, 0, -4), 3.4, "palm")
 	Rooms.build(w, m + Vector3(-15.4, 0, 1), 12, 14, 0, {"id": "madrasa", "name": "Madrasat an-Nur", "kind": "madrasa", "color": "e0d6bd", "sign": "2f7d6b", "high": 6.8, "keeper": "thobe", "who": "teacher", "hours": [7, 20]})
 	# Archery: the lane runs north, with straw targets.
 	var a := Vector3(-178, 0, 63.7)
@@ -430,7 +429,7 @@ static func _farms(w: Node3D) -> void:
 	# Orchard.
 	for i in 3:
 		for k in 5:
-			w._tree(Vector3(-32 + i * 8.0, 0, 172 + k * 9.0), 2.6)
+			w._tree(Vector3(-32 + i * 8.0, 0, 172 + k * 9.0), 2.9, "olive")
 			for q in 4:
 				Kit.blob(w, Vector3(-32 + i * 8.0 + cos(q * 1.7) * 1.2, 2.5 + 0.25 * q, 172 + k * 9.0 + sin(q * 1.7) * 1.2), Vector3.ONE * 0.11, Kit.mat(Color("c23b2e")), 6)
 	Rooms.venue(w, "orchard", "Orchard", Vector3(-20, 0, 184), Vector3(-10, 0, 190), {"kind": "field"})
@@ -478,6 +477,14 @@ static func height(x: float, z: float) -> float:
 	h += sin(x * 0.31) * cos(z * 0.27) * 0.25
 	return maxf(0.0, h * smoothstep(231.0, 243.0, z) * smoothstep(-94.0, -80.0, x) * smoothstep(92.0, 78.0, x) - 0.25)
 
+## The hills as a picture, for the grass that stands on them. One dot for every corner of the mesh.
+static func height_map() -> ImageTexture:
+	var im := Image.create(48, 28, false, Image.FORMAT_RF)
+	for i in 48:
+		for k in 28:
+			im.set_pixel(i, k, Color(height(-94.0 + i * 4.0, 230.0 + k * 4.0), 0, 0))
+	return ImageTexture.create_from_image(im)
+
 static func _hills(w: Node3D) -> void:
 	var tris := PackedVector3Array()
 	var cell := 4.0
@@ -492,7 +499,10 @@ static func _hills(w: Node3D) -> void:
 				continue
 			tris.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
 	var mesh := Kit.faceted(tris)
-	var land := Kit.put(w, mesh, Kit.mat(Color("7f9a52")))
+	var smooth := PackedVector3Array()
+	for p in tris:
+		smooth.append(Vector3(height(p.x - 1.0, p.z) - height(p.x + 1.0, p.z), 2.0, height(p.x, p.z - 1.0) - height(p.x, p.z + 1.0)).normalized())
+	var land := Kit.put(w, Kit.shaped(tris, smooth), Kit.lawn_mat(Color("7f9a52")))
 	land.set_meta("keep", true)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -523,9 +533,7 @@ static func _hills(w: Node3D) -> void:
 	Rooms.venue(w, "summit", "Top of the hill", top, top, {"kind": "view"})
 
 static func _pine(w: Node3D, p: Vector3, h: float) -> void:
-	Kit.limb(w, p, p + Vector3(0, h * 0.4, 0), 0.18, 0.13, Kit.mat(Color("5c4433")), 6)
-	for i in 3:
-		Kit.put(w, Kit.lathe([Vector2(h * (0.26 - i * 0.055), 0), Vector2(0, h * 0.42)], 8), Kit.leaf(Color("3f6b45") if i % 2 == 0 else Color("4a7a4e")), p + Vector3(0, h * (0.26 + i * 0.22), 0))
+	w.Flora.tree(w, p, h / 7.0, "fir")
 	Kit.block(w, Vector3(0.4, 3, 0.4), p + Vector3(0, 1.5, 0))
 	w.trees.append(Vector3(p.x, p.y + h * 0.7, p.z))
 

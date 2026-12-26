@@ -118,9 +118,8 @@ static func _bridge(w: Node3D, x: float) -> void:
 	var stone := Kit.mat(Color("bdb5a3"))
 	Kit.box(w, Vector3(13.2, 0.5, 44.6), Vector3(x, -0.25, 122), stone, true)
 	for s: float in [-1.0, 1.0]:
-		Kit.box(w, Vector3(0.3, 0.9, 44.6), Vector3(x + s * 6.45, 0.45, 122), stone, true)
-		Kit.box(w, Vector3(0.36, 0.1, 44.6), Vector3(x + s * 6.45, 0.95, 122), Kit.mat(METAL, 0.5))
-		for z: float in [106.0, 117.0, 128.0, 139.0]:
+		load("res://scripts/world/bridges.gd").stone_side(w, x + s * 6.45, s)
+		for z: float in [110.85, 121.95, 133.1]:
 			Kit.limb(w, Vector3(x + s * 4.5, -3, z), Vector3(x + s * 4.5, -0.4, z), 0.9, 0.7, stone, 9)
 
 ## Closes the kerb where a junction has no road on one side.

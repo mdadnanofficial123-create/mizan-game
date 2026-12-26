@@ -71,7 +71,7 @@ static func _board(n: Node3D, p: Vector3, size: Vector2, lines: Array, dark := t
 
 static func _plant(n: Node3D, p: Vector3) -> void:
 	Kit.put(n, Kit.lathe([Vector2(0.16, 0), Vector2(0.22, 0.36), Vector2(0, 0.34)], 10), Kit.mat(Color("b5653f")), p)
-	Kit.blob(n, p + Vector3(0, 0.72, 0), Vector3(0.3, 0.46, 0.3), Kit.mat(Color("55803f")), 8, 0.16)
+	load("res://scripts/world/flora.gd").bush(n, p + Vector3(0, 0.72, 0), Vector3(0.3, 0.46, 0.3))
 
 # --- Hospital ----------------------------------------------------------------
 

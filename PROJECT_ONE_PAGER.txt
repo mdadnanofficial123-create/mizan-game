@@ -12,7 +12,8 @@ The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushe
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
-Next, in this order: real shapes instead of blocks (trees, grass, building fronts, objects), voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
+Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges.
+Next, in this order: detailed furniture and interiors, voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -72,7 +73,7 @@ WHAT WORKS TODAY
   fall shut, and at the wheel that is dangerous. Thirst, hunger and stress show at the edges of the view.
 - Fat and muscle change over days with food, water and movement. The body shows it, and speed, breath and force follow.
   People in the street have different builds.
-- A loading screen with a real progress bar between the menu and the world. The city takes about 11 to 13 seconds on
+- A loading screen with a real progress bar between the menu and the world. The city takes about 14 seconds on
   the main computer, a few seconds longer the first time after a change, when the movements are worked out and stored.
 - The date (or the age, in the story) stands above the clock.
 - Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
@@ -102,6 +103,13 @@ WHAT WORKS TODAY
 - In rain some stay at home, others open umbrellas, and so do you if you carry one.
 - Walls, roofs, floors, roads and lawns have textures with relief: brick, stone, plaster, concrete, boards, tiles, tar and
   more. All 13 are made by tools/make_textures.py. Nothing was downloaded for them.
+- Trees have trunks that fork, branches and single leaves, in five kinds (round, tall, olive, date palm, fir), and three
+  versions for near, middle and far. Bent blades of grass stand on every lawn, meadow and hill around the player.
+- Houses have some 25 shapes: L and U, stepped, round and slanted corners, drums, twin towers, bays, courtyards, galleries,
+  domes, vaults, pitched roofs and rooms on the roof. Windows have frames, sills, shutters, arches or railings, and a
+  room with curtains behind the glass. Some towers are glass from floor to floor. Edges of objects are softened.
+- Three covered overbridges with stairs over busy roads, an arched footbridge over the river (it used to be closed), and
+  stone sides with lamps on the road bridges.
 - Houses are drawn at any distance. Small things and people fade instead of popping up or vanishing.
 - Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
 - Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
@@ -149,8 +157,8 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 35 test bots pass (758 checks), one of them playing every encounter through every way out. On a trip through the whole
-  open city at 1080p on the main computer: about 94 to 155 frames per second, slowest 1% at 13.9 ms or better. Before every
+- All 36 test bots pass (763 checks), one of them playing every encounter through every way out. On a trip through the whole
+  open city at 1080p on the main computer: about 98 to 165 frames per second, slowest 1% at 14.0 ms or better. Before every
   building could be entered and seen from far it was 112 to 193. Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
@@ -230,6 +238,10 @@ DECISIONS MADE
   a smooth draw distance for buildings and people.
 - 26 Dec 2026, later: graphics start now, little by little, with the frame rate measured after every batch. Voices for
   people, then adhan and prayers. Adhan and Qur'an only as real recordings, never a computer voice.
+- 26 Dec 2026, later: high detail in the shapes themselves, on top of textures. Wanted are a good mix of building shapes, a
+  detailed overbridge, detailed furniture and interiors, and, when the map grows, curved roads and alleys, uneven blocks,
+  shops spread through the neighbourhoods, shop icons on the map and a legend.
+- 26 Dec 2026, later: the speed is measured once after a few tasks, not after every one. Bots still run before each push.
 - 26 Dec 2026, later: every object can be picked up, snatched, used, eaten or fought with. Shopkeepers act out selling.
 
 NEEDED FROM YOU
@@ -251,7 +263,7 @@ PHASE_2_PLAN.md           Phase 2 in detail
 GAME_DESIGN.md            The full design: every system, district, activity and chapter
 PHASES_3_TO_13_PLAN.md    The order of building, phase by phase
 STORY_NOTES.md            Story and writing ideas for phases 8, 10 and 11
-tools/                    Scripts that make the textures
+tools/                    Scripts that make the textures and leaves
 CLAUDE.md                 Working rules for Claude, including keeping these files current
 _archive/before_phase1    The project before the first version. Older versions are in git
 

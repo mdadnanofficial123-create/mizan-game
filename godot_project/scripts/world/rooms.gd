@@ -40,9 +40,20 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	var floors: int = info.get("floors", 0)
 	var over: float = float(info["high"]) - H - 0.2 if info.has("high") else floors * 3.1
 	var top := H + 0.2 + over
-	if over > 0.0:
-		w._block(c + Vector3(0, H + 0.2, 0), Vector3(size.x, over, size.y), Color(info.get("color", "d8cdb8")))
-	w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
+	var body := Color(info.get("color", "d8cdb8"))
+	if over > 2.4:
+		# Fronts with a board, a cross or columns higher up keep their flat wall.
+		var kind := "front" if info.get("plain", false) or info["id"] in ["hospital", "hall", "bank", "college"] else ("tower" if over > 16.0 else ("mid" if over > 5.5 else "house"))
+		w._mass(c + Vector3(0, H + 0.2, 0), Vector3(size.x, over, size.y), body, kind)
+	elif over > 0.0:
+		w._block(c + Vector3(0, H + 0.2, 0), Vector3(size.x, over, size.y), body)
+		w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
+	elif wide < 14.0 and info["kind"] != "garage":
+		var flat := PackedVector2Array([Vector2(-size.x / 2.0, -size.y / 2.0), Vector2(size.x / 2.0, -size.y / 2.0), Vector2(size.x / 2.0, size.y / 2.0), Vector2(-size.x / 2.0, size.y / 2.0)])
+		var form: String = ("dome" if absf(size.x - size.y) < 5.0 else "vault") if info["kind"] in ["masjid", "madrasa"] else ["room", "flat", "vault", "hip"][absi(hash(str(info["id"]))) % 4]
+		w.Massing._roof(w, c, flat, top, form, body, absi(hash(str(info["id"]))), true)
+	else:
+		w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
 	var tone := Color(info.get("sign", "2f7d6b"))
 	if not info.get("plain", false):
 		w.sign_board(at.call(0, hd + 0.2) + Vector3(0, 3.0, 0), yaw, info["name"], Vector2(minf(wide - 0.6, info["name"].length() * 0.42 + 0.8), 0.6), tone)
@@ -71,7 +82,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	for x: float in [-1.0, 1.0]:
 		var pot := Vector3(x * (hw - 0.55), 0.03, hd - 0.6)
 		Kit.put(n, Kit.lathe([Vector2(0.16, 0), Vector2(0.22, 0.36), Vector2(0, 0.34)], 10), Kit.mat(Color("b5653f")), pot)
-		Kit.blob(n, pot + Vector3(0, 0.72, 0), Vector3(0.3, 0.46, 0.3), Kit.mat(Color("55803f")), 8, 0.16)
+		load("res://scripts/world/flora.gd").bush(n, pot + Vector3(0, 0.72, 0), Vector3(0.3, 0.46, 0.3))
 	Kit.put(n, Kit.lathe([Vector2(0.55, 0), Vector2(0.5, 0.14), Vector2(0, 0.16)], 14), Kit.mat(Color("fff0cf"), 0.5, false, 1.4), Vector3(0, 3.2, 0))
 	for x: float in [] if info["kind"] in ["tailor", "butcher", "gym", "station", "ward"] else [-hw * 0.72, hw * 0.72]:
 		Kit.box(n, Vector3(1.1, 0.8, 0.04), Vector3(x, 1.9, -hd + 0.16), Kit.mat(Color("5a3a28")))

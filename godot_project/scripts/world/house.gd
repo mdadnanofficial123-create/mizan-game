@@ -40,14 +40,15 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	var top := H + 0.12
 	var floors: float = info.get("floors", 1.0)
 	if floors > 0.0:
-		w._block(c + Vector3(0, top, 0), Vector3(size.x, floors * 2.8, size.y), tone)
+		if str(info.get("roof", "")) != "":
+			w._block(c + Vector3(0, top, 0), Vector3(size.x, floors * 2.8, size.y), tone)
+		else:
+			w._mass(c + Vector3(0, top, 0), Vector3(size.x, floors * 2.8, size.y), tone, "house" if floors < 3.0 else "mid")
 		top += floors * 2.8
 	if str(info.get("roof", "")) != "":
 		Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-hw - 0.5, 0), Vector2(0, 2.8), Vector2(hw + 0.5, 0)]), deep + 0.8), Kit.mat(Color(info["roof"])), Vector3(0, top, 0))
 		Kit.box(n, Vector3(2.0, 0.12, 1.3), Vector3(dx, 2.5, hd + 0.6), Kit.mat(Color(info["roof"])))
-	elif floors > 3.0:
-		w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
-	else:
+	elif floors <= 0.0:
 		for s: float in [-1.0, 1.0]:
 			Kit.box(n, Vector3(wide + 0.2, 0.4, 0.2), Vector3(0, top + 0.2, s * hd), Kit.mat(tone.darkened(0.1)))
 			Kit.box(n, Vector3(0.2, 0.4, deep), Vector3(s * hw, top + 0.2, 0), Kit.mat(tone.darkened(0.1)))
@@ -103,7 +104,7 @@ static func _living(w: Node3D, n: Node3D, hw: float, hd: float, mid: float, i: i
 	Kit.box(n, Vector3(0.04, 0.6, 0.9), Vector3(-hw + 0.16, 1.7, z), wood)
 	Kit.box(n, Vector3(0.05, 0.5, 0.8), Vector3(-hw + 0.165, 1.7, z), Kit.mat(cloth.lerp(Color("e9dcc6"), 0.5)))
 	Kit.put(n, Kit.lathe([Vector2(0.13, 0), Vector2(0.18, 0.3), Vector2(0, 0.28)], 10), Kit.mat(Color("b5653f")), Vector3(hw - 0.4, 0.03, hd - 0.4))
-	Kit.blob(n, Vector3(hw - 0.4, 0.62, hd - 0.4), Vector3(0.24, 0.36, 0.24), Kit.mat(Color("55803f")), 8, 0.16)
+	load("res://scripts/world/flora.gd").bush(n, Vector3(hw - 0.4, 0.62, hd - 0.4), Vector3(0.24, 0.36, 0.24))
 
 static func _kitchen(n: Node3D, hw: float, hd: float, mid: float) -> void:
 	var long := hw - 0.5

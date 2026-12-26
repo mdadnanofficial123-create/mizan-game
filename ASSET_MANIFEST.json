@@ -288,5 +288,100 @@
     "export_path": "godot_project/assets/audio/sfx/",
     "dimensions_m": [],
     "notes": "Sound files made by tools/make_audio.py from CC0 recordings. Sources in godot_project/assets/audio/CREDITS.md"
+  },
+  {
+    "id": "tex_plaster",
+    "export_path": "godot_project/assets/textures/plaster.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_concrete",
+    "export_path": "godot_project/assets/textures/concrete.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_brick",
+    "export_path": "godot_project/assets/textures/brick.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_wood",
+    "export_path": "godot_project/assets/textures/wood.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_stone",
+    "export_path": "godot_project/assets/textures/stone.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_tiles",
+    "export_path": "godot_project/assets/textures/tiles.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_metal",
+    "export_path": "godot_project/assets/textures/metal.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_fabric",
+    "export_path": "godot_project/assets/textures/fabric.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_asphalt",
+    "export_path": "godot_project/assets/textures/asphalt.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_paving",
+    "export_path": "godot_project/assets/textures/paving.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_grass",
+    "export_path": "godot_project/assets/textures/grass.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_earth",
+    "export_path": "godot_project/assets/textures/earth.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_ceramic",
+    "export_path": "godot_project/assets/textures/ceramic.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_bark",
+    "export_path": "godot_project/assets/textures/bark.png",
+    "notes": "Own work, made by tools/make_textures.py"
+  },
+  {
+    "id": "tex_leaf_broad",
+    "export_path": "godot_project/assets/textures/leaf_broad.png",
+    "notes": "Own work, made by tools/make_leaves.py"
+  },
+  {
+    "id": "tex_leaf_olive",
+    "export_path": "godot_project/assets/textures/leaf_olive.png",
+    "notes": "Own work, made by tools/make_leaves.py"
+  },
+  {
+    "id": "tex_leaf_bush",
+    "export_path": "godot_project/assets/textures/leaf_bush.png",
+    "notes": "Own work, made by tools/make_leaves.py"
+  },
+  {
+    "id": "tex_leaf_palm",
+    "export_path": "godot_project/assets/textures/leaf_palm.png",
+    "notes": "Own work, made by tools/make_leaves.py"
+  },
+  {
+    "id": "tex_leaf_fir",
+    "export_path": "godot_project/assets/textures/leaf_fir.png",
+    "notes": "Own work, made by tools/make_leaves.py"
   }
 ]

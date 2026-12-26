@@ -28,8 +28,8 @@ static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> St
 # --- Textures ----------------------------------------------------------------
 
 ## The surfaces made by tools/make_textures.py, in this order, and how many metres each picture covers.
-const SKINS := ["plaster", "concrete", "brick", "wood", "stone", "tiles", "metal", "fabric", "asphalt", "paving", "grass", "earth", "ceramic"]
-const METRES := [3.0, 4.0, 2.0, 1.4, 2.4, 2.4, 1.6, 0.7, 3.0, 2.0, 2.0, 3.0, 1.2]
+const SKINS := ["plaster", "concrete", "brick", "wood", "stone", "tiles", "metal", "fabric", "asphalt", "paving", "grass", "earth", "ceramic", "bark"]
+const METRES := [3.0, 4.0, 2.0, 1.4, 2.4, 2.4, 1.6, 0.7, 3.0, 2.0, 2.0, 3.0, 1.2, 1.2]
 static var _skins: Texture2DArray
 
 static func skins() -> Texture2DArray:
@@ -86,7 +86,7 @@ static func painted(rough: float) -> ShaderMaterial:
 		m.shader = load("res://assets/shaders/surface.gdshader")
 		m.set_shader_parameter("skins", skins())
 		m.set_shader_parameter("patches", _noise(0.012))
-		m.set_shader_parameter("metres", PackedFloat32Array(METRES + [1.0, 1.0, 1.0]))
+		m.set_shader_parameter("metres", PackedFloat32Array(METRES + [1.0, 1.0]))
 		m.set_shader_parameter("rough", rough)
 		_mats[key] = m
 	return _mats[key]
@@ -172,6 +172,13 @@ static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
 		_mats[key] = m
 	return _mats[key]
 
+## Grass seen from above, for hills.
+static func lawn_mat(color: Color) -> ShaderMaterial:
+	var m: ShaderMaterial = ground_mat(color).duplicate()
+	m.set_shader_parameter("kind", 10.0)
+	m.set_shader_parameter("metres", 2.0)
+	return m
+
 static func _noise(freq: float, as_normal := false) -> NoiseTexture2D:
 	var n := FastNoiseLite.new()
 	n.frequency = freq
@@ -192,13 +199,7 @@ static func faceted(tris: PackedVector3Array) -> ArrayMesh:
 		normals[i] = n
 		normals[i + 1] = n
 		normals[i + 2] = n
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = tris
-	a[Mesh.ARRAY_NORMAL] = normals
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return mesh
+	return shaped(tris, normals)
 
 static func put(parent: Node, mesh: Mesh, m: Material, pos := Vector3.ZERO, solid := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -223,12 +224,103 @@ static func fade_far(n: GeometryInstance3D, end: float, margin: float) -> void:
 	n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 static func box(parent: Node, size: Vector3, pos: Vector3, m: Material, solid := false) -> MeshInstance3D:
-	var b := BoxMesh.new()
-	b.size = size
-	var mi := put(parent, b, m, pos)
+	var mi := put(parent, cuboid(size), m, pos)
 	if solid:
 		block(mi, size)
 	return mi
+
+static var _boxes := {}
+
+## A box with softened edges that catch the light. Walls, floors and thin sheets stay sharp, so that they join without a gap.
+static func cuboid(size: Vector3) -> Mesh:
+	var low := minf(size.x, minf(size.y, size.z))
+	var longest := size[size.max_axis_index()]
+	var second := size.x + size.y + size.z - low - longest
+	if low < 0.03 or longest < 0.05 or (longest > 3.5 and second > 1.2) or longest > 14.0:
+		return sharp_box(size)
+	var key := size.snapped(Vector3.ONE * 0.001)
+	if not _boxes.has(key):
+		_boxes[key] = _soft_box(size, clampf(low * 0.15, 0.004, 0.028))
+	return _boxes[key]
+
+static var _unit := []
+
+static func sharp_box(size: Vector3) -> Mesh:
+	if _unit.size() == 0:
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE
+		var a := b.get_mesh_arrays()
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		for k: int in a[Mesh.ARRAY_INDEX]:
+			v.append(a[Mesh.ARRAY_VERTEX][k])
+			n.append(a[Mesh.ARRAY_NORMAL][k])
+		_unit = [v, n]
+	return shaped(Transform3D(Basis.from_scale(size), Vector3.ZERO) * (_unit[0] as PackedVector3Array), _unit[1])
+
+static func _soft_box(size: Vector3, r: float) -> ArrayMesh:
+	var h := size / 2.0
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	# Every corner has three points, one on each face. The strips between them blend from one face to the next.
+	var at := func(s: Vector3, axis: int) -> Vector3:
+		var p := s * (h - Vector3.ONE * r)
+		p[axis] = s[axis] * h[axis]
+		return p
+	var quad := func(p: Array, m: Array) -> void:
+		var out: Vector3 = m[0] + m[1] + m[2] + m[3]
+		var order := [0, 1, 2, 0, 2, 3]
+		if ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0]).dot(out) < 0.0:
+			order.reverse()
+		for i: int in order:
+			v.append(p[i])
+			n.append(m[i])
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var w := (axis + 2) % 3
+		for side: float in [-1.0, 1.0]:
+			var face := Vector3.ZERO
+			face[axis] = side
+			var c := []
+			for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var s := face
+				s[u] = k.x
+				s[w] = k.y
+				c.append(at.call(s, axis))
+			quad.call(c, [face, face, face, face])
+		for a: float in [-1.0, 1.0]:  # The four edges along this axis.
+			for b: float in [-1.0, 1.0]:
+				var s0 := Vector3.ZERO
+				s0[u] = a
+				s0[w] = b
+				var s1 := s0
+				s0[axis] = -1.0
+				s1[axis] = 1.0
+				var nu := Vector3.ZERO
+				nu[u] = a
+				var nw := Vector3.ZERO
+				nw[w] = b
+				quad.call([at.call(s0, u), at.call(s1, u), at.call(s1, w), at.call(s0, w)], [nu, nu, nw, nw])
+	for i in 8:
+		var s := Vector3(1 if i & 1 else -1, 1 if i & 2 else -1, 1 if i & 4 else -1)
+		var p := [at.call(s, 0), at.call(s, 1), at.call(s, 2)]
+		var m := [Vector3(s.x, 0, 0), Vector3(0, s.y, 0), Vector3(0, 0, s.z)]
+		if ((p[2] as Vector3) - p[0]).cross((p[1] as Vector3) - p[0]).dot(s) < 0.0:
+			p.reverse()
+			m.reverse()
+		v.append_array(PackedVector3Array(p))
+		n.append_array(PackedVector3Array(m))
+	return shaped(v, n)
+
+static func shaped(v: PackedVector3Array, n: PackedVector3Array) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.set_meta("plain", a)  # Kept for joining, which is quicker than asking the graphics card for it.
+	return mesh
 
 static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
@@ -240,21 +332,52 @@ static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> void:
 	body.add_child(cs)
 	parent.add_child(body)
 
-## Revolves a profile of (radius, height) points around the Y axis.
+## Revolves a profile of (radius, height) points around the Y axis. It is round and smooth, with an edge only
+## where the profile has a sharp corner. Fewer than seven sides are meant as they are and stay flat.
 static func lathe(profile: Array, seg := 12) -> ArrayMesh:
+	var widest := 0.0
+	for p: Vector2 in profile:
+		widest = maxf(widest, p.x)
+	var flat := seg < 7 and widest > 0.04
+	if not flat:
+		seg = maxi(seg, 8 if widest < 0.03 else (12 if widest < 0.08 else (18 if widest < 0.4 else 28)))
+	var rows := profile.size() - 1
+	var lean: Array[Vector2] = []  # Which way each part of the outline looks.
+	for i in rows:
+		var d: Vector2 = (profile[i + 1] as Vector2) - (profile[i] as Vector2)
+		lean.append(Vector2(d.y, -d.x).normalized())
 	var t := PackedVector3Array()
-	for i in profile.size() - 1:
+	var normals := PackedVector3Array()
+	var round_ := PackedVector2Array()
+	for s in seg + 1:
+		round_.append(Vector2(cos(TAU * s / seg), sin(TAU * s / seg)))
+	for i in rows:
 		var a: Vector2 = profile[i]
 		var b: Vector2 = profile[i + 1]
+		if a.is_equal_approx(b):
+			continue
+		var na := lean[i]
+		var nb := lean[i]
+		if i > 0 and lean[i - 1].dot(lean[i]) > 0.72:
+			na = (lean[i - 1] + lean[i]).normalized()
+		if i < rows - 1 and lean[i + 1].dot(lean[i]) > 0.72:
+			nb = (lean[i + 1] + lean[i]).normalized()
 		for s in seg:
-			var d0 := Vector3(cos(TAU * s / seg), 0, sin(TAU * s / seg))
-			var d1 := Vector3(cos(TAU * (s + 1) / seg), 0, sin(TAU * (s + 1) / seg))
-			var p := [d0 * a.x + Vector3.UP * a.y, d1 * a.x + Vector3.UP * a.y, d1 * b.x + Vector3.UP * b.y, d0 * b.x + Vector3.UP * b.y]
+			var c0 := round_[s]
+			var c1 := round_[s + 1]
+			var m0 := c0 if not flat else (c0 + c1).normalized()
+			var m1 := c1 if not flat else m0
+			var p0 := Vector3(c0.x * a.x, a.y, c0.y * a.x)
+			var p2 := Vector3(c1.x * b.x, b.y, c1.y * b.x)
+			var n0 := Vector3(m0.x * na.x, na.y, m0.y * na.x)
+			var n2 := Vector3(m1.x * nb.x, nb.y, m1.y * nb.x)
 			if a.x > 0.0001:
-				t.append_array([p[0], p[1], p[2]])
+				t.append_array([p0, Vector3(c1.x * a.x, a.y, c1.y * a.x), p2])
+				normals.append_array([n0, Vector3(m1.x * na.x, na.y, m1.y * na.x), n2])
 			if b.x > 0.0001:
-				t.append_array([p[0], p[2], p[3]])
-	return faceted(t)
+				t.append_array([p0, p2, Vector3(c0.x * b.x, b.y, c0.y * b.x)])
+				normals.append_array([n0, n2, Vector3(m0.x * nb.x, nb.y, m0.y * nb.x)])
+	return shaped(t, normals)
 
 ## A tapered limb between two points.
 static func limb(parent: Node, a: Vector3, b: Vector3, ra: float, rb: float, m: Material, seg := 7) -> MeshInstance3D:
@@ -268,16 +391,27 @@ static func limb(parent: Node, a: Vector3, b: Vector3, ra: float, rb: float, m: 
 
 static func blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 9, bumpy := 0.0) -> MeshInstance3D:
 	var sm := SphereMesh.new()
-	sm.radial_segments = seg
+	var big := size[size.max_axis_index()]
+	sm.radial_segments = maxi(seg, 10 if big < 0.06 else (16 if big < 0.4 else 24))
 	@warning_ignore("integer_division")
-	sm.rings = maxi(4, seg / 2)
+	sm.rings = maxi(6, sm.radial_segments / 2)
 	sm.radius = 1.0
 	sm.height = 2.0
 	var f := sm.get_faces()
+	var n := PackedVector3Array()
+	n.resize(f.size())
 	for i in f.size():
-		var k := 1.0 + bumpy * sin(f[i].x * 11.0 + f[i].y * 7.0) * cos(f[i].z * 9.0 + f[i].y * 5.0)
-		f[i] = f[i] * size * k
-	return put(parent, faceted(f), m, pos)
+		var p := f[i]
+		n[i] = (p / size).normalized()
+		var k := 1.0
+		if bumpy > 0.0:
+			var a := p.x * 11.0 + p.y * 7.0
+			var b := p.z * 9.0 + p.y * 5.0
+			k += bumpy * sin(a) * cos(b)
+			var slope := Vector3(11.0 * cos(a) * cos(b), 7.0 * cos(a) * cos(b) - 5.0 * sin(a) * sin(b), -9.0 * sin(a) * sin(b)) * bumpy
+			n[i] = ((p - (slope - p * slope.dot(p)) / k) / size).normalized()
+		f[i] = p * size * k
+	return put(parent, shaped(f, n), m, pos)
 
 ## A wall w wide and h high, t thick, with pointed arches cut up from the floor.
 ## Each opening is Vector3(centre x, width, height).

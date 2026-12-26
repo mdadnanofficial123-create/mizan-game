@@ -2,6 +2,7 @@ extends RefCounted
 ## The city around the home blocks: housing, clinic, fuel station, school plot, east side, market,
 ## library, the big park with its football pitch, and the riverside.
 
+const Bridges := preload("res://scripts/world/bridges.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
@@ -10,10 +11,13 @@ const Rooms := preload("res://scripts/world/rooms.gd")
 const House := preload("res://scripts/world/house.gd")
 
 static func build(w: Node3D) -> void:
+	var done := 0
 	for part: Callable in [_garden_street, _apartments, _clinic, _fuel, _school_plot, _east_side, _small_houses, _market, _big_park, _library, _river_flats, _riverside]:
 		var before := w.get_child_count()
 		part.call(w)
 		w.merge_since(before)
+		done += 1
+		w.Loading.step(0.17 + 0.0025 * done, "Building the districts")
 
 static func _shopfront(w: Node3D, c: Vector3, yaw: float, width: float, text: String, awning: Color, open := true) -> void:
 	var n := Node3D.new()
@@ -51,7 +55,7 @@ static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34"))
 static func _garden_street(w: Node3D) -> void:
 	w._flat(Vector2(16, 14), Vector3(-63.5, 0, -63.5), Color("6f9150"), 0.02)
 	for b: Array in [[Vector3(-75, 0, -75), Vector3(14, 11, 13), "cfae91"], [Vector3(-55, 0, -76), Vector3(17, 14, 11), "d8cbb2"], [Vector3(-77, 0, -55), Vector3(10, 13, 18), "c3b5a5"], [Vector3(-51, 0, -56), Vector3(10, 10, 19), "bfc4bd"], [Vector3(-64, 0, -50), Vector3(12, 12, 8), "d9b9a0"]]:
-		Skyline.building(w, b[0], b[1], Color(b[2]))
+		Skyline.building(w, b[0], b[1], Color(b[2]), "front" if b[0].z == -50.0 else "")
 	for p: Vector3 in [Vector3(-68, 0, -66), Vector3(-59, 0, -61), Vector3(-66, 0, -60)]:
 		w._tree(p, 3.4)
 	w._bench(Vector3(-63, 0, -66), 0)
@@ -155,7 +159,7 @@ static func _school_plot(w: Node3D) -> void:
 	w.sign_board(Vector3(-49.5, 1.4, -8.6), 0.0, "Visitors welcome" if w.wide else "Opens next term", Vector2(2.6, 0.6), Color("3f6f8c"))
 	Kit.limb(w, Vector3(-49.5, 0, -8.65), Vector3(-49.5, 1.4, -8.65), 0.05, 0.05, Kit.mat(Color("3b4046")), 6)
 	for x: float in [-60.0, -50.0]:
-		w._tree(Vector3(x, 0, -13), 3.2)
+		w._tree(Vector3(x, 0, -13), 3.3, "palm")
 
 ## East: the shopping street, opened in a later phase. Shutters are down for now.
 static func _east_side(w: Node3D) -> void:
@@ -317,13 +321,13 @@ static func _library(w: Node3D) -> void:
 	w.sign_board(c + Vector3(0, 5.6, -8.12), PI, "City Library", Vector2(5.4, 0.9), Color("5a3a28"))
 	w._flat(Vector2(26, 6), Vector3(20, 0, 49.5), Color("6f9150"), 0.02)
 	for x: float in [9.0, 15.0, 25.0, 31.0]:
-		w._tree(Vector3(x, 0, 49.5), 3.2)
+		w._tree(Vector3(x, 0, 49.5), 3.4, "palm")
 	w._bench(Vector3(20, 0, 51), 0)
 	w._place("library", c + Vector3(0, 0, -10.6), 2.0, 2.4)
 
 static func _river_flats(w: Node3D) -> void:
 	for b: Array in [[Vector3(52, 0, 74), Vector3(13, 20, 14), "c4ccd0"], [Vector3(75, 0, 74), Vector3(13, 16, 14), "d6c6b0"], [Vector3(74, 0, 51), Vector3(15, 11, 10), "bfb3a6"]]:
-		Skyline.building(w, b[0], b[1], Color(b[2]))
+		Skyline.building(w, b[0], b[1], Color(b[2]), "front" if b[0].z == 74.0 else "")
 	w._flat(Vector2(17, 13), Vector3(54, 0, 53), Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
 	for i in 5:
 		w._flat(Vector2(0.12, 4.6), Vector3(48.5 + i * 2.9, 0, 56.4), Streets.PAINT, 0.03)
@@ -340,7 +344,7 @@ static func _riverside(w: Node3D) -> void:
 	w._flat(Vector2(420 if w.wide else 190, 6), Vector3(0, 0, 97), Color("c9a184"), 0.024, Kit.ground_mat(Color("c9a184"), 0.5))
 	var rail := Kit.mat(Color("3b4046"), 0.5)
 	# The rail is open where a ramp goes down to the jetty.
-	for part: Vector2 in ([Vector2(-210, -94.6), Vector2(-81.4, -14), Vector2(-6, 81.4), Vector2(94.6, 210)] if w.wide else [Vector2(-98, -14), Vector2(-6, 98)]):
+	for part: Vector2 in ([Vector2(-210, -94.6), Vector2(-81.4, -41.5), Vector2(-37.5, -14), Vector2(-6, 81.4), Vector2(94.6, 210)] if w.wide else [Vector2(-98, -41.5), Vector2(-37.5, -14), Vector2(-6, 98)]):
 		var mid := Vector3((part.x + part.y) / 2.0, 0, 99.75)
 		var long := part.y - part.x
 		Kit.box(w, Vector3(long, 0.3, 0.5), mid + Vector3(0, 0.15, 0), Kit.mat(Color("bdb5a3")))
@@ -361,11 +365,6 @@ static func _riverside(w: Node3D) -> void:
 	w._place("jetty", Vector3(-10, -0.3, 108.2), 1.6, 1.6)
 	for i in 9:
 		var x := -80.0 + i * 20.0
-		w._bench(Vector3(x, 0, 98.6), PI)
-		w._tree(Vector3(x + 9.0, 0, 95.5), 3.0)
-	# A footbridge, closed at the gate until a later phase.
-	Kit.box(w, Vector3(4, 0.4, 44), Vector3(-39.5, 1.0, 122), Kit.mat(Color("c8c5bc")), true)
-	for s: float in [-1.0, 1.0]:
-		Kit.box(w, Vector3(0.1, 1.0, 44), Vector3(-39.5 + s * 2.0, 1.7, 122), rail)
-		for z: float in [108.0, 122.0, 136.0]:
-			Kit.limb(w, Vector3(-39.5 + s * 1.6, -3.0, z), Vector3(-39.5 + s * 1.6, 1.0, z), 0.3, 0.3, Kit.mat(Color("bdb5a3")), 8)
+		w._bench(Vector3(x if i != 2 else x - 6.0, 0, 98.6), PI)  # One makes room for the footbridge.
+		w._tree(Vector3(x + 9.0, 0, 95.5), 3.4, "palm")
+	Bridges.footbridge(w)

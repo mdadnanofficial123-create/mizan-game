@@ -24,17 +24,15 @@ static func far(w: Node3D) -> void:
 			if p.z > 94.0 and (p.z < 148.0 or w.wide):
 				continue
 			var size := Vector3(w.rng.randf_range(10, 15), ring.z * w.rng.randf_range(0.75, 1.7), w.rng.randf_range(10, 15))
-			w._block(p, size, tones[w.rng.randi() % tones.size()], false)
-			if ring.x < 110.0 or ring.x == 236.0:
-				roof(w, p + Vector3(0, size.y, 0), size)
+			w._mass(p, size, tones[w.rng.randi() % tones.size()], "far", false)
 	for p: Vector3 in ([Vector3(-60, 62, -254), Vector3(72, 68, -252), Vector3(258, 64, 10)] if w.wide else [Vector3(-60, 42, -124), Vector3(72, 48, -122), Vector3(128, 44, 10)]):
 		Kit.limb(w, Vector3(p.x, 0, p.z), p, 0.6, 0.12, Kit.mat(Color("8d9499"), 0.5), 6)
 		Kit.blob(w, p, Vector3.ONE * 0.5, Kit.night_mat("mast", Color("8a2a24"), Color("ff3a2a"), 3.0), 8)
 
-static func building(w: Node3D, c: Vector3, size: Vector3, color: Color) -> void:
-	w._block(c, size, color)
-	Kit.box(w, Vector3(size.x + 0.12, 0.9, size.z + 0.12), c + Vector3(0, 0.45, 0), Kit.mat(Color("8f8a81")))
-	roof(w, c + Vector3(0, size.y, 0), size)
+static func building(w: Node3D, c: Vector3, size: Vector3, color: Color, kind := "") -> void:
+	if kind == "":
+		kind = "tower" if size.y > 19.0 else ("mid" if size.y > 7.5 else "low")
+	w._mass(c, size, color, kind)
 
 ## Parapet, stair hut, water tank and air conditioners.
 static func roof(w: Node3D, c: Vector3, size: Vector3) -> void:
@@ -47,7 +45,8 @@ static func roof(w: Node3D, c: Vector3, size: Vector3) -> void:
 	Kit.box(w, Vector3(2.2, 2.1, 2.2), c + Vector3(-x, 1.05, -z), wall)
 	Kit.put(w, Kit.lathe([Vector2(0.75, 0), Vector2(0.75, 1.3), Vector2(0.3, 1.55), Vector2(0, 1.55)], 12), Kit.mat(Color("e8e8e4"), 0.6), c + Vector3(x, 0.4, -z))
 	for i in 3:
-		Kit.box(w, Vector3(0.9, 0.7, 0.5), c + Vector3(x * 0.2 + i * 1.3 - 1.3, 0.35, z), Kit.mat(Color("d9dbdb"), 0.6))
+		load("res://scripts/world/facade.gd").cooler(w, c + Vector3(x * 0.2 + i * 1.3 - 1.3, 0.35, z), 0.0)
+	load("res://scripts/world/facade.gd").roof_things(w, c, size)
 
 ## `yaw` turns the open side (+Z) of the balcony.
 static func balcony(w: Node3D, c: Vector3, yaw: float, plant: bool) -> void:
@@ -56,10 +55,22 @@ static func balcony(w: Node3D, c: Vector3, yaw: float, plant: bool) -> void:
 	n.rotation.y = yaw
 	w.add_child(n)
 	var rail := Kit.mat(Color("3b4046"), 0.5)
-	Kit.box(n, Vector3(3.0, 0.14, 1.3), Vector3.ZERO, Kit.mat(Color("cfc9bd")))
-	for y: float in [0.45, 0.9]:
-		Kit.box(n, Vector3(3.0, 0.05, 0.05), Vector3(0, y, 0.62), rail)
-	for i in 7:
-		Kit.box(n, Vector3(0.04, 0.9, 0.04), Vector3(-1.48 + i * 0.493, 0.45, 0.62), rail)
+	var stone := Kit.mat(Color("cfc9bd"))
+	Kit.box(n, Vector3(3.0, 0.14, 1.3), Vector3.ZERO, stone)
+	Kit.box(n, Vector3(3.12, 0.07, 1.42), Vector3(0, 0.07, 0), stone)
+	for e: float in [-1.1, 1.1]:  # Brackets below.
+		Kit.box(n, Vector3(0.16, 0.30, 0.55), Vector3(e, -0.2, -0.35), stone)
+		Kit.box(n, Vector3(0.16, 0.16, 0.95), Vector3(e, -0.12, -0.15), stone)
+	var ends := [Vector3(-1.46, 0, -0.6), Vector3(-1.46, 0, 0.62), Vector3(1.46, 0, 0.62), Vector3(1.46, 0, -0.6)]
+	for k in 3:
+		var a: Vector3 = ends[k]
+		var b: Vector3 = ends[k + 1]
+		Kit.limb(n, a + Vector3(0, 0.98, 0), b + Vector3(0, 0.98, 0), 0.032, 0.032, rail, 8)
+		Kit.limb(n, a + Vector3(0, 0.18, 0), b + Vector3(0, 0.18, 0), 0.016, 0.016, rail, 6)
+		var count := int(a.distance_to(b) / 0.14)
+		for i in count + 1:
+			var p := a.lerp(b, float(i) / count)
+			Kit.box(n, Vector3(0.018, 0.9, 0.018), p + Vector3(0, 0.53, 0), rail)
+		Kit.limb(n, a + Vector3(0, 0.1, 0), a + Vector3(0, 1.02, 0), 0.03, 0.03, rail, 8)
 	if plant:
-		Kit.blob(n, Vector3(1.0, 0.45, 0.3), Vector3(0.3, 0.38, 0.3), Kit.leaf(Color("5d8344")), 8, 0.12)
+		load("res://scripts/world/flora.gd").bush(n, Vector3(1.0, 0.45, 0.3), Vector3(0.3, 0.38, 0.3))

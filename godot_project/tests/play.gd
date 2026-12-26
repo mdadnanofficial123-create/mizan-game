@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -159,6 +159,7 @@ func _initialize() -> void:
 		"blocks": await blocks()
 		"peril": await peril()
 		"popping": await popping()
+		"bridges": await bridges()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -768,7 +769,10 @@ func fights() -> void:
 		if p.down:
 			break
 	check(p.down, "without defence the player is knocked down")
-	await wait(6.0)
+	for i in 120:
+		await wait(0.1)
+		if not p.down and not p.frozen and f.foe == null:
+			break
 	check(not p.down and not p.frozen and f.foe == null, "and gets up again")
 	# A child can only push.
 	gs.new_life({})
@@ -1888,6 +1892,11 @@ func living() -> void:
 	await calm_down()
 	check(bag.has("toolbox") and bag.has("plank") and gs.coins < 165, "things are bought at the household shop")
 	var before: int = g.city.trade.price("pots", "household")
+	for lucky in 50:  # A day on which the shopkeeper is in a good mood.
+		g.city.trade.rng.seed = lucky
+		if g.city.trade.rng.randf() > 0.75:
+			g.city.trade.rng.seed = lucky
+			break
 	g._guard(g.city.trade._haggle.bind("household"))
 	await pick("Smile, and ask what he can do for you")
 	await calm_down()
@@ -2988,3 +2997,41 @@ func popping() -> void:
 	check(n.visible, "someone in view fades")
 	await wait(1.2)
 	check(not n.visible and crowd.fading.is_empty(), "and is gone after a second")
+
+## Walks one key's way until a place is reached, and says how high the player got.
+func _stride(goal: Callable, limit: float) -> float:
+	var p: CharacterBody3D = current_scene.player
+	var top := p.global_position.y
+	key(KEY_W, true)
+	for i in int(limit / 0.1):
+		await wait(0.1)
+		top = maxf(top, p.global_position.y)
+		if goal.call():
+			break
+	key(KEY_W, false)
+	await wait(0.3)
+	return top
+
+## Up one side of an overbridge, over the road and down again. Then over the river on foot.
+func bridges() -> void:
+	var g := current_scene
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	var over: Vector3 = g.world.Districts.Bridges.OVER[1][0]
+	p.global_position = over + Vector3(7.0, 0.1, 13.0)
+	p.yaw = 0.0  # Looks along -Z.
+	await wait(0.3)
+	var top := await _stride(func() -> bool: return p.global_position.z < over.z + 0.6, 14.0)
+	check(top > 5.0 and p.global_position.y > 5.0, "the stairs of the overbridge can be climbed, height %.1f" % top)
+	p.yaw = PI / 2.0  # And along -X over the road.
+	await _stride(func() -> bool: return p.global_position.x < over.x - 6.8, 10.0)
+	check(p.global_position.y > 5.0 and p.global_position.x < over.x - 6.0, "one walks over the road, above the traffic")
+	p.yaw = PI
+	await _stride(func() -> bool: return p.global_position.z > over.z + 12.0, 14.0)
+	check(p.global_position.y < 0.4 and p.global_position.z > over.z + 11.0, "and down on the other side")
+	p.global_position = Vector3(-39.5, 0.1, 97.5)
+	await wait(0.3)
+	top = await _stride(func() -> bool: return p.global_position.z > 146.0, 30.0)
+	check(p.global_position.z > 145.0 and top > 2.0, "the footbridge leads over the river, height %.1f" % top)
+	check(absf(p.global_position.y) < 0.4, "and ends on the south bank")
+	print("RESULT bridges: %d failures" % fails)

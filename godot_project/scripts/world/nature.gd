@@ -2,8 +2,8 @@ extends Node3D
 ## Wind, grass, falling leaves, rain and its splashes. The weather decides how strong each of them is.
 
 const Kit := preload("res://scripts/world/kit.gd")
-const TILE := 16.0
-const GRASS := [Color("6f9150"), Color("8f9a62")]
+const TILE := 13.0
+const GRASS := [Color("6f9150"), Color("8f9a62"), Outskirts.MEADOW]
 
 var world: Node3D
 var follow: Node3D  # The player.
@@ -44,6 +44,8 @@ func _process(delta: float) -> void:
 		return
 	var at := follow.global_position
 	RenderingServer.global_shader_parameter_set("walker_at", at)
+	var eye := get_viewport().get_camera_3d()
+	_lay(eye.global_position if eye else at)
 	drops.emitting = rain > 0.02
 	drops.amount_ratio = clampf(rain, 0.05, 1.0)
 	roofs.visible = drops.emitting
@@ -166,51 +168,133 @@ func _rain() -> GPUParticles3D:
 	p.sub_emitter = NodePath(str(p.get_path_to(s)))
 	return p
 
-## Blades on every lawn, in tiles that are only drawn close by. Paths, houses and pitches stay clear.
+## Grass on every lawn and meadow. A picture of the whole city says where it grows and in which colour. Tiles of blades
+## are laid out round the player only, and the shader hides those that would stand on a path or in a house.
 func _grass() -> void:
-	var tris := PackedVector3Array()
-	for i in 5:
-		var a := TAU * i / 5.0 + 0.4
-		var root := Vector3(cos(a * 2.3), 0, sin(a * 2.3)) * 0.09
-		var side := Vector3(cos(a), 0, sin(a)) * 0.017
-		var tip := root + Vector3(cos(a + 1.2) * 0.07, 0.2 + 0.05 * (i % 3), sin(a + 1.2) * 0.07)
-		tris.append_array([root - side, root + side, tip])
-	var mesh := Kit.faceted(tris)
-	var tiles := {}
-	for s: Dictionary in world.map_shapes:
-		var tint := Color(s["color"], 1.0)
-		if not GRASS.has(tint) or s["wall"]:
-			continue
-		var area := Rect2(s["at"] - s["size"] / 2.0, s["size"])
-		var over: Array[Rect2] = []
-		for o: Dictionary in world.map_shapes:
-			var r := Rect2(o["at"] - o["size"] / 2.0, o["size"]).grow(0.1)
-			if o != s and Color(o["color"], 1.0) != tint and r.intersects(area) and o["size"].x * o["size"].y < s["size"].x * s["size"].y + 30.0:
-				over.append(r)
-		for i in mini(int(area.get_area() * 5.0), 16000):
-			var p := area.position + Vector2(rng.randf(), rng.randf()) * area.size
-			if p.distance_to(Vector2(-20, 66)) < 9.6 or over.any(func(r: Rect2) -> bool: return r.has_point(p)):
+	var shapes: Array = world.map_shapes.duplicate()
+	shapes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"].x * a["size"].y > b["size"].x * b["size"].y)
+	var all := Rect2(0, 0, 1, 1)
+	for s: Dictionary in shapes:
+		if GRASS.has(Color(s["color"], 1.0)):
+			all = all.merge(Rect2(s["at"] - s["size"] / 2.0, s["size"]))
+	lawn_area = all.grow(2.0)
+	var im := Image.create(int(lawn_area.size.x / GRAIN), int(lawn_area.size.y / GRAIN), false, Image.FORMAT_RGBA8)
+	for pass_no in 2:  # Walls last, whatever their size.
+		for s: Dictionary in shapes:
+			if (pass_no == 1) != bool(s["wall"]):
 				continue
-			var key := [Vector2i((p / TILE).floor()), tint]
-			(tiles.get_or_add(key, []) as Array).append(p)
-	for key: Array in tiles:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = tiles[key].size()
-		var mid := (Vector2(key[0]) + Vector2(0.5, 0.5)) * TILE
-		for i in mm.instance_count:
-			var p: Vector2 = tiles[key][i]
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.35)), Vector3(p.x - mid.x, 0.02, p.y - mid.y)))
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		n.position = Vector3(mid.x, 0, mid.y)
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.visibility_range_end = 48.0
-		n.visibility_range_end_margin = 8.0
-		n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/blades.gdshader")
-		m.set_shader_parameter("tint", key[1])
-		n.material_override = m
-		add_child(n)
+			var tint := Color(s["color"], 1.0)
+			var green: bool = GRASS.has(tint)
+			var r := Rect2(s["at"] - s["size"] / 2.0, s["size"]).grow(0.0 if green else 0.15)
+			var from := ((r.position - lawn_area.position) / GRAIN).round()
+			var to := ((r.end - lawn_area.position) / GRAIN).round()
+			im.fill_rect(Rect2i(Vector2i(from), Vector2i(to - from)), tint if green else Color(0, 0, 0, 0))
+			if green:
+				for x in range(floori(r.position.x / TILE), floori(r.end.x / TILE) + 1):
+					for z in range(floori(r.position.y / TILE), floori(r.end.y / TILE) + 1):
+						lawn_tiles[Vector2i(x, z)] = true
+	var pond := Vector2i((Vector2(-20, 66) - lawn_area.position) / GRAIN)
+	var reach := int(9.6 / GRAIN)
+	for x in range(-reach, reach + 1):
+		for z in range(-reach, reach + 1):
+			var p := pond + Vector2i(x, z)
+			if x * x + z * z < reach * reach and Rect2i(Vector2i.ZERO, im.get_size()).has_point(p):
+				im.set_pixelv(p, Color(0, 0, 0, 0))
+	blades = ShaderMaterial.new()
+	blades.shader = load("res://assets/shaders/blades.gdshader")
+	blades.set_shader_parameter("lawns", ImageTexture.create_from_image(im))
+	blades.set_shader_parameter("area", Vector4(lawn_area.position.x, lawn_area.position.y, lawn_area.size.x, lawn_area.size.y))
+	if world.wide:
+		blades.set_shader_parameter("hills", Outskirts.height_map())
+		blades.set_shader_parameter("hills_at", Vector4(-94, 230, 188, 108))
+	for form in 3:
+		for lod in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = _clump(9, 3, 0.018) if lod == 0 else _clump(4, 1, 0.036)
+			mm.instance_count = int(TILE * TILE * (7.5 if lod == 0 else 5.0))
+			for i in mm.instance_count:
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.65, 1.25), 1.0) * rng.randf_range(0.8, 1.3)), Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5) * TILE))
+			mm.custom_aabb = AABB(Vector3(-TILE / 2.0, 0, -TILE / 2.0), Vector3(TILE, 1.0, TILE))
+			lawn_forms.append(mm)
+
+const Outskirts := preload("res://scripts/world/outskirts.gd")
+const GRAIN := 0.5  # Metres per dot of the picture.
+var lawn_area := Rect2()
+var lawn_tiles := {}
+var lawn_forms: Array[MultiMesh] = []
+var blades: ShaderMaterial
+var laid := {}  # Tile: its two nodes, for near and far.
+var spare := []
+var stood := Vector2i(99999, 0)
+
+## Lays tiles where the camera is, and takes up those left behind.
+func _lay(at: Vector3) -> void:
+	var here := Vector2i(floori(at.x / TILE), floori(at.z / TILE))
+	if here == stood:
+		return
+	stood = here
+	const REACH := 5
+	for key: Vector2i in laid.keys():
+		if maxi(absi(key.x - here.x), absi(key.y - here.y)) > REACH:
+			for n: Node3D in laid[key]:
+				n.visible = false
+			spare.append(laid[key])
+			laid.erase(key)
+	for x in range(-REACH, REACH + 1):
+		for z in range(-REACH, REACH + 1):
+			var key := here + Vector2i(x, z)
+			if laid.has(key) or not lawn_tiles.has(key):
+				continue
+			var pair: Array = spare.pop_back() if spare.size() > 0 else [_tile(0.0, 26.0), _tile(26.0, 64.0)]
+			var luck := absi(hash(key))
+			var mid := (Vector2(key) + Vector2(0.5, 0.5)) * TILE
+			var high := 0.0
+			if world.wide and mid.y > 230.0:
+				high = maxf(0.0, Outskirts.height(mid.x, mid.y))
+			for lod in 2:
+				var n: MultiMeshInstance3D = pair[lod]
+				n.multimesh = lawn_forms[(luck % 3) * 2 + lod]
+				n.transform = Transform3D(Basis(Vector3.UP, (luck / 3 % 4) * PI / 2.0), Vector3(mid.x, high, mid.y))
+				n.extra_cull_margin = 6.0 if high > 0.0 or mid.y > 230.0 else 0.0
+				n.visible = true
+			laid[key] = pair
+
+func _tile(from: float, to: float) -> MultiMeshInstance3D:
+	var n := MultiMeshInstance3D.new()
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_begin = from
+	n.visibility_range_begin_margin = 5.0 if from > 0.0 else 0.0
+	n.visibility_range_end = to
+	n.visibility_range_end_margin = 5.0 if from == 0.0 else 12.0
+	n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	n.material_override = blades
+	add_child(n)
+	return n
+
+## A tuft of bent blades that get narrower to the tip. UV.y is the height along the blade, UV.x across it.
+func _clump(count: int, bends: int, wide: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 11
+	for i in count:
+		var a := TAU * i / count + luck.randf() * 0.8
+		var root := Vector3(cos(a), 0, sin(a)) * luck.randf_range(0.01, 0.17)
+		var way := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, luck.randf_range(-0.9, 0.9))
+		var side := way.cross(Vector3.UP) * wide * luck.randf_range(0.7, 1.1)
+		var tall := luck.randf_range(0.13, 0.30)
+		var lean := luck.randf_range(0.03, 0.17)
+		var own := luck.randf()
+		var rows := []
+		for r in bends + 1:
+			var t := float(r) / bends
+			rows.append([root + way * lean * t * t + Vector3(0, tall * (t - 0.18 * t * t), 0), side * (1.0 - t * t * 0.96) * 0.5, t])
+		for r in bends:
+			for v: Array in [[0, -1], [0, 1], [1, -1], [0, 1], [1, 1], [1, -1]]:
+				var row: Array = rows[r + v[0]]
+				st.set_uv(Vector2(0.5 + v[1] * 0.5, row[2]))
+				st.set_color(Color(own, 0, 0))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(row[0] + row[1] * v[1])
+	return st.commit()

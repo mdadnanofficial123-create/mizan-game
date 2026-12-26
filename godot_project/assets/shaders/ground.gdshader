@@ -46,6 +46,10 @@ void fragment() {
 		slope += (vec2(own, fract(own * 17.0)) - 0.5) * 0.035;
 	}
 	vec4 s = texture(skins, vec3(at, kind));
+	if (slab == 0.0) { // A second layer, turned and larger, so that nobody sees the picture repeat.
+		vec4 other = texture(skins, vec3(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at * 0.37, kind));
+		s = mix(s, other, 0.5);
+	}
 	slope += (s.gb - 0.5) * 2.0;
 	vec3 col = tint * (s.r * s.r * 2.6 + 0.35) * (0.84 + 0.32 * coarse) * shade;
 	float rough = s.a;

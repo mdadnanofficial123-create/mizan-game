@@ -53,7 +53,7 @@ static func build(w: Node3D) -> void:
 	for z: float in [203.0, 208.0, 236.0]:
 		Streets.parked(w, "car" if z != 208.0 else "van", Vector3(-231.5, 0, z), PI / 2, [Color("c9ccd0"), Color("33506e"), Color("7a2f34")][int(z) % 3])
 	for z: float in [213.5, 226.5]:
-		w._tree(Vector3(-238.5, 0, z), 3.0)
+		w._tree(Vector3(-238.5, 0, z), 3.6, "palm")
 		w._lamp(Vector3(-236, 4, z), 1.8, 14.0)
 	for i in 26:
 		var p := Vector3(w.rng.randf_range(-346, -336) if i % 2 == 0 else w.rng.randf_range(-298, -232), 0, w.rng.randf_range(152, 182) if i % 2 == 1 else w.rng.randf_range(155, 340))
