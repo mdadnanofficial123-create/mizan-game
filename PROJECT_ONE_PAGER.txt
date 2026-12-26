@@ -118,6 +118,8 @@ WHAT WORKS TODAY
 - Furniture is solid in all 105 rooms. A test looks for pieces one can walk through.
 - Buying and selling is seen: the keeper takes the thing from the shelf and holds it out, coins go the other way. Food and drink in
   the hand are the real things, each with its own model.
+- Crates, cones, balls and 14 things in front of shops can be picked up, carried, set down, thrown at people (never children) or
+  put into the bag, which is theft.
 - Theft has a chase. The one you robbed, or the shopkeeper (over the counter), runs after you. Get away, or be stopped and choose:
   give it back, pay double, tear loose or fight.
 - People speak their lines aloud in conversations, with the English voices of the computer the game runs on. Each has a pitch

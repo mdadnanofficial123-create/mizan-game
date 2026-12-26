@@ -131,7 +131,10 @@ func merge_since(first: int) -> void:
 		if pile["c"].size() > 0:
 			arrays[Mesh.ARRAY_COLOR] = pile["c"]
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if Kit.lean and pile["v"].size() > 0:
+			mesh = Kit.outline(pile["v"])
+		else:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = pile["m"]

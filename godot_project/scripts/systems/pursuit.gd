@@ -13,6 +13,7 @@ var shop := ""  # Id of the shop, or "" for somebody in the street.
 var wind := 0.0  # Seconds that they can still run.
 var side := 0.0
 var leaping := 0.0
+var grip := 0.3  # The chance that they do not let go.
 var stuck := 0.0
 var shout := 0.0
 var home := Vector3.ZERO
@@ -229,7 +230,7 @@ func caught() -> void:
 			game.hud.show_toast("The coins are counted twice. Nobody says goodbye.", 4.0)
 			_go_back(n)
 		2:
-			if game.city.body.stamina > 0.3 and randf() < 0.7:
+			if game.city.body.stamina > 0.3 and randf() >= grip:
 				game.city.body.spend(0.25)
 				p.act("push")
 				n.anim.play("reel_low", 0.08)

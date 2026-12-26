@@ -111,6 +111,8 @@ All paths are inside `godot_project/`.
 | Rain and rooms | `tests/rain.gd` (needs a window) walks into 11 places during a storm and counts how much rain shows. All rooms should be near 0 |
 | Voices | `scripts/speech.gd` speaks what stands in quotation marks in `popup.ask`. `SACRED` lists words that keep a line silent. `tests/speech.gd` checks this (headless; `SPEAK=1` in a window also tries the voices) |
 | Shops and theft | `systems/service.gd` hands goods over the counter, `systems/pursuit.gd` runs the chase after a theft. The `brawl` bot checks both. `tests/service.gd` (needs a window, `SHOT_DIR`, `FOOD`) takes pictures |
+| Loose things | `systems/lift.gd` picks up everything in `world.loose` up to 12 kg. `OUTSIDE` lists what stands in front of shops. Bot `lift` |
+| Memory | A bot in the open city needs about 2 GB. `LEAN_MESHES=1` keeps only outlines of joined shapes and halves that. Never set it for `solid`, `signs` or `loading` |
 | Light | `day_light.gd` `rich()`: AgX tone, SSIL, SSR. `is_room` makes rooms warmer. Settings flag `light`. SDFGI was tried and left out: it drew a dark band on walls in rooms |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |

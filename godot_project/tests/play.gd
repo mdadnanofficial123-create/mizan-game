@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -182,6 +182,7 @@ func _initialize() -> void:
 		"events": await events()
 		"street": await street()
 		"brawl": await brawl()
+		"lift": await lifts()
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -916,6 +917,8 @@ func brawl() -> void:
 	g.city.bag.add("umbrella")
 	ch.begin(man, "umbrella", 12)
 	p.global_position = man.global_position + Vector3(6, 0.1, 0)
+	ch.grip = 0.0
+	g.city.body.stamina = 1.0
 	await pick("Tear yourself loose")
 	await wait(0.2)
 	p.global_position = man.global_position + Vector3(29, 0.1, 0)
@@ -998,6 +1001,67 @@ func brawl() -> void:
 	for i in 200:
 		got += 1 if randf() < th.chance("bread", "shop") else 0
 	check(got > 90 and got < 195 and th.chance("toolbox", "household") < th.chance("bread", "shop"), "dear things are harder to slip away (%d of 200)" % got)
+
+## Picking up, carrying, setting down and throwing loose things.
+func lifts() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var l: Node = g.city.lift
+	g.city.director.gap = 1e9
+	var things: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.has_meta("item"))
+	check(things.size() >= 10 and things.all(func(b: RigidBody3D) -> bool: return b.global_position.y > -0.2 and b.global_position.y < 1.0), "%d things stand in front of the shops" % things.size())
+	var box: RigidBody3D = g.world.loose.filter(func(b: RigidBody3D) -> bool: return not b.has_meta("item") and l.name_of(b) == "the crate" and b.mass <= 12.0)[0]
+	box.global_position = LAWN + Vector3(0, 0.4, 0)
+	box.linear_velocity = Vector3.ZERO
+	p.global_position = LAWN + Vector3(0, 0.1, 0.9)
+	p.model.rotation.y = PI
+	await wait(0.8)
+	check(p.focus_prompt == "Pick up the crate", "a crate offers itself (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(1.0)
+	check(l.held == box and p.carrying and not p.frozen, "it is in both hands")
+	check(box.global_position.y - p.global_position.y > 0.7 and box.global_position.distance_to(p.global_position) < 1.6, "in front of the chest (%.2f m up)" % (box.global_position.y - p.global_position.y))
+	var from: Vector3 = p.global_position
+	key(KEY_W, true)
+	await wait(1.8)
+	key(KEY_W, false)
+	check(p.global_position.distance_to(from) > 0.8 and Vector2(box.global_position.x - p.global_position.x, box.global_position.z - p.global_position.z).length() < 0.9, "and goes where you go (%.1f m, %.2f m apart, frozen %s, %s)" % [p.global_position.distance_to(from), box.global_position.distance_to(p.global_position), p.frozen, p.global_position - LAWN])
+	await tap(KEY_E)
+	await wait(0.9)
+	check(l.held == null and not p.carrying and box.global_position.y - p.global_position.y < 0.6, "set down again")
+	# Thrown at somebody.
+	var man := await meet("man", LAWN + Vector3(12, 0, 0))
+	var id: String = g.actions.id_of(man)
+	await l.pick_up(box)
+	p.global_position = man.global_position + Vector3(0, 0.05, 2.4)
+	p.model.rotation.y = PI
+	await wait(0.3)
+	var hp: float = g.city.harm.health(man)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.1)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.9)
+	check(l.held == null and g.city.harm.health(man) < hp and gs.trust(id) < 0.0, "thrown, it hits and hurts (%.0f to %.0f)" % [hp, g.city.harm.health(man)])
+	await calm_down()
+	g.fight.drop()
+	# Never a child.
+	var boy := await meet("boy", LAWN + Vector3(24, 0, 0))
+	await l.pick_up(box)
+	p.global_position = boy.global_position + Vector3(0, 0.05, 2.4)
+	p.model.rotation.y = PI
+	await wait(0.3)
+	await l.throw()
+	await wait(1.0)
+	check(not boy.busy and not boy.has_meta("down"), "it does not hit a child")
+	# Into the bag.
+	var ball: RigidBody3D = things.filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b) and b.get_meta("item") == "football")[0]
+	p.global_position = ball.global_position + Vector3(0.8, 0.1, 0)
+	await wait(0.4)
+	await l.pick_up(ball)
+	var deen: float = honor.honor_score
+	await tap(KEY_I)
+	await wait(0.3)
+	check(g.city.bag.has("football") and l.held == null and not g.sheet.visible and honor.honor_score < deen, "what stands in front of a shop is not yours")
 
 ## Health, blood, and what follows when somebody dies.
 func harms() -> void:

@@ -1,0 +1,269 @@
+extends Node
+## Loose things can be picked up, carried, set down, put into the bag and thrown. A thing that hits somebody hurts,
+## and they know who threw it. Children are never hit.
+
+const Look := preload("res://scripts/world/character_look.gd")
+const Loose := preload("res://scripts/world/loose.gd")
+const Service := preload("res://scripts/systems/service.gd")
+const Tumble := preload("res://scripts/world/tumble.gd")
+const Controls := preload("res://scripts/controls.gd")
+const HEAVY := 12.0  # Kilos. More than this stays where it is.
+## Things that stand in front of the places they belong to: [item, venue, steps to the side].
+const OUTSIDE := [["pots", "household", 2.2], ["basket", "household", -2.2], ["toolbox", "station", 2.4], ["jerrycan", "station", -2.4], ["football", "gifts", 2.2], ["teddy", "gifts", -2.2], ["basket", "bakery", 2.2],
+	["spice_sack", "herbs", 2.2], ["paint", "tiles", 2.2], ["pots", "tiles", -2.2], ["carpet", "carpets", 2.4], ["honey_crate", "farm", 2.4], ["date_box", "warehouse", 2.6], ["basket", "baskets", 2.2]]
+
+var game: Node3D
+var held: RigidBody3D
+var near: RigidBody3D
+var spot: Area3D
+var tick := 0.0
+var flying := {}  # {body, left} after a throw.
+var layers := Vector2i.ZERO
+
+func start() -> void:
+	for o: Array in OUTSIDE:
+		if game.world.venues.has(o[1]):
+			_put_out(o[0], game.world.venues[o[1]], o[2])
+	spot = game.place("lift", Vector3(0, -60, 0), 1.35, func() -> String:
+		if held:
+			return "Put it down (left mouse throws%s)" % (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")
+		return "Pick up %s" % name_of(near) if near and not game.busy and _free() else "", func() -> void: await use())
+	spot.minor = true
+
+func _put_out(item: String, v: Dictionary, side: float) -> void:
+	var out: Vector3 = v["door"] - v["at"]
+	out.y = 0.0
+	out = out.normalized()
+	var at: Vector3 = v["door"] + out.cross(Vector3.UP) * side - out * 0.7
+	var model := Service.small(item, 0.55)
+	var half := float(model.get_meta("half"))
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.6, 0), at - Vector3(0, 0.6, 0))
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or hit["position"].y > 0.5:
+		model.free()
+		return
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var up: Node = m
+		while up != model:
+			t = (up as Node3D).transform * t
+			up = up.get_parent()
+		var b := t * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var shape := BoxShape3D.new()
+	shape.size = (box.size * model.scale).max(Vector3.ONE * 0.06)
+	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 1.4, half * 2.0)
+	body.add_child(model)
+	body.set_meta("item", item)
+	body.set_meta("shop", v["id"])
+
+func name_of(b: RigidBody3D) -> String:
+	if b.has_meta("item"):
+		return "the " + game.city.bag.name_of(b.get_meta("item")).to_lower()
+	var shape: Shape3D = (b.get_child(0) as CollisionShape3D).shape
+	return "the ball" if shape is SphereShape3D else ("the crate" if shape is BoxShape3D else "the cone")
+
+func _free() -> bool:
+	var p: CharacterBody3D = game.player
+	return not p.carrying and not p.swimming and p.ride == null and p.seat.is_empty() and p.ladder.is_empty() and not p.down and game.rides.mode == "" and game.fight.foe == null
+
+func use() -> void:
+	if held:
+		put_down()
+	elif near and _free():
+		await pick_up(near)
+
+func pick_up(b: RigidBody3D) -> void:
+	var p: CharacterBody3D = game.player
+	p.set_frozen(true)
+	p.face(b.global_position)
+	game.city.arms.put_away()
+	p.act("pick_up" if b.global_position.y - p.global_position.y < 0.7 else "interact")
+	await game.actions.wait(0.42)
+	held = b
+	layers = Vector2i(b.collision_layer, b.collision_mask)
+	b.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	b.freeze = true
+	b.collision_layer = 0
+	b.collision_mask = 0
+	game.sound.play("bag", b.global_position, -4.0)
+	p.carrying = true
+	await game.actions.wait(0.25)
+	p.set_frozen(false)
+
+func _release() -> RigidBody3D:
+	var b := held
+	held = null
+	game.player.carrying = false
+	if not is_instance_valid(b):
+		return null
+	b.collision_layer = layers.x
+	b.collision_mask = layers.y
+	b.freeze = false
+	b.sleeping = false
+	b.reset_physics_interpolation()
+	return b
+
+func put_down() -> void:
+	var p: CharacterBody3D = game.player
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	p.act("pick_up")
+	var b := _release()
+	if b:
+		var at: Vector3 = p.global_position + ahead * (0.5 + b.tall * 0.3)
+		var wall := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 0.6, 0), at + ahead * 0.3 + Vector3(0, 0.6, 0), 0xFFFFFFFF, [p.get_rid(), b.get_rid()])
+		if not p.get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
+			at = p.global_position + ahead * 0.1 + Vector3(0, 0.5, 0)
+			b.add_collision_exception_with(p)
+			get_tree().create_timer(1.5, false).timeout.connect(func() -> void:
+				if is_instance_valid(b):
+					b.remove_collision_exception_with(p))
+		b.global_position = at + Vector3(0, b.tall * 0.5 + 0.05, 0)
+		b.global_rotation = Vector3(0, p.model.global_rotation.y, 0)
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+		game.sound.play("thud", at, -10.0)
+
+func throw() -> void:
+	var p: CharacterBody3D = game.player
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	p.carrying = false
+	p.act("push")
+	var b := held
+	await game.actions.wait(0.14)
+	if held != b or b == null:
+		return
+	_release()
+	b.add_collision_exception_with(p)
+	var fast := clampf(11.0 / sqrt(maxf(b.mass, 0.6)), 3.6, 11.0) * (0.75 if game.actions.is_child(p) else 1.0)
+	b.linear_velocity = ahead * fast + Vector3(0, 2.6, 0) + Vector3(p.velocity.x, 0, p.velocity.z) * 0.6
+	b.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-3, 3), randf_range(-4, 4))
+	game.city.body.spend(0.04 + b.mass * 0.008)
+	game.sound.play("cloth", p.global_position)
+	flying = {"body": b, "left": 2.5}
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+		if is_instance_valid(b):
+			b.remove_collision_exception_with(p))
+
+func into_bag() -> void:
+	var b := held
+	var item: String = b.get_meta("item")
+	game.city.bag.add(item)
+	held = null
+	game.player.carrying = false
+	game.world.loose.erase(b)
+	b.queue_free()
+	game.player._play("idle")
+	game.sound.play("bag")
+	var shop: String = b.get_meta("shop")
+	GameState.deed("people", "shoplift", "Took %s from in front of a shop" % game.city.bag.name_of(item).to_lower(), -7.0, {"choice": item, "barakah": -5.0, "harmed": "shop_" + shop, "who": ["shop_" + shop]})
+	GameState.change_trust("shop_" + shop, -10.0)
+	game.hud.show_toast("It is in your bag. It was standing in front of somebody's shop.", 4.0)
+	game.city.theft.report("theft", 0.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if held == null or game.busy or game.player.frozen or event.is_echo():
+		return
+	if event.is_action_pressed("strike"):
+		get_viewport().set_input_as_handled()
+		throw()
+	elif event.is_action_pressed("bag") and held.has_meta("item"):
+		get_viewport().set_input_as_handled()
+		into_bag()
+
+func _physics_process(delta: float) -> void:
+	if not GameState.explore or spot == null:
+		return
+	var p: CharacterBody3D = game.player
+	if held:
+		if not is_instance_valid(held):
+			held = null
+			p.carrying = false
+			return
+		if p.down or p.swimming or p.ride != null or not p.seat.is_empty() or not p.ladder.is_empty() or game.rides.mode != "":
+			_release()
+			return
+		_hold(delta)
+		spot.global_position = p.global_position
+		return
+	if not flying.is_empty():
+		_fly(delta)
+	tick -= delta
+	if tick > 0.0:
+		return
+	tick = 0.12
+	near = null
+	var best := 1.3
+	for b: RigidBody3D in game.world.loose:
+		if is_instance_valid(b) and b.mass <= HEAVY and b.linear_velocity.length_squared() < 4.0:
+			var d := b.global_position.distance_to(p.global_position + Vector3(0, 0.4, 0))
+			if d < best:
+				best = d
+				near = b
+	spot.global_position = near.global_position if near else Vector3(0, -60, 0)
+
+## Between both hands, in front of the chest.
+func _hold(delta: float) -> void:
+	var p: CharacterBody3D = game.player
+	var sk := Look.skeleton_of(p.model)
+	var l := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand.L")).origin
+	var r := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand.R")).origin
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	var deep: float = held.tall * 0.5
+	var goal: Vector3 = (l + r) * 0.5 + ahead * (deep * 0.55 + 0.05) + Vector3(0, deep - 0.06, 0)
+	held.global_position = held.global_position.lerp(goal, minf(1.0, delta * 22.0))
+	var turned := Quaternion(Basis(Vector3.UP, p.model.global_rotation.y))
+	held.global_basis = Basis(held.global_basis.get_rotation_quaternion().slerp(turned, minf(1.0, delta * 12.0)))
+
+func _fly(delta: float) -> void:
+	var b: RigidBody3D = flying["body"]
+	flying["left"] = float(flying["left"]) - delta
+	if not is_instance_valid(b) or float(flying["left"]) <= 0.0:
+		flying = {}
+		return
+	var fast := b.linear_velocity.length()
+	if fast < 2.5:
+		return
+	for n: Node3D in game.crowd.everyone():
+		if not n.visible or n.has_meta("down") or game.actions.is_child(n):
+			continue
+		var to: Vector3 = n.global_position - b.global_position
+		if Vector2(to.x, to.z).length() < 0.42 + b.tall * 0.4 and to.y < 0.1 and to.y > -n.tall:
+			flying = {}
+			_hits(n, b, fast)
+			return
+
+func _hits(n: Node3D, b: RigidBody3D, fast: float) -> void:
+	var push := b.linear_velocity
+	b.linear_velocity = -push * 0.2 + Vector3(0, 0.8, 0)
+	var force := fast * sqrt(b.mass)
+	var id: String = game.actions.id_of(n)
+	game.sound.play("thud", n.global_position, 2.0)
+	n.busy = true
+	n.route = []
+	if force > 17.0:
+		var fall := Tumble.fling(n, push.normalized() * 2.4 + Vector3(0, 1.0, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
+		n.set_meta("down", true)
+		fall.up.connect(func() -> void:
+			if not n.has_meta("dead") and not n.has_meta("dying"):
+				n.remove_meta("down")
+				game.fight._resume(n))
+	else:
+		game.fight._knock(n, push, 0.35, "reel_low")
+	game.city.harm.hurt(n, clampf(force * 0.8, 2.0, 24.0), "", 0.12, true, "thrown")
+	GameState.change_trust(id, -18.0)
+	GameState.deed("people", "threw", "Threw something at %s" % game.actions.name_of(n).get_slice(",", 0), -6.0, {"choice": "threw", "barakah": -2.0, "harmed": id, "who": [id]})
+	if n.has_meta("down"):
+		game.city.theft.report("assault", 0.2)
+		return
+	await game.actions.wait(0.7)
+	if not is_instance_valid(n) or n.has_meta("down") or n.has_meta("dead") or game.fight.foe:
+		return
+	if game.actions.female(n) or str(n.model.get_meta("kind")) == "elder" or randf() < 0.5:
+		game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["What is wrong with you?", "Did your mother teach you that?", "You could have taken out an eye!"].pick_random()], 3.5)
+		game.fight._resume(n)
+	else:
+		game.fight._engage(n, false, 2)

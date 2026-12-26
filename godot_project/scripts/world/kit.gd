@@ -344,6 +344,23 @@ static func finish() -> void:
 		var mesh: ArrayMesh = _drafts.pop_back()
 		if mesh.get_reference_count() > (2 if mesh.has_meta("cached") else 1):
 			real(mesh)
+			mesh.remove_meta("plain")  # The graphics card has it now. A second copy would only fill the memory.
+
+## For the bots, which have no screen (LEAN_MESHES=1): joined shapes are worked out in full but only their outline is kept. A city
+## then needs a fraction of the memory. Tests that look at shapes, such as solid and signs, must run without it.
+static var lean := DisplayServer.get_name() == "headless" and OS.has_environment("LEAN_MESHES")
+
+static func outline(v: PackedVector3Array) -> Mesh:
+	var box := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		box = box.expand(p)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([box.position, box.end, box.position + Vector3(box.size.x, 0, 0)])
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
 
 static func _cached(mesh: ArrayMesh) -> ArrayMesh:
 	mesh.set_meta("cached", true)
