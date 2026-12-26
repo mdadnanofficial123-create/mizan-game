@@ -26,6 +26,7 @@ func start() -> void:
 func _build(color: Color) -> CharacterBody3D:
 	var c := CharacterBody3D.new()
 	c.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	var hull := Node3D.new()
 	hull.name = "Hull"
 	c.add_child(hull)

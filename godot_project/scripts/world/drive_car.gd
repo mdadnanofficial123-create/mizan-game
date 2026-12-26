@@ -12,10 +12,15 @@ signal crashed(force: float)
 signal ran_dry
 signal sliding
 signal dressed
+signal splashed
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
 var driving := false
+var water := Callable()  # What water lies at a place.
+var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
+var surface := 0.0  # Height of that water.
+var look := 0.0
 var speed := 0.0  # Along the vehicle. `slip` is the speed sideways.
 var slip := 0.0
 var people := Callable()  # Everyone in the street, as [position, radius].
@@ -86,9 +91,21 @@ func grip() -> float:
 	return g * wet * ((0.62 if wet < 0.85 else 0.82) if off_road and global_position.z > 144.0 else 1.0)
 
 func _physics_process(delta: float) -> void:
+	if flood > 0.0:
+		_sink(delta)
+		return
 	if not driving:
 		speed = 0.0
 		slip = 0.0
+		look -= delta
+		if look <= 0.0:  # A parked one may have been left or pushed in.
+			look = 1.5
+			if visible and _afloat():
+				flood = 1.0
+		return
+	if _afloat():
+		flood = 0.01
+		splashed.emit()
 		return
 	_surface()
 	var g := grip()
@@ -164,6 +181,61 @@ func _physics_process(delta: float) -> void:
 	_sway(delta, turn, (speed - last_speed) / delta)
 	last_speed = speed
 	_mind_lights()
+
+## Deep water below both ends, and nothing in between such as a bridge.
+func _afloat() -> bool:
+	if not water.is_valid():
+		return false
+	var w: Dictionary = water.call(global_position)
+	if w.is_empty() or float(w["level"]) - float(w["bed"]) < 0.8 or global_position.y > float(w["level"]) + 0.9:
+		return false
+	surface = w["level"]
+	var ahead := basis.z * float(spec["half"]) * 0.8
+	for p: Vector3 in [global_position + ahead, global_position - ahead]:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.2, 0), p - Vector3(0, 9.0, 0), 1, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and float(hit["position"].y) > surface - 0.7:
+			return false
+	return true
+
+## It drifts and fills, the engine dies, the nose goes under, and then it lies on the bottom.
+func _sink(delta: float) -> void:
+	var w: Dictionary = water.call(global_position)
+	if w.is_empty() or global_position.y > float(w["level"]) + 1.2:  # Somebody pulled it out.
+		flood = 0.0
+		hull.rotation = Vector3.ZERO
+		hull.position = Vector3.ZERO
+		return
+	surface = w["level"]
+	var bed := float(w["bed"]) + 0.05
+	if flood >= 1.0 and global_position.y <= bed + 0.02:
+		speed = 0.0
+		hull.rotation.x = lerpf(hull.rotation.x, 0.06, minf(1.0, delta * 2.0))
+		hull.rotation.z = lerpf(hull.rotation.z, 0.10, minf(1.0, delta * 2.0))
+		return
+	var was := flood
+	flood = minf(1.0, flood + delta / (1.6 if open_air() else 5.0))
+	if was < 0.35 and flood >= 0.35 and not state.is_empty():
+		state["engine"] = minf(float(state["engine"]), 26.0)
+	var pedal := (Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")) if driving and flood < 0.35 else 0.0
+	speed = move_toward(speed, pedal * 1.6, delta * (2.0 + absf(speed) * 1.6))
+	slip = move_toward(slip, 0.0, delta * 3.0)
+	var flow: Vector2 = w.get("flow", Vector2.ZERO)
+	var flat := Basis(Vector3.UP, rotation.y)
+	velocity = flat * Vector3(-slip, 0, speed) + Vector3(flow.x, 0, flow.y) * 2.0
+	var y := global_position.y
+	move_and_slide()
+	global_position.y = y
+	if flood < 1.0:
+		# The water stands at the bonnet first and at the windows at the end.
+		var rest := surface - 0.55 - flood * flood * 0.75 + sin(Time.get_ticks_msec() * 0.0021) * 0.05 * (1.0 - flood)
+		fall = move_toward(fall, 0.0, delta * 9.0)
+		global_position.y = maxf(bed, lerpf(y - fall * delta, rest, minf(1.0, delta * 3.2)))
+	else:
+		global_position.y = maxf(bed, y - 0.75 * delta)
+	hull.rotation.x = lerpf(hull.rotation.x, 0.30 * flood if global_position.y > bed + 0.5 else 0.06, minf(1.0, delta * 1.5))
+	hull.rotation.z = lerpf(hull.rotation.z, sin(Time.get_ticks_msec() * 0.0013) * 0.05, minf(1.0, delta * 1.5))
+	last_speed = speed
 
 ## Follows the ground, so that hills can be driven.
 func _ground(delta: float) -> void:

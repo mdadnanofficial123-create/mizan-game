@@ -146,16 +146,23 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 
 Reported in a later message on the same day. Bugs first, right after the buildings:
 
-- [ ] Bug: a vehicle in deep water floats and still drives. It should flood, stall and sink, and the player can drown in it.
-- [ ] Bug: planes shake too much.
+- [x] Bug: a vehicle in deep water floats and still drives. It should flood, stall and sink, and the player can drown in it.
+- [x] Bug: planes shake too much.
 - [ ] Bug: buildings and people pop in and out. They should fade with distance, with a proper draw distance.
-- [ ] A big blast, such as a plane or a vehicle exploding close by, kills the player at once. The health system is too lenient.
+- [x] A big blast, such as a plane or a vehicle exploding close by, kills the player at once. The health system is too lenient.
   (User. This replaces the earlier rule that the player never dies and only faints.)
 - [ ] Low fences and walls can be climbed, with a proper animation.
 - [ ] Rest or sleep in the shade of a tree or on a bench.
 - [ ] The edge of the map looks natural, for example open water that goes on, instead of a visible end.
 - [ ] The world is much bigger and more realistic. Planned together with the map edge and the draw distance.
 - [ ] The map and the minimap get a realistic design: drawn roads, water, parks and building shapes, not plain boxes.
+
+Added in the next message, to be done right after the draw distance:
+
+- [ ] Any object can be picked up, or snatched from the hands of other people (umbrella, stick, bag, phone, food).
+- [ ] Every object has a model and a use: as a weapon, as a tool, or to eat and drink.
+- [ ] Shops look full. The shopkeeper moves: takes the thing, wraps it, hands it over, and takes the money. You see both.
+- [ ] Being caught stealing gives real choices that are played out: run and be chased, give it back, pay, talk, fight.
 
 ## Phase 6B: shops, looks and real goods
 

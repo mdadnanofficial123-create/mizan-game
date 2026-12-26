@@ -27,6 +27,7 @@ func start() -> void:
 		for k in 3:
 			var c: Node3D = kinds[k] if i == 0 else kinds[k].duplicate()
 			w.add_child(c)
+			c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 			var body := AnimatableBody3D.new()
 			body.sync_to_physics = false
 			var cs := CollisionShape3D.new()

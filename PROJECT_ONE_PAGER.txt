@@ -12,8 +12,7 @@ The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushe
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
-Next, in this order: bugs from the last playtest (cars that float and drive on water, planes that shake, buildings
-and people that pop in and out), blasts that kill, using the gym and the ring, people who talk more, climbing fences,
+Next, in this order: buildings and people that pop in and out (a bug from the last playtest), using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -77,6 +76,11 @@ WHAT WORKS TODAY
   the main computer, a few seconds longer the first time after a change, when the movements are worked out and stored.
 - The date (or the age, in the story) stands above the clock.
 - Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
+- Vehicles that end up in the river or the lake fill up, stall and sink. E gets you out, the air lasts 14 seconds, and
+  whoever stays inside drowns. Motorbikes and bicycles sink under you. A tow truck brings vehicles back.
+- You can die in the open city: in a blast, by drowning, or by one very hard blow such as a fall from a tower. Life then
+  goes on from the last saved moment, and the game saves by itself every few quiet minutes. Smaller wounds still end
+  in the hospital. A switch in the settings (You can die) turns this off.
 - Bruises and blood that can be washed off. Adults can die; children can never be hurt.
 - Fighting, a training corner, falls, slipping when you run in rain. Vehicles hit people, dent, smoke and burn.
 - G takes hold of somebody: strike, drag, throw, choke from behind, or let go. They struggle free, and may grab you.
@@ -142,7 +146,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 33 test bots pass (738 checks), one of them playing every encounter through every way out. On a trip through the whole
+- All 34 test bots pass (755 checks), one of them playing every encounter through every way out. On a trip through the whole
   open city at 1080p on the main computer: about 115 to 171 frames per second, slowest 1% at 13.2 ms or better. That is about 10% less than before the
   buildings were opened (112 to 193 in the same hour). Before
   homes, trains and the airport it was 185 to 281.
@@ -158,11 +162,11 @@ KNOWN GAPS
 - The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
 - Movement was checked in pictures only. How it feels in the hand is not known.
 - How often encounters come, and what each is worth, was set by estimate. The texts need review by a person of knowledge.
+- The words on the screen after a death need review by a person of knowledge.
 - The words of the madrasa, the zakat lesson and the masjid questions need review by a person of knowledge.
 - The first second after the city opens can stutter once (about 60 ms).
 - The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
-- Bugs reported by the user and not fixed yet: a vehicle in water floats and still drives, planes shake too much,
-  buildings and people pop in and out.
+- Bugs reported by the user and not fixed yet: buildings and people pop in and out.
 - The gym equipment and the ring stand there but cannot be used yet. The barber only gives a line of text.
 - What is behind a knocked door is text and choices. There is no congregation in the other masjids.
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.

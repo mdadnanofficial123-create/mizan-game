@@ -15,7 +15,7 @@ func start() -> void:
 
 ## What condition a vehicle is in: 0 whole, 1 light smoke, 2 black smoke, 3 on fire.
 func stage(c: CharacterBody3D) -> int:
-	if c.state.is_empty():
+	if c.state.is_empty() or c.flood > 0.2:
 		return 0
 	if known.has(c) and known[c]["burning"] > 0.0:
 		return 3
@@ -37,6 +37,8 @@ func _process(delta: float) -> void:
 		if s != k["stage"]:
 			k["stage"] = s
 			_show(c, k, s)
+		if k["burning"] > 0.0 and c.flood > 0.2:
+			k["burning"] = 0.0  # The water puts it out.
 		if k["burning"] > 0.0:
 			k["burning"] -= delta
 			fire_at = c.global_position
@@ -65,7 +67,7 @@ func _crashed(force: float, c: CharacterBody3D) -> void:
 		other["v"] = 0.0
 		other["dwell"] = 8.0
 	if force > 7.0:
-		game.city.body.hurt((force - 6.0) * 2.6, "the crash")
+		game.city.body.hurt((force - 6.0) * 2.6 + maxf(0.0, force - 14.0) * 3.4, "the crash")
 	if c.state.is_empty():
 		return
 	if c.two_wheels() and force > 6.0:
@@ -330,7 +332,9 @@ func _push(at: Vector3, reach: float, inside: bool) -> void:
 		var away: Vector3 = game.player.global_position - at
 		away.y = 0.0
 		game.city.body.throw(away.normalized() * (8.0 - 7.0 * far / reach) + Vector3(0, 3.4, 0), 1.8)
-		game.city.body.hurt((60.0 if inside else 38.0) * (1.0 - far / (reach * 1.2)), "the blast")
+		# In the heart of it nobody lives. Farther out it burns and breaks, and at the edge it only knocks down.
+		var near := 1.0 if inside else clampf(1.25 - far / reach, 0.0, 1.0)
+		game.city.body.hurt(400.0 if near > 0.72 else 14.0 + near * 95.0, "the blast")
 	for n: Node3D in game.crowd.around(at):
 		if n.visible and not n.has_meta("down") and not n.busy and n.global_position.distance_to(at) < reach * 0.8:
 			fling(n, (n.global_position - at).normalized() * 4.0 + Vector3(0, 2.6, 0), 95.0 - 68.0 / reach * n.global_position.distance_to(at), "blast")

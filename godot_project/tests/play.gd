@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -157,6 +157,7 @@ func _initialize() -> void:
 		"walk": await walk()
 		"city": await city()
 		"blocks": await blocks()
+		"peril": await peril()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1246,6 +1247,7 @@ func wheels() -> void:
 	check(float(car.state["dents"]) > was, "a wall leaves dents (%.0f, was %.0f, z %.1f, speed %.1f, mode %s)" % [float(car.state["dents"]), was, car.global_position.z, car.speed, g.rides.mode])
 	car.state["dents"] = 90.0
 	await wait(1.0)
+	load("res://scripts/options.gd").flags["mortal"] = false
 	g.city.wreck._burst(car, g.city.wreck.known[car])
 	wall.queue_free()
 	await wait(6.0)
@@ -2586,6 +2588,7 @@ func pilot() -> void:
 	key(KEY_S, false)
 	check(jet["aloft"] and n.position.y > 8.0, "the big one flies as well (%.0f m, %.0f m/s)" % [n.position.y, jet["speed"]])
 	# Into a tower: the end of the plane, and nearly yours.
+	load("res://scripts/options.gd").flags["mortal"] = false
 	gs.city["health"] = 100.0
 	n.position = Vector3(19.7, 9.0, -60)
 	n.rotation = Vector3(0, PI, 0)
@@ -2848,3 +2851,95 @@ func blocks() -> void:
 			if not g.city.bag.items.has(k):
 				check(false, "%s sells an unknown thing: %s" % [id, k])
 		check(not s.has("at") and (not s.has("venue") or g.world.rooms_mid.has(s["venue"])), "%s is a room" % id)
+
+## Cars flood and sink, the driver can drown, a blast kills, and life goes on from the last save.
+func peril() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = true
+	clock.hour = 11.0
+	var car: CharacterBody3D = g.rides.car
+	check(car.visible and not car.open_air(), "a car stands ready")
+	# On the bridge nothing happens.
+	g.rides._drive()
+	car.global_position = Vector3(-88, 0.05, 122)
+	await wait(1.0)
+	check(car.flood == 0.0, "a bridge is not water")
+	# Off the bank.
+	car.global_position = Vector3(20, 0.1, 112)
+	car.rotation.y = 0.0
+	car.speed = 9.0
+	key(KEY_W, true)
+	await wait(1.2)
+	check(car.flood > 0.1 and car.flood < 0.6, "water runs in (%.2f)" % car.flood)
+	await wait(2.5)
+	var at := car.global_position
+	await wait(1.0)
+	check(Vector2(car.global_position.x - at.x, car.global_position.z - at.z).length() < 1.2, "the engine is dead")
+	await wait(3.5)
+	key(KEY_W, false)
+	check(car.global_position.y < -2.0 and car.flood >= 1.0, "it sinks (%.1f m)" % car.global_position.y)
+	check(g.city.peril.air < 13.0 and g.hud.meter_text.text == "Air", "the air runs out (%.1f s)" % g.city.peril.air)
+	await tap(KEY_E)
+	await wait(2.5)
+	check(g.rides.mode == "" and p.swimming and p.global_position.y > -2.0 and g.city.body.health > 60.0, "out of the door and up (%.1f)" % p.global_position.y)
+	p.global_position = car.global_position
+	g.rides._drive()
+	check(g.rides.mode == "", "nobody drives it from the bottom")
+	check(g.city.wreck.stage(car) == 0, "no smoke under water")
+	# A tow brings it out.
+	gs.earn(100)
+	g._guard(func() -> void: await g.city.wreck.tow())
+	await wait(0.4)
+	g.sheet.choose(g.city.garage.list.find(car.state))
+	await wait(1.0)
+	check(car.flood == 0.0 and car.global_position.y > -0.2, "the tow truck brings it out")
+	# The bicycle.
+	p.global_position = g.rides.bike_spot.global_position + Vector3(0, 0.1, 0)
+	await wait(0.3)
+	g.rides.ride_bike()
+	p.global_position = Vector3(20, -0.6, 118)
+	await wait(1.0)
+	check(g.rides.mode == "" and p.swimming, "a bicycle does not swim")
+	# A small wound faints, a blast far off hurts, a blast close by ends the life.
+	p.global_position = Vector3(2, 0.1, 30)
+	await wait(0.5)
+	g.city.body.health = 100.0
+	g.city.wreck.blast(p.global_position + Vector3(7.5, 0, 0), 9.0)
+	await wait(4.0)
+	check(g.city.body.health < 85.0 and g.city.body.health > 20.0 and not g.city.peril.dead, "a blast at some distance hurts (%.0f)" % g.city.body.health)
+	g.city.body.health = 5.0
+	g.city.body.hurt(9.0, "a blow")
+	await wait(7.0)
+	check(not g.city.peril.dead and g.city.body.health > 40.0, "a small wound only makes you faint")
+	gs.coins = 77
+	g.city.save()
+	gs.coins = 3
+	g.city.body.health = 100.0
+	g.city.wreck.blast(p.global_position + Vector3(1.5, 0, 0), 9.0)
+	check(g.city.peril.dead, "a blast close by kills at once")
+	for i in 100:
+		await wait(0.1)
+		if popup.visible:
+			break
+	check(popup.visible and popup.texts.size() == 2, "the end offers two ways")
+	popup.choose(0)
+	await wait(1.0)
+	for i in 400:
+		await process_frame
+		if current_scene != null and current_scene != g and current_scene.has_node("UI/EncounterPopup") and current_scene.city.on:
+			break
+	await wait(2.0)
+	g = current_scene
+	check(gs.explore and gs.coins == 77 and g.city.body.health > 50.0, "life goes on from the last saved moment (%d coins)" % gs.coins)
+	# Drowning.
+	p = g.player
+	g.city.director.gap = 1e9
+	car = g.rides.car
+	g.rides._drive()
+	car.global_position = Vector3(20, -1.0, 118)
+	await wait(5.0)
+	g.city.peril.air = 0.3
+	await wait(7.0)
+	check(g.city.peril.dead, "whoever stays in the car drowns")

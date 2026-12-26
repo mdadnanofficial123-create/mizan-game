@@ -1,6 +1,7 @@
 extends Node
 ## Health and stamina. Running, climbing out of trouble and fighting cost breath, and breath comes back.
-## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. The player never dies in the street.
+## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. A single great blow, a blast
+## or drowning ends the life (peril.gd).
 ## Running on wet ground can end on your back.
 
 const Options := preload("res://scripts/options.gd")
@@ -49,6 +50,9 @@ func hurt(amount: float, why := "") -> void:
 	shake(clampf(amount / 40.0, 0.1, 0.6))
 	if health <= 0.0:
 		fainting = true
+		if game.city.peril.deadly(amount, why):
+			game.city.peril.die(why)
+			return
 		game._guard(_faint)
 
 func heal(amount: float) -> void:
@@ -162,7 +166,7 @@ func _faint() -> void:
 			t.queue_free()
 	if game.rides.mode == "drive":
 		game.rides.car.speed = 0.0
-		game.rides._stop_driving()
+		game.rides.release(p.global_position)
 	elif game.rides.mode in ["pilot", "chute"]:
 		game.city.pilot.let_go()
 	p.down = false

@@ -9,6 +9,7 @@ const FLAGS := {
 	"shadows": ["picture", "Shadows", "Turning them off helps a slow computer", true], "shake": ["picture", "The view shakes", "After a blow or a crash", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
 	"deaths": ["content", "People can die", "Off: people who are badly hurt still live", true],
+	"mortal": ["content", "You can die", "Off: you faint and wake up in the hospital, whatever happens", true],
 	"run_over": ["content", "Vehicles hit people", "Off: everybody jumps clear in time", true],
 	"fights": ["content", "You can hit and grab people", "Off: your hand stops before it lands. Others can still start trouble", true],
 	"animals": ["content", "Animals can be hurt", "Off: cats always get away from your wheels", true],

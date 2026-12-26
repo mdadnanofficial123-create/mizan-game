@@ -49,6 +49,7 @@ func start() -> void:
 		a.unit_size = 26.0 if n == jet else 8.0
 		a.max_distance = 420.0 if n == jet else 160.0
 		n.add_child(a)
+		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 		if n == jet:
 			jet_hum = a
 		else:

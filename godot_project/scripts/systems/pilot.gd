@@ -48,6 +48,7 @@ func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
 	var c := {"kind": kind, "node": n, "home": at, "yaw": yaw, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "aloft": false, "v": Vector3.ZERO, "spin": 0.0, "wreck": false, "away": false, "health": 100.0}
 	if kind != "jet":
 		game.world.add_child(n)
+		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # Else it jerks in front of the camera, which glides.
 		n.position = at
 		n.rotation.y = yaw
 		var body := AnimatableBody3D.new()
@@ -392,7 +393,7 @@ func crash(c: Dictionary, force: float) -> void:
 		game.sound.play("splash", at, 6.0, 0.6)
 		game.city.wreck._puff(at + Vector3(0, 0.5, 0), Color(0.85, 0.95, 1.0, 0.8), 60, 1.6, 7.0, 1.4)
 		if inside:
-			game.city.body.hurt(minf(20.0 + force * 0.5, 60.0), "the fall into the water")
+			game.city.body.hurt(18.0 + force * 0.8 + maxf(0.0, force - 30.0) * 3.0, "the fall into the water")
 	else:
 		game.city.wreck.blast(at + Vector3(0, 1.0, 0), 16.0 if c["kind"] == "jet" else 9.0, inside)
 	n.rotation.z = 0.35

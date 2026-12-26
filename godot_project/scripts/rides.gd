@@ -55,6 +55,8 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 		c.state = state
 		c.dress(Color(state["color"]))
 	c.traffic = traffic
+	c.water = game.world.water_at
+	c.splashed.connect(func() -> void: game.sound.play("splash", c.global_position, 6.0, 0.7))
 	c.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3, not GameState.explore or game.actions.is_child(n)])
 	c.road_grip = func() -> float: return game.weather.grip()
 	c.ran_red.connect(func() -> void:
@@ -240,7 +242,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode in ["bus", "lift"]:
 		get_viewport().set_input_as_handled()
 		skip = true
-	elif mode == "drive" and absf(car.speed) < (4.0 if car.has_node("Burning") else 1.5):
+	elif mode == "drive" and absf(car.speed) < (4.0 if car.has_node("Burning") or car.flood > 0.0 else 1.5):
 		get_viewport().set_input_as_handled()
 		_stop_driving()
 
@@ -307,6 +309,10 @@ func _drive() -> void:
 	game.sound.play("car_door_open")
 	game.sound.later("car_door_close", 0.55)
 	game.sound.later("engine_start", 0.9)
+	if car.flood > 0.2:
+		mode = ""
+		game.hud.show_toast("Water in the engine, water in the seats. Only a tow truck gets this out. Call one on your phone.")
+		return
 	if car.state.get("burnt", false):
 		mode = ""
 		game.hud.show_toast("There is nothing left to drive. Call a tow truck on your phone.")
@@ -359,23 +365,27 @@ func _stop_driving() -> void:
 		q.shape = ball
 		q.transform.origin = at + Vector3(0, 0.8, 0)
 		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-			car.driving = false
-			mode = ""
-			game.sound.motor(-1.0)
-			game.hud.meter("", 0.0)
 			game.sound.play("car_door_close")
-			if car.open_air():
-				player.Postures.release(player.model)
-				player.model.rotation = Vector3(0, car.rotation.y, 0)
-			if GameState.explore:
-				game.city.garage.left(car)
-			player.global_position = at
-			player.model.visible = true
-			player.get_node("CollisionShape3D").set_deferred("disabled", false)
-			player.spring_arm.spring_length = player.zoom
-			player.set_frozen(false)
+			release(at)
 			return
 	game.hud.show_toast("There is no room to open the door here.")
+
+## Lets go of the wheel and puts the driver at this place.
+func release(at: Vector3) -> void:
+	car.driving = false
+	mode = ""
+	game.sound.motor(-1.0)
+	game.hud.meter("", 0.0)
+	if car.open_air():
+		player.Postures.release(player.model)
+		player.model.rotation = Vector3(0, car.rotation.y, 0)
+	if GameState.explore:
+		game.city.garage.left(car)
+	player.global_position = at
+	player.model.visible = true
+	player.get_node("CollisionShape3D").set_deferred("disabled", false)
+	player.spring_arm.spring_length = player.zoom
+	player.set_frozen(false)
 
 func _physics_process(delta: float) -> void:
 	mouse_rest = maxf(mouse_rest - delta, 0.0)
@@ -392,8 +402,11 @@ func _physics_process(delta: float) -> void:
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
-		game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air())
-		if car.state.has("fuel"):
+		if car.flood > 0.35:
+			game.sound.motor(-1.0)
+		else:
+			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air())
+		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
 		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)
 		if player.model.visible:
