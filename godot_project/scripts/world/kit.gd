@@ -39,6 +39,20 @@ static func night_mat(id: String, day: Color, glow: Color, power: float) -> Stan
 		_mats[key] = m
 	return _mats[key]
 
+## The opposite: glows by day and goes dark at night.
+static func day_mat(id: String, color: Color, power: float) -> StandardMaterial3D:
+	var key := "day_" + id
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(color, 1.0).darkened(0.6)
+		m.roughness = 0.2
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = power
+		m.set_meta("power", power)
+		_mats[key] = m
+	return _mats[key]
+
 static func window_mat() -> ShaderMaterial:
 	if not _mats.has("window"):
 		var m := ShaderMaterial.new()
@@ -52,6 +66,8 @@ static func set_night(amount: float) -> void:
 	for key: String in _mats:
 		if key.begins_with("night_"):
 			_mats[key].emission_energy_multiplier = amount * float(_mats[key].get_meta("power"))
+		elif key.begins_with("day_"):
+			_mats[key].emission_energy_multiplier = (1.0 - amount * 0.96) * float(_mats[key].get_meta("power"))
 
 ## Asphalt, or paving when `slab` gives the size of the stones in metres.
 static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:

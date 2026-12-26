@@ -132,12 +132,18 @@ func _initialize() -> void:
 		"map": {"overview": [Vector3(0, 66, 30), Vector3(0, 0, 1)], "from_south": [Vector3(3, 13, 33), Vector3(0, 1, -8)]},
 		"street": {"masjid": [Vector3(3, 2.6, 3.5), Vector3(18, 3.6, -14)], "home": [Vector3(-6, 2.6, 4), Vector3(-17, 3.6, -10)],
 			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "cars": [Vector3(-23.5, 1.7, -1.5), Vector3(-19.5, 0.8, 3)], "traffic": [Vector3(31, 2.2, 31), Vector3(39.5, 1.0, 22)], "west_end": [Vector3(-20, 1.7, 0.5), Vector3(-40, 2.5, -1)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
-		"inside": {"living_room": [Vector3(-11.6, 2.3, -9.6), Vector3(-20, 0.6, -13)], "shop_inside": [Vector3(17.2, 2.4, 8.2), Vector3(10.5, 0.8, 13)],
+		"inside": {"living_room": [Vector3(-11.6, 2.3, -9.6), Vector3(-20, 0.6, -13)], "living_back": [Vector3(-20.8, 2.0, -13.9), Vector3(-16.6, 0.7, -9.6)], "prayer_corner": [Vector3(-20.3, 1.9, -9.6), Vector3(-23.6, 0.7, -13.8)],
+			"bedroom": [Vector3(-18.0, 2.2, -14.9), Vector3(-22.8, 0.5, -19)], "wardrobe": [Vector3(-19.8, 1.7, -17.0), Vector3(-18.2, 1.0, -19.6)], "kitchen": [Vector3(-11.5, 2.2, -14.9), Vector3(-15.8, 0.8, -19.4)], "fridge": [Vector3(-12.5, 1.5, -17.6), Vector3(-11.7, 1.0, -19.4)],
+			"bathroom": [Vector3(-10.7, 2.1, -16.2), Vector3(-8.2, 0.7, -19.2)], "shop_inside": [Vector3(17.2, 2.4, 8.2), Vector3(10.5, 0.8, 13)],
 			"hall": [Vector3(19, 2.4, -11.8), Vector3(19, 1.2, -21)], "wudu": [Vector3(5.6, 1.9, -10.4), Vector3(10.4, 0.9, -15.6)]}}
 	var views: Dictionary = sets[group]
 	if group == "map":
 		label_places(g)
 		g.get_node("WorldEnvironment").environment.fog_enabled = false
+	if group == "inside":
+		for id: String in ["tv", "fridge", "wardrobe"]:
+			g.props.use(g.world.props[id])
+		await wait(0.8)
 	for k: String in views:
 		look(views[k][0], views[k][1])
 		await wait(0.4)

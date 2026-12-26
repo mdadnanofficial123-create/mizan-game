@@ -1,19 +1,288 @@
 {
-  "sofa": {"kind": "rest", "pos": [-17.4, 0, -13.0], "radius": 1.4, "prompt": "Rest until the next prayer"},
-  "tv": {"kind": "switch", "pos": [-20.4, 0, -10.0], "radius": 1.3, "prompt": "Turn on the television", "prompt_on": "Turn off the television"},
-  "home_books": {"kind": "daily", "pos": [-24.1, 0, -13.3], "radius": 1.3, "prompt": "Read a page of Qur'an", "label": "Read a page of Qur'an", "barakah": 1, "line": "You read one page slowly, from where you left off.", "again": "You have read today. The bookmark is in its place."},
-  "light_living": {"kind": "light", "pos": [-11.7, 0, -9.5], "radius": 1.0, "prompt": "Turn on the light", "prompt_on": "Turn off the light"},
-  "light_bedroom": {"kind": "light", "pos": [-18.4, 0, -15.0], "radius": 1.0, "prompt": "Turn on the light", "prompt_on": "Turn off the light"},
-  "light_kitchen": {"kind": "light", "pos": [-16.3, 0, -15.0], "radius": 1.0, "prompt": "Turn on the light", "prompt_on": "Turn off the light"},
-  "fridge": {"kind": "open", "pos": [-11.9, 0, -18.6], "radius": 1.2, "prompt": "Open the fridge", "prompt_on": "Close the fridge", "lines": ["Milk, eggs, and yesterday's rice in a covered bowl."]},
-  "sink": {"kind": "look", "pos": [-15.8, 0, -18.6], "radius": 1.1, "prompt": "Drink a glass of water", "act": "interact", "sound": "water", "lines": ["Bismillah. You sit, and drink it in three breaths."]},
-  "wardrobe": {"kind": "open", "pos": [-18.5, 0, -18.8], "radius": 1.2, "prompt": "Open the wardrobe", "prompt_on": "Close the wardrobe", "lines": ["Your Eid clothes hang at the back, pressed and waiting."]},
-  "desk": {"kind": "look", "pos": [-21.0, 0, -18.9], "radius": 1.1, "prompt": "Look at your schoolbooks", "lines": ["Maths, half done.", "A drawing of the masjid, with too many windows."]},
-  "drinks": {"kind": "buy", "pos": [9.2, 0, 9.6], "radius": 1.3, "prompt": "Look at the drinks", "title": "Drinks fridge", "text": "Cold juice, one coin. The shopkeeper trusts people to pay.", "buy": "Leave a coin and take a juice", "leave": "Close the fridge", "price": 1, "line": "Cold and sweet. You sit on the step to drink it.", "poor": "You check your pocket. Not enough coins."},
-  "shelves": {"kind": "look", "pos": [12.8, 0, 12.7], "radius": 1.1, "prompt": "Look along the shelves", "lines": ["Rice, lentils, tea, and soap that smells of lemons.", "Dates from three different cities."]},
-  "shop_note": {"kind": "look", "pos": [15.5, 0, 9.9], "radius": 1.2, "prompt": "Read the note on the counter", "lines": ["Gone to pray. Leave the money in the tin, and may Allah bless you."]},
-  "shoe_rack": {"kind": "look", "pos": [16.5, 0, -10.6], "radius": 1.2, "prompt": "Straighten the shoes", "act": "pick_up", "lines": ["You line up the pairs so nobody has to search for theirs."]},
-  "masjid_books": {"kind": "daily", "pos": [25.6, 0, -19.0], "radius": 1.4, "prompt": "Read a page of Qur'an", "label": "Read a page of Qur'an", "barakah": 1, "line": "You read one page slowly. The hall is quiet.", "again": "You have read here today. You put the copy back straight."},
-  "light_masjid": {"kind": "light", "pos": [21.6, 0, -12.2], "radius": 1.0, "prompt": "Turn on the lights", "prompt_on": "Turn off the lights"},
-  "swing": {"kind": "swing", "pos": [-25.5, 0, 25.6], "radius": 1.4, "prompt": "Push the swing", "lines": []}
+ "sofa": {
+  "kind": "rest",
+  "pos": [
+   -17.4,
+   0,
+   -13.0
+  ],
+  "radius": 1.4,
+  "prompt": "Rest until the next prayer"
+ },
+ "tv": {
+  "kind": "switch",
+  "pos": [
+   -17.5,
+   0,
+   -10.3
+  ],
+  "radius": 1.3,
+  "prompt": "Turn on the television",
+  "prompt_on": "Turn off the television"
+ },
+ "home_books": {
+  "kind": "daily",
+  "pos": [
+   -24.0,
+   0,
+   -13.0
+  ],
+  "radius": 1.3,
+  "prompt": "Read a page of Qur'an",
+  "label": "Read a page of Qur'an",
+  "barakah": 1,
+  "line": "You read one page slowly, from where you left off.",
+  "again": "You have read today. The bookmark is in its place."
+ },
+ "light_living": {
+  "kind": "light",
+  "pos": [
+   -11.7,
+   0,
+   -9.5
+  ],
+  "radius": 1.0,
+  "prompt": "Turn on the light",
+  "prompt_on": "Turn off the light"
+ },
+ "light_bedroom": {
+  "kind": "light",
+  "pos": [
+   -18.4,
+   0,
+   -15.0
+  ],
+  "radius": 1.0,
+  "prompt": "Turn on the light",
+  "prompt_on": "Turn off the light"
+ },
+ "light_kitchen": {
+  "kind": "light",
+  "pos": [
+   -16.3,
+   0,
+   -15.0
+  ],
+  "radius": 1.0,
+  "prompt": "Turn on the light",
+  "prompt_on": "Turn off the light"
+ },
+ "light_bathroom": {
+  "kind": "light",
+  "pos": [
+   -10.4,
+   0,
+   -16.6
+  ],
+  "radius": 0.8,
+  "prompt": "Turn on the light",
+  "prompt_on": "Turn off the light"
+ },
+ "fridge": {
+  "kind": "open",
+  "pos": [
+   -11.9,
+   0,
+   -18.6
+  ],
+  "radius": 1.2,
+  "prompt": "Open the fridge",
+  "prompt_on": "Close the fridge",
+  "lines": [
+   "Milk, eggs, fruit, and yesterday's rice in a covered bowl.",
+   "Somebody has finished the good cheese."
+  ]
+ },
+ "sink": {
+  "kind": "look",
+  "pos": [
+   -15.8,
+   0,
+   -18.6
+  ],
+  "radius": 1.1,
+  "prompt": "Drink a glass of water",
+  "act": "interact",
+  "sound": "water",
+  "lines": [
+   "Bismillah. You sit, and drink it in three breaths."
+  ]
+ },
+ "stove": {
+  "kind": "look",
+  "pos": [
+   -14.2,
+   0,
+   -18.7
+  ],
+  "radius": 1.0,
+  "prompt": "Look in the pot",
+  "lines": [
+   "Lentil soup, with far too much cumin. Perfect.",
+   "Mother has already added extra for the neighbours."
+  ]
+ },
+ "radio": {
+  "kind": "look",
+  "pos": [
+   -12.1,
+   0,
+   -15.4
+  ],
+  "radius": 0.9,
+  "prompt": "Turn the radio dial",
+  "lines": [
+   "A man is reading the weather as if it were poetry.",
+   "Two farmers argue kindly about rain."
+  ]
+ },
+ "basin": {
+  "kind": "wudu",
+  "pos": [
+   -8.9,
+   0,
+   -18.7
+  ],
+  "radius": 1.0,
+  "prompt": "Wash your hands",
+  "sound": "water",
+  "lines": [
+   "Cold water, and soap that smells of olives."
+  ]
+ },
+ "laundry": {
+  "kind": "look",
+  "pos": [
+   -10.3,
+   0,
+   -18.7
+  ],
+  "radius": 0.8,
+  "prompt": "Check the washing machine",
+  "lines": [
+   "Eleven minutes left, as it has said for the last half hour."
+  ]
+ },
+ "wardrobe": {
+  "kind": "open",
+  "pos": [
+   -18.5,
+   0,
+   -18.8
+  ],
+  "radius": 1.2,
+  "prompt": "Open the wardrobe",
+  "prompt_on": "Close the wardrobe",
+  "lines": [
+   "Your Eid clothes hang at the back, pressed and waiting."
+  ]
+ },
+ "desk": {
+  "kind": "look",
+  "pos": [
+   -21.0,
+   0,
+   -18.9
+  ],
+  "radius": 1.1,
+  "prompt": "Look at your schoolbooks",
+  "lines": [
+   "Maths, half done.",
+   "A drawing of the masjid, with too many windows."
+  ]
+ },
+ "drinks": {
+  "kind": "buy",
+  "pos": [
+   9.2,
+   0,
+   9.6
+  ],
+  "radius": 1.3,
+  "prompt": "Look at the drinks",
+  "title": "Drinks fridge",
+  "text": "Cold juice, one coin. The shopkeeper trusts people to pay.",
+  "buy": "Leave a coin and take a juice",
+  "leave": "Close the fridge",
+  "price": 1,
+  "line": "Cold and sweet. You sit on the step to drink it.",
+  "poor": "You check your pocket. Not enough coins."
+ },
+ "shelves": {
+  "kind": "look",
+  "pos": [
+   12.8,
+   0,
+   12.7
+  ],
+  "radius": 1.1,
+  "prompt": "Look along the shelves",
+  "lines": [
+   "Rice, lentils, tea, and soap that smells of lemons.",
+   "Dates from three different cities."
+  ]
+ },
+ "shop_note": {
+  "kind": "look",
+  "pos": [
+   15.5,
+   0,
+   9.9
+  ],
+  "radius": 1.2,
+  "prompt": "Read the note on the counter",
+  "lines": [
+   "Gone to pray. Leave the money in the tin, and may Allah bless you."
+  ]
+ },
+ "shoe_rack": {
+  "kind": "look",
+  "pos": [
+   16.5,
+   0,
+   -10.6
+  ],
+  "radius": 1.2,
+  "prompt": "Straighten the shoes",
+  "act": "pick_up",
+  "lines": [
+   "You line up the pairs so nobody has to search for theirs."
+  ]
+ },
+ "masjid_books": {
+  "kind": "daily",
+  "pos": [
+   25.6,
+   0,
+   -19.0
+  ],
+  "radius": 1.4,
+  "prompt": "Read a page of Qur'an",
+  "label": "Read a page of Qur'an",
+  "barakah": 1,
+  "line": "You read one page slowly. The hall is quiet.",
+  "again": "You have read here today. You put the copy back straight."
+ },
+ "light_masjid": {
+  "kind": "light",
+  "pos": [
+   21.6,
+   0,
+   -12.2
+  ],
+  "radius": 1.0,
+  "prompt": "Turn on the lights",
+  "prompt_on": "Turn off the lights"
+ },
+ "swing": {
+  "kind": "swing",
+  "pos": [
+   -25.5,
+   0,
+   25.6
+  ],
+  "radius": 1.4,
+  "prompt": "Push the swing",
+  "lines": []
+ }
 }

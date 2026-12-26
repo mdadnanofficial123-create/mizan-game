@@ -5,6 +5,7 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
+const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Traffic := preload("res://scripts/world/traffic.gd")
@@ -13,7 +14,6 @@ const Bench := preload("res://assets/ready/custom/park_bench.glb")
 const Bin := preload("res://assets/ready/custom/dustbin.glb")
 
 const EDGE := 34.0  # The player can walk this far from the centre.
-const WALL := Color("e4ddd0")
 const CONCRETE := Color("b9bcbd")
 const PAINT := Streets.PAINT
 const GRASS := Color("6f9150")
@@ -29,6 +29,7 @@ var room_lights := {}
 var doors := {}
 var swings: Array[Node3D] = []
 var props := {}
+var tv := {}
 var traffic: Node3D
 ## What the minimap draws: {at, size, color}, in walking order from the ground up.
 var map_shapes: Array[Dictionary] = []
@@ -39,7 +40,7 @@ var rng := RandomNumberGenerator.new()
 func build() -> void:
 	rng.seed = 7
 	Streets.build(self)
-	_home()
+	Home.build(self)
 	_masjid(Vector3(19, 0, -17))
 	_wudu_area(Vector3(9.4, 0, -15))
 	_shop(Vector3(13, 0, 12))
@@ -90,6 +91,10 @@ func _slab(a: Vector3, along: Vector3, from: float, to: float, low: float, high:
 	Kit.box(self, size, a + along * (from + to) / 2.0 + Vector3(0, (low + high) / 2.0, 0), m, true)
 	if low == 0.0:
 		_map(a + along * (from + to) / 2.0, Vector2(size.x, size.z).max(Vector2(0.4, 0.4)), Color("f4efe4"), true)
+
+## The inside of a window: bright by day, dark at night.
+func day_glass() -> StandardMaterial3D:
+	return Kit.day_mat("window_inside", Color("a9cfe4"), 0.75)
 
 ## Rows of window panes on all four sides of a block, drawn together in _windows().
 func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1) -> void:
@@ -169,41 +174,6 @@ func _road_works(c: Vector3) -> void:
 	Kit.blob(self, c + Vector3(0.2, 0.1, -2.8), Vector3(0.9, 0.6, 0.7), Kit.mat(Color("6b5442")), 9, 0.1)
 	for p: Vector3 in [Vector3(-2.0, 0, -2.8), Vector3(-2.0, 0, 0.4)]:
 		Kit.put(self, Kit.lathe([Vector2(0.24, 0), Vector2(0.2, 0.05), Vector2(0.04, 0.6), Vector2(0, 0.6)], 10), Kit.mat(Color("e8762c")), c + p)
-
-# --- Home --------------------------------------------------------------------
-
-## A ground-floor flat you can walk into, with three floors above.
-## Living room and prayer corner in front, bedroom and kitchen behind.
-func _home() -> void:
-	var m := Kit.mat(WALL)
-	var inner := Kit.mat(Color("f3eee4"))
-	var h := 3.0
-	_wall(Vector3(-25, 0, -9), Vector3(-11, 0, -9), h, m, [Vector2(10.3, 1.4)])
-	_wall(Vector3(-25, 0, -20), Vector3(-11, 0, -20), h, m)
-	_wall(Vector3(-25, 0, -20), Vector3(-25, 0, -9), h, m)
-	_wall(Vector3(-11, 0, -20), Vector3(-11, 0, -9), h, m)
-	_wall(Vector3(-25, 0, -14.5), Vector3(-11, 0, -14.5), h, inner, [Vector2(4.4, 1.3), Vector2(9.6, 1.8)], 0.16)
-	_wall(Vector3(-17.6, 0, -20), Vector3(-17.6, 0, -14.5), h, inner, [], 0.16)
-	_flat(Vector2(14, 11), Vector3(-18, 0, -14.5), Color("b08d68"), 0.03)
-	Kit.box(self, Vector3(14.3, 0.2, 11.3), Vector3(-18, h + 0.1, -14.5), Kit.mat(Color("f5f2ec")), true)
-	rooms.append(Rect2(-25, -20, 14, 11))
-	# Stairwell beside the flat, and the floors above.
-	_wall(Vector3(-11, 0, -9), Vector3(-7, 0, -9), h, m)
-	Kit.box(self, Vector3(3.8, h, 10.8), Vector3(-8.95, h / 2, -14.55), m, true)
-	Kit.box(self, Vector3(18.3, 9.4, 11.3), Vector3(-16, h + 4.9, -14.5), m)
-	_panes(Vector3(-16, h, -14.5), Vector3(18.3, 9.4, 11.3))
-	Kit.box(self, Vector3(1.9, 0.12, 1.2), Vector3(-14, 2.7, -8.4), Kit.mat(TILE))
-	# Furniture stands in as plain shapes until step 4.
-	Kit.box(self, Vector3(3.0, 0.45, 0.9), Vector3(-17.4, 0.22, -13.8), Kit.mat(Color("56707e")), true)
-	Kit.box(self, Vector3(2.0, 0.5, 1.5), Vector3(-23.6, 0.25, -18.9), Kit.mat(Color("8fa3b5")), true)
-	Kit.box(self, Vector3(4.7, 0.9, 0.7), Vector3(-15.0, 0.45, -19.4), Kit.mat(Color("d8cfc0")), true)
-	_flat(Vector2(0.9, 1.5), Vector3(-22.5, 0, -11.6), TILE, 0.05)
-	_room_light("light_living", Vector3(-18, 2.5, -11.7))
-	_room_light("light_bedroom", Vector3(-21.4, 2.5, -17.2), 6.0)
-	_room_light("light_kitchen", Vector3(-14.2, 2.5, -17.2), 6.0)
-	_place("bed", Vector3(-22.4, 0, -17.4), 1.6, 1.5)
-	_place("kitchen", Vector3(-14.2, 0, -18.2), 1.7, 1.9)
-	_place("home_mat", Vector3(-22.5, 0, -11.4), 1.5, 1.6)
 
 # --- Masjid ------------------------------------------------------------------
 

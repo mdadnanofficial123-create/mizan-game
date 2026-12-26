@@ -6,6 +6,10 @@ var game: Node3D
 func prompt(p: Area3D) -> String:
 	if p.info["kind"] == "rest" and PrayerClock.upcoming().is_empty():
 		return ""
+	if p.info["kind"] == "wudu" and GameState.wudu_learned and not GameState.wudu:
+		return "Make wudu"
+	if p.info["kind"] == "switch" and p.on and p.channel < game.world.tv["show"].NAMES.size() - 1:
+		return "Change the channel"
 	return str(p.info["prompt_on"]) if p.on and p.info.has("prompt_on") else str(p.info["prompt"])
 
 func use(p: Area3D) -> void:
@@ -21,11 +25,14 @@ func use(p: Area3D) -> void:
 			for l: OmniLight3D in p.lamps:
 				l.visible = p.on
 		"switch":
-			p.on = not p.on
-			p.screen.material_override = game.Kit.mat(Color("7fb7d6"), 0.3, false, 0.9) if p.on else game.Kit.mat(Color("23272c"), 0.3)
+			_television(p)
+		"wudu":
+			await _wash(p)
 		"open":
 			p.on = not p.on
 			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle if p.on else 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+			if p.glow:
+				p.glow.visible = p.on
 			if p.on:
 				_say(p)
 		"look":
@@ -51,6 +58,34 @@ func use(p: Area3D) -> void:
 				GameState.record(d["title"], 0.0, 0.0, -int(d["price"]))
 				GameState.remember(p.place_id, "paid", true, ["shopkeeper"])
 				game.hud.show_toast(d["line"])
+
+## First press turns it on, the next ones change channel, and the last turns it off.
+func _television(p: Area3D) -> void:
+	var tv: Dictionary = game.world.tv
+	if not p.on:
+		p.on = true
+		p.channel = 0
+	else:
+		p.channel += 1
+		p.on = p.channel < tv["show"].NAMES.size()
+	tv["glow"].visible = p.on
+	tv["show"].set_process(p.on)
+	tv["view"].render_target_update_mode = SubViewport.UPDATE_ALWAYS if p.on else SubViewport.UPDATE_DISABLED
+	if not p.on:
+		tv["screen"].material_override = tv["dark"]
+		return
+	tv["show"].channel = p.channel
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tv["view"].get_texture()
+	tv["screen"].material_override = m
+
+## The basin at home works like the taps, once wudu has been learned.
+func _wash(p: Area3D) -> void:
+	if GameState.wudu_learned and not GameState.wudu:
+		await game._wudu()
+	else:
+		_say(p)
 
 func _say(p: Area3D) -> void:
 	var lines: Array = p.info["lines"]

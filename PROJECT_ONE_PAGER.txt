@@ -3,10 +3,10 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 3 of 13 finished. The plan grew on 26 December 2026:
+Phase 1 of 8 (modern world), steps 1 to 4 of 13 finished. The plan grew on 26 December 2026:
 a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
-Next: step 4, the home, properly furnished.
-Waiting for: your OK on the new steps.
+Next: step 5. Walking people with different looks
+Waiting for: nothing. The user approved doing as many steps as possible in one go.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -29,7 +29,7 @@ PHASE 1 STEPS
 [x] 1. Groundwork and rough layout
 [x] 2. Modern HUD, subtitle dialogue, minimap, doors and usable objects
 [x] 3. Streets, sky, traffic and city sound
-[ ] 4. Home, properly furnished: fridge, television, kitchen, bathroom
+[x] 4. Home, properly furnished: fridge, television, kitchen, bathroom
 [ ] 5. Walking people with different looks
 [ ] 6. Bigger map with districts
 [ ] 7. Traffic on every main road
@@ -52,7 +52,7 @@ WHAT WORKS TODAY
   who it affected. Saves from the desert version still open.
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
-- 4 working doors and 17 objects to use at home, in the shop, masjid and park.
+- 5 working doors and 22 objects to use at home, in the shop, masjid and park.
 - All six test bots pass. 311 to 425 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
@@ -62,7 +62,7 @@ KNOWN GAPS
 - The road worker stands there all night (step 5).
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - Traffic only circles the outer road. The streets you walk on have parked cars only.
-- The fridge is an empty box and the television only lights up (step 4). No passers-by (step 5).
+- No passers-by yet (step 5).
 - Character models are very simple, and cannot change clothes (step 9, then phase 2).
 - The title menu still has the old boxed style (step 12).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
@@ -110,3 +110,4 @@ HISTORY
 26 Dec 2026     Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and objects.
 26 Dec 2026     Phase 1 step 3: streets, traffic, city sky, skyline and city sound.
 26 Dec 2026     Plan widened after the user looked at the city. Phase 1 now has 13 steps.
+26 Dec 2026     Phase 1 step 4: furnished home with fridge, television, kitchen and bathroom.

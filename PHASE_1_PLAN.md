@@ -1,8 +1,8 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 to 3 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
+Status: steps 1 to 4 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
 people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
-wait for the user's approval.
+were approved the same day, to be built in one go.
 
 ## Roadmap
 
@@ -133,7 +133,7 @@ Each step leaves the game playable and gets its own git commit.
 2. **Screens, minimap, doors and objects. Built.** Everything in the two sections above, with plain shapes for the objects.
    **Check with you:** screenshots of the new screens.
 3. **Streets and sky. Built.** Roads, pavements, lights, cars, skyline, city haze and city sound.
-4. **Home, properly furnished.** Everything under Home above. **Check with you.**
+4. **Home, properly furnished.** Built. Everything under Home above. **Check with you.**
 5. **Walking people** with different looks, and the family's daily routine. **Check with you.**
 6. **Bigger map** with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
 7. **Traffic on every main road,** with lights, crossings and safe braking.
@@ -201,3 +201,7 @@ Each step leaves the game playable and gets its own git commit.
   1% at 230 or more. Traffic stays on the outer road, behind a rail, so no car can reach the player. The sound has
   not been listened to by a person yet.
   The user did not object to it, but asked for traffic on all roads, more people and a bigger map. See above.
+- **Step 4, 26 December 2026.** Built: hollow fridge and wardrobe with things inside, a television with four channels,
+  furniture from the Kenney kit, a bathroom with a basin for wudu, windows, a clock that keeps game time. 47 files
+  were copied to assets/ready/furniture. All six bots pass, and every object and door is reached and used by the
+  objects bot. A save from this version (v2) is now a test fixture.

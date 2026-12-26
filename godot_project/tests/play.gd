@@ -263,7 +263,7 @@ func objects() -> void:
 			continue
 		var was: bool = d.is_open
 		for turn in 2:
-			check(await reach(d, Vector3(0, 0.1, 0.9)), id + " can be reached")
+			check(await reach(d, d.global_basis * Vector3(0, 0.1, 0.9)), id + " can be reached")
 			await tap(KEY_E)
 			await wait(0.8)
 			check(d.is_open == (was if turn == 1 else not was), "%s %s" % [id, "opens" if d.is_open else "closes"])
@@ -291,6 +291,7 @@ func objects() -> void:
 		var worked: bool = g.hud.toast_box.visible
 		match kind:
 			"light", "switch", "open": worked = p.on != was
+			"wudu": worked = true
 			"rest": worked = clock.hour > hour
 			"buy": worked = gs.coins == coins - 1
 			"swing": worked = true

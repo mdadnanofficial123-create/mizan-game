@@ -45,6 +45,7 @@ All paths are inside `godot_project/`.
 | Prayer times | `autoload/prayer_clock.gd` |
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
+| Home and furniture | `scripts/world/home.gd`, `furnish.gd`, `tv_screen.gd`, `wall_clock.gd` (same folder) |
 | Streets, cars, traffic, skyline | `scripts/world/streets.gd`, `car.gd`, `traffic.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
@@ -65,7 +66,7 @@ All paths are inside `godot_project/`.
 - `popup.ask()` is for conversations: subtitle area, world alive, player and clock waiting. `popup.menu()` is for panels.
 - A choice between answers never starts with one selected.
 - An object needs an entry in `data/props.json` and a shape in `fittings.gd`. Its `kind` is one of `look`, `open`,
-  `light`, `switch`, `rest`, `daily`, `buy` or `swing`.
+  `light`, `switch`, `rest`, `daily`, `buy`, `swing` or `wudu`.
 - People, missions and doors win over objects when several are in reach.
 
 ## Saves

@@ -122,9 +122,12 @@
     "blender_name": "grass_wind_material",
     "export_path": "godot_project/assets/ready/custom/shaders/grass_wind_material.tres",
     "notes": "Shader material linking grass_wind shader and grass albedo texture"
+  },
+  {
+    "id": "furniture_kenney",
+    "blender_name": "",
+    "export_path": "godot_project/assets/ready/furniture/",
+    "dimensions_m": [],
+    "notes": "46 models from Kenney Furniture Kit (CC0). Sized and recoloured by scripts/world/furnish.gd"
   }
 ]
-
-
-
-

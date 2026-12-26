@@ -6,7 +6,8 @@ var on := false
 var lamps: Array[OmniLight3D] = []
 var lid: Node3D
 var lid_angle := 1.7
-var screen: MeshInstance3D
+var glow: Light3D
+var channel := 0
 var next_line := 0
 
 func setup(id: String, data: Dictionary) -> void:
