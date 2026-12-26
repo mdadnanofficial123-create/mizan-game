@@ -125,11 +125,10 @@ func _view() -> void:
 				Kit.box(self, Vector3(0.18, 0.24, 0.02), at + Vector3(-0.45 + (k % 3) * 0.45, tall / 2.0 - 0.5 - (k / 3) * 0.6, 0.62), Kit.mat(Color("ffd38a"), 0.5, false, 1.4))
 
 func _person(kind: String, look: Dictionary, pos: Vector3, yaw: float, pose: String) -> Node3D:
-	var m := (load("res://assets/ready/characters/%s.glb" % kind) as PackedScene).instantiate() as Node3D
+	var m := Look.person(kind, look)
 	add_child(m)
 	m.position = pos
 	m.rotation.y = yaw
-	Look.apply(m, kind, look)
 	Postures.apply(m, pose, 0.01)
 	return m
 

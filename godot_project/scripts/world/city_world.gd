@@ -32,6 +32,7 @@ var rooms: Array[Rect2] = []
 var room_lights := {}
 var doors := {}
 var swings: Array[Node3D] = []
+var seats: Array[Dictionary] = []  # {pos, yaw, high}: places to sit, and which way they face.
 var props := {}
 var tv := {}
 var traffic: Node3D
@@ -260,6 +261,8 @@ func _bench(pos: Vector3, yaw: float) -> void:
 	b.rotation.y = yaw
 	add_child(b)
 	Kit.block(b, Vector3(1.8, 0.85, 0.6), Vector3(0, 0.42, 0))
+	for x: float in [-0.4, 0.35]:
+		seats.append({"pos": pos + Vector3(x, 0, 0.15).rotated(Vector3.UP, yaw), "yaw": yaw, "high": 0.45})
 
 # --- Streets -----------------------------------------------------------------
 

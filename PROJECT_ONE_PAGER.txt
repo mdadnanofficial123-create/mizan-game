@@ -4,8 +4,8 @@ Last updated: 26 December 2026
 
 NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
-Phase 2 (characters, actions and worship), step 0 of 10 finished.
-Next: step 1, one adult man with a face, hands and layered clothes.
+Phase 2 (characters, actions and worship), 4 of 10 steps finished.
+Next: step 5, action wheel.
 Waiting for: nothing. The user approved the whole of phase 2 in one go.
 
 THE GAME
@@ -26,10 +26,10 @@ THE EIGHT PHASES
 Each phase is explained and approved before it starts, and played before the next one.
 
 PHASE 2 STEPS
-[ ] 1. One adult man: face, hands, layered clothes
-[ ] 2. All ages, men and women, in the whole city
-[ ] 3. Movement, reaching and sitting
-[ ] 4. Choosing your look, cap and scarf acted out
+[x] 1. One adult man: face, hands, layered clothes
+[x] 2. All ages, men and women, in the whole city
+[x] 3. Movement, reaching and sitting
+[x] 4. Choosing your look, cap and scarf acted out
 [ ] 5. Action wheel
 [ ] 6. Attack and defend, with consequences
 [ ] 7. Sport: wrestling and running
@@ -47,6 +47,10 @@ WHAT WORKS TODAY
 - A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
   the city, in the menu, is a free walk as an adult without missions or saving.
 - Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
+- New people: eight bodies (four ages, men and women) with faces, hands, hair, beards and layered clothes.
+  They blink, look around and move their mouths. Feet stay planted when they walk. All built in code.
+- Choose skin, face, eyes, hair and everyday colour at the start of a life or before exploring.
+- Sit on benches, kitchen chairs and the sofa. Ctrl crouches. Things are carried in both hands.
 - Masjid with mihrab, minbar, women's area and shoe racks. Wudu has a pose and running water for each
   of its eight parts, at the taps or at the basin at home.
 - Shop with full shelves, a market, an ice cream kiosk, cats to stroke, football with the boys in
@@ -57,14 +61,15 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All thirteen test bots pass. 207 to 239 frames per second on average at 1080p
-  on the main computer, slowest 1% at 90 or more.
+- All fourteen test bots pass. 203 to 242 frames per second on average at 1080p
+  on the main computer, slowest 1% at 99 or more.
 - Not yet played through by a person.
 
 KNOWN GAPS
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - The new districts are outsides only. You cannot enter the clinic, library or shops there.
-- Character models are very simple (phase 2).
+- The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
+- The look can only be chosen at the start, not changed later in the same life.
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Only one rak'ah of each prayer is shown (phase 2).
 - The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
@@ -95,7 +100,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, C cap or scarf, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, Ctrl crouch, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -124,3 +129,5 @@ HISTORY
 26 Dec 2026     Phase 1 step 11: stocked shop, market, cats, football and paid errands.
 26 Dec 2026     Phase 1 step 12: story text, menu and birth room moved to the modern city.
 26 Dec 2026     Phase 1 step 13: desert code removed, full tests, frame rate measured. Phase 1 ready to be played.
+26 Dec 2026     Phase 2 steps 1 and 2: eight new bodies built in code, with faces, hands and layered clothes, used by everyone.
+26 Dec 2026     Phase 2 steps 3 and 4: movement with planted feet, sitting, crouching, choosing your look, cap and scarf acted out.

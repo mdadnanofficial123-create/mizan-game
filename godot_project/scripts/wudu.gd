@@ -2,6 +2,7 @@ extends RefCounted
 ## Wudu, step by step, at the taps or at the basin at home. E moves on sooner.
 
 const Postures := preload("res://scripts/world/postures.gd")
+const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
 ## [pose, line, detail, times]
@@ -30,6 +31,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	player.pitch = -0.2
 	player.spring_arm.spring_length = 2.3
 	var base := "stand" if at_home else "bench"
+	Look.shoes(player.model, false)
 	Postures.apply(player.model, base, 0.05)
 	tap["stream"].visible = true
 	await game.hud.fade_to(0.0, 0.25)
@@ -62,6 +64,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	game.hud.hide_lines()
 	await game.hud.fade_to(1.0, 0.25)
 	Postures.release(player.model)
+	Look.shoes(player.model, true)
 	player.global_position = old[0]
 	player.yaw = old[1]
 	player.pitch = old[2]

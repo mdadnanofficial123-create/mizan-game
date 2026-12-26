@@ -5,7 +5,10 @@ extends CharacterBody3D
 signal focus_changed(spot: Node)
 signal got_off
 
+const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
+const Controls := preload("res://scripts/controls.gd")
+const Moves := preload("res://scripts/world/moves.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
 @export var walk_speed := 3.5
@@ -15,7 +18,13 @@ const Look := preload("res://scripts/world/character_look.gd")
 @export var mouse_sensitivity := 0.003
 
 @onready var spring_arm: SpringArm3D = $SpringArm3D
-@onready var model: Node3D = $child
+
+var model: Node3D
+var tall := 1.3
+var carrying := false
+var seat := {}  # The bench or chair the player is sitting on.
+var crouched := false
+var sat := 0.0
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
@@ -36,52 +45,38 @@ var pedal := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	Controls.add()
 	spring_arm.add_excluded_object(get_rid())
-	model.rotation.y = PI
-	_use_model(model)
+	_use_model(Look.person(kind, {}), PI)
 
 ## Gives the player the body and clothes of the current life stage.
 func dress(body_kind: String, look: Dictionary) -> void:
-	if body_kind == kind:
-		Look.clear(model)
-	else:
-		kind = body_kind
-		var turn := model.rotation.y
-		model.queue_free()
-		var body := (load("res://assets/ready/characters/%s.glb" % kind) as PackedScene).instantiate() as Node3D
-		add_child(body)
-		body.rotation.y = turn
-		_use_model(body)
-	Look.apply(model, kind, look)
+	if Look.body_name(body_kind, look) == Look.skeleton_of(model).get_meta("body"):
+		Look.apply(model, body_kind, look)
+		return
+	kind = body_kind
+	var turn := model.rotation.y
+	model.queue_free()
+	_use_model(Look.person(kind, look), turn)
 
-func _use_model(m: Node3D) -> void:
+func _use_model(m: Node3D, turn: float) -> void:
 	model = m
-	anim = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if anim:
-		for n: String in ["idle", "walk", "run", "talk"]:
-			var full := _clip(n)
-			if full != "":
-				anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
-		_play("idle")
-
-func _clip(n: String) -> String:
-	if anim:
-		for c: String in [n, n + "_loop"]:
-			if anim.has_animation(c):
-				return c
-	return ""
+	add_child(m)
+	m.rotation.y = turn
+	tall = Look.height(m)
+	anim = m.get_node("AnimationPlayer") as AnimationPlayer
+	_play("idle")
 
 func _play(n: String) -> void:
-	var c := _clip(n)
-	if c != "" and anim.current_animation != c:
-		anim.play(c, 0.15)
+	anim.speed_scale = 1.0
+	if anim.current_animation != n:
+		anim.play(n, 0.18)
 
 ## Plays a one-off clip such as "pick_up" or "interact" before walking resumes.
 func act(n: String) -> void:
-	var c := _clip(n)
-	if c != "":
-		anim.play(c, 0.1)
-		action_time = minf(anim.get_animation(c).length, 0.9)
+	anim.speed_scale = 1.0
+	anim.play(n, 0.1)
+	action_time = minf(anim.get_animation(n).length, 0.9)
 
 func face(point: Vector3) -> void:
 	var to := point - global_position
@@ -94,8 +89,8 @@ func set_frozen(value: bool) -> void:
 	ride_speed = 0.0
 	if value:
 		_set_focus(null, "")
-		if ride == null:
-			_play("idle")
+		if ride == null and seat.is_empty():
+			_play("carry" if carrying else "idle")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -109,9 +104,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and ride:
 		get_viewport().set_input_as_handled()
 		got_off.emit()
+	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and not seat.is_empty():
+		get_viewport().set_input_as_handled()
+		stand_up()
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and focus:
 		get_viewport().set_input_as_handled()
 		face((focus as Node3D).global_position)
+		if focus is Door:
+			act("interact")
 		focus.call("use")
 
 func _physics_process(delta: float) -> void:
@@ -121,6 +121,11 @@ func _physics_process(delta: float) -> void:
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, minf(zoom, 2.4) if indoors else zoom, minf(1.0, delta * 6.0))
 	if ride:
 		_cycle(delta)
+		return
+	if not seat.is_empty():
+		sat += delta
+		if sat > 0.7 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+			stand_up()
 		return
 	action_time = maxf(action_time - delta, 0.0)
 	if not is_on_floor():
@@ -133,8 +138,8 @@ func _physics_process(delta: float) -> void:
 	var move_dir := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if action_time > 0.0:
 		move_dir = Vector3.ZERO
-	var running := Input.is_action_pressed("run")
-	var speed := run_speed if running else walk_speed
+	crouched = Input.is_action_pressed("crouch") and is_on_floor()
+	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") else walk_speed)
 	velocity.x = move_toward(velocity.x, move_dir.x * speed, speed * delta * 10.0)
 	velocity.z = move_toward(velocity.z, move_dir.z * speed, speed * delta * 10.0)
 	move_and_slide()
@@ -155,9 +160,41 @@ func _physics_process(delta: float) -> void:
 	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0:
 		return
 	if move_dir.length() > 0.1:
-		_play("run" if running else "walk")
+		var gait := Moves.gait(tall, Vector2(velocity.x, velocity.z).length(), carrying, crouched)
+		_play(gait[0])
+		anim.speed_scale = gait[1]
 	elif landing <= 0.0:
-		_play("idle")
+		_play("crouched" if crouched else ("carry" if carrying else "idle"))
+
+# --- Sitting -----------------------------------------------------------------
+
+## Sits on a bench or chair. A child's feet do not reach the ground, as in life.
+func sit(s: Dictionary) -> void:
+	if s.is_empty() or not seat.is_empty() or ride:
+		return
+	seat = s
+	sat = 0.0
+	velocity = Vector3.ZERO
+	_set_focus(null, "")
+	var lift: float = maxf(0.0, float(s["high"]) + 0.05 * tall - 0.305 * tall) if s.has("high") else 0.0
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), 0.55)
+	t.tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, s["yaw"]), 0.35)
+	Postures.apply(model, s.get("pose", "bench"), 0.55)
+	focus_prompt = "Get up"
+	focus_changed.emit(null)
+
+func stand_up() -> void:
+	if seat.is_empty():
+		return
+	var s := seat
+	seat = {}
+	focus_prompt = ""
+	focus_changed.emit(null)
+	if s.has("high") and global_position.distance_to(s["pos"]) < 1.5:
+		global_position = s["pos"] + Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * 0.62 + Vector3(0, 0.03, 0)
+	Postures.release(model)
+	_play("idle")
 
 # --- Bicycle -----------------------------------------------------------------
 

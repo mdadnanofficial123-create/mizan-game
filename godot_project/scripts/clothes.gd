@@ -25,6 +25,10 @@ func wear() -> void:
 		look.erase("head")
 		look.erase("kufi")
 		look["bare"] = true
+	var body: Dictionary = GameState.body.duplicate()
+	if GameState.outfit != "everyday":
+		body.erase("top")  # The favourite colour is for everyday clothes.
+	look.merge(body, true)
 	var kind: String = {"man": "adult", "woman": "young_adult"}.get(group(), "child")
 	game.player.dress(kind, look)
 
@@ -40,7 +44,9 @@ func toggle_head() -> void:
 		game.hud.show_toast("There is no cap with these clothes.")
 		return
 	GameState.head_on = not GameState.head_on
-	game.player.act("interact")
+	# The hands go up first, and the cap or scarf changes when they get there.
+	game.player.act("cap_on" if GameState.head_on else "cap_off")
+	await get_tree().create_timer(0.75 if GameState.head_on else 0.5).timeout
 	wear()
 
 ## Before prayer, and when leaving the house.

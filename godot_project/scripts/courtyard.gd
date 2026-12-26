@@ -13,6 +13,7 @@ const Rides := preload("res://scripts/rides.gd")
 const Clothes := preload("res://scripts/clothes.gd")
 const Crowd := preload("res://scripts/world/crowd.gd")
 const Interactable := preload("res://scripts/interactable.gd")
+const Seats := preload("res://scripts/seats.gd")
 const Props := preload("res://scripts/props.gd")
 const Missions := preload("res://scripts/missions.gd")
 const Salah := preload("res://scripts/salah.gd")
@@ -36,6 +37,7 @@ var crowd: Node3D
 var rides: Node3D
 var clothes: Node
 var errands: Node
+var seats: Node
 var football: Area3D
 var markers := {}
 var spots := {}
@@ -69,6 +71,9 @@ func _ready() -> void:
 	crowd.setup(world, player, people)
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
+	seats = Seats.new()
+	seats.game = self
+	add_child(seats)
 	errands = Errands.new()
 	errands.game = self
 	add_child(errands)
@@ -291,12 +296,13 @@ func _on_focus(_spot: Node) -> void:
 		hud.show_prompt(player.focus_prompt)
 
 func show_carried(item: String) -> void:
+	player.carrying = item != ""
 	if carried:
 		carried.queue_free()
 		carried = null
 	if item != "":
 		carried = Missions.carried_mesh(item)
-		carried.position = Vector3(0, 0.78, 0.27)
+		carried.position = Vector3(0, 0.60, 0.21) * player.tall
 		player.model.add_child(carried)
 
 # --- Actions ----------------------------------------------------------------
@@ -326,6 +332,7 @@ func _speak(id: String, n: Node3D) -> void:
 	await popup.ask(n.data["name"], "\"" + step + "\"", ["As-salamu alaykum"])
 
 func _wudu() -> void:
+	player.stand_up()
 	await Wudu.perform(self, clothes.at_home())
 	GameState.wudu = true
 	hud.show_toast("Your wudu is complete.")
@@ -335,6 +342,7 @@ func _pray(id: String, prayer: Dictionary) -> void:
 	hud.hide_lines()
 	clothes.cover()
 	PrayerClock.running = false
+	player.stand_up()
 	player.set_frozen(true)
 	hud.hide_prompt()
 	await hud.fade_to(1.0)
@@ -346,12 +354,14 @@ func _pray(id: String, prayer: Dictionary) -> void:
 	player.pitch = deg_to_rad(-14)
 	player.spring_arm.spring_length = 3.6
 	player.anim.stop(true)
+	Look.shoes(player.model, false)
 	await hud.fade_to(0.0)
 	var khushu: float = await salah.perform(hud, prayer, rows.map(func(n: Node3D) -> Node3D: return n.model))
 	await hud.fade_to(1.0)
 	for n: Node3D in rows:
 		Postures.release(n.model)
 		Look.show_stick(n.model, true)
+		Look.shoes(n.model, true)
 		if people.values().has(n):
 			n.transform = n.home
 			n.visible = n.get_meta("shown")
@@ -393,6 +403,7 @@ func _line_up(id: String) -> Array:
 		n.set_meta("shown", n.visible)
 		n.visible = true
 		Look.show_stick(n.model, false)
+		Look.shoes(n.model, false)
 		n.global_position = origin + seats[who]
 		n.rotation.y = PI
 		n.get_node("Tag").visible = false
@@ -409,8 +420,11 @@ func _rest() -> void:
 		var pick: int = await popup.ask("Rest on the bench", "%s has not been prayed yet. If you rest now its time may pass." % due["name"], ["Get up and pray first", "Rest anyway"])
 		if pick == 0:
 			return
+	player.sit(seats.nearest(2.4))
+	await get_tree().create_timer(0.8).timeout
 	await hud.fade_to(1.0)
 	PrayerClock.advance(float(next["start"]) - PrayerClock.hour + 0.001)
+	player.stand_up()
 	await hud.fade_to(0.0)
 
 func _sleep() -> void:

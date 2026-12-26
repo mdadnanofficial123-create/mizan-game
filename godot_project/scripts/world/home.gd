@@ -103,6 +103,8 @@ static func frame(w: Node3D, pos: Vector3, yaw: float, size: Vector2, back: Colo
 static func _living(w: Node3D) -> void:
 	Furnish.put(w, "rugRectangle", Vector3(-17.5, 0.032, -12.0), 0.0, 3.4, {"carpet": "8c3b3b", "carpetDarker": "d3b98a"}, false)
 	Furnish.put(w, "loungeSofa", Vector3(-17.4, 0.03, -13.88), 0.0, 2.4)
+	for x: float in [-0.55, 0.55]:
+		w.seats.append({"pos": Vector3(-17.4 + x, 0.03, -13.72), "yaw": 0.0, "high": 0.44, "pose": "sofa"})
 	Furnish.put(w, "loungeChair", Vector3(-20.3, 0.03, -11.0), PI * 0.62, 1.15)
 	Furnish.put(w, "tableCoffee", Vector3(-17.5, 0.03, -12.1), 0.0, 1.2)
 	Furnish.put(w, "books", Vector3(-17.75, 0.46, -12.1), 0.4, 0.26, {}, false)
@@ -200,6 +202,7 @@ static func _kitchen(w: Node3D) -> void:
 		Kit.put(w, Kit.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, 0.14), Vector2(0, 0.15)], 10), Kit.mat([Color("b5552e"), Color("d0a24a"), Color("6f8f4a")][i], 0.5), Vector3(-17.3 + i * 0.13, 1.0, -19.65))
 	Furnish.put(w, "table", Vector3(-15.9, 0.03, -16.5), 0.0, 1.5, {}, true, 0.74)
 	for c: Array in [[-16.3, -17.25, 0.0], [-15.5, -17.25, 0.0], [-16.3, -15.75, PI], [-15.5, -15.75, PI]]:
+		w.seats.append({"pos": Vector3(c[0], 0.03, c[1]), "yaw": c[2], "high": 0.47})
 		Furnish.put(w, "chairCushion", Vector3(c[0], 0.03, c[1]), c[2], 0.42, {"carpet": "b5552e"}, false, 0.95)
 	Kit.put(w, Kit.lathe([Vector2(0, 0), Vector2(0.1, 0), Vector2(0.2, 0.1), Vector2(0.18, 0.1), Vector2(0, 0.03)], 14), Kit.mat(Color("e9e2cf"), 0.4), Vector3(-15.9, 0.77, -16.5))
 	for i in 5:

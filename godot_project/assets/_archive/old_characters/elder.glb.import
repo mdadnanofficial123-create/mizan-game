@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b1tlquq1xp7o"
-path="res://.godot/imported/young_adult.glb-fe6ae130459dc0ea52cfbf00930514ea.scn"
+uid="uid://db1xo5xa0qtdb"
+path="res://.godot/imported/elder.glb-97054c41e878264881588dd84ed2c928.scn"
 
 [deps]
 
-source_file="res://assets/ready/characters/young_adult.glb"
-dest_files=["res://.godot/imported/young_adult.glb-fe6ae130459dc0ea52cfbf00930514ea.scn"]
+source_file="res://assets/_archive/old_characters/elder.glb"
+dest_files=["res://.godot/imported/elder.glb-97054c41e878264881588dd84ed2c928.scn"]
 
 [params]
 

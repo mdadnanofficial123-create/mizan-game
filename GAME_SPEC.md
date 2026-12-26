@@ -59,6 +59,10 @@ All paths are inside `godot_project/`.
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayer postures | `scripts/salah.gd`, `scripts/world/postures.gd` |
+| People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
+| Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
+| Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
+| Seats, extra keys | `scripts/seats.gd`, `scripts/controls.gd` |
 
 ## How missions are written
 
@@ -78,8 +82,8 @@ All paths are inside `godot_project/`.
 ## Saves
 
 - Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
-- `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) and `save_v3.json` (end of phase 1) are test saves. Keep them, and
-  add one for each new version. The game now writes version 3.
+- `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) and `save_v3.json` (end of phase 1, before chosen looks) are test saves. Keep them, and
+  add one for each new version. The game now writes version 4.
 
 ## Conventions
 
@@ -90,7 +94,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes` or `life`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life` or `moves`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

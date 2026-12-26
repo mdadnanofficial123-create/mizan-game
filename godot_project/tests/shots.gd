@@ -30,6 +30,16 @@ func _initialize() -> void:
 		current_scene._pick_gender("girl")
 		await wait(0.4)
 		await snap("form")
+		current_scene._pick_gender("boy")
+		current_scene._open_looks(false, "form")
+		current_scene._pick_look("skin", "#a9714a")
+		current_scene._pick_look("top", "#3d86b3")
+		current_scene._pick_look("hairstyle", "curly")
+		await wait(1.2)
+		await snap("look_boy")
+		current_scene._explore_look("girl")
+		await wait(0.8)
+		await snap("look_woman")
 		change_scene_to_file("res://scenes/birth.tscn")
 		await wait(8.0)
 		await snap("birth")
@@ -143,6 +153,24 @@ func _initialize() -> void:
 		g._guard(g._wudu)
 		await wait(3.6)
 		await snap("l_home")
+		quit()
+		return
+	if group == "acts":
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.hud.toast_box.hide()
+		var p: CharacterBody3D = g.player
+		p.pitch = -0.15
+		p.zoom = 2.6
+		for a: Array in [["a_sofa", Vector3(-17.4, 0.1, -12.9), PI + 0.7], ["a_chair", Vector3(-16.6, 0.1, -17.9), 0.6 + PI], ["a_bench", Vector3(-19.4, 0.1, 12.0), PI + 0.8], ["a_free", Vector3(-13.6, 0.1, 24.4), PI / 2 + 0.8]]:
+			p.stand_up()
+			p.global_position = a[1]
+			await wait(0.3)
+			p.sit(g.seats.nearest(2.5))
+			p.yaw = a[2]
+			await wait(1.1)
+			await snap(a[0])
+		p.stand_up()
 		quit()
 		return
 	if group == "faith":

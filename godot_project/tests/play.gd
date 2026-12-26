@@ -137,7 +137,7 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life"] else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves"] else 16.0
 	if plan == "start":
 		await start()
 		gs.clear_save()
@@ -158,6 +158,7 @@ func _initialize() -> void:
 		"drive": await drive()
 		"clothes": await clothes()
 		"life": await park_life()
+		"moves": await moves()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -470,10 +471,72 @@ func drive() -> void:
 	await wait(0.2)
 	check(g.rides.mode == "" and p.visible and not p.frozen, "E gets out")
 
+## Sitting, crouching, reaching, and that every body fits every prayer posture.
+func moves() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	check(g.world.seats.size() > 20, "%d places to sit" % g.world.seats.size())
+	for t: Array in [["a park bench", Vector3(-13.6, 0.1, 24.4)], ["a kitchen chair", Vector3(-16.6, 0.1, -17.9)]]:
+		p.global_position = t[1]
+		await wait(0.4)
+		check(p.focus_prompt == "Sit down", "%s offers a seat (%s)" % [t[0], p.focus_prompt])
+		await tap(KEY_E)
+		await wait(0.9)
+		var sk: Skeleton3D = g.Look.skeleton_of(p.model)
+		var hips: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hips")).origin
+		check(not p.seat.is_empty() and hips.y > 0.42 and hips.y < 0.65, "sits on %s (hips at %.2f m)" % [t[0], hips.y])
+		key(KEY_W, true)
+		await wait(0.5)
+		key(KEY_W, false)
+		check(p.seat.is_empty() and p.global_position.y < 0.2, "walking gets up from " + t[0])
+	p.global_position = Vector3(0, 0.1, 1)
+	p.yaw = 0.0
+	await wait(0.3)
+	key(KEY_CTRL, true)
+	key(KEY_W, true)
+	await wait(1.0)
+	check(p.crouched and p.velocity.length() < 1.6 and p.anim.current_animation == "sneak", "Ctrl walks low and slowly")
+	key(KEY_W, false)
+	await wait(0.4)
+	check(p.anim.current_animation == "crouched", "and stays low")
+	key(KEY_CTRL, false)
+	await wait(0.3)
+	bodies(g)
+
+## Every age, man and woman, in every posture of prayer.
+func bodies(g: Node3D) -> void:
+	var Rig: GDScript = load("res://scripts/world/rig.gd")
+	for kind: String in ["child", "young_adult", "adult", "elder"]:
+		for f: bool in [false, true]:
+			var m: Node3D = g.Look.person(kind, {"female": f})
+			g.add_child(m)
+			var sk: Skeleton3D = g.Look.skeleton_of(m)
+			var tall: float = g.Look.height(m)
+			var bad := []
+			for id: String in ["takbir", "qiyam", "ruku", "stand", "sujud", "sit", "tashahhud", "salam_right", "salam_left", "bench"]:
+				var at: Array = Rig.solve(sk, g.Postures.pose(id))["at"]
+				var y := func(b: String) -> float: return (at[sk.find_bone(b)] as Vector3).y / tall
+				var z := func(b: String) -> float: return (at[sk.find_bone(b)] as Vector3).z / tall
+				for b: String in ["foot.L", "foot.R", "toes.L", "toes.R", "hand.L", "hand.R", "shin.L", "shin.R"]:
+					if y.call(b) < 0.004:
+						bad.append("%s %s under the floor" % [id, b])
+				if id == "sujud" and (y.call("hand.L") > 0.05 or y.call("shin.L") > 0.07 or y.call("head") > 0.16 or y.call("hips") < y.call("chest")):
+					bad.append("sujud does not rest on hands, knees and forehead (hand %.2f knee %.2f head %.2f)" % [y.call("hand.L"), y.call("shin.L"), y.call("head")])
+				if id == "ruku" and absf(y.call("chest") - y.call("hips")) > 0.12:
+					bad.append("ruku back is not level")
+				if id == "ruku" and Vector3(at[sk.find_bone("hand.L")]).distance_to(at[sk.find_bone("shin.L")]) > 0.1 * tall:
+					bad.append("hands do not reach the knees")
+				if id == "qiyam" and at[sk.find_bone("hand.R")].distance_to(at[sk.find_bone("hand.L")]) > 0.12 * tall:
+					bad.append("hands are not folded")
+				if id == "sit" and (z.call("hips") > z.call("shin.L") or y.call("hips") > 0.2):
+					bad.append("does not sit on the feet")
+			check(bad.is_empty(), "%s %s fits every posture %s" % [kind, "woman" if f else "man", bad])
+			m.queue_free()
+
 ## Cap, scarf, outfits and what is saved.
 func clothes() -> void:
 	var g := await quiet()
-	var hat := func() -> bool: return g.Look.skeleton_of(g.player.model).get_children().any(func(n: Node) -> bool: return n is BoneAttachment3D and not n.is_queued_for_deletion() and n.bone_name == "head")
+	var hat := func() -> bool: return ["kufi", "cap", "turban"].any(func(l: String) -> bool: return g.Look.wears(g.player.model, l))
 	check(hat.call(), "starts with a cap")
 	await tap(KEY_C)
 	await wait(1.0)
@@ -484,11 +547,15 @@ func clothes() -> void:
 	g.clothes.change()
 	await pick("White thobe")
 	await wait(1.5)
-	check(gs.outfit == "thobe" and g.Look.skeleton_of(g.player.model).find_children("Dress*", "", true, false).size() == 1, "the thobe is worn")
+	check(gs.outfit == "thobe" and g.Look.wears(g.player.model, "thobe"), "the thobe is worn")
 	check(g.clothes.remark("father") != "" and g.clothes.remark("father") == "", "Father remarks on it once")
+	gs.body = {"skin": "#7d4f33", "face": "b", "top": "#3d86b3"}
+	g.clothes.wear()
+	check(g.player.model.get_meta("look")["skin"] == "#7d4f33" and g.player.model.get_meta("look").get("top", "") != "#3d86b3", "chosen looks are worn, the colour only on everyday clothes")
 	gs.save_game()
 	gs.outfit = "everyday"
-	check(gs.load_game() and gs.outfit == "thobe", "clothes are saved")
+	gs.body = {}
+	check(gs.load_game() and gs.outfit == "thobe" and gs.body["face"] == "b", "clothes and looks are saved")
 	gs.new_life({"gender": "girl"})
 	gs.outfit = "everyday"
 	g.clothes.wear()
@@ -783,7 +850,7 @@ func old_save() -> void:
 	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v2.json"))
 	check(gs.load_game() and gs.day == 2 and gs.memory.size() == 2 and gs.outfit == "everyday" and gs.head_on, "a save from before the wardrobe opens")
 	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v3.json"))
-	check(gs.load_game() and gs.day == 1 and gs.coins == 7 and gs.outfit == "eid" and not gs.head_on and gs.household()["id"] == "merchant" and gs.steps["used_today"].has("errand"), "a save from the end of phase 1 opens")
+	check(gs.load_game() and gs.day == 1 and gs.coins == 7 and gs.outfit == "eid" and not gs.head_on and gs.household()["id"] == "merchant" and gs.steps["used_today"].has("errand") and gs.body.is_empty(), "a save from the end of phase 1 opens")
 	write.call(from)
 	gs.load_game()
 	reload_current_scene()

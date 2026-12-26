@@ -148,7 +148,7 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    E use    C cap or scarf    Tab all goals    M map    Esc pause", 11, Style.SOFT)
+	keys = _text("WASD move    Shift run    E use    C cap or scarf    Ctrl crouch    Tab all goals    M map    Esc pause", 11, Style.SOFT)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN

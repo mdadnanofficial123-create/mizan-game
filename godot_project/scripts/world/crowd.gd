@@ -221,6 +221,7 @@ func greet(game: Node3D) -> void:
 		return
 	n.busy = true
 	var pose: String = n.rest_pose
+	Look.talk(n.model, true)
 	if pose == "":
 		var to := player.global_position - n.global_position
 		n.rotation.y = atan2(to.x, to.z)
@@ -228,6 +229,7 @@ func greet(game: Node3D) -> void:
 		n.anim.speed_scale = 1.0
 	await game.popup.ask(n.get_meta("who"), "\"Wa alaykumu s-salam. " + line_for(n) + "\"", ["Say goodbye"])
 	n.busy = false
+	Look.talk(n.model, false)
 	if pose == "" and n.route.is_empty():
 		n.settle_down()
 
@@ -317,6 +319,7 @@ func _masjid(delta: float) -> void:
 		var there := jamaah.filter(func(n: Node3D) -> bool: return n.route.is_empty())
 		for n: Node3D in there:
 			n.home_yaw = PI
+			Look.shoes(n.model, false)
 		if there.size() == jamaah.size() or (there.size() > 0 and prayer_time > 40.0):
 			prayer_step = 0
 			prayer_time = 3.0
@@ -343,6 +346,7 @@ func _leave_masjid() -> void:
 	for n: Node3D in leaving:
 		Postures.release(n.model)
 		Look.show_stick(n.model, true)
+		Look.shoes(n.model, true)
 		n.busy = false
 		n.home_yaw = 0.0
 		if n.global_position.z > -10.5 or n.global_position.distance_to(MASJID) > 12.0:
@@ -367,6 +371,7 @@ func stand_in_rows() -> Array:
 		n.global_position = n.get_meta("seat")
 		n.rotation.y = PI
 		Look.show_stick(n.model, false)
+		Look.shoes(n.model, false)
 	return jamaah.duplicate()
 
 func rows_done() -> void:

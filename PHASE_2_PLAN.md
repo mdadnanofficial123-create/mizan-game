@@ -1,6 +1,6 @@
 # Phase 2 plan: characters, actions and worship
 
-Status: started 26 December 2026. The user approved all steps in one go, without stopping for approval.
+Status: 4 of 10 steps finished. Started 26 December 2026. The user approved all steps in one go.
 Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_2_TO_6_PLAN.md.
 
 ## Goal
@@ -55,4 +55,12 @@ person of knowledge. Until then they are marked as unchecked in the one-pager.
 
 ## Notes from the work
 
-(added after each step)
+**Steps 1 and 2, 26 December 2026.** Eight bodies come out of blender_src/people.py in about 80 seconds. The layers
+somebody wears are joined into one mesh, so a person is one draw. Old models moved to assets/_archive/old_characters.
+The A-pose became steeper (67 degrees) because the shoulders bulged. Bags and shoes come off for wudu and prayer.
+Frame rate did not drop.
+
+**Steps 3 and 4, 26 December 2026.** Movement is written as poses and turned into clips once for each body. The new
+bot, moves, checks that every age, man and woman, fits every prayer posture without going through the floor. It found
+toes 3 mm too low, now fixed. Saves are version 4 and hold the chosen look. Player speeds were kept, so the normal
+pace is a light jog.

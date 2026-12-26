@@ -3,6 +3,7 @@ extends Node3D
 
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Moves := preload("res://scripts/world/moves.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 
 signal arrived
@@ -13,6 +14,7 @@ var crowd: Node3D
 var watch: Node3D
 var busy := false  # Praying or speaking.
 var route: Array = []  # [point, junction to cross at or null]
+var tall := 1.78
 var pace := 1.35
 var speed := 0.0
 var home_yaw := 0.0
@@ -23,15 +25,12 @@ var waiting: Variant = null
 var body: StaticBody3D
 
 func dress(kind: String, look: Dictionary) -> void:
-	model = (load("res://assets/ready/characters/%s.glb" % kind) as PackedScene).instantiate()
+	model = Look.person(kind, look)
 	add_child(model)
-	Look.apply(model, kind, look)
+	tall = Look.height(model)
 	Kit.block(self, Vector3(0.42, 1.5, 0.42), Vector3(0, 0.75, 0))
 	body = get_child(-1) as StaticBody3D
-	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in ["idle", "walk", "talk", "run"]:
-		if anim.has_animation(clip):
-			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	anim = model.get_node("AnimationPlayer") as AnimationPlayer
 	Look.idle(model)
 
 func go(points: Array) -> void:
@@ -41,8 +40,9 @@ func go(points: Array) -> void:
 		rest_pose = ""
 
 func play(clip: String) -> void:
+	Look.talk(model, clip == "talk")
 	if anim.current_animation != clip:
-		anim.play(clip, 0.2)
+		anim.play(clip, 0.25)
 
 ## Stops where it stands and takes up its pose.
 func settle_down(pose := "") -> void:
@@ -100,8 +100,9 @@ func step(delta: float) -> void:
 	if speed > 0.15:
 		if move.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), minf(1.0, delta * 7.0))
-		play("run" if speed > 2.3 else "walk")
-		anim.speed_scale = clampf(speed / (3.2 if speed > 2.3 else 1.7), 0.45, 1.4)
+		var gait := Moves.gait(tall, speed)
+		play(gait[0])
+		anim.speed_scale = gait[1]
 	else:
 		play("idle")
 		anim.speed_scale = 1.0

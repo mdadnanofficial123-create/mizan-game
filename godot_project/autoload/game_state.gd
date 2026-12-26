@@ -5,7 +5,7 @@ extends Node
 signal stats_changed
 signal deed_recorded(entry: Dictionary)
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 
 var stages: Dictionary = load_json("res://data/life_stages.json")
 var fiqh: Dictionary = load_json("res://data/fiqh_rules.json")
@@ -28,6 +28,7 @@ var steps: Dictionary = {}
 var memory: Array = []
 var outfit := "everyday"
 var head_on := true  # Cap or scarf.
+var body := {}  # Chosen looks: skin, face, eyes, hair, hairstyle, top. Empty means the usual ones.
 var explore := false  # Walking and driving through the city as an adult: no missions, nothing saved.
 
 func _ready() -> void:
@@ -56,6 +57,8 @@ func new_life(choice: Dictionary) -> void:
 	memory = []
 	outfit = "everyday"
 	head_on = true
+	body = choice.get("body", {}).duplicate()
+	profile.erase("body")
 	explore = false
 	stage_id = "childhood"
 	HonorManager.honor_score = 0.0
@@ -145,8 +148,8 @@ func next_day() -> void:
 	stats_changed.emit()
 
 ## Starts a walk through the city as an adult. The saved life is not touched.
-func start_exploring(gender: String) -> void:
-	new_life({"gender": gender, "name": "Musa" if gender == "boy" else "Maryam"})
+func start_exploring(gender: String, chosen := {}) -> void:
+	new_life({"gender": gender, "body": chosen, "name": "Musa" if gender == "boy" else "Maryam"})
 	explore = true
 	wudu_learned = true
 	coins = 20
@@ -169,7 +172,7 @@ func save_game() -> void:
 	if f == null:
 		push_error("Could not write the save file")
 		return
-	f.store_string(JSON.stringify({"version": SAVE_VERSION, "stage": stage_id, "memory": memory, "outfit": outfit, "head_on": head_on, "profile": profile, "day": day, "barakah": barakah, "coins": coins,
+	f.store_string(JSON.stringify({"version": SAVE_VERSION, "stage": stage_id, "memory": memory, "outfit": outfit, "head_on": head_on, "body": body, "profile": profile, "day": day, "barakah": barakah, "coins": coins,
 		"deen": HonorManager.honor_score, "wudu_learned": wudu_learned, "prayer_total": prayer_total,
 		"streak": streak, "ledger": ledger, "steps": steps, "done": ChapterManager.completed_ids()}))
 
@@ -184,6 +187,7 @@ func load_game() -> bool:
 	memory = d["memory"]
 	outfit = d["outfit"]
 	head_on = bool(d["head_on"])
+	body = d["body"]
 	ChapterManager.set_chapter(int(stage()["chapter"]))
 	day = int(d["day"])
 	barakah = float(d["barakah"])
@@ -216,5 +220,7 @@ func _upgrade(d: Dictionary) -> bool:
 	if version < 3:
 		d["outfit"] = "everyday"
 		d["head_on"] = true
+	if version < 4:
+		d["body"] = {}
 	d["version"] = SAVE_VERSION
 	return stages["stages"].has(d["stage"])

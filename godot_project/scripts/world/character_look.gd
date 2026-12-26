@@ -1,197 +1,233 @@
 extends RefCounted
-## Dresses the existing rigs: recolours skin, hair and clothes, and adds a hijab and long dress, a
-## thobe, a beard, headwear, an apron, glasses or a bag.
+## Makes a person from assets/ready/people and dresses them. Each file holds one skeleton and many layers.
+## The layers someone wears are joined into one mesh with a colour for each layer, so a person is one draw.
 
-const Kit := preload("res://scripts/world/kit.gd")
-const HEAD_RADIUS := {"child": 0.15, "young_adult": 0.142, "adult": 0.146, "elder": 0.146}
+const Moves := preload("res://scripts/world/moves.gd")
+const Rig := preload("res://scripts/world/rig.gd")
+const Face := preload("res://scripts/world/face.gd")
 
-static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
-	var skeleton := skeleton_of(model)
-	if skeleton == null:
-		return
-	var female: bool = look.get("female", false)
-	var bare: bool = look.get("bare", false)
-	var tint := {}
-	for key: String in ["top", "trim", "pants", "skin", "hair"]:
-		if look.has(key):
-			tint[key] = Color(str(look[key]))
-	if female and tint.has("top"):
-		tint["pants"] = tint["top"]
-		tint["trim"] = tint["top"]
-	if look.has("thobe"):
-		for key: String in ["top", "trim", "pants", "lapel", "belt"]:
-			tint[key] = Color(str(look["thobe"]))
-	if look.has("bag"):
-		tint["bag"] = Color(str(look["bag"]))
-		tint["bag2"] = tint["bag"].darkened(0.25)
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if not mi.mesh or mi.get_parent() is BoneAttachment3D:
-			continue
-		for i in mi.mesh.get_surface_count():
-			var n: String = mi.mesh.surface_get_material(i).resource_name
-			if female and n == "hair" and not bare:
-				mi.set_surface_override_material(i, _hidden())
-			elif tint.has(n):
-				mi.set_surface_override_material(i, Kit.mat(tint[n]))
-			elif n in ["bag", "bag2"]:
-				mi.set_surface_override_material(i, _hidden())
-	var r: float = HEAD_RADIUS[kind]
-	if female:
-		if bare:
-			_bun(skeleton, r, tint.get("hair", Color("2c1f18")))
-		else:
-			_hijab(skeleton, r, Color(str(look.get("scarf", "#e9dcc6"))))
-		_dress(skeleton, kind, tint.get("top", Color("3f5d7a")))
-		if look.get("glasses", false):
-			_glasses(skeleton, r)
-		return
-	if look.has("thobe"):
-		_dress(skeleton, kind, tint["top"])
-	if look.get("beard", "") != "":
-		_beard(skeleton, r, str(look["beard"]), tint.get("hair", Color("2c1f18")))
-	if look.has("apron"):
-		_apron(skeleton, Color(str(look["apron"])))
-	if look.get("head", "") in ["cap", "turban"]:
-		_headwear(skeleton, model, r, look["head"], Color(str(look["head_color"])))
-	elif look.get("head", "") == "kufi" or look.has("kufi"):
-		var top := _head_top(skeleton, model)
-		var cap := Kit.lathe([Vector2(r * 0.93, 0), Vector2(r * 0.95, r * 0.5), Vector2(r * 0.8, r * 0.66), Vector2(0, r * 0.74)], 14)
-		var head_z := skeleton.get_bone_global_rest(skeleton.find_bone("head")).origin.z * 1.35
-		Kit.put(_attach(skeleton, "head", Vector3(0, top - r * 0.62, head_z - r * 0.08)), cap, Kit.mat(Color(str(look.get("kufi", look.get("head_color", "#f4efe4"))))))
+const EYES := ["#4a2f1a", "#5d3c20", "#39251a", "#6b5a34", "#3e4a3a"]
 
-static func _headwear(sk: Skeleton3D, model: Node3D, r: float, kind: String, color: Color) -> void:
-	var top := _head_top(sk, model)
-	var z := sk.get_bone_global_rest(sk.find_bone("head")).origin.z * 1.35
-	var n := _attach(sk, "head", Vector3(0, top - r * 0.62, z - r * 0.08))
-	n.name = "Headwear"
-	if kind == "cap":
-		Kit.put(n, Kit.lathe([Vector2(r * 1.0, -r * 0.12), Vector2(r * 1.02, r * 0.3), Vector2(r * 0.8, r * 0.62), Vector2(0, r * 0.76)], 16), Kit.mat(color))
-		Kit.put(n, Kit.lathe([Vector2(r * 0.72, -r * 0.02), Vector2(r * 0.72, r * 0.05), Vector2(0, r * 0.07)], 14), Kit.mat(color.darkened(0.2)), Vector3(0, -r * 0.1, r * 1.02)).scale = Vector3(1, 1, 0.9)
-	else:
-		for i in 3:
-			var wrap := Kit.put(n, Kit.lathe([Vector2(r * 0.8, -r * 0.18), Vector2(r * (1.14 - i * 0.07), -r * 0.1), Vector2(r * (1.18 - i * 0.07), r * 0.1), Vector2(r * 0.7, r * 0.26), Vector2(0, r * 0.28)], 16), Kit.mat(color.darkened(i * 0.05)), Vector3(0, i * r * 0.24, 0))
-			wrap.rotation = Vector3(0.12 - i * 0.05, 0, 0.13 * (1 if i % 2 == 0 else -1))
-		Kit.put(n, Kit.lathe([Vector2(r * 0.8, 0), Vector2(r * 0.6, r * 0.3), Vector2(0, r * 0.4)], 14), Kit.mat(color.darkened(0.12)), Vector3(0, r * 0.45, 0))
+static var _bodies := {}
+static var _meshes := {}
+static var _material: ShaderMaterial
 
-static func _beard(sk: Skeleton3D, r: float, kind: String, color: Color) -> void:
-	var neck := sk.get_bone_global_rest(sk.find_bone("head")).origin
-	var n := _attach(sk, "head", neck + Vector3(0, r * 0.98, 0))
-	var long: float = {"short": 0.34, "full": 0.5, "long": 0.8}[kind]
-	var m := Kit.mat(color)
-	Kit.blob(n, Vector3(0, -r * (0.56 + long * 0.45), r * 0.52), Vector3(r * 0.6, r * long, r * 0.42), m, 12)
-	for s: float in [-1.0, 1.0]:
-		Kit.blob(n, Vector3(s * r * 0.6, -r * 0.5, r * 0.5), Vector3(r * 0.16, r * 0.3, r * 0.18), m, 9)
-		Kit.blob(n, Vector3(s * r * 0.17, -r * 0.3, r * 0.93), Vector3(r * 0.2, r * 0.06, r * 0.08), m, 7)
+static func body_name(kind: String, look: Dictionary) -> String:
+	return kind + ("_f" if look.get("female", false) else "_m")
 
-static func _bun(sk: Skeleton3D, r: float, color: Color) -> void:
-	var n := _attach(sk, "head", sk.get_bone_global_rest(sk.find_bone("head")).origin + Vector3(0, r, 0))
-	Kit.blob(n, Vector3(0, r * 0.35, -r * 1.05), Vector3.ONE * r * 0.42, Kit.mat(color), 10)
-	Kit.blob(n, Vector3(0, -r * 0.1, -r * 0.55), Vector3(r * 0.85, r * 0.75, r * 0.55), Kit.mat(color), 10)
-
-## Takes off everything apply() put on, so that new clothes can be worn.
-static func clear(model: Node3D) -> void:
+## A new person, standing idle.
+static func person(kind: String, look: Dictionary) -> Node3D:
+	var body := body_name(kind, look)
+	var data := _body(body)
+	# Flags 0: a normal copy would open the file again and bring every layer back.
+	var model := (data["rig"] as Node3D).duplicate(0) as Node3D
+	model.name = "Person"
 	var sk := skeleton_of(model)
-	for c in sk.get_children():
-		if c is BoneAttachment3D and c.has_meta("clothes"):
-			sk.remove_child(c)
-			c.queue_free()
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh:
-			for i in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(i, null)
+	sk.set_meta("body", body)
+	model.set_meta("kind", kind)
+	var mi := MeshInstance3D.new()
+	mi.name = "Body"
+	mi.skin = data["skin"]
+	sk.add_child(mi)
+	mi.skeleton = NodePath("..")
+	if data["parts"].has("stick"):
+		var stick := MeshInstance3D.new()
+		stick.name = "Stick"
+		stick.skin = data["skin"]
+		stick.mesh = _merged(body, [["stick", Color("6b452b")]])
+		sk.add_child(stick)
+		stick.skeleton = NodePath("..")
+	var anim := AnimationPlayer.new()
+	anim.name = "AnimationPlayer"
+	model.add_child(anim)
+	anim.add_animation_library("", Moves.library(model, sk))
+	var face := Face.new()
+	face.name = "Face"
+	model.add_child(face)
+	face.setup(sk)
+	apply(model, kind, look)
+	return model
 
-static func _glasses(sk: Skeleton3D, r: float) -> void:
-	var n := _attach(sk, "head", sk.get_bone_global_rest(sk.find_bone("head")).origin + Vector3(0, r * 1.05, r * 1.02))
-	var m := Kit.mat(Color("22252a"), 0.4)
-	for s: float in [-1.0, 1.0]:
-		var ring := TorusMesh.new()
-		ring.inner_radius = r * 0.17
-		ring.outer_radius = r * 0.22
-		ring.rings = 14
-		ring.ring_segments = 5
-		Kit.put(n, ring, m, Vector3(s * r * 0.32, 0, 0)).rotation.x = PI / 2.0
-	Kit.box(n, Vector3(r * 0.22, r * 0.05, r * 0.05), Vector3.ZERO, m)
+## Changes what somebody wears. The body must be the same age and sex.
+static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
+	var sk := skeleton_of(model)
+	model.set_meta("look", look)
+	(sk.get_node("Body") as MeshInstance3D).mesh = _merged(body_name(kind, look), layers(kind, look))
 
-static func _apron(sk: Skeleton3D, color: Color) -> void:
-	var hips := sk.get_bone_global_rest(sk.find_bone("hips")).origin
-	var m := Kit.mat(color)
-	Kit.box(_attach(sk, "hips", hips), Vector3(0.42, 0.5, 0.03), Vector3(0, -0.15, 0.17), m)
-	Kit.box(_attach(sk, "chest", hips), Vector3(0.3, 0.34, 0.03), Vector3(0, 0.3, 0.185), m)
+## Which layers this look needs, and the colour of each.
+static func layers(kind: String, look: Dictionary) -> Array:
+	var f: bool = look.get("female", false)
+	var bare: bool = look.get("bare", false)
+	var child := kind == "child"
+	var elder := kind == "elder"
+	var pick := absi(hash([look.get("skin"), look.get("hair"), look.get("top"), look.get("thobe"), look.get("scarf"), look.get("pants")]))
+	var face: String = look.get("face", ["a", "b", "c"][pick % 3])
+	var skin := Color(str(look.get("skin", "#bd8a64")))
+	var hair := Color(str(look.get("hair", "#c9c7c2" if elder else "#2c1f18")))
+	var out := [["head_" + face, skin], ["lips_" + face, skin.lerp(Color("a8483f"), 0.42 if f else 0.3)], ["mouth_" + face, Color("3a1614")]]
+	for s: String in ["_L", "_R"]:
+		out.append_array([["brow" + s + "_" + face, hair.darkened(0.2) if not elder else hair.darkened(0.12)], ["eye" + s, Color("f3efe8")], ["iris" + s, Color(str(look.get("eyes", EYES[(pick / 3) % EYES.size()])))],
+			["pupil" + s, Color("120d0a")], ["lid" + s, skin.darkened(0.05)], ["lash" + s, Color("1c1310")], ["underlid" + s, skin.darkened(0.03)], ["hand" + s, skin]])
+		if look.get("barefoot", false):
+			out.append(["foot" + s, skin])
+		else:
+			var shoe := Color(str(look.get("shoe", ["#33302e", "#6a4a34", "#e6e3da", "#3a4656"][(pick / 7) % 4])))
+			out.append_array([["shoe" + s, shoe], ["sole" + s, Color("d8d4cb") if shoe.get_luminance() < 0.6 else Color("8d9499")]])
+	# Head.
+	var head: String = look.get("head", "kufi" if look.has("kufi") else "")
+	if f and not bare:
+		out.append(["scarf", Color(str(look.get("scarf", "#e9dcc6")))])
+	elif f:
+		out.append(["hair_" + str(look.get("hairstyle", "long" if child or pick % 2 == 0 else "bun")), hair])
+	else:
+		if head != "" and not bare:
+			out.append([head, Color(str(look.get("head_color", look.get("kufi", "#f4efe4"))))])
+			out.append(["hair_buzz", hair])
+		else:
+			out.append(["hair_" + str(look.get("hairstyle", "thin" if elder else ["short", "side", "curly", "short"][(pick / 5) % 4])), hair])
+		var beard: String = look.get("beard", "full" if elder else "")
+		if beard != "" and not child:
+			out.append(["beard_" + beard, hair])
+	if look.get("glasses", false):
+		out.append(["glasses", Color("22252a")])
+	# Clothes.
+	var top := Color(str(look.get("thobe", look.get("top", "#c98a2e" if child else "#6b5a45"))))
+	var trim := Color(str(look.get("trim", "#2f8f9d" if child else "#cbbb98")))
+	var pants := Color(str(look.get("pants", "#35618e" if child else "#45443a")))
+	var wear: String = look.get("wear", "thobe" if look.has("thobe") or (f and child) else ("abaya" if f else "shirt"))
+	out.append([wear, top])
+	if wear in ["thobe", "abaya"]:
+		out.append(["trousers", top.darkened(0.3) if f else top])
+		if not f or bare:
+			out.append(["thobe_trim", top.lightened(0.12)])
+	else:
+		out.append(["trousers", pants if not f or look.has("pants") else top.darkened(0.25)])
+		if wear in ["shirt", "kurta"]:
+			out.append([wear + "_trim", trim])
+		if wear == "tee":
+			out.append_array([["arm_L", skin], ["arm_R", skin]])
+	if str(look.get("jacket", "")) != "":
+		out.append(["jacket", Color(str(look["jacket"]))])
+	if str(look.get("vest", "")) != "":
+		out.append_array([["vest", Color(str(look["vest"]))], ["vest_trim", Color("f4ecae")]])
+	if str(look.get("apron", "")) != "":
+		out.append(["apron", Color(str(look["apron"]))])
+	if str(look.get("bag", "")) != "" and not look.get("barefoot", false):  # Put down for wudu and prayer.
+		out.append(["bag", Color(str(look["bag"]))])
+	return out
 
 static func skeleton_of(model: Node3D) -> Skeleton3D:
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	return found[0] if found.size() > 0 else null
 
-## Starts the looping idle clip, whatever the importer named it.
+## Shoes come off for wudu and in the masjid.
+static func shoes(model: Node3D, on: bool) -> void:
+	var look: Dictionary = (model.get_meta("look") as Dictionary).duplicate()
+	if look.get("barefoot", false) == on:
+		look["barefoot"] = not on
+		apply(model, model.get_meta("kind"), look)
+
+static func height(model: Node3D) -> float:
+	return Rig.HEIGHT[skeleton_of(model).get_meta("body")]
+
+## True while this layer is worn, such as "kufi" or "thobe".
+static func wears(model: Node3D, layer: String) -> bool:
+	return layers(model.get_meta("kind"), model.get_meta("look")).any(func(l: Array) -> bool: return l[0] == layer)
+
 static func idle(model: Node3D) -> void:
-	var anim := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip: String in ["idle", "idle_loop"]:
-		if anim and anim.has_animation(clip):
-			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-			anim.play(clip)
-			anim.seek(randf())
+	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if anim:
+		anim.play("idle")
+		anim.seek(randf() * 3.0)
+
+static func talk(model: Node3D, on: bool) -> void:
+	if model and model.has_node("Face"):
+		model.get_node("Face").talking = on
 
 ## The elder's walking stick is set aside during salah.
 static func show_stick(model: Node3D, shown: bool) -> void:
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or mi.skin == null:
-			continue
-		for i in mi.mesh.get_surface_count():
-			if mi.mesh.surface_get_material(i).resource_name == "stick":
-				mi.set_surface_override_material(i, null if shown else _hidden())
-
-static func _hidden() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 1, 1, 0)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	return m
-
-static func _head_top(sk: Skeleton3D, model: Node3D) -> float:
-	var y := 0.0
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		y = maxf(y, mi.get_aabb().end.y)
-	return y if y > 0.0 else sk.get_bone_global_rest(sk.find_bone("head")).origin.y + 0.3
+	var stick := skeleton_of(model).get_node_or_null("Stick") as MeshInstance3D
+	if stick:
+		stick.visible = shown
 
 ## A holder that follows a bone but is placed in model space, with model-aligned axes.
-static func _attach(sk: Skeleton3D, bone: String, model_pos: Vector3) -> Node3D:
+static func attach(model: Node3D, bone: String, model_pos: Vector3) -> Node3D:
+	var sk := skeleton_of(model)
 	var at := BoneAttachment3D.new()
 	at.bone_name = bone
-	at.set_meta("clothes", true)
 	sk.add_child(at)
 	var holder := Node3D.new()
 	holder.transform = sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse() * Transform3D(Basis.IDENTITY, model_pos)
 	at.add_child(holder)
 	return holder
 
-static func _hijab(sk: Skeleton3D, r: float, color: Color) -> void:
-	var neck := sk.get_bone_global_rest(sk.find_bone("head")).origin
-	var centre := neck + Vector3(0, r * 0.98, 0)
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 22
-	sm.rings = 12
-	var faces := sm.get_faces()
-	var kept := PackedVector3Array()
-	for i in range(0, faces.size(), 3):
-		var mid := (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
-		var open := mid.z > 0.45 and Vector2(mid.x / 0.72, (mid.y - 0.02) / 0.78).length() < 1.0
-		if not open:
-			for j in 3:
-				kept.append(faces[i + j] * Vector3(r * 1.13, r * 1.2, r * 1.17))
-	var m := Kit.mat(color)
-	var head := _attach(sk, "head", centre)
-	Kit.put(head, Kit.faceted(kept), m, Vector3(0, 0, -r * 0.05))
-	var drape := Kit.lathe([Vector2(r * 0.8, -r * 0.62), Vector2(r * 0.98, -r * 0.95), Vector2(r * 1.32, -r * 1.35), Vector2(r * 1.5, -r * 1.95)], 16)
-	var cloth := Kit.put(_attach(sk, "chest", centre), drape, m)
-	cloth.scale = Vector3(1.12, 1, 0.92)
+# --- Building ----------------------------------------------------------------
 
-static func _dress(sk: Skeleton3D, kind: String, color: Color) -> void:
-	var hips := sk.get_bone_global_rest(sk.find_bone("hips")).origin
-	var hem := 0.09
-	var top_r := 0.13 if kind == "child" else 0.165
-	var hem_r := 0.24 if kind == "child" else 0.33
-	var dress := Kit.lathe([Vector2(top_r * 0.6, 0.17), Vector2(top_r, 0.13), Vector2(top_r * 1.25, -0.02), Vector2(hem_r, hem - hips.y), Vector2(hem_r * 0.96, hem - hips.y - 0.02)], 16)
-	var mi := Kit.put(_attach(sk, "hips", hips), dress, Kit.mat(color))
-	mi.scale = Vector3(1, 1, 0.92)
-	mi.name = "Dress"
+static func _body(body: String) -> Dictionary:
+	if _bodies.has(body):
+		return _bodies[body]
+	var rig := (load("res://assets/ready/people/%s.glb" % body) as PackedScene).instantiate() as Node3D
+	var sk := skeleton_of(rig)
+	var parts := {}
+	var skin: Skin
+	for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+		skin = mi.skin
+		parts[String(mi.name).replace(".", "_")] = mi.mesh.surface_get_arrays(0)
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count()}
+	return _bodies[body]
+
+static func _merged(body: String, list: Array) -> ArrayMesh:
+	var key := body + str(list)
+	if _meshes.has(key):
+		return _meshes[key]
+	var parts: Dictionary = _body(body)["parts"]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var b := PackedInt32Array()
+	var w := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for l: Array in list:
+		if not parts.has(l[0]):
+			push_error("No layer %s in %s" % [l[0], body])
+			continue
+		var a: Array = parts[l[0]]
+		var first := v.size()
+		v.append_array(a[Mesh.ARRAY_VERTEX])
+		n.append_array(a[Mesh.ARRAY_NORMAL])
+		b.append_array(a[Mesh.ARRAY_BONES])
+		w.append_array(a[Mesh.ARRAY_WEIGHTS])
+		var color: Color = (l[1] as Color).srgb_to_linear()
+		var layer: String = l[0]
+		color.a = 0.15 if layer.begins_with("iris") or layer.begins_with("pupil") or layer.begins_with("eye") else (0.3 if layer.begins_with("shoe") or layer.begins_with("glasses") else (0.55 if layer.begins_with("lips") or layer.begins_with("head") or layer.begins_with("hand") else 0.85))
+		var tint := PackedColorArray()
+		tint.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		tint.fill(color)
+		c.append_array(tint)
+		var from: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()  # The stored layer must stay as it is.
+		for i in from.size():
+			from[i] += first
+		ix.append_array(from)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_BONES] = b
+	arrays[Mesh.ARRAY_WEIGHTS] = w
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, _skin_material())
+	# Room for raised arms and prayer, which reach past the standing shape.
+	mesh.custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))
+	_meshes[key] = mesh
+	return mesh
+
+static func _skin_material() -> ShaderMaterial:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://assets/shaders/person.gdshader")
+	return _material
