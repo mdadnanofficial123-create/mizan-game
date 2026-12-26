@@ -116,6 +116,8 @@ WHAT WORKS TODAY
   mirrors, gym machines, a boxing ring with padded corners, medicine cases, drips and curtains, a cold meat counter,
   flower buckets, a doorman's desk, letter boxes and a playground slide.
 - Furniture is solid in all 105 rooms. A test looks for pieces one can walk through.
+- People speak their lines aloud in conversations, with the English voices of the computer the game runs on. Each has a pitch
+  and pace of their own. Settings, Sound: a switch and a volume. Qur'an, hadith and Arabic writing are never spoken this way.
 - Light: bounced light and reflections on screen, the tone of a camera, and warm rooms instead of blue ones. A switch in the
   settings (Rich light) turns it off for slow computers.
 - Rain stays outside: drops stop above a roof. Plants in rooms no longer move in the wind. The bicycle can be bumped into.
@@ -170,16 +172,16 @@ WHAT WORKS TODAY
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
 - All 36 test bots pass (763 checks), one of them playing every encounter through every way out. On a trip through the whole
-  open city at 1080p on the main computer: about 98 to 165 frames per second, slowest 1% at 14.0 ms or better. Before every
-  building could be entered and seen from far it was 112 to 193. Before
-  homes, trains and the airport it was 185 to 281.
+  open city at 1080p on the main computer: 122 to 143 frames per second, slowest 1% at 14.6 ms or better (second half of the
+  trip, with the new furniture and light). A few single frames take 25 to 30 ms.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
 KNOWN GAPS
+- The voices are plain computer voices, one man and one woman on most Windows computers, and do not come from a direction. Nobody
+  has listened to them yet. People talking among themselves in the street are still silent.
 - Vehicles and the bicycle are simple shapes, each with one plain box for collision.
 - Characters and their movement are built in code and look simple. No photographed surfaces, no mocap yet.
 - Still simple: market stalls, garage tools, store crates, robes and cloth rolls at the tailor.
-- The frame rate has not been measured since the furniture was rebuilt.
 - Court and prison are still text and choices only. People do not yet raise their hands. Phase 6A changes this.
 - Vehicles are simple outside and have no view from inside yet. Nobody else can be seen riding the trains.
 - Flying was tested by a bot and seen in pictures. How the stick feels is not known. Only one helicopter and one small
@@ -264,7 +266,8 @@ DECISIONS MADE
 - 26 Dec 2026, later: the speed is measured once after a few tasks, not after every one. Bots still run before each push.
 - 26 Dec 2026, later: the graphics are still far behind present-day games. Realistic characters and mocap animation are needed
   now, not in phase 13. Realistic people, buildings and vehicles come as real assets, free of cost, ready-made or AI-made, and
-  are no longer drawn by code. Order in PHASES_3_TO_13_PLAN.md, 6A.
+  are no longer drawn by code. Order in PHASES_3_TO_13_PLAN.md, 6A. Later the same day: not yet, planned for later. Nothing
+  has been downloaded.
 - 26 Dec 2026, later: every object can be picked up, snatched, used, eaten or fought with. Shopkeepers act out selling.
 
 NEEDED FROM YOU

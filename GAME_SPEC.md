@@ -109,6 +109,7 @@ All paths are inside `godot_project/`.
 | Signs | `world.sign_board` remembers every board in `world.signs`; `tests/signs.gd` finds boards that are covered, and meshes that would be invisible |
 | Solid furniture | `tests/solid.gd` (headless) lists furniture in any room that can be walked through. Leaves of trees are left out |
 | Rain and rooms | `tests/rain.gd` (needs a window) walks into 11 places during a storm and counts how much rain shows. All rooms should be near 0 |
+| Voices | `scripts/speech.gd` speaks what stands in quotation marks in `popup.ask`. `SACRED` lists words that keep a line silent. `tests/speech.gd` checks this (headless; `SPEAK=1` in a window also tries the voices) |
 | Light | `day_light.gd` `rich()`: AgX tone, SSIL, SSR. `is_room` makes rooms warmer. Settings flag `light`. SDFGI was tried and left out: it drew a dark band on walls in rooms |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |

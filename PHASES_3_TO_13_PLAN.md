@@ -187,12 +187,17 @@ Added after that. Textures start now, directly after the draw distance:
      places them and adds doors, rooms, collision and window light. Nothing may cost money. AI-made models are fine if a
      free tool runs on the user's computer or its free licence allows use in a game.
   6. Vehicles and bicycles in detail, with collision that follows their shape instead of one plain box (User).
+  Nothing is downloaded yet: the user wants points 2 to 5 planned for later (26 December 2026). First batch when it starts, about
+  640 MB: Microsoft Rocketbox (MIT, keep the notice): 4 people, 115 preview pictures, 24 animations. Poly Haven (CC0): 12
+  surfaces, modular_urban_apartments_facade, a shutter door and window. Tried in one street and one room first. Until then
+  new work keeps looks apart from rules, so that a model can be swapped without touching the game. Open: modest clothes
+  (hijab, thobe), prayer and wudu movements, vehicles.
   Can wait for phase 13: faces that act in close-up, hair strands, cloth that moves by itself.
 - [ ] Before drawing the bigger map, study the maps of GTA, Assassin's Creed and Red Dead Redemption online, for
   inspiration only (User).
 - [ ] When the map grows (User): curved roads, bends, winding alleys and uneven blocks as in a real city, not a grid.
   Shops spread through the neighbourhoods, not all in one place. Shops with their own icons on the map, and a legend.
-- [ ] Voices for people and their dialogue, then the adhan and the prayers. The adhan and the Qur'an are never spoken by a computer
+- [ ] Voices for people and their dialogue (first version done with the voices of the computer, `scripts/speech.gd`), then the adhan and the prayers. The adhan and the Qur'an are never spoken by a computer
   voice. They need real recordings that may be used, and the user sees every file before it is downloaded.
 
 ## Phase 6B: shops, looks and real goods

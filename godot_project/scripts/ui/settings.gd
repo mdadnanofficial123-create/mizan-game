@@ -120,6 +120,8 @@ func show_page(p: String) -> void:
 		"Sound":
 			for bus: String in Options.BUSES:
 				_slider(Options.BUSES[bus], 0.0, 1.0, Options.volumes.get(bus, 0.8), func(x: float) -> void: Options.set_volume(bus, x), func(x: float) -> String: return "%d%%" % roundi(x * 100))
+			_flags("voice")
+			_value("voice", func(x: float) -> String: return "%d%%" % roundi(x * 100))
 		"Picture":
 			_flags("picture")
 			_value("fov", func(x: float) -> String: return "%d°" % roundi(x))

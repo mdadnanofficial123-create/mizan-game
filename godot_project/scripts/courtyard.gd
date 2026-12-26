@@ -128,6 +128,9 @@ func _ready() -> void:
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
 	Loading.step(0.90, "Putting out the chairs")
+	var speech := preload("res://scripts/speech.gd").new()
+	speech.game = self
+	add_child(speech)
 	seats = Seats.new()
 	seats.game = self
 	add_child(seats)

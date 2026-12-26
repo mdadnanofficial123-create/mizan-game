@@ -69,7 +69,9 @@ func ask(heading: String, text: String, options: Array) -> int:
 	PrayerClock.running = false
 	if player and not was_frozen:
 		player.set_frozen(true)
+	get_tree().call_group("speech", "line", heading, text)
 	var index := await _wait()
+	get_tree().call_group("speech", "hush")
 	PrayerClock.running = clock_ran
 	if is_instance_valid(player) and not was_frozen:
 		player.set_frozen(false)
