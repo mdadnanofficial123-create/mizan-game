@@ -5,7 +5,7 @@ extends Node
 signal stats_changed
 signal deed_recorded(entry: Dictionary)
 
-const STAGE := "childhood"
+const SAVE_VERSION := 2
 
 var stages: Dictionary = load_json("res://data/life_stages.json")
 var fiqh: Dictionary = load_json("res://data/fiqh_rules.json")
@@ -13,6 +13,7 @@ var lessons: Dictionary = load_json("res://data/lessons.json")
 
 var save_path := "user://mizan_save.json"
 var profile: Dictionary = {}
+var stage_id := "childhood"
 var day := 0
 var barakah := 50.0
 var coins := 0
@@ -23,6 +24,8 @@ var prayer_total := 0
 var streak := 0
 var ledger: Array = []
 var steps: Dictionary = {}
+## Every choice of this life by fixed id: what, when, and who it touched. Later phases read this.
+var memory: Array = []
 
 func _ready() -> void:
 	new_life({})
@@ -47,6 +50,8 @@ func new_life(choice: Dictionary) -> void:
 	streak = 0
 	ledger = []
 	steps = {}
+	memory = []
+	stage_id = "childhood"
 	HonorManager.honor_score = 0.0
 	MizanState.good_deeds = 0
 	MizanState.bad_deeds = 0
@@ -55,7 +60,7 @@ func new_life(choice: Dictionary) -> void:
 	stats_changed.emit()
 
 func stage() -> Dictionary:
-	return stages["stages"][STAGE]
+	return stages["stages"][stage_id]
 
 func age() -> int:
 	var ages: Array = stage()["ages"]
@@ -100,6 +105,10 @@ func record(label: String, deen: float, barakah_delta := 0.0, coin_delta := 0) -
 	stats_changed.emit()
 	return entry
 
+## Remembers a choice by id, so people and later events can refer back to it.
+func remember(id: String, choice: String, good: bool, who: Array = []) -> void:
+	memory.append({"id": id, "choice": choice, "good": good, "who": who, "stage": stage_id, "age": age(), "day": day})
+
 func open_faults() -> Array:
 	return ledger.filter(func(e: Dictionary) -> bool: return not e["good"] and not e["repaired"])
 
@@ -129,6 +138,7 @@ func next_day() -> void:
 	stats_changed.emit()
 
 func _set_age() -> void:
+	ChapterManager.set_chapter(int(stage()["chapter"]))
 	ChapterManager.set_age(age())
 
 func has_save() -> bool:
@@ -143,7 +153,7 @@ func save_game() -> void:
 	if f == null:
 		push_error("Could not write the save file")
 		return
-	f.store_string(JSON.stringify({"profile": profile, "day": day, "barakah": barakah, "coins": coins,
+	f.store_string(JSON.stringify({"version": SAVE_VERSION, "stage": stage_id, "memory": memory, "profile": profile, "day": day, "barakah": barakah, "coins": coins,
 		"deen": HonorManager.honor_score, "wudu_learned": wudu_learned, "prayer_total": prayer_total,
 		"streak": streak, "ledger": ledger, "steps": steps, "done": ChapterManager.completed_ids()}))
 
@@ -151,9 +161,12 @@ func load_game() -> bool:
 	if not has_save():
 		return false
 	var d := load_json(save_path)
-	if not d.has("profile"):
+	if not d.has("profile") or not _upgrade(d):
 		return false
 	new_life(d["profile"])
+	stage_id = d["stage"]
+	memory = d["memory"]
+	ChapterManager.set_chapter(int(stage()["chapter"]))
 	day = int(d["day"])
 	barakah = float(d["barakah"])
 	coins = int(d["coins"])
@@ -169,3 +182,18 @@ func load_game() -> bool:
 	_set_age()
 	stats_changed.emit()
 	return true
+
+## Brings an older save up to date in place. Returns false for one this game cannot read.
+func _upgrade(d: Dictionary) -> bool:
+	var version := int(d.get("version", 1))
+	if version > SAVE_VERSION:
+		return false
+	if version < 2:
+		d["stage"] = "childhood"
+		d["memory"] = []
+		var renamed := {"hay": "cat_food", "bucket": "water"}
+		var held := str(d["steps"].get("carrying", ""))
+		if renamed.has(held):
+			d["steps"]["carrying"] = renamed[held]
+	d["version"] = SAVE_VERSION
+	return stages["stages"].has(d["stage"])

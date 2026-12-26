@@ -1,6 +1,7 @@
 # Phase 1 plan: the modern world
 
-Status: waiting for approval. Written 26 December 2026. No game files have been changed yet.
+Status: step 1 of 8 is built and waiting for your check. The four rewritten missions from step 6 were done early,
+because the new places needed them.
 
 ## Roadmap
 

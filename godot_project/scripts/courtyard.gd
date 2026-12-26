@@ -2,7 +2,7 @@ extends Node3D
 ## Runs childhood in the home quarter: builds the world, places the family, and connects
 ## places to missions, wudu, salah, rest and sleep. One day in play is one year of age.
 
-const World := preload("res://scripts/world/desert_world.gd")
+const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Npc := preload("res://scripts/npc.gd")
 const Interactable := preload("res://scripts/interactable.gd")
@@ -13,14 +13,6 @@ const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
-
-const YEARS := {
-	7: ["Seven years old", "The age you begin to pray beside your family."],
-	8: ["Eight years old", "Old enough to be trusted with small things."],
-	9: ["Nine years old", "Hands that can help, and a heart that is noticing."],
-	10: ["Ten years old", "The last year of childhood. Prayer is becoming yours."],
-}
-const LITTER := [Vector3(2.6, 0, 3.4), Vector3(-8.0, 0, -1.4), Vector3(7.4, 0, -4.6), Vector3(4.5, 0, 9.5), Vector3(-1.5, 0, -8.2)]
 
 @onready var player: CharacterBody3D = $Player
 @onready var hud: Control = $UI/HUD
@@ -41,8 +33,6 @@ func _ready() -> void:
 	world = World.new()
 	add_child(world)
 	world.build()
-	for mi: MeshInstance3D in $Ground.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = Kit.sand_material()
 	var light := DayLight.new()
 	add_child(light)
 	light.setup($DirectionalLight3D, $WorldEnvironment)
@@ -56,7 +46,7 @@ func _ready() -> void:
 	add_child(sound)
 	_people()
 	_spots()
-	player.dress(GameState.is_girl())
+	player.dress(GameState.stage()["player_model"], GameState.stage()["look"][GameState.profile["gender"]])
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
 	PrayerClock.prayer_missed.connect(_on_prayer_missed)
@@ -66,7 +56,7 @@ func _exit_tree() -> void:
 	PrayerClock.running = false
 
 func _people() -> void:
-	var family: Dictionary = GameState.load_json("res://data/family.json")
+	var family: Dictionary = GameState.load_json(GameState.stage()["people"])
 	for id: String in family:
 		var n := Npc.new()
 		add_child(n)
@@ -85,10 +75,10 @@ func _spots() -> void:
 		m.visible = false
 		add_child(m)
 		markers[id] = m
-	for i in LITTER.size():
+	for i: int in world.litter.size():
 		if i < int(GameState.steps.get("litter_count", 0)) or ChapterManager.find_task("s1_clean_courtyard")["completed"]:
 			continue
-		var s := _spot("litter", LITTER[i], 1.4)
+		var s := _spot("litter", world.litter[i], 1.4)
 		var paper := Kit.blob(s, Vector3(0, 0.09, 0), Vector3(0.13, 0.09, 0.11), Kit.mat(Color("f7f3ea")), 7, 0.35)
 		paper.rotation.y = i
 		Kit.box(s, Vector3(0.16, 0.03, 0.1), Vector3(0.16, 0.03, 0.08), Kit.mat(Color("c8452f"))).rotation.y = i * 1.3
@@ -111,12 +101,13 @@ func _spot(id: String, pos: Vector3, radius: float) -> Area3D:
 	return s
 
 func _process(_delta: float) -> void:
+	player.indoors = world.is_indoors(player.global_position)
 	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
 	var active: Array = missions.active_places()
 	if not PrayerClock.due().is_empty():
-		active.append_array(["carpet", "home_mat"] if GameState.wudu else ["fountain"])
+		active.append_array(["carpet", "home_mat"] if GameState.wudu else ["wudu_area"])
 	elif PrayerClock.is_bedtime():
-		active.append("house")
+		active.append("bed")
 	for id: String in markers:
 		var m: Node3D = markers[id]
 		m.visible = id in active and not busy
@@ -146,9 +137,9 @@ func _prompt_for(id: String) -> String:
 	if id in ["carpet", "home_mat"]:
 		if due.is_empty():
 			return ""
-		return "Pray " + str(due["name"]) if GameState.wudu else "You need wudu first. The fountain is outside the masjid"
-	if id == "house" and PrayerClock.is_bedtime() and due.is_empty():
-		return "Go in and sleep"
+		return "Pray " + str(due["name"]) if GameState.wudu else "You need wudu first. The taps are beside the masjid"
+	if id == "bed" and PrayerClock.is_bedtime() and due.is_empty():
+		return "Go to sleep"
 	if id == "litter":
 		return "Pick up litter" if missions.at_place("litter").size() > 0 else ""
 	var t: Dictionary = missions.at_place(id)
@@ -159,9 +150,9 @@ func _prompt_for(id: String) -> String:
 	if people.has(id):
 		return "Talk to " + str(people[id].data["name"])
 	match id:
-		"fountain": return "" if GameState.wudu or not GameState.wudu_learned else "Make wudu"
+		"wudu_area": return "" if GameState.wudu or not GameState.wudu_learned else "Make wudu"
 		"bench": return "Rest until the next prayer" if not PrayerClock.upcoming().is_empty() else ""
-		"house": return "Pray Isha, then you can sleep" if PrayerClock.is_bedtime() else ""
+		"bed": return "Pray Isha, then you can sleep" if PrayerClock.is_bedtime() else ""
 	return ""
 
 func _on_used(spot: Area3D) -> void:
@@ -174,7 +165,7 @@ func _use(id: String, spot: Area3D) -> void:
 		if not due.is_empty() and GameState.wudu:
 			await _pray(id, due)
 		return
-	if id == "house" and PrayerClock.is_bedtime() and due.is_empty():
+	if id == "bed" and PrayerClock.is_bedtime() and due.is_empty():
 		await _sleep()
 		return
 	if id == "litter":
@@ -191,7 +182,7 @@ func _use(id: String, spot: Area3D) -> void:
 		hud.show_toast("Finish carrying what you have first.")
 	elif people.has(id):
 		await _talk(id)
-	elif id == "fountain" and GameState.wudu_learned and not GameState.wudu:
+	elif id == "wudu_area" and GameState.wudu_learned and not GameState.wudu:
 		await _wudu()
 	elif id == "bench":
 		await _rest()
@@ -221,6 +212,7 @@ func _talk(id: String) -> void:
 			["Tell her the truth and put it right", "Say that nothing is wrong"])
 		if pick == 0:
 			GameState.make_amends()
+			GameState.remember("tawbah", "told_the_truth", true, ["mother"])
 			hud.show_toast("You make tawbah, say sorry and repair what you can. Much of what was lost returns, and the lesson stays with you.", 6.0)
 		return
 	var step := n.next_line() as String
@@ -337,18 +329,18 @@ func _sleep() -> void:
 func begin_day() -> void:
 	hud.fade.modulate.a = 1.0
 	GameState.save_game()
-	player.global_position = Vector3(-8.6, 0.1, -8.0)
+	player.global_position = world.spawn
 	player.model.rotation.y = 0.6
-	player.model.scale = Vector3.ONE * (1.0 + (GameState.age() - 7) * 0.035)
+	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))
 	player.yaw = 0.35
 	show_carried(missions.carrying())
 	PrayerClock.start_day()
 	hud.refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var words: Array = YEARS[GameState.age()]
+	var words: Array = GameState.stage()["title_cards"][str(GameState.age())]
 	await hud.title_card(words[0], words[1])
 	if GameState.day == 0:
-		hud.show_toast("Mother is in the shade beside the house. The gold markers show where you are needed.", 8.0)
+		hud.show_toast(GameState.stage()["opening"], 8.0)
 
 func _review() -> void:
 	PrayerClock.running = false
@@ -384,6 +376,7 @@ func _on_prayer_started(p: Dictionary) -> void:
 	hud.adhan(p["id"])
 
 func _on_prayer_missed(p: Dictionary) -> void:
+	GameState.remember("prayer_missed", p["id"], false)
 	var cost := GameState.rule("missed_salah_at_ten") if GameState.age() >= 10 else 0.0
 	if cost < 0.0:
 		GameState.record("Missed " + str(p["name"]), cost / float(GameState.stage()["deen_scale"]))

@@ -25,6 +25,8 @@ var frozen := false
 var action_time := 0.0
 var focus: Node
 var focus_prompt := ""
+var zoom := 3.5
+var indoors := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -32,11 +34,16 @@ func _ready() -> void:
 	model.rotation.y = PI
 	_use_model(model)
 
-func dress(girl: bool) -> void:
-	if girl:
-		Look.apply(model, "child", {"female": true, "top": "#b5476a", "scarf": "#f2e3cf"})
-	else:
-		Look.apply(model, "child", {"kufi": "#f4efe4"})
+## Gives the player the body and clothes of the current life stage.
+func dress(kind: String, look: Dictionary) -> void:
+	if kind != "child":
+		var turn := model.rotation.y
+		model.queue_free()
+		var body := (load("res://assets/ready/characters/%s.glb" % kind) as PackedScene).instantiate() as Node3D
+		add_child(body)
+		body.rotation.y = turn
+		_use_model(body)
+	Look.apply(model, kind, look)
 
 func _use_model(m: Node3D) -> void:
 	model = m
@@ -85,9 +92,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-70), deg_to_rad(15))
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			spring_arm.spring_length = maxf(1.8, spring_arm.spring_length - 0.3)
+			zoom = maxf(1.8, zoom - 0.3)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			spring_arm.spring_length = minf(6.5, spring_arm.spring_length + 0.3)
+			zoom = minf(6.5, zoom + 0.3)
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and focus:
 		get_viewport().set_input_as_handled()
 		face((focus as Node3D).global_position)
@@ -97,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	spring_arm.rotation = Vector3(pitch, yaw, 0)
 	if frozen:
 		return
+	spring_arm.spring_length = lerpf(spring_arm.spring_length, minf(zoom, 2.4) if indoors else zoom, minf(1.0, delta * 6.0))
 	action_time = maxf(action_time - delta, 0.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta

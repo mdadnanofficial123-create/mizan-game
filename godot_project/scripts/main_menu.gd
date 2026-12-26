@@ -1,7 +1,7 @@
 extends Node3D
-## Title screen over the living desert at dusk, with the new-life form.
+## Title screen over the neighbourhood at dusk, with the new-life form.
 
-const World := preload("res://scripts/world/desert_world.gd")
+const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -23,12 +23,6 @@ func _ready() -> void:
 	var world := World.new()
 	add_child(world)
 	world.build()
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(60, 60)
-	ground.mesh = plane
-	ground.material_override = Kit.sand_material()
-	add_child(ground)
 	var light := DayLight.new()
 	add_child(light)
 	light.setup($Sun, $WorldEnvironment)
@@ -87,7 +81,7 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 func _home_page(ui: Control) -> void:
 	var v := _page(ui, "home", 380)
 	v.add_child(Style.title("Mizan", 64))
-	v.add_child(Style.label("A Muslim life in the desert, from the adhan at your birth to the Book of Deeds.", 18, Style.SOFT, true))
+	v.add_child(Style.label("A Muslim life, from the adhan at your birth to the Book of Deeds.", 18, Style.SOFT, true))
 	if GameState.has_save():
 		_button(v, "Continue your life", _continue).grab_focus()
 	_button(v, "Begin a new life", _show.bind("form"))

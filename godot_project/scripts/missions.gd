@@ -58,6 +58,7 @@ func run(t: Dictionary) -> void:
 			GameState.wudu_learned = true
 			GameState.wudu = true
 		GameState.record(t["title"], float(s.get("deen", 0)), float(s.get("barakah", 0)))
+		GameState.remember(t["id"], "learned_" + str(s["lesson"]), true, t.get("who", []))
 	elif s.has("options"):
 		if not await _choose(t, s):
 			GameState.steps["carrying"] = ""
@@ -83,6 +84,7 @@ func _choose(t: Dictionary, s: Dictionary) -> bool:
 	opts.shuffle()
 	var texts := opts.map(func(o: Dictionary) -> String: return o["text"])
 	var o: Dictionary = opts[await game.popup.ask(s.get("title", t["title"]), s["text"], texts)]
+	GameState.remember(t["id"], o["id"], o["good"], t.get("who", []))
 	var label: String = t["title"] if o["good"] else "%s: %s" % [t["title"], o["text"]]
 	if o["deen"] != 0 or o["barakah"] != 0 or o["coins"] != 0:
 		GameState.record(label, o["deen"], o["barakah"], int(o["coins"]))
@@ -109,18 +111,16 @@ static func carried_mesh(item: String) -> Node3D:
 			Kit.limb(n, Vector3(0, 0.2, 0), Vector3(0, 0.3, 0), 0.05, 0.08, Kit.mat(Color("cdb084")), 7)
 		"bread":
 			Kit.blob(n, Vector3.ZERO, Vector3(0.15, 0.035, 0.15), Kit.mat(Color("d39a55")), 11)
-		"hay":
-			Kit.blob(n, Vector3.ZERO, Vector3(0.24, 0.15, 0.17), Kit.mat(Color("d9b14a")), 9, 0.15)
-		"bucket":
-			Kit.put(n, Kit.lathe([Vector2(0, -0.13), Vector2(0.1, -0.13), Vector2(0.14, 0.12), Vector2(0.12, 0.12), Vector2(0, 0.08)], 10), Kit.mat(Color("6b452b")))
-			Kit.put(n, Kit.lathe([Vector2(0.121, 0.1), Vector2(0, 0.101)], 10), Kit.mat(Color("2f8c94"), 0.1))
+		"cat_food":
+			Kit.box(n, Vector3(0.24, 0.32, 0.12), Vector3.ZERO, Kit.mat(Color("d9772f")))
+			Kit.box(n, Vector3(0.18, 0.12, 0.125), Vector3(0, 0.02, 0), Kit.mat(Color("f7f3ea")))
+		"water":
+			Kit.put(n, Kit.lathe([Vector2(0, -0.18), Vector2(0.12, -0.18), Vector2(0.12, 0.08), Vector2(0.04, 0.15), Vector2(0.04, 0.2), Vector2(0, 0.2)], 12), Kit.mat(Color("7fc4dd"), 0.15))
+			Kit.put(n, Kit.lathe([Vector2(0.05, 0.18), Vector2(0.05, 0.23), Vector2(0, 0.23)], 10), Kit.mat(Color("2a62a8")))
 		"toy":
-			var wood := Kit.mat(Color("8a5a34"))
-			Kit.blob(n, Vector3.ZERO, Vector3(0.04, 0.045, 0.08), wood)
-			Kit.blob(n, Vector3(0, 0.05, 0), Vector3(0.028, 0.035, 0.035), wood)
-			Kit.limb(n, Vector3(0, 0.01, 0.06), Vector3(0, 0.1, 0.11), 0.02, 0.014, wood, 5)
-			Kit.blob(n, Vector3(0, 0.11, 0.125), Vector3(0.018, 0.018, 0.03), wood, 6)
-			for x: float in [-0.025, 0.025]:
-				for z: float in [-0.045, 0.045]:
-					Kit.limb(n, Vector3(x, -0.02, z), Vector3(x, -0.12, z), 0.012, 0.01, wood, 5)
+			Kit.box(n, Vector3(0.09, 0.04, 0.2), Vector3(0, -0.08, 0), Kit.mat(Color("c23b2e"), 0.35))
+			Kit.box(n, Vector3(0.075, 0.035, 0.1), Vector3(0, -0.045, -0.01), Kit.mat(Color("bfe0ea"), 0.2))
+			for x: float in [-0.045, 0.045]:
+				for z: float in [-0.06, 0.06]:
+					Kit.blob(n, Vector3(x, -0.1, z), Vector3(0.012, 0.024, 0.024), Kit.mat(Color("22252b")), 8)
 	return n

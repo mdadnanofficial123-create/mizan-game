@@ -21,6 +21,12 @@ func load_chapters() -> void:
 		return
 	chapters_data = parsed
 
+func set_chapter(id: int) -> void:
+	var list: Array = chapters_data.get("chapters", [])
+	for i in list.size():
+		if int(list[i]["id"]) == id:
+			current_chapter_index = i
+
 func set_age(age: int) -> void:
 	current_age = age
 	var ch := get_current_chapter()

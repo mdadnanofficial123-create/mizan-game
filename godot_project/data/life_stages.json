@@ -2,15 +2,73 @@
   "stages": {
     "childhood": {
       "chapter": 1,
-      "ages": [7, 8, 9, 10],
+      "ages": [
+        7,
+        8,
+        9,
+        10
+      ],
       "deen_scale": 0.25,
       "accountable": false,
-      "note": "A child is rewarded for good but the pen is lifted for mistakes until maturity, so slips here are lessons and are left out of the final Mizan."
+      "note": "A child is rewarded for good but the pen is lifted for mistakes until maturity, so slips here are lessons and are left out of the final Mizan.",
+      "player_model": "child",
+      "growth_per_year": 0.035,
+      "people": "res://data/family.json",
+      "look": {
+        "boy": {
+          "kufi": "#f4efe4"
+        },
+        "girl": {
+          "female": true,
+          "top": "#b5476a",
+          "scarf": "#f2e3cf"
+        }
+      },
+      "opening": "Mother is in the living room. The gold markers show where you are needed.",
+      "title_cards": {
+        "7": [
+          "Seven years old",
+          "The age you begin to pray beside your family."
+        ],
+        "8": [
+          "Eight years old",
+          "Old enough to be trusted with small things."
+        ],
+        "9": [
+          "Nine years old",
+          "Hands that can help, and a heart that is noticing."
+        ],
+        "10": [
+          "Ten years old",
+          "The last year of childhood. Prayer is becoming yours."
+        ]
+      }
     }
   },
   "households": [
-    {"id": "teacher", "name": "A teacher's home", "text": "Your grandfather teaches Qur'an to the children of the quarter.", "deen": 3, "barakah": 0, "coins": 0},
-    {"id": "merchant", "name": "A merchant's home", "text": "Your father sells dates and cloth, and is known for honest scales.", "deen": 0, "barakah": 0, "coins": 10},
-    {"id": "shepherd", "name": "A shepherd's home", "text": "Your family keeps sheep, goats and two patient camels.", "deen": 0, "barakah": 10, "coins": 0}
+    {
+      "id": "teacher",
+      "name": "A teacher's home",
+      "text": "Your grandfather teaches Qur'an to the children of the quarter.",
+      "deen": 3,
+      "barakah": 0,
+      "coins": 0
+    },
+    {
+      "id": "merchant",
+      "name": "A merchant's home",
+      "text": "Your father sells dates and cloth, and is known for honest scales.",
+      "deen": 0,
+      "barakah": 0,
+      "coins": 10
+    },
+    {
+      "id": "shepherd",
+      "name": "A shepherd's home",
+      "text": "Your family keeps sheep, goats and two patient camels.",
+      "deen": 0,
+      "barakah": 10,
+      "coins": 0
+    }
   ]
 }

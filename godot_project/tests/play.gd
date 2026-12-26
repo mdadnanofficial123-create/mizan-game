@@ -90,7 +90,7 @@ func use(id: String) -> bool:
 	var away: Vector3 = Vector3(0, 0, 0) - spot.position
 	away.y = 0
 	g.player.global_position = spot.position + away.normalized() * 0.75 + Vector3(0, 0.15, 0)
-	if id in ["mother", "father", "grandfather", "yusuf"]:
+	if id in ["mother", "father", "grandfather", "yusuf", "worker"]:
 		g.player.global_position = spot.position + Vector3(0.6, 0.15, 0.6)
 	g.player.velocity = Vector3.ZERO
 	for i in 8:
@@ -124,7 +124,7 @@ func pray() -> void:
 	if due.is_empty():
 		return
 	if not gs.wudu:
-		await use("fountain")
+		await use("wudu_area")
 	await use("carpet" if due["id"] != "dhuhr" else "home_mat")
 	check(gs.prayed.has(due["id"]), "age %d prayed %s" % [gs.age(), due["name"]])
 
@@ -162,11 +162,11 @@ func life() -> void:
 		check(gs.day == d, "day %d, age %d" % [d + 1, gs.age()])
 		if plan == "bad" and d == 0:
 			await use("mother")
-			await use("fountain")
+			await use("wudu_area")
 			check(gs.wudu_learned, "wudu learned")
 		if plan == "good" and d == 0:
 			await use("mother")
-			await use("fountain")
+			await use("wudu_area")
 		if plan == "good":
 			await pray()
 		await do_missions()
@@ -188,7 +188,7 @@ func life() -> void:
 		var left: Array = cm.open_missions().filter(func(t: Dictionary) -> bool: return not t["completed"] and t["id"] != "d1_evening_reflection")
 		check(left.is_empty(), "age %d missions done %s" % [gs.age(), left.map(func(t: Dictionary) -> String: return t["id"])])
 		print("      deen %.0f  barakah %.0f  coins %d  prayers %d" % [honor.honor_score, gs.barakah, gs.coins, gs.prayer_total])
-		await use("house")
+		await use("bed")
 	await wait(1.0)
 	check(cm.get_current_chapter()["random_encounters"].all(func(t: Dictionary) -> bool: return t["completed"]), "all encounters happened")
 	check(current_scene.name == "MainMenu", "review shown, then back to menu")
@@ -217,32 +217,75 @@ func walk() -> void:
 	check(run.normalized().dot(Vector3(-1, 0, 0)) > 0.95 and p.model.global_basis.z.dot(Vector3(-1, 0, 0)) > 0.9 and run.length() > 3.0, "Shift runs, still faces ahead with camera turned (%.1f m)" % run.length())
 	key(KEY_SHIFT, false)
 	p.yaw = 0.0
-	p.global_position = Vector3(10, 0.1, -6.5)
-	await wait(2.2)
 	key(KEY_W, false)
-	check(p.global_position.z < -11.0 and p.global_position.y > 0.08, "walks up into the masjid %s" % p.global_position)
-	p.global_position = Vector3(-11, 0.1, -9)
-	key(KEY_W, true)
-	await wait(1.2)
-	key(KEY_W, false)
-	check(p.global_position.z > -11.6, "house wall is solid")
-	p.global_position = Vector3(0, 0.1, 17)
-	key(KEY_S, true)
-	await wait(1.5)
-	key(KEY_S, false)
-	check(p.global_position.z < 20.0, "courtyard wall is solid")
+	# start, key, seconds, axis, must pass (+) or must stay short of (-) this value along the key's direction
+	for t: Array in [
+		["walks into the masjid", Vector3(19, 0.1, -8), KEY_W, 2.2, true, -13.0],
+		["walks into the home", Vector3(-14, 0.1, -7), KEY_W, 1.6, true, -10.5],
+		["home wall is solid", Vector3(-20, 0.1, -7), KEY_W, 1.4, false, -9.0],
+		["walks into the shop", Vector3(13, 0.1, 6), KEY_S, 1.6, true, 9.0],
+		["shop window is solid", Vector3(16.1, 0.1, 6), KEY_S, 1.4, false, 7.6],
+		["north edge is closed", Vector3(0, 0.1, -31), KEY_W, 1.8, false, -34.0],
+		["south edge is closed", Vector3(0, 0.1, 31), KEY_S, 1.8, false, 34.0],
+		["west edge is closed", Vector3(-31, 0.1, 0), KEY_A, 1.8, false, -34.0],
+		["east edge is closed", Vector3(29, 0.1, 4.5), KEY_D, 2.2, false, 34.0]]:
+		p.global_position = t[1]
+		p.velocity = Vector3.ZERO
+		await wait(0.2)
+		key(t[2], true)
+		await wait(t[3])
+		key(t[2], false)
+		var at: float = p.global_position.x if t[2] in [KEY_A, KEY_D] else p.global_position.z
+		var beyond: bool = at < t[5] if t[2] in [KEY_W, KEY_A] else at > t[5]
+		check(beyond == t[4] and p.global_position.y > -0.05, "%s %s" % [t[0], p.global_position])
+	check(current_scene.world.is_indoors(Vector3(-14, 0, -11)) and not current_scene.world.is_indoors(Vector3(0, 0, 1)), "knows indoors from outdoors")
+
+func data() -> void:
+	var known: Dictionary = current_scene.world.places
+	for ch: Dictionary in cm.chapters_data["chapters"]:
+		for cat: String in cm.CATEGORIES:
+			for m: Dictionary in ch[cat]:
+				var ids := {}
+				check(m.has("who"), m["id"] + " says who it touches")
+				for s: Dictionary in m.get("steps", []) + [m]:
+					check(not s.has("at") or s["at"] == "litter" or known.has(s["at"]), "%s: place %s exists" % [m["id"], s.get("at", "-")])
+					for o: Dictionary in s.get("options", []):
+						check(o.has("id") and not ids.has(o["id"]), "%s: choice id %s" % [m["id"], o.get("id", "missing")])
+						ids[o.get("id", "")] = true
+
+## A save written by the desert version must open in this one.
+func old_save() -> void:
+	var from := FileAccess.get_file_as_string("res://tests/fixtures/save_v1.json")
+	var write := func(text: String) -> void:
+		var f := FileAccess.open(gs.save_path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+	write.call(from)
+	check(gs.load_game() and gs.age() == 9 and gs.profile["name"] == "Maryam" and gs.ledger.size() == 3, "old save opens")
+	check(gs.steps["carrying"] == "cat_food" and gs.memory.is_empty() and gs.stage_id == "childhood", "old save is converted")
+	check(cm.find_task("m1_learn_wudu")["completed"], "old save keeps finished missions")
+	reload_current_scene()
+	await wait(5.0)
+	await settle()
+	check(await use("cat_bowl") and cm.find_task("s1_feed_animals")["completed"], "old save can finish the mission it was in")
+	write.call(from.replace('{"barakah"', '{"version":99,"barakah"'))
+	check(not gs.load_game(), "a save from a newer game is refused")
 
 func saves() -> void:
 	await wait(4.0)
+	data()
 	await use("grandfather")
 	var deen: float = honor.honor_score
 	check(deen > 0, "greeting scored")
+	check(gs.memory.size() == 1 and gs.memory[0]["id"] == "d1_greet_peace" and gs.memory[0]["who"] == ["grandfather"], "greeting remembered")
 	gs.prayed = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
 	gs.next_day()
 	gs.save_game()
 	gs.record("Test slip", -10.0)
 	check(gs.load_game() and honor.honor_score == deen and gs.day == 1 and gs.streak == 1, "reload restores the morning")
 	check(cm.find_task("d1_greet_peace")["completed"], "finished missions survive reload")
+	check(gs.memory.size() == 1 and gs.memory[0]["choice"] == "as_salamu_alaykum_grandfather", "memory survives reload")
+	await old_save()
 	gs.new_life({"ruleset": "custom", "custom": {"missed_salah_at_ten": false}})
 	check(gs.rule("missed_salah_at_ten") == 0.0 and gs.rule("beard_trim") == -5.0, "custom ruleset")
 	gs.new_life({"ruleset": "moderate", "ironman": true})

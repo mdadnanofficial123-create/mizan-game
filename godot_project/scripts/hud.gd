@@ -193,7 +193,7 @@ func refresh_tasks() -> void:
 	tasks.add_child(Style.title("Today", 21))
 	var due := PrayerClock.due()
 	if not due.is_empty():
-		_task("Pray " + str(due["name"]), "At the masjid, or on the mat by your house" if GameState.wudu else "Make wudu at the fountain first", true)
+		_task("Pray " + str(due["name"]), "At the masjid, or on the mat at home" if GameState.wudu else "Make wudu at the taps by the masjid first", true)
 	for t: Dictionary in ChapterManager.open_missions():
 		if t["completed"]:
 			continue

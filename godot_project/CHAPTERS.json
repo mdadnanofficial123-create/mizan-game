@@ -22,9 +22,10 @@
               "prompt": "Speak with Mother",
               "hint": "Mother wants to show you something",
               "title": "Mother",
-              "text": "You are seven now, old enough to pray with us. First we wash. Go to the fountain and I will talk you through it.",
+              "text": "You are seven now, old enough to pray with us. First we wash. Go to the taps beside the masjid and I will talk you through it.",
               "options": [
                 {
+                  "id": "yes_mama",
                   "text": "Yes, Mama",
                   "deen": 0,
                   "good": true,
@@ -35,13 +36,16 @@
               ]
             },
             {
-              "at": "fountain",
+              "at": "wudu_area",
               "prompt": "Learn wudu",
-              "hint": "Go to the fountain by the masjid",
+              "hint": "Go to the wudu taps beside the masjid",
               "lesson": "wudu",
               "deen": 10,
               "barakah": 2
             }
+          ],
+          "who": [
+            "mother"
           ]
         },
         {
@@ -55,20 +59,22 @@
           "steps": [
             {
               "at": "toy",
-              "prompt": "Look at the wooden camel",
-              "hint": "A small wooden toy is lying in the sand near the camels",
+              "prompt": "Look at the model car",
+              "hint": "A small model car is lying in the park",
               "title": "A lost toy",
-              "text": "It is a carved wooden camel, worn smooth from play. You have seen Yusuf holding it. Nobody is watching.",
+              "text": "It is a little metal car, its paint worn from play. You have seen Yusuf holding it. Nobody is watching.",
               "options": [
                 {
+                  "id": "take_it_back_to_yusuf",
                   "text": "Take it back to Yusuf",
                   "deen": 0,
                   "good": true,
-                  "reply": "You brush off the sand and look around for Yusuf.",
+                  "reply": "You wipe off the dust and look around for Yusuf.",
                   "barakah": 0,
                   "coins": 0
                 },
                 {
+                  "id": "hide_it_and_keep_it",
                   "text": "Hide it and keep it",
                   "deen": -15,
                   "good": false,
@@ -84,9 +90,10 @@
               "prompt": "Give Yusuf his toy",
               "hint": "Take the toy to Yusuf",
               "title": "Yusuf",
-              "text": "My camel! My father carved it before he travelled. JazakAllahu khayran!",
+              "text": "My car! My father sent it to me from where he works. JazakAllahu khayran!",
               "options": [
                 {
+                  "id": "wa_iyyak_i_am_glad",
                   "text": "Wa iyyak. I am glad you have it back",
                   "deen": 15,
                   "good": true,
@@ -97,6 +104,9 @@
               ],
               "drop": true
             }
+          ],
+          "who": [
+            "yusuf"
           ]
         },
         {
@@ -116,6 +126,7 @@
               "text": "The merchant has packed our flour and lentils, but my knees are slow today. Will you carry the sack home from the stall?",
               "options": [
                 {
+                  "id": "of_course_grandfather_ill_go",
                   "text": "Of course, Grandfather. I'll go now",
                   "deen": 0,
                   "good": true,
@@ -124,6 +135,7 @@
                   "coins": 0
                 },
                 {
+                  "id": "im_playing_ask_someone_else",
                   "text": "I'm playing. Ask someone else",
                   "deen": -10,
                   "good": false,
@@ -134,20 +146,21 @@
               ]
             },
             {
-              "at": "stall",
+              "at": "shop",
               "prompt": "Lift the sack",
-              "hint": "Fetch the sack from the market stall",
+              "hint": "Fetch the sack from the grocery shop",
               "carry": "sack"
             },
             {
-              "at": "house",
-              "prompt": "Set the sack down at home",
-              "hint": "Carry the sack to your house",
+              "at": "kitchen",
+              "prompt": "Set the sack down in the kitchen",
+              "hint": "Carry the sack home to the kitchen",
               "drop": true,
               "title": "Home",
               "text": "Your arms ache, but Grandfather's face has lit up. He presses two coins into your hand.",
               "options": [
                 {
+                  "id": "thank_him_with_a_smile",
                   "text": "Thank him with a smile",
                   "deen": 20,
                   "good": true,
@@ -157,6 +170,9 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "grandfather"
           ]
         },
         {
@@ -176,6 +192,9 @@
               "deen": 15,
               "barakah": 4
             }
+          ],
+          "who": [
+            "grandfather"
           ]
         },
         {
@@ -195,6 +214,7 @@
               "text": "A family across the wells lost their roof in the last storm. You have a few coins of your own.",
               "options": [
                 {
+                  "id": "give_two_coins_quietly",
                   "text": "Give two coins, quietly",
                   "deen": 15,
                   "good": true,
@@ -203,6 +223,7 @@
                   "coins": -2
                 },
                 {
+                  "id": "give_one_coin_and_make",
                   "text": "Give one coin and make dua for them",
                   "deen": 10,
                   "good": true,
@@ -211,6 +232,7 @@
                   "coins": -1
                 },
                 {
+                  "id": "keep_it_all_for_sweets",
                   "text": "Keep it all for sweets",
                   "deen": -4,
                   "good": false,
@@ -220,6 +242,9 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "needy_family"
           ]
         }
       ],
@@ -241,6 +266,7 @@
               "text": "Fresh bread and dates, still warm. Say Bismillah, and eat with your right hand.",
               "options": [
                 {
+                  "id": "thank_her_and_take_it",
                   "text": "Thank her and take it outside",
                   "deen": 0,
                   "good": true,
@@ -260,6 +286,7 @@
               "text": "Yusuf is looking at your bread and saying nothing. Some older boys are nearby.",
               "options": [
                 {
+                  "id": "quietly_break_it_in_two",
                   "text": "Quietly break it in two and eat together",
                   "deen": 10,
                   "good": true,
@@ -268,6 +295,7 @@
                   "coins": 0
                 },
                 {
+                  "id": "give_him_some_loudly_so",
                   "text": "Give him some, loudly, so the boys see",
                   "deen": 3,
                   "good": true,
@@ -276,6 +304,7 @@
                   "coins": 0
                 },
                 {
+                  "id": "turn_away_and_finish_it",
                   "text": "Turn away and finish it yourself",
                   "deen": -5,
                   "good": false,
@@ -285,6 +314,9 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "yusuf"
           ]
         },
         {
@@ -310,6 +342,7 @@
               "text": "Five fewer things for someone to trip on.",
               "options": [
                 {
+                  "id": "say_alhamdulillah",
                   "text": "Say Alhamdulillah",
                   "deen": 10,
                   "good": true,
@@ -319,11 +352,14 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "neighbours"
           ]
         },
         {
           "id": "s1_feed_animals",
-          "title": "Feed the Sheep and Goats",
+          "title": "Feed the Street Cats",
           "type": "side",
           "honor_good": 10,
           "honor_bad": 0,
@@ -331,21 +367,22 @@
           "age": 9,
           "steps": [
             {
-              "at": "hay",
-              "prompt": "Gather hay",
-              "hint": "Gather hay beside the pen",
-              "carry": "hay"
+              "at": "cat_food",
+              "prompt": "Pick up the cat food",
+              "hint": "The shop keeps a bag of food for the street cats",
+              "carry": "cat_food"
             },
             {
-              "at": "trough",
-              "prompt": "Fill the trough",
-              "hint": "Carry it to the trough",
+              "at": "cat_bowl",
+              "prompt": "Fill the bowl",
+              "hint": "Carry it to the cats' corner in the park",
               "drop": true,
-              "title": "The pen",
-              "text": "They crowd around you, warm and noisy.",
+              "title": "The cats' corner",
+              "text": "They come out from under the bushes, thin and loud, and push against your legs.",
               "options": [
                 {
-                  "text": "Check the water too before you leave",
+                  "id": "fill_their_water_too_before",
+                  "text": "Fill their water too before you leave",
                   "deen": 10,
                   "good": true,
                   "reply": "There is reward in kindness to every living creature.",
@@ -354,11 +391,14 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "street_cats"
           ]
         },
         {
           "id": "s1_fetch_water",
-          "title": "Fetch Water for Mother",
+          "title": "Fetch Drinking Water for Mother",
           "type": "side",
           "honor_good": 10,
           "honor_bad": 0,
@@ -366,10 +406,10 @@
           "age": 9,
           "steps": [
             {
-              "at": "well",
-              "prompt": "Draw water",
-              "hint": "Draw water from the well",
-              "carry": "bucket"
+              "at": "water_station",
+              "prompt": "Fill the bottle",
+              "hint": "Fill the big bottle at the water station",
+              "carry": "water"
             },
             {
               "at": "mother",
@@ -380,6 +420,7 @@
               "text": "You did that without being asked twice.",
               "options": [
                 {
+                  "id": "kiss_her_hand",
                   "text": "Kiss her hand",
                   "deen": 10,
                   "good": true,
@@ -389,11 +430,14 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "mother"
           ]
         },
         {
           "id": "s1_visit_camel",
-          "title": "Water the Camels with Father",
+          "title": "Cold Water for the Road Worker",
           "type": "side",
           "honor_good": 10,
           "honor_bad": -6,
@@ -405,9 +449,10 @@
               "prompt": "Speak with Father",
               "hint": "Father is outside the masjid",
               "title": "Father",
-              "text": "The camels carried us through the heat. A Muslim does not leave an animal thirsty. Will you see to them?",
+              "text": "That man has been digging in this heat since Fajr. Nobody has offered him so much as a drink. Will you take him some cold water?",
               "options": [
                 {
+                  "id": "i_will_do_it_now",
                   "text": "I will do it now, Baba",
                   "deen": 0,
                   "good": true,
@@ -416,39 +461,45 @@
                   "coins": 0
                 },
                 {
-                  "text": "They are only animals",
+                  "id": "its_his_job_he_can",
+                  "text": "It's his job. He can get his own",
                   "deen": -6,
                   "good": false,
-                  "reply": "He kneels to your height. They have a right over us too, he says, and goes himself.",
+                  "reply": "He looks at you for a moment. He is someone's father too, he says, and goes himself.",
                   "barakah": -3,
                   "coins": 0
                 }
               ]
             },
             {
-              "at": "well",
-              "prompt": "Draw water",
-              "hint": "Draw water from the well",
-              "carry": "bucket"
+              "at": "water_station",
+              "prompt": "Fill a cold bottle",
+              "hint": "Get cold water from the water station",
+              "carry": "water"
             },
             {
-              "at": "camel",
-              "prompt": "Water the camel",
-              "hint": "Take it to the camels",
+              "at": "worker",
+              "prompt": "Give him the water",
+              "hint": "Take it to the road works",
               "drop": true,
-              "title": "The old camel",
-              "text": "She drinks for a long time, then rests her chin on your shoulder.",
+              "title": "The road worker",
+              "text": "He drinks half of it without stopping, then sits down on the kerb and laughs at himself.",
               "options": [
                 {
-                  "text": "Stroke her neck",
+                  "id": "ask_him_his_name",
+                  "text": "Ask him his name",
                   "deen": 10,
                   "good": true,
-                  "reply": "Mercy to those on the earth brings the mercy of the One above.",
+                  "reply": "Ibrahim, he says. You are the first person to ask him that this week.",
                   "barakah": 4,
                   "coins": 1
                 }
               ]
             }
+          ],
+          "who": [
+            "worker",
+            "father"
           ]
         }
       ],
@@ -470,6 +521,7 @@
               "text": "Grandfather is resting on the bench, watching the light change.",
               "options": [
                 {
+                  "id": "as_salamu_alaykum_grandfather",
                   "text": "As-salamu alaykum, Grandfather",
                   "deen": 5,
                   "good": true,
@@ -478,6 +530,7 @@
                   "coins": 0
                 },
                 {
+                  "id": "run_past_without_a_word",
                   "text": "Run past without a word",
                   "deen": -2,
                   "good": false,
@@ -487,6 +540,9 @@
                 }
               ]
             }
+          ],
+          "who": [
+            "grandfather"
           ]
         },
         {
@@ -498,7 +554,8 @@
           "completed": false,
           "age": 7,
           "steps": [],
-          "hint": "When you go home to sleep"
+          "hint": "When you go home to sleep",
+          "who": []
         }
       ],
       "random_encounters": [
@@ -513,6 +570,7 @@
           "hour": 13.5,
           "options": [
             {
+              "id": "go_to_her_door_own",
               "text": "Go to her door, own up and offer to help",
               "deen": 10,
               "good": true,
@@ -521,15 +579,19 @@
               "coins": 0
             },
             {
-              "text": "Say the goat did it",
+              "id": "say_the_cat_did_it",
+              "text": "Say the cat did it",
               "deen": -15,
               "good": false,
-              "reply": "The goat is blamed. You know, and Allah knows.",
+              "reply": "The cat is chased away. You know, and Allah knows.",
               "barakah": -5,
               "coins": 0
             }
           ],
-          "text": "Your ball flies wide and cracks Auntie Maryam's flower pot. She has not come out yet. A goat is standing beside it."
+          "text": "Your ball flies wide and cracks Auntie Maryam's flower pot. She has not come out yet. A cat is sitting beside it.",
+          "who": [
+            "auntie_maryam"
+          ]
         },
         {
           "id": "r1_dates",
@@ -543,6 +605,7 @@
           "text": "The merchant has stepped away to pray. His best dates are uncovered, and you are hungry.",
           "options": [
             {
+              "id": "cover_them_from_the_flies",
               "text": "Cover them from the flies and walk on",
               "deen": 10,
               "good": true,
@@ -551,6 +614,7 @@
               "coins": 1
             },
             {
+              "id": "take_a_handful_he_has",
               "text": "Take a handful. He has plenty",
               "deen": -15,
               "good": false,
@@ -558,6 +622,9 @@
               "barakah": -6,
               "coins": 0
             }
+          ],
+          "who": [
+            "shopkeeper"
           ]
         },
         {
@@ -572,6 +639,7 @@
           "text": "Some children are copying the way a new boy speaks. They look at you, waiting for you to join in.",
           "options": [
             {
+              "id": "go_and_sit_with_the",
               "text": "Go and sit with the new boy",
               "deen": 10,
               "good": true,
@@ -580,6 +648,7 @@
               "coins": 0
             },
             {
+              "id": "laugh_along",
               "text": "Laugh along",
               "deen": -10,
               "good": false,
@@ -587,6 +656,9 @@
               "barakah": -3,
               "coins": 0
             }
+          ],
+          "who": [
+            "bilal"
           ]
         }
       ]

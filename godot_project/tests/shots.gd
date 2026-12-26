@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, world, salah), GENDER.
+## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, inside, fps), GENDER.
 ## godot --path godot_project -s tests/shots.gd
 var dir := OS.get_environment("SHOT_DIR")
 var cam: Camera3D
@@ -71,19 +71,35 @@ func _initialize() -> void:
 			g.salah.advanced.emit()
 		await wait(1.5)
 		gs.record("Prayed Fajr", 5.0)
-		gs.record("The broken flower pot: Say the goat did it", -15.0, -5.0)
+		gs.record("The broken flower pot: Say the cat did it", -15.0, -5.0)
 		g._review()
 		await wait(0.4)
 		await snap("p_review")
+		quit()
+		return
+	if group == "indoors":
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.hud.toast_box.hide()
+		for v: Array in [["p_living", Vector3(-14.5, 0.1, -12.5), 1.2], ["p_bedroom", Vector3(-20.5, 0.1, -16.5), 0.6], ["p_shop", Vector3(12, 0.1, 10.5), 2.6]]:
+			g.player.global_position = v[1]
+			g.player.yaw = v[2]
+			await wait(1.2)
+			await snap(v[0])
+		gs.wudu = true
+		clock.hour = 12.4
+		g._guard(g._pray.bind("home_mat", clock.due()))
+		await wait(3.2)
+		await snap("p_home_prayer")
 		quit()
 		return
 	if group == "salah":
 		g.hud.visible = false
 		var rows: Array = g._line_up("carpet")
 		g.player.set_frozen(true)
-		look(Vector3(14.6, 1.7, -11.2), Vector3(9.8, 0.7, -15.2))
+		look(Vector3(23.6, 1.7, -13.6), Vector3(18.8, 0.7, -17.6))
 		if gender == "girl":
-			look(Vector3(13.5, 1.6, -9.0), Vector3(9.8, 0.7, -12.6))
+			look(Vector3(22.5, 1.6, -11.9), Vector3(18.8, 0.7, -15.0))
 		for p: String in ["takbir", "qiyam", "ruku", "sujud", "sit", "salam_right"]:
 			for b: Node3D in rows:
 				g.Postures.apply(b.model, p, 0.1)
@@ -91,16 +107,59 @@ func _initialize() -> void:
 			await snap("%s_%s" % [gender, p])
 		quit()
 		return
-	var views := {"house": [Vector3(-7, 2.6, 0), Vector3(-12, 1.6, -12)], "pen": [Vector3(-6.5, 2.4, 6.2), Vector3(-14, 0.4, 12)],
-		"camel": [Vector3(9, 1.8, 7.5), Vector3(15, 1.2, 13)], "stall": [Vector3(11.5, 1.9, -1.2), Vector3(17, 1.2, -3.2)],
-		"family": [Vector3(-3.5, 1.4, 4.2), Vector3(-2.2, 1.1, 7)], "mother": [Vector3(-13.2, 1.5, -6.2), Vector3(-15.6, 1.1, -8.4)]}
 	g.hud.visible = false
+	if group == "fps":
+		await fps(g)
+		quit()
+		return
+	var sets := {
+		"map": {"overview": [Vector3(0, 66, 30), Vector3(0, 0, 1)], "from_south": [Vector3(3, 13, 33), Vector3(0, 1, -8)]},
+		"street": {"masjid": [Vector3(3, 2.6, 3.5), Vector3(18, 3.6, -14)], "home": [Vector3(-6, 2.6, 4), Vector3(-17, 3.6, -10)],
+			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
+		"inside": {"living_room": [Vector3(-11.6, 2.3, -9.6), Vector3(-20, 0.6, -13)], "shop_inside": [Vector3(17.2, 2.4, 8.2), Vector3(10.5, 0.8, 13)],
+			"hall": [Vector3(19, 2.4, -11.8), Vector3(19, 1.2, -21)], "wudu": [Vector3(5.6, 1.9, -10.4), Vector3(10.4, 0.9, -15.6)]}}
+	var views: Dictionary = sets[group]
+	if group == "map":
+		label_places(g)
+		g.get_node("WorldEnvironment").environment.fog_enabled = false
 	for k: String in views:
 		look(views[k][0], views[k][1])
-		await wait(0.3)
+		await wait(0.4)
 		await snap(k)
-	clock.hour = 20.5
-	look(Vector3(1, 3.2, 6), Vector3(5, 3.6, -14))
-	await wait(0.5)
-	await snap("night")
+	if group == "street":
+		clock.hour = 20.5
+		look(Vector3(-5, 3.2, 8), Vector3(12, 3.6, -14))
+		await wait(0.5)
+		await snap("night")
 	quit()
+
+func label_places(g: Node) -> void:
+	var names := {"bed": "Home", "carpet": "Masjid", "wudu_area": "Wudu taps", "shop": "Shop", "water_station": "Water station",
+		"cat_bowl": "Cats' corner", "toy": "Lost toy", "bench": "Bench", "worker": "Road worker", "sadaqah": "Charity box"}
+	for id: String in names:
+		var l: Label3D = g.Kit.label(g, names[id], g.world.places[id]["pos"] + Vector3({"shop": -5.0, "water_station": 7.0, "worker": 5.0, "wudu_area": -4.0, "sadaqah": 3.0}.get(id, 0.0), 14.5 if id in ["bed", "carpet", "shop"] else 4.0, {"shop": 3.0, "sadaqah": 3.0}.get(id, 0.0)), 72)
+		l.no_depth_test = true
+		l.fixed_size = true
+		l.pixel_size = 0.0007
+
+## Average and worst frame while turning on the spot at the busiest points. Run this group alone.
+func fps(g: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for at: Vector3 in [Vector3(0, 2, 1), Vector3(-8, 2, 6), Vector3(19, 2, -13)]:
+		for hour: float in [10.0, 20.5]:
+			root.get_node("PrayerClock").hour = hour
+			look(at, at + Vector3.FORWARD)
+			await wait(0.5)
+			var times := []
+			var last := Time.get_ticks_usec()
+			for i in 240:
+				look(at, at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 240.0))
+				await process_frame
+				times.append((Time.get_ticks_usec() - last) / 1000.0)
+				last = Time.get_ticks_usec()
+			times.sort()
+			var total := 0.0
+			for t: float in times:
+				total += t
+			print("FPS %s %02d:00  average %.0f  slowest 1%% %.0f  draw calls %d" % [at, int(hour), 240000.0 / total, 1000.0 / times[237], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
