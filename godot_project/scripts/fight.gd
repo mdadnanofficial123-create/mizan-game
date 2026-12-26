@@ -1,0 +1,506 @@
+extends Node
+## Anger between people. Striking somebody without cause costs Deen and trust, and only that person can forgive it.
+## Defending yourself or someone weaker is no sin while it is needed. Calming down and walking away always work.
+## Children only push. Nobody bleeds, nobody dies, and nobody can hit a child.
+
+const Interactable := preload("res://scripts/interactable.gd")
+const Kit := preload("res://scripts/world/kit.gd")
+const Style := preload("res://scripts/ui/style.gd")
+const COST := {"strike": 8.0, "push": 3.0, "grab": 3.0}
+const PAST := {"strike": "Struck", "push": "Pushed", "grab": "Grabbed"}
+
+var game: Node3D
+var foe: Node3D  # The person who is angry with the player.
+var began := false  # The other one began it.
+var heat := 0  # How angry. At 0 it is over.
+var worn := 0
+var breath := 5
+var hits := 0
+var next := 0.0
+var lands := -1.0
+var acting := 0.0
+var away := 0.0
+var cool := 0.0
+var trouble := {}  # {bad, weak, heat, left, swing}: one person pushing another about.
+var quiet := 0.0
+var spot: Area3D
+var mark: MeshInstance3D
+
+func _ready() -> void:
+	spot = Interactable.new()
+	spot.place_id = "trouble"
+	spot.radius = 2.6
+	spot.prompt_source = func() -> String:
+		if game.busy:
+			return ""
+		if foe:
+			return "Calm %s down" % ("her" if game.actions.female(foe) else "him")
+		return "" if trouble.is_empty() else "Step in"
+	spot.used.connect(func(_s: Area3D) -> void: game._guard(calm if foe else _step_in))
+	game.add_child(spot)
+	mark = Kit.put(game, Kit.lathe([Vector2(0, -0.16), Vector2(0.12, 0.02), Vector2(0, 0.14)], 4), Kit.mat(Style.ROSE, 0.4, false, 0.8))
+	mark.visible = false
+
+func upset(n: Node3D) -> bool:
+	return n != null and (n == foe or (not trouble.is_empty() and n in [trouble["bad"], trouble["weak"]]))
+
+func young() -> bool:
+	return game.actions.is_child(game.player)
+
+func _ready_to_act() -> bool:
+	var p: CharacterBody3D = game.player
+	return not game.busy and not p.frozen and not p.carrying and p.seat.is_empty() and p.ride == null and p.is_on_floor() and not p.down and game.rides.mode == "" and not game.hud.city.visible
+
+# --- The player --------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or cool > 0.0:
+		return
+	for kind: String in ["strike", "push", "hold_back"]:
+		if InputMap.has_action(kind) and event.is_action_pressed(kind) and _ready_to_act():
+			get_viewport().set_input_as_handled()
+			if kind == "hold_back":
+				_hold()
+			else:
+				_hit(kind)
+
+func _hit(kind: String) -> void:
+	var p: CharacterBody3D = game.player
+	if kind == "strike" and young():
+		kind = "push"
+	var n: Node3D = game.actions.facing(1.7, true)
+	cool = 0.6
+	if n and kind == "strike" and game.actions.is_child(n):
+		game.hud.show_toast("You stop your hand. A child is never hit.")
+		return
+	if n:
+		p.face(n.global_position)
+	p.act(kind)
+	p.action_time = 0.5
+	await game.actions.wait(0.24)
+	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 1.9:
+		_landed(n, kind)
+
+func _landed(n: Node3D, kind: String) -> void:
+	var p: CharacterBody3D = game.player
+	var protecting: bool = not trouble.is_empty() and n == trouble["bad"]
+	var needed: bool = not n.has_meta("down") and ((n == foe and began and heat > 0) or protecting)
+	game.sound.play("step")
+	if n.has_meta("down"):
+		_wrong(n, kind)
+		return
+	if n.rest_pose != "":
+		game.Postures.release(n.model)
+		n.set_meta("sat", n.rest_pose)
+		n.rest_pose = ""
+	_knock(n, (n.global_position - p.global_position), 0.45 if kind == "push" else 0.25)
+	if not needed:
+		_wrong(n, kind)
+		return
+	if protecting:
+		_turn_on_player()
+	next = maxf(next, 1.4)
+	if kind == "strike":
+		hits += 1
+		heat -= 1
+		if heat <= 0:
+			game.actions.knock_down(n, 12.0)
+			_end("struck")
+	else:
+		worn += 1
+		_tire()
+
+func _hold() -> void:
+	var n: Node3D = game.actions.facing(1.8, true)
+	if n == null:
+		return
+	if young():
+		game.hud.show_toast("You are too small to hold anyone back. Speak to them, or fetch a grown-up.")
+		return
+	cool = 0.6
+	if not upset(n) or n.has_meta("down") or (not trouble.is_empty() and n == trouble["weak"]):
+		_wrong(n, "grab")
+		return
+	game._guard(_holding.bind(n))
+
+func _holding(n: Node3D) -> void:
+	await game.actions.meet(n, 0.42 * (game.player.tall + n.tall) / 2.0)
+	game.player.act("hold")
+	n.anim.play("hold", 0.1)
+	await game.actions.wait(1.6)
+	game.player.set_frozen(false)
+	_cooler(n, "held")
+
+## Speaking calmly, with open hands. It takes longer with somebody who is very angry.
+func calm() -> void:
+	var p: CharacterBody3D = game.player
+	var n: Node3D = foe if foe else trouble.get("bad")
+	if n == null:
+		return
+	p.set_frozen(true)
+	p.face(n.global_position)
+	p.act("calm")
+	game.hud.show_toast(["\"Peace, my friend. This is not worth it.\"", "\"Sit down a moment. Seek refuge with Allah from anger.\"", "\"I hear you. Let us talk.\""].pick_random(), 2.5)
+	await game.actions.wait(1.9)
+	p.set_frozen(false)
+	_cooler(n, "calmed")
+
+func _cooler(n: Node3D, how: String) -> void:
+	next = maxf(next, 1.5)
+	acting = 0.0
+	lands = -1.0
+	if n == foe:
+		heat -= 1
+		if heat <= 0:
+			_end(how)
+	elif not trouble.is_empty():
+		trouble["heat"] -= 1
+		if trouble["heat"] <= 0:
+			_over(how)
+
+# --- Harm --------------------------------------------------------------------
+
+func _wrong(n: Node3D, kind: String) -> void:
+	var id: String = game.actions.id_of(n)
+	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var worse: float = 1.5 if id in game.actions.FAMILY or n.has_meta("down") else 1.0
+	var e := GameState.record("%s %s without cause" % [PAST[kind], who], -COST[kind] * worse, -3.0 if kind == "strike" else -1.0)
+	e["harmed"] = id
+	GameState.change_trust(id, -20.0 if kind == "strike" else -8.0)
+	GameState.remember("harm", kind, false, [id])
+	var age: String = {"child": "child", "elder": "elder"}.get(str(n.model.get_meta("kind")), "adult")
+	var line: String = game.actions.data["hurt"][age]
+	if age == "elder" and game.actions.female(n):
+		line = line.replace("grandfather", "grandmother")
+	# People who see it.
+	var seen := 0
+	for o: Node3D in game.crowd.everyone():
+		if o != n and o.visible and not o.busy and not o.has_meta("down") and o.global_position.distance_to(n.global_position) < 14.0:
+			seen += 1
+			GameState.change_trust(game.actions.id_of(o), -4.0)
+			if o.route.is_empty() and o.rest_pose == "":
+				var to: Vector3 = n.global_position - o.global_position
+				o.rotation.y = atan2(to.x, to.z)
+	if seen > 0:
+		GameState.record("Seen harming %s" % who, 0.0, -minf(seen, 4))
+		line += "\"\nSomeone who saw it: \"" + str(game.actions.data["witness_f" if game.actions.female(n) else "witness"].pick_random())
+	game.hud.show_toast("%s: \"%s\"" % [who, line], 5.0)
+	if foe == n:
+		if not n.has_meta("down"):
+			next = maxf(next, 0.9)
+		return
+	var fights: bool = age == "adult" and not young() and not n.has_meta("down") and not (id in game.actions.FAMILY)
+	if fights and (kind == "strike" or GameState.wrongs(id).size() > 1):
+		_engage(n, false, 3)
+	elif not n.has_meta("down"):
+		n.busy = true
+		await game.actions.wait(1.3)
+		if n != foe and not n.has_meta("down"):
+			_resume(n)
+
+## Asking the person you harmed. Returns true if it was the matter spoken about.
+func sorry(n: Node3D) -> bool:
+	var id: String = game.actions.id_of(n)
+	var list := GameState.wrongs(id)
+	if list.is_empty() or n == foe:
+		return false
+	var who: String = game.actions.name_of(n)
+	n.busy = true
+	var pick: int = await game.popup.ask(who, "\"I have not forgotten what you did to me.\"", ["Admit it was wrong and ask to be forgiven", "Say nothing and go"])
+	if pick == 0:
+		game.player.act("greet")
+		var times: int = GameState.memory.filter(func(m: Dictionary) -> bool: return m["id"] == "harm" and id in m["who"]).size()
+		var asked := "sorry_" + id
+		if times >= 3 and not GameState.steps.has(asked):
+			GameState.steps[asked] = GameState.day
+			game.hud.show_toast("\"You have done this again and again. Let me think about it. Come back tomorrow.\"", 5.0)
+		elif times >= 3 and int(GameState.steps[asked]) == GameState.day and not GameState.explore:
+			game.hud.show_toast("\"Not today. Give me time.\"", 4.0)
+		else:
+			GameState.steps.erase(asked)
+			GameState.forgiven(id)
+			GameState.change_trust(id, 12.0)
+			GameState.remember("harm_forgiven", "asked", true, [id])
+			game.hud.show_toast("\"I forgive you, for the sake of Allah. Do not let it happen again.\" Most of what was lost returns.", 5.0)
+	n.busy = false
+	if n.route.is_empty():
+		n.settle_down(n.rest_pose)
+	return true
+
+# --- Somebody angry with the player ------------------------------------------
+
+func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
+	if foe and foe != n:
+		_resume(foe)
+	foe = n
+	began = they_began
+	heat = how_angry
+	worn = 0
+	hits = 0
+	breath = 5
+	away = 0.0
+	next = 1.1
+	lands = -1.0
+	acting = 0.0
+	n.busy = true
+	n.rest_pose = ""
+	game.player.stance = "guard"
+	if GameState.steps.get("knows_defence", 0) == 0:
+		GameState.steps["knows_defence"] = 1
+		game.hud.show_toast("Hold the right mouse button to block and press Space to step aside. E calms, V holds back, X pushes away. Or simply walk away.", 7.0)
+
+func _physics_process(delta: float) -> void:
+	var p: CharacterBody3D = game.player
+	cool = maxf(cool - delta, 0.0)
+	p.blocking = InputMap.has_action("block") and Input.is_action_pressed("block") and _ready_to_act() and p.action_time <= 0.0
+	_scene(delta)
+	if foe:
+		_foe(delta)
+	var at: Node3D = foe if foe else trouble.get("bad")
+	spot.global_position = at.global_position if at else Vector3(0, -50, 0)
+	mark.visible = at != null and not foe
+	if at:
+		mark.global_position = at.global_position + Vector3(0, at.tall + 0.35, 0)
+		mark.rotation.y += delta * 2.0
+	if foe:
+		game.hud.meter("Breath", breath / 5.0)
+
+func _foe(delta: float) -> void:
+	var p: CharacterBody3D = game.player
+	if game.busy or p.down:
+		return
+	var n := foe
+	var to := p.global_position - n.global_position
+	to.y = 0.0
+	var d := to.length()
+	away = away + delta if d > 5.0 else 0.0
+	if away > 1.0 or game.rides.mode != "":
+		_end("left")
+		return
+	n.rotation.y = lerp_angle(n.rotation.y, atan2(to.x, to.z), minf(1.0, delta * 7.0))
+	next -= delta
+	if lands > 0.0:
+		lands -= delta
+		if lands <= 0.0:
+			_lands(d)
+			return
+	if acting > 0.0:
+		acting -= delta
+		return
+	if d > 1.25 or d < 0.8:
+		var speed := 2.1 if d > 1.25 else -0.9
+		n.global_position += to / maxf(d, 0.01) * speed * delta
+		var gait: Array = game.crowd.Walker.Moves.gait(n.tall, absf(speed))
+		n.play(gait[0])
+		n.anim.speed_scale = gait[1] * signf(speed)
+	elif next <= 0.0:
+		next = randf_range(1.5, 2.5)
+		lands = 0.42
+		acting = 0.95
+		n.anim.play("push" if young() else "strike", 0.12, 0.58)
+		n.anim.speed_scale = 1.0
+	else:
+		n.anim.speed_scale = 1.0
+		if n.anim.current_animation != "guard":
+			n.anim.play("guard", 0.2)
+
+func _lands(d: float) -> void:
+	var p: CharacterBody3D = game.player
+	if d > 1.75 or p.dodging > 0.0 or p.blocking:
+		if p.blocking and d <= 1.75:
+			game.sound.play("step")
+		worn += 1
+		_tire()
+		return
+	breath -= 1
+	game.sound.play("step")
+	p.act("hurt")
+	p.shove = (p.global_position - foe.global_position).normalized() * 2.2
+	if breath <= 0:
+		_player_falls()
+
+## After a few attempts that come to nothing, anger runs out.
+func _tire() -> void:
+	if worn >= 3:
+		worn = 0
+		heat -= 1
+		if heat <= 0:
+			_end("tired")
+
+func _player_falls() -> void:
+	var p: CharacterBody3D = game.player
+	p.down = true
+	p.set_frozen(true)
+	p.act("fall")
+	_end("lost")
+	await game.actions.wait(2.2)
+	p.act("rise")
+	await game.actions.wait(1.1)
+	p.down = false
+	p.set_frozen(false)
+
+func _end(how: String) -> void:
+	var n := foe
+	foe = null
+	game.player.stance = ""
+	game.hud.meter("", 0.0)
+	if not n.has_meta("down"):
+		_resume(n)
+	if not began:
+		game.hud.show_toast("It is over. You began it, so you still owe %s an apology." % game.actions.name_of(n).get_slice(",", 0), 5.0)
+		return
+	var deed: Array = {"calmed": ["Calmed an angry person", 6.0, 2.0], "held": ["Held someone back without harm", 5.0, 2.0], "tired": ["Protected yourself without harm", 4.0, 1.0],
+		"left": ["Walked away from a fight", 4.0, 1.0], "struck": ["Defended with only the force needed", 3.0, 0.0], "lost": ["Stood your ground", 1.0, 0.0]}[how]
+	if how == "tired" and hits > 0:
+		deed = ["Defended with only the force needed", 3.0, 0.0]
+	_good(deed, how, n)
+
+func _good(deed: Array, how: String, n: Node3D) -> void:
+	GameState.remember("anger", how, true, [game.actions.id_of(n)])
+	if game.actions.first_today("anger"):
+		GameState.record(deed[0], deed[1], deed[2])
+	game.hud.show_toast({"calmed": "The anger goes out of them. \"Forgive me. I lost myself.\"", "held": "You hold on until the anger passes, and let go.", "tired": "They lower their hands and turn away.", "left": "You walk away. Nothing was worth staying for.", "struck": "It is over. Let them get up in peace, or help them up.", "lost": "You are winded. They leave you be."}[how], 4.5)
+
+## Back to what they were doing. Someone who was moved goes by the pavements again, never straight across.
+func _resume(n: Node3D) -> void:
+	n.busy = false
+	n.anim.speed_scale = 1.0
+	if n.has_meta("post") or "id" in n:
+		if not n.route.is_empty():
+			return
+		var at: Array = n.stop["pos"] if "id" in n else n.get_meta("post")["pos"]
+		var home := Vector3(at[0], at[1], at[2])
+		if n.global_position.distance_to(home) < 9.0:
+			n.global_position.y = home.y
+			create_tween().tween_property(n, "global_position", home, 0.5)
+		n.settle_down(n.get_meta("post", {}).get("pose", ""))
+	else:
+		game.crowd._wander(n)
+
+func _knock(n: Node3D, dir: Vector3, far: float) -> void:
+	dir.y = 0.0
+	dir = dir.normalized() * far
+	n.anim.speed_scale = 1.0
+	n.anim.play("hurt", 0.05)
+	acting = 0.7 if n == foe else acting
+	lands = -1.0 if n == foe else lands
+	var from := n.global_position + Vector3(0, 0.6, 0)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + dir + dir.normalized() * 0.3, 0xFFFFFFFF, [game.player.get_rid(), n.body.get_rid()])
+	if n.is_inside_tree() and n.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		create_tween().tween_property(n, "global_position", n.global_position + dir, 0.22)
+
+# --- One person pushing another about ----------------------------------------
+
+func _scene(delta: float) -> void:
+	if trouble.is_empty():
+		if foe or game.busy or game.player.indoors or not PrayerClock.running or GameState.steps.get("used_today", {}).has("trouble") or game.actions.fallen:
+			return
+		quiet += delta
+		if quiet > 100.0:
+			quiet = 97.0
+			_find_trouble()
+		return
+	if game.busy:
+		return
+	var bad: Node3D = trouble["bad"]
+	var weak: Node3D = trouble["weak"]
+	trouble["left"] -= delta
+	trouble["swing"] -= delta
+	if trouble["swing"] <= 0.0:
+		trouble["swing"] = 2.4
+		bad.anim.play("push", 0.1)
+		get_tree().create_timer(0.25).timeout.connect(func() -> void:
+			if not trouble.is_empty():
+				weak.anim.play("hurt", 0.05))
+	elif not bad.anim.is_playing():
+		bad.anim.play("guard", 0.2)
+	if not weak.anim.is_playing():
+		weak.anim.play("calm", 0.2)
+	if trouble["left"] <= 0.0:
+		_over("")
+
+func _find_trouble() -> void:
+	var bads: Array = ["boy", "girl"] if young() else ["man", "worker", "student"]
+	var weaks: Array = ["boy", "girl"] if young() else ["elder", "student", "man"]
+	var camera := get_viewport().get_camera_3d()
+	var unseen := func(n: Node3D) -> bool: return camera == null or not camera.is_position_in_frustum(n.global_position + Vector3(0, 1, 0))
+	var all: Array = game.crowd.free_walkers(9.0, 60.0).filter(unseen)
+	var bad: Array = all.filter(func(n: Node3D) -> bool: return n.get_meta("type") in bads and n.global_position.distance_to(game.player.global_position) < 30.0)
+	if bad.is_empty():
+		return
+	var weak: Array = all.filter(func(n: Node3D) -> bool: return n != bad[0] and n.get_meta("type") in weaks and n.get_meta("female") == bad[0].get_meta("female"))
+	if weak.is_empty():
+		return
+	game.actions.first_today("trouble")
+	begin(bad[0], weak[0])
+
+func begin(bad: Node3D, weak: Node3D) -> void:
+	for n: Node3D in [bad, weak]:
+		n.busy = true
+		n.anim.speed_scale = 1.0
+	var ahead := Vector3(sin(bad.rotation.y), 0, cos(bad.rotation.y))
+	weak.crossing = null
+	weak.waiting = null
+	weak.global_position = bad.global_position + ahead * 0.95
+	weak.rotation.y = bad.rotation.y + PI
+	trouble = {"bad": bad, "weak": weak, "heat": 1 if young() else 2, "left": 40.0, "swing": 0.6}
+	game.hud.show_toast("Raised voices nearby. Somebody is being pushed about.", 5.0)
+
+func _step_in() -> void:
+	var weak: Node3D = trouble["weak"]
+	var bad: Node3D = trouble["bad"]
+	var him := "her" if game.actions.female(weak) else "him"
+	var small := young()
+	var pick: int = await game.popup.ask(game.actions.name_of(bad), "%s is pushing %s about." % [game.actions.name_of(bad).get_slice(",", 0), game.actions.name_of(weak).get_slice(",", 0)],
+		["Stand beside %s and say: stop, that is enough" % him, "Fetch a grown-up" if small else "Speak calmly to both", "Step between them", "Walk past"])
+	if trouble.is_empty():
+		return
+	match pick:
+		0:
+			trouble["heat"] = 1
+			await calm()
+		1:
+			if small:
+				_over("fetched")
+			else:
+				await calm()
+		2:
+			_turn_on_player()
+		3:
+			GameState.remember("trouble", "walked_past", false, [game.actions.id_of(weak)])
+			game.hud.show_toast("You walk on. The voices follow you for a while.")
+
+func _turn_on_player() -> void:
+	var bad: Node3D = trouble["bad"]
+	var weak: Node3D = trouble["weak"]
+	trouble = {}
+	_resume(weak)
+	GameState.change_trust(game.actions.id_of(weak), 10.0)
+	GameState.remember("trouble", "protected", true, [game.actions.id_of(weak)])
+	_engage(bad, true, 1 if young() else 2)
+
+func _over(how: String) -> void:
+	var bad: Node3D = trouble["bad"]
+	var weak: Node3D = trouble["weak"]
+	trouble = {}
+	_resume(bad)
+	_resume(weak)
+	if how == "":
+		return
+	GameState.change_trust(game.actions.id_of(weak), 10.0)
+	GameState.remember("trouble", "protected", true, [game.actions.id_of(weak)])
+	_good(["Fetched help for someone", 5.0, 2.0] if how == "fetched" else ["Stood up for someone weaker", 6.0, 2.0], "calmed", bad)
+	if how == "fetched":
+		game.hud.show_toast("A neighbour comes with you, and it stops at once.", 4.5)
+
+## Before sleep, a journey or a new day.
+func drop() -> void:
+	if not trouble.is_empty():
+		_over("")
+	if foe:
+		var n := foe
+		foe = null
+		game.player.stance = ""
+		game.hud.meter("", 0.0)
+		_resume(n)
+	quiet = 0.0

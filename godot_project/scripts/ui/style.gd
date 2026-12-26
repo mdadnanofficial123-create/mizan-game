@@ -109,6 +109,23 @@ static func corner(right: bool) -> TextureRect:
 	t.offset_bottom = 300.0 if right else 220.0
 	return t
 
+## A frame of shadow that leaves the middle of the view clear.
+static func edges() -> TextureRect:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(INK, 0.0))
+	g.gradient.set_color(1, Color(INK, 0.85))
+	g.gradient.set_offset(0, 0.45)
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.1, 0.5)
+	var t := TextureRect.new()
+	t.texture = g
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return t
+
 ## A see-through answer. The one in focus gets a brass edge as well as a lighter fill.
 static func choice(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 14)

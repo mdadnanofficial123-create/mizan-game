@@ -119,7 +119,26 @@ func remember(id: String, choice: String, good: bool, who: Array = []) -> void:
 	memory.append({"id": id, "choice": choice, "good": good, "who": who, "stage": stage_id, "age": age(), "day": day})
 
 func open_faults() -> Array:
-	return ledger.filter(func(e: Dictionary) -> bool: return not e["good"] and not e["repaired"])
+	return ledger.filter(func(e: Dictionary) -> bool: return not e["good"] and not e["repaired"] and not e.has("harmed"))
+
+## Harm done to one person. Only that person can forgive it.
+func wrongs(id: String) -> Array:
+	return ledger.filter(func(e: Dictionary) -> bool: return e.get("harmed", "") == id and not e["repaired"])
+
+func forgiven(id: String) -> void:
+	var back := 0.0
+	for e: Dictionary in wrongs(id):
+		e["repaired"] = true
+		back += absf(e["deen"]) * 0.6
+	HonorManager.add_honor(ceilf(back))
+	stats_changed.emit()
+
+## How far somebody trusts the player, from -100 to 100. Kept with the steps, so older saves need no change.
+func trust(id: String) -> float:
+	return float(steps.get("trust", {}).get(id, 0.0))
+
+func change_trust(id: String, by: float) -> void:
+	steps.get_or_add("trust", {})[id] = clampf(trust(id) + by, -100.0, 100.0)
 
 ## Making amends restores most of what was lost, but the entry stays in the book.
 func make_amends() -> int:

@@ -10,6 +10,7 @@ var players := {}
 var adhan_player: AudioStreamPlayer
 var indoors := true
 var hush := 0.0
+var calm := 0.0  # Stillness in prayer, from 0 to 1. The city fades and slow breathing is heard.
 var next_bird := 2.0
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_add("horn", _horn(), -20.0)
 	for i in 3:
 		_add("bird%d" % i, _bird(i), -27.0)
+	_add("breath", _breath(), -60.0, true)
 	players["city"].play()
 	for path: String in ADHAN_FILES:
 		if ResourceLoader.exists(path):
@@ -31,8 +33,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
 	var night := PrayerClock.hour > 21.0 or PrayerClock.hour < 5.5
-	var goal := CITY_DB - (11.0 if indoors else 0.0) - (6.0 if night else 0.0) - (10.0 if hush > 0.0 else 0.0)
+	var goal := CITY_DB - (11.0 if indoors else 0.0) - (6.0 if night else 0.0) - (10.0 if hush > 0.0 else 0.0) - 16.0 * calm
 	players["city"].volume_db = lerpf(players["city"].volume_db, goal, minf(1.0, delta * 2.5))
+	if players["breath"].playing:
+		players["breath"].volume_db = lerpf(-46.0, -30.0, calm)
 	next_bird -= delta
 	if next_bird <= 0.0:
 		next_bird = randf_range(3.0, 11.0)
@@ -44,6 +48,13 @@ func adhan() -> void:
 	if adhan_player:
 		hush = maxf(hush, adhan_player.stream.get_length())
 		adhan_player.play()
+
+func pray(on: bool) -> void:
+	calm = 0.0
+	if on:
+		players["breath"].play()
+	else:
+		players["breath"].stop()
 
 func play(id: String) -> void:
 	players[id].play()
@@ -70,6 +81,20 @@ func _noise(seconds: float, cut: float, swell: float) -> AudioStreamWAV:
 		var t := i / float(n)
 		var env := 1.0 - swell + swell * (0.5 - 0.5 * cos(t * TAU * 2.0))
 		out[i] = low * gain * env * minf(1.0, minf(t, 1.0 - t) * 25.0)
+	return _wav(out)
+
+## One slow breath: in for a little under two seconds, out for longer, then a pause.
+func _breath() -> AudioStreamWAV:
+	var n := int(5.0 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		var t := i / float(RATE)
+		var inward := t < 1.8
+		low += (randf_range(-1.0, 1.0) - low) * (0.16 if inward else 0.09)
+		var env := sin(PI * t / 1.8) * 0.7 if inward else (pow(sin(PI * (t - 1.9) / 2.5), 1.5) if t > 1.9 and t < 4.4 else 0.0)
+		out[i] = low * env * 1.6
 	return _wav(out)
 
 ## Folds the last second over the start, so a looping sound has no gap or click.

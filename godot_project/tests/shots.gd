@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, district, inside, people, rides, faith, life, fps), GENDER.
+## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, district, inside, people, rides, acts, deeds, khushu, anger, sport, faith, life, fps), GENDER.
 ## godot --path godot_project -s tests/shots.gd
 var dir := OS.get_environment("SHOT_DIR")
 var cam: Camera3D
@@ -173,6 +173,152 @@ func _initialize() -> void:
 		p.stand_up()
 		quit()
 		return
+	if group == "khushu":
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.hud.visible = true
+		g.hud.toast_box.hide()
+		gs.wudu = true
+		clock.hour = 12.3
+		g.crowd.call_to_prayer()
+		clock.hour = 12.4
+		g._guard(g._pray.bind("carpet", clock.due()))
+		while not g.salah.active:
+			await process_frame
+		for i in 14:
+			await wait(1.9)
+			if i in [0, 1, 2, 4, 5, 13]:
+				await snap("k_%s%d" % ["g" if gender == "girl" else "", i])
+			g.salah.advanced.emit()
+			if i == 6:
+				await wait(0.35)
+				await snap("k_rise")
+		quit()
+		return
+	if group == "deeds":
+		var p: CharacterBody3D = g.player
+		var lawn := Vector3(-60, 0.02, 57)
+		var bring := func(type: String, at: Vector3) -> Node3D:
+			var n: Node3D = g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.get_meta("type") == type and not o.has_meta("post"))[0]
+			n.crossing = null
+			n.route = []
+			n.visible = true
+			n.global_position = at
+			n.settle_down()
+			return n
+		g.hud.toast_box.hide()
+		p.global_position = lawn + Vector3(0, 0.1, 1.2)
+		p.face(lawn)
+		var boy: Node3D = bring.call("boy", lawn)
+		var man: Node3D = bring.call("man", lawn + Vector3(6, 0, 0))
+		look(lawn + Vector3(2.3, 1.1, 0.9), lawn + Vector3(0, 0.75, 0.5))
+		await wait(0.5)
+		g._guard(g.actions.open)
+		await wait(0.3)
+		g.actions.wheel._point(g.actions.wheel.size / 2.0 + Vector2(100, -60))
+		await wait(0.1)
+		await snap("d_wheel")
+		g.actions.wheel.picked.emit("")
+		await wait(0.2)
+		for a: Array in [["shake", boy, 1.2], ["hug", boy, 1.5], ["shake", man, 1.2], ["comfort", boy, 1.3]]:
+			gs.change_trust(g.actions.id_of(a[1]), 5.0)
+			var c: Vector3 = a[1].global_position
+			p.global_position = c + Vector3(0, 0.1, 1.2)
+			look(c + Vector3(2.1, 1.2, 0.9), c + Vector3(0, 0.75, 0.4))
+			g._guard(g.actions.perform.bind(a[0], a[1]))
+			await wait(a[2])
+			await snap("d_%s_%s" % [a[0], a[1].get_meta("type")])
+			await wait(2.5)
+		p.sit({"pos": p.global_position, "yaw": 0.6, "pose": "ground"})
+		look(p.global_position + Vector3(1.4, 1.0, 1.8), p.global_position + Vector3(0, 0.4, 0))
+		await wait(0.9)
+		await snap("d_ground")
+		quit()
+		return
+	if group == "sport":
+		var p: CharacterBody3D = g.player
+		var s: Node = g.sport
+		g.hud.toast_box.hide()
+		look(s.RING + Vector3(3.6, 1.9, 2.6), s.RING + Vector3(0, 0.7, 0))
+		await wait(0.5)
+		g._guard(s.wrestle)
+		await wait(0.3)
+		g.popup.choose(0)
+		await wait(2.4)
+		await snap("s_wrestle")
+		for i in 60:
+			await wait(0.3)
+			if g.popup.visible:
+				break
+		await snap("s_down")
+		g.popup.choose(0)
+		await wait(4.0)
+		cam.current = false
+		p.get_node("SpringArm3D/Camera3D").current = true
+		g._guard(s.race)
+		await wait(0.3)
+		g.popup.choose(0)
+		await wait(3.6)
+		await snap("s_race")
+		quit()
+		return
+	if group == "anger":
+		gs.start_exploring("boy")
+		reload_current_scene()
+		await wait(5.0)
+		g = current_scene
+		clock.running = false
+		clock.hour = 10.0
+		var p: CharacterBody3D = g.player
+		g.hud.toast_box.hide()
+		var c := Vector3(-60, 0.02, 57)
+		cam = Camera3D.new()
+		g.add_child(cam)
+		cam.current = true
+		look(c + Vector3(2.9, 1.7, 1.6), c + Vector3(0, 0.95, 0.5))
+		var of := func(type: String) -> Node3D: return g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.get_meta("type") == type and not o.has_meta("post"))[0]
+		var bad: Node3D = of.call("worker")
+		bad.route = []
+		bad.crossing = null
+		bad.global_position = c
+		bad.rotation.y = 0.0
+		g.fight.begin(bad, of.call("elder"))
+		p.global_position = c + Vector3(-2.0, 0.1, 0.4)
+		p.face(c)
+		await wait(0.9)
+		await snap("x_trouble")
+		p.global_position = c + Vector3(0, 0.1, 1.1)
+		g.fight._turn_on_player()
+		of.call("elder").global_position = c + Vector3(-3, 0, -2)
+		p.face(c)
+		g.fight.next = 0.1
+		await wait(0.55)
+		await snap("x_attack")
+		g.fight.next = 9.0
+		await wait(1.2)
+		p.face(bad.global_position)
+		p.act("blocking")
+		await wait(0.2)
+		await snap("x_block")
+		await wait(0.8)
+		p.face(bad.global_position)
+		p.act("strike")
+		await wait(0.26)
+		await snap("x_strike")
+		await wait(0.7)
+		g._guard(g.fight._holding.bind(bad))
+		await wait(1.0)
+		await snap("x_hold")
+		await wait(1.5)
+		if g.fight.foe == null:
+			g.fight._engage(bad, true, 1)
+		p.global_position = bad.global_position + Vector3(0, 0, 1.0)
+		p.face(bad.global_position)
+		g.fight._hit("strike")
+		await wait(1.3)
+		await snap("x_down")
+		quit()
+		return
 	if group == "faith":
 		g.hud.visible = false
 		for v: Array in [["f_front", Vector3(17.5, 2.0, -3.4), Vector3(19, 2.6, -14)], ["f_hall", Vector3(19.6, 2.1, -12.2), Vector3(19, 1.7, -22)], ["f_mihrab", Vector3(17.2, 1.6, -18.2), Vector3(20.2, 1.5, -22)], ["f_wudu", Vector3(6.0, 2.0, -10.6), Vector3(9.8, 0.9, -15)],
@@ -189,7 +335,7 @@ func _initialize() -> void:
 		g._guard(g._wudu)
 		await wait(0.9)
 		await snap("w_1")
-		for s: Array in [[2.4, "w_2"], [2.1, "w_3"], [2.1, "w_4"], [4.0, "w_5"], [1.3, "w_6"]]:
+		for s: Array in [[3.0, "w_2"], [2.4, "w_3"], [3.0, "w_4"], [6.6, "w_5"], [1.3, "w_6"]]:
 			await wait(s[0])
 			await snap(s[1])
 		quit()

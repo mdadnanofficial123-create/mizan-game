@@ -43,6 +43,9 @@ func toggle_head() -> void:
 	if not GameState.is_girl() and not (current()["look"].has("head") or current()["look"].has("kufi")):
 		game.hud.show_toast("There is no cap with these clothes.")
 		return
+	if game.player.carrying:
+		game.hud.show_toast("Your hands are full.")
+		return
 	GameState.head_on = not GameState.head_on
 	# The hands go up first, and the cap or scarf changes when they get there.
 	game.player.act("cap_on" if GameState.head_on else "cap_off")

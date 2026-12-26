@@ -1,6 +1,6 @@
 # Plan for phases 2 to 6
 
-Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md. Phase 2 has started, with its own plan in PHASE_2_PLAN.md.
+Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md. Phase 2 is built; its plan is PHASE_2_PLAN.md.
 Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 5 is played.
 
 ## How we move from phase to phase

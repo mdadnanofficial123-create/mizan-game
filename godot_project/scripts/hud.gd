@@ -37,6 +37,10 @@ var adhan_run := 0
 var missions: Node
 var show_all := false
 var notes := 0
+var meter_box: VBoxContainer
+var calm_edge: TextureRect
+var meter_text: Label
+var meter_bar: ProgressBar
 
 func _ready() -> void:
 	add_to_group("hud")
@@ -46,6 +50,9 @@ func _ready() -> void:
 	add_child(shade)
 	add_child(Style.corner(false))
 	add_child(Style.corner(true))
+	calm_edge = Style.edges()
+	calm_edge.modulate.a = 0.0
+	add_child(calm_edge)
 	_build_stats()
 	_build_map()
 	tasks = _column(Control.PRESET_TOP_RIGHT, Vector2(-20, 18), 255)
@@ -119,6 +126,18 @@ func _build_bottom() -> void:
 	bottom.offset_right = 290
 	bottom.offset_top = -30
 	bottom.offset_bottom = -30
+	meter_box = VBoxContainer.new()
+	meter_box.custom_minimum_size.x = 170
+	meter_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	meter_text = _text("", 11, Style.SOFT)
+	meter_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meter_bar = Style.bar(Style.CREAM)
+	meter_bar.max_value = 1.0
+	meter_bar.step = 0.001
+	meter_box.add_child(meter_text)
+	meter_box.add_child(meter_bar)
+	meter_box.hide()
+	bottom.add_child(meter_box)
 	prompt_box = HBoxContainer.new()
 	prompt_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	prompt_box.add_theme_constant_override("separation", 8)
@@ -148,7 +167,7 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    E use    C cap or scarf    Ctrl crouch    Tab all goals    M map    Esc pause", 11, Style.SOFT)
+	keys = _text("WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    Tab goals    M map    Esc pause", 11, Style.SOFT)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -264,6 +283,18 @@ func _process(_delta: float) -> void:
 func show_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_box.visible = text != ""
+
+## A thin bar for breath or balance, from 0 to 1. An empty text takes it away.
+func meter(text: String, value: float) -> void:
+	meter_box.visible = text != ""
+	meter_text.text = text
+	meter_bar.value = value
+
+## Dark, soft edges around the view while the player is still in prayer.
+func vignette(alpha: float) -> void:
+	calm_edge.modulate.a = alpha
+	for c: Control in [who.get_parent(), map.get_parent(), tasks]:
+		c.modulate.a = 1.0 - alpha  # Goals and numbers can wait.
 
 func hide_prompt() -> void:
 	prompt_box.visible = false

@@ -25,6 +25,9 @@ A stage has main missions, side missions, daily habits and surprise moral choice
 - **Deen** runs from -100 to +100 and starts at 0. **Barakah** runs from 0 to 100 and starts at 50. **Coins** are money.
 - In childhood, deeds are scaled down by `deen_scale` and slips are marked not accountable.
 - Tawbah through Mother restores 60% of what was lost. This is redesigned in phase 3.
+- Harm to a person is a ledger entry with `harmed`. Only that person can forgive it (60% returns). `GameState.trust(id)` runs from -100 to 100.
+- Defending yourself or someone weaker costs nothing while it is needed. Hitting someone who is down always costs.
+- Kind acts count once a day for each person, and at most eight a day. A child can never be hit, and a child can only push.
 - The player picks a fiqh ruleset (Strict, Moderate or Custom) for matters scholars differ on.
 - Hardship is never shown as proof of sin, or wealth as proof of good. Both can be tests.
 - Prophets and angels are never depicted.
@@ -58,7 +61,10 @@ All paths are inside `godot_project/`.
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
-| Prayer postures | `scripts/salah.gd`, `scripts/world/postures.gd` |
+| Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |
+| Action wheel, helping people | `data/actions.json`, `scripts/actions.gd`, `scripts/ui/wheel.gd` |
+| Harm, defence, anger | `scripts/fight.gd` |
+| Wrestling and the race | `scripts/sport.gd` |
 | People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
 | Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
@@ -82,7 +88,7 @@ All paths are inside `godot_project/`.
 ## Saves
 
 - Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
-- `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) and `save_v3.json` (end of phase 1, before chosen looks) are test saves. Keep them, and
+- `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) `save_v3.json` (end of phase 1, before chosen looks) and `save_v4.json` (end of phase 2) are test saves. Keep them, and
   add one for each new version. The game now writes version 4.
 
 ## Conventions
@@ -94,7 +100,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life` or `moves`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport` or `salah`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

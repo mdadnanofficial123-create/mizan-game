@@ -34,6 +34,7 @@ const TABLE := {
 	"dua_stand": {"head": Vector3(8, 0, 0), "arm": {"from": "chest", "to": Vector3(0.040, 0.035, 0.150), "elbow": Vector3(0.6, -1, -0.2), "hand": Vector3(-0.10, 0.62, 0.75), "palm": Vector3(-0.1, 0.75, -0.65), "curl": 0.16}},
 	# --- Sitting and riding ---
 	"bench": {"with": "SEAT", "spine": Vector3(4, 0, 0), "arm": ON_LAP},
+	"ground": {"hips": Vector3(0, 0.072, -0.06), "pelvis": Vector3(-6, 0, 0), "spine": Vector3(12, 0, 0), "leg_l": {"thigh": Vector3(0.75, 0.12, 0.8), "shin": Vector3(-1, -0.22, 0.10), "knee": Vector3(0.6, 0.5, 1), "foot": Vector3(-0.7, -0.1, 0.6)}, "leg_r": {"thigh": Vector3(-0.75, 0.10, 0.8), "shin": Vector3(1, -0.22, -0.30), "knee": Vector3(-0.6, 0.5, 1), "foot": Vector3(0.7, -0.1, 0.6)}, "arm": ON_LAP},
 	"sofa": {"with": "SEAT", "pelvis": Vector3(-14, 0, 0), "spine": Vector3(4, 0, 0), "head": Vector3(8, 0, 0), "arm": ON_LAP, "arm_l": {"to": Vector3(0.02, 0.055, -0.09)}},
 	"cycle": {"dip": Vector3(0, 0.040, 0), "pelvis": Vector3(14, 0, 0), "head": Vector3(-8, 0, 0), "leg": {"thigh": Vector3(0.1, -0.5, 0.8), "shin": Vector3(0, -1, -0.1)},
 		"arm": {"up": Vector3(0.18, -0.75, 0.6), "fore": Vector3(0.0, -0.1, 1), "world": true, "hand": Vector3(0, -0.15, 1), "palm": DOWN, "curl": 0.75}},

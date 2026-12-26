@@ -1,6 +1,6 @@
 # Phase 2 plan: characters, actions and worship
 
-Status: 4 of 10 steps finished. Started 26 December 2026. The user approved all steps in one go.
+Status: 10 of 10 steps finished. Started 26 December 2026. The user approved all steps in one go.
 Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_2_TO_6_PLAN.md.
 
 ## Goal
@@ -64,3 +64,11 @@ Frame rate did not drop.
 bot, moves, checks that every age, man and woman, fits every prayer posture without going through the floor. It found
 toes 3 mm too low, now fixed. Saves are version 4 and hold the chosen look. Player speeds were kept, so the normal
 pace is a light jog.
+
+**Steps 5 to 10, 26 December 2026.** The wheel is on Q. Mouse buttons strike and block, X
+pushes, V holds back, Space steps aside, E calms. Harm is recorded against the person harmed, and only that person can
+forgive it: tawbah with Mother no longer covers it. Trust for each person is kept in the steps of the save, so the
+save version stayed at 4. The wheel also offers Calm down and Say sorry when they apply. Wudu takes about 23 seconds
+the first time and 17 after that. Each prayer is shown in full the first time in a stage; after that the player picks
+every rak'ah, or the first and last only. Father leads when the player is there, and otherwise the nearest man. Not
+built: rolled sleeves for women and for thobes, and recitation sound.

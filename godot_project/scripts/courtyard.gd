@@ -14,6 +14,9 @@ const Clothes := preload("res://scripts/clothes.gd")
 const Crowd := preload("res://scripts/world/crowd.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Seats := preload("res://scripts/seats.gd")
+const Actions := preload("res://scripts/actions.gd")
+const Fight := preload("res://scripts/fight.gd")
+const Sport := preload("res://scripts/sport.gd")
 const Props := preload("res://scripts/props.gd")
 const Missions := preload("res://scripts/missions.gd")
 const Salah := preload("res://scripts/salah.gd")
@@ -38,6 +41,9 @@ var rides: Node3D
 var clothes: Node
 var errands: Node
 var seats: Node
+var actions: Node
+var fight: Node
+var sport: Node
 var football: Area3D
 var markers := {}
 var spots := {}
@@ -57,6 +63,7 @@ func _ready() -> void:
 	add_child(missions)
 	hud.missions = missions
 	salah = Salah.new()
+	salah.game = self
 	add_child(salah)
 	sound = Soundscape.new()
 	add_child(sound)
@@ -74,6 +81,15 @@ func _ready() -> void:
 	seats = Seats.new()
 	seats.game = self
 	add_child(seats)
+	fight = Fight.new()
+	fight.game = self
+	actions = Actions.new()
+	actions.game = self
+	add_child(actions)
+	add_child(fight)
+	sport = Sport.new()
+	add_child(sport)
+	sport.setup(self)
 	errands = Errands.new()
 	errands.game = self
 	add_child(errands)
@@ -317,6 +333,8 @@ func _talk(id: String) -> void:
 		n.settle_down()
 
 func _speak(id: String, n: Node3D) -> void:
+	if await fight.sorry(n):
+		return
 	var faults := GameState.open_faults()
 	if id == "mother" and faults.size() > 0:
 		var pick: int = await popup.ask("Mother", "She can tell something is on your heart. \"Whatever it is, Allah loves those who turn back to Him.\"",
@@ -339,6 +357,7 @@ func _wudu() -> void:
 	hud.refresh_tasks()
 
 func _pray(id: String, prayer: Dictionary) -> void:
+	fight.drop()
 	hud.hide_lines()
 	clothes.cover()
 	PrayerClock.running = false
@@ -350,13 +369,21 @@ func _pray(id: String, prayer: Dictionary) -> void:
 		carried.visible = false
 	var rows := _line_up(id)
 	var old := [player.yaw, player.pitch, player.spring_arm.spring_length]
-	player.yaw = deg_to_rad(62)
-	player.pitch = deg_to_rad(-14)
+	# In the masjid from the front, between the imam and the row, so that nobody hides the player.
+	var front: bool = id == "carpet" and not GameState.is_girl()
+	player.yaw = deg_to_rad(143 if front else 62)
+	player.pitch = deg_to_rad(-15 if front else -20)
 	player.spring_arm.spring_length = 3.6
 	player.anim.stop(true)
 	Look.shoes(player.model, false)
 	await hud.fade_to(0.0)
-	var khushu: float = await salah.perform(hud, prayer, rows.map(func(n: Node3D) -> Node3D: return n.model))
+	# The first prayer of a life stage is always shown in full.
+	var seen: String = "salah_seen_" + GameState.stage_id
+	var first: bool = not GameState.steps.has(seen)
+	var short: bool = not first and bool(GameState.steps.get("short_salah", false))
+	var imam: Node3D = people["father"] if id == "carpet" else null
+	var behind := rows.filter(func(n: Node3D) -> bool: return n != imam).map(func(n: Node3D) -> Node3D: return n.model)
+	var khushu: float = await salah.perform(prayer, imam.model if imam else null, behind, short)
 	await hud.fade_to(1.0)
 	for n: Node3D in rows:
 		Postures.release(n.model)
@@ -377,6 +404,10 @@ func _pray(id: String, prayer: Dictionary) -> void:
 	PrayerClock.running = true
 	await hud.fade_to(0.0)
 	GameState.mark_prayed(prayer["id"], 5.0 if khushu >= 0.7 else 2.5)
+	if first:
+		GameState.steps[seen] = true
+		var pick: int = await popup.ask("How prayers are shown", "You prayed every rak'ah of %s. All of them are always prayed. How should they be shown from now on? You can change this in the pause menu." % prayer["name"], ["Show every rak'ah", "Show the first and the last rak'ah"])
+		GameState.steps["short_salah"] = pick == 1
 	hud.show_toast("%s is prayed. %s" % [prayer["name"], "You were still and present." if khushu >= 0.7 else "Try to settle in each posture before moving on."], 5.0)
 	hud.refresh_tasks()
 
@@ -459,6 +490,7 @@ func begin_day() -> void:
 	GameState.save_game()
 	rides.park_all()
 	errands.drop()
+	fight.drop()
 	player.global_position = world.spawn
 	player.model.rotation.y = 0.6
 	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))
@@ -530,9 +562,14 @@ func _pause() -> void:
 	var options := ["Continue"]
 	if not GameState.profile["ironman"] and not GameState.explore:
 		options.append("Start this day again")
+	var views := ["Prayers: every rak'ah shown. Change to the shorter view", "Prayers: shorter view. Change to every rak'ah"]
+	options.append(views[1 if GameState.steps.get("short_salah", false) else 0])
 	options.append("Leave the city" if GameState.explore else "Save this morning and quit to the menu")
-	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, E use, C cap or scarf, M map, Tab all goals." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals.\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
+		return
+	if pick == options.size() - 2:
+		GameState.steps["short_salah"] = not GameState.steps.get("short_salah", false)
 		return
 	if pick == options.size() - 1:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

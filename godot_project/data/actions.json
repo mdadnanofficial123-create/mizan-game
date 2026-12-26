@@ -1,0 +1,28 @@
+{
+  "actions": [
+    {"id": "greet", "name": "Greet", "needs": true},
+    {"id": "shake", "name": "Shake hands", "needs": true},
+    {"id": "hug", "name": "Hug", "needs": true},
+    {"id": "comfort", "name": "Comfort", "needs": true},
+    {"id": "give", "name": "Give", "needs": true},
+    {"id": "help", "name": "Help up", "needs": true},
+    {"id": "wave", "name": "Wave"},
+    {"id": "sit", "name": "Sit"},
+    {"id": "dua", "name": "Make dua"},
+    {"id": "tidy", "name": "Tidy up"}
+  ],
+  "greet": ["Wa alaykumu s-salam wa rahmatullah.", "Wa alaykumu s-salam. How are you?", "Wa alaykumu s-salam. May your day be blessed."],
+  "shake": ["Good to see you.", "MashaAllah, a firm hand.", "May Allah bless you."],
+  "hug": ["I needed that.", "You are dear to me.", "May Allah keep you."],
+  "comfort": ["Thank you. It is a long day.", "Alhamdulillah, it will pass.", "It helps that you asked."],
+  "give": ["May Allah put barakah in what you have.", "You did not have to. May Allah reward you."],
+  "help": ["Alhamdulillah, nothing is broken. May Allah reward you.", "I did not see that kerb. Thank you."],
+  "duas": [
+    {"ar": "رَبِّ زِدْنِي عِلْمًا", "tr": "Rabbi zidni 'ilma", "en": "My Lord, increase me in knowledge (Quran 20:114)"},
+    {"ar": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", "tr": "Rabbana atina fi-d-dunya hasanatan wa fi-l-akhirati hasanatan wa qina 'adhaba-n-nar", "en": "Our Lord, give us good in this world and good in the next, and protect us from the Fire (Quran 2:201)"},
+    {"ar": "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", "tr": "Rabbi-rhamhuma kama rabbayani saghira", "en": "My Lord, have mercy on them as they raised me when I was small (Quran 17:24)"}
+  ],
+  "witness": ["Fear Allah! What did he do to you?", "Stop that at once!", "That is not how we treat each other here."],
+  "witness_f": ["Fear Allah! What did she do to you?", "Stop that at once!", "That is not how we treat each other here."],
+  "hurt": {"child": "Why did you do that?", "elder": "I am old enough to be your grandfather. Is this how you were raised?", "adult": "What is wrong with you?"}
+}

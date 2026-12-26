@@ -4,9 +4,10 @@ Last updated: 26 December 2026
 
 NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
-Phase 2 (characters, actions and worship), 4 of 10 steps finished.
-Next: step 5, action wheel.
-Waiting for: nothing. The user approved the whole of phase 2 in one go.
+Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
+Next: the user plays phases 1 and 2, then phase 3 (mizan consequences) is explained and approved.
+Waiting for: the user to play, a person of knowledge to check the worship and the rules on force,
+and an adhan recording.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -16,7 +17,7 @@ always open. Life ends with the Book of Deeds and a reflection toward Jannah.
 
 THE EIGHT PHASES
 1. Modern world              BUILT         PHASE_1_PLAN.md
-2. Characters and actions    IN PROGRESS   PHASE_2_PLAN.md
+2. Characters and actions    BUILT         PHASE_2_PLAN.md
 3. Mizan consequences        Planned       PHASES_2_TO_6_PLAN.md
 4. Adult tone and voices     Planned       same file
 5. Youth (14-17)             Planned       same file
@@ -30,19 +31,19 @@ PHASE 2 STEPS
 [x] 2. All ages, men and women, in the whole city
 [x] 3. Movement, reaching and sitting
 [x] 4. Choosing your look, cap and scarf acted out
-[ ] 5. Action wheel
-[ ] 6. Attack and defend, with consequences
-[ ] 7. Sport: wrestling and running
-[ ] 8. Wudu on the new bodies
-[ ] 9. Full namaz and congregation
-[ ] 10. Testing and documents
+[x] 5. Action wheel
+[x] 6. Attack and defend, with consequences
+[x] 7. Sport: wrestling and running
+[x] 8. Wudu on the new bodies
+[x] 9. Full namaz and congregation
+[x] 10. Testing and documents
 
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
   prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
 - A city about 190 m across: 16 blocks in districts, a river, traffic with lights and buses on
   every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
-- 47 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
+- 49 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
   family has a daily routine. Up to 12 come to the masjid, and latecomers join the row.
 - A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
   the city, in the menu, is a free walk as an adult without missions or saving.
@@ -51,8 +52,15 @@ WHAT WORKS TODAY
   They blink, look around and move their mouths. Feet stay planted when they walk. All built in code.
 - Choose skin, face, eyes, hair and everyday colour at the start of a life or before exploring.
 - Sit on benches, kitchen chairs and the sofa. Ctrl crouches. Things are carried in both hands.
-- Masjid with mihrab, minbar, women's area and shoe racks. Wudu has a pose and running water for each
-  of its eight parts, at the taps or at the basin at home.
+- Action wheel on Q: greet, shake hands, hug, comfort, give, help up, wave, sit, dua, tidy.
+- Attack and defend. Harm without cause costs Deen and trust, witnesses react, and only the person harmed
+  can forgive it. Defending is no sin. Calming, holding back and walking away always work. Nobody can hit a
+  child, and children only push. Once a day somebody trips, and once a day somebody is pushed about.
+- Friendly wrestling on the sand ring and a race around the pitch in City Park.
+- Masjid with mihrab, minbar, women's area and shoe racks. Wudu in order, each part the full number of
+  times, at the taps or at the basin at home.
+- Every prayer has all its rak'ahs and both sittings. The imam moves first. Being still brings quiet, slow
+  breathing and a closer view. A shorter view can be chosen after the first full prayer.
 - Shop with full shelves, a market, an ice cream kiosk, cats to stroke, football with the boys in
   City Park, and one paid errand a day.
 - City hum, birds, passing cars and door sounds, all made in code.
@@ -61,8 +69,8 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All fourteen test bots pass. 203 to 242 frames per second on average at 1080p
-  on the main computer, slowest 1% at 99 or more.
+- All eighteen test bots pass. 210 to 249 frames per second on average at 1080p
+  on the main computer, slowest 1% at 104 or more.
 - Not yet played through by a person.
 
 KNOWN GAPS
@@ -71,7 +79,10 @@ KNOWN GAPS
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
 - The look can only be chosen at the start, not changed later in the same life.
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
-- Only one rak'ah of each prayer is shown (phase 2).
+- Fights, sport and prayers were played by bots and seen in pictures only. How they feel is not known.
+- Prayer is silent apart from breathing. There is no recitation and no adhan recording yet.
+- Postures, prayer wording, the three duas, the hadith after wrestling, touch between men and women, and the
+  rules on force are not checked by a person of knowledge.
 - The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
   knowledge, with the rest.
 - The beard rule in the menu does nothing until phase 5.
@@ -100,7 +111,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, C cap or scarf, Ctrl crouch, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, Ctrl crouch, Q actions, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -131,3 +142,4 @@ HISTORY
 26 Dec 2026     Phase 1 step 13: desert code removed, full tests, frame rate measured. Phase 1 ready to be played.
 26 Dec 2026     Phase 2 steps 1 and 2: eight new bodies built in code, with faces, hands and layered clothes, used by everyone.
 26 Dec 2026     Phase 2 steps 3 and 4: movement with planted feet, sitting, crouching, choosing your look, cap and scarf acted out.
+26 Dec 2026     Phase 2 steps 5 to 10: action wheel, attack and defend with consequences, wrestling and a race, wudu with full counts, whole prayers behind an imam, four new test bots.

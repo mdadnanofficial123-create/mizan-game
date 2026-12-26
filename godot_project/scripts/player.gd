@@ -25,6 +25,12 @@ var carrying := false
 var seat := {}  # The bench or chair the player is sitting on.
 var crouched := false
 var sat := 0.0
+var stance := ""  # "guard" while somebody is angry with the player.
+var blocking := false
+var dodging := 0.0
+var shove := Vector3.ZERO  # Pushed by someone, or stepping aside.
+var down := false
+var winded := false  # Out of breath in a race.
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
@@ -128,9 +134,13 @@ func _physics_process(delta: float) -> void:
 			stand_up()
 		return
 	action_time = maxf(action_time - delta, 0.0)
+	dodging = maxf(dodging - delta, 0.0)
+	shove = shove.move_toward(Vector3.ZERO, delta * 9.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if stance != "" and Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
+		dodge()
+	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		velocity.y = jump_velocity
 		_play("jump")
 
@@ -138,15 +148,20 @@ func _physics_process(delta: float) -> void:
 	var move_dir := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if action_time > 0.0:
 		move_dir = Vector3.ZERO
+	if blocking:
+		move_dir *= 0.35
 	crouched = Input.is_action_pressed("crouch") and is_on_floor()
-	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") else walk_speed)
+	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded else walk_speed)
 	velocity.x = move_toward(velocity.x, move_dir.x * speed, speed * delta * 10.0)
 	velocity.z = move_toward(velocity.z, move_dir.z * speed, speed * delta * 10.0)
+	if shove.length() > 0.1:
+		velocity.x = shove.x
+		velocity.z = shove.z
 	move_and_slide()
 	if global_position.y < -5.0:
 		global_position = Vector3(0, 0.5, 1)
 
-	if move_dir.length() > 0.1:
+	if move_dir.length() > 0.1 and not blocking:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(move_dir.x, move_dir.z), turn_speed * delta)
 
 	landing = maxf(landing - delta, 0.0)
@@ -159,12 +174,21 @@ func _physics_process(delta: float) -> void:
 
 	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0:
 		return
-	if move_dir.length() > 0.1:
+	if blocking:
+		_play("blocking")
+	elif move_dir.length() > 0.1:
 		var gait := Moves.gait(tall, Vector2(velocity.x, velocity.z).length(), carrying, crouched)
 		_play(gait[0])
 		anim.speed_scale = gait[1]
 	elif landing <= 0.0:
-		_play("crouched" if crouched else ("carry" if carrying else "idle"))
+		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
+
+## Steps out of the way, to the side the player is moving or to the right.
+func dodge() -> void:
+	var side := -1.0 if Input.is_action_pressed("move_left") else 1.0
+	act("dodge")
+	dodging = 0.5
+	shove = Basis(Vector3.UP, model.rotation.y) * Vector3(-side, 0, -0.35) * 3.6
 
 # --- Sitting -----------------------------------------------------------------
 

@@ -6,7 +6,7 @@ const Rig := preload("res://scripts/world/rig.gd")
 
 # [half step, share of the cycle on the ground, seconds, foot lift]
 const GAITS := {"walk": [0.225, 0.60, 1.0, 0.045], "jog": [0.25, 0.36, 0.62, 0.085], "run": [0.29, 0.28, 0.60, 0.13], "carry_walk": [0.205, 0.62, 0.9, 0.04], "sneak": [0.19, 0.60, 1.0, 0.05]}
-const LOOPS := ["idle", "crouched", "talk", "carry", "guard", "hold", "warm_up"]
+const LOOPS := ["idle", "blocking", "crouched", "talk", "carry", "guard", "hold", "warm_up"]
 
 static var _libraries := {}
 
@@ -174,6 +174,9 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		return {"spine": Vector3(4, 10, 0), "head": Vector3(0, -6, 0), "arm_r": {"to": Vector3(-0.03, 0.58 + y, 0.265), "elbow": Vector3(-0.6, -1, -0.4), "hand": Vector3(0.12, 0, 1), "palm": Vector3(1, 0, 0), "curl": 0.45}}
 	var hug := {"pelvis": Vector3(6, 0, 0), "spine": Vector3(8, 0, 0), "head": Vector3(4, 24, -8), "arm_l": {"from": "chest", "to": Vector3(0.02, 0.0, 0.265), "elbow": Vector3(1, -0.5, 0.3), "hand": Vector3(-0.9, 0.2, 0.1), "palm": Vector3(-0.1, 0, -1), "curl": 0.15},
 		"arm_r": {"from": "chest", "to": Vector3(-0.03, 0.07, 0.262), "elbow": Vector3(-1, 0.1, 0.3), "hand": Vector3(0.9, 0.2, 0.1), "palm": Vector3(0.1, 0, -1), "curl": 0.15}}
+	var shake_low := {"dip": Vector3(0, -0.02, -0.05), "pelvis": Vector3(30, 0, 0), "spine": Vector3(8, 10, 0), "head": Vector3(-18, -6, 0), "arm_r": {"to": Vector3(-0.03, 0.42, 0.27), "elbow": Vector3(-0.6, -1, -0.4), "hand": Vector3(0.12, 0, 1), "palm": Vector3(1, 0, 0), "curl": 0.45}}
+	var hug_low := hug.duplicate(true)
+	hug_low.merge({"dip": Vector3(0, -0.24, -0.02), "pelvis": Vector3(16, 0, 0), "leg_l": {"to": Vector3(0.06, 0.045, 0.10), "knee": Vector3(0.3, 0.2, 1)}, "leg_r": {"to": Vector3(-0.055, 0.075, -0.13), "knee": Vector3(-0.3, 0, 1), "foot": Vector3(0, -0.75, 0.65), "toes": Vector3(0, -0.1, 1)}}, true)
 	var give := {"pelvis": Vector3(4, 0, 0), "arm": {"from": "chest", "to": Vector3(0.055, -0.045, 0.255), "elbow": Vector3(0.7, -1, -0.3), "hand": Vector3(-0.15, 0.05, 1), "palm": Vector3(-0.35, 1, 0), "curl": 0.15}}
 	var comfort := {"spine": Vector3(5, 8, 0), "head": Vector3(8, -6, 6), "arm_r": {"to": Vector3(-0.06, 0.80, 0.26), "elbow": Vector3(-1, -0.6, 0), "hand": Vector3(0.1, -0.1, 1), "palm": Vector3(0, -1, 0), "curl": 0.25}}
 	var help := {"dip": Vector3(0, -0.075, -0.04), "pelvis": Vector3(26, 0, 0), "spine": Vector3(10, 10, 0), "head": Vector3(-16, 0, 0), "leg_l": {"to": Vector3(0.05, 0.045, 0.10)}, "leg_r": {"to": Vector3(-0.05, 0.045, -0.08)},
@@ -198,6 +201,8 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 	var block := guard.duplicate(true)
 	block.merge({"dip": Vector3(0, -0.055, -0.04), "spine": Vector3(10, 0, 0), "head": Vector3(14, 0, 0)}, true)
 	block["arm"] = {"from": "chest", "to": Vector3(0.025, 0.165, 0.135), "elbow": Vector3(0.6, -1, 0.5), "hand": Vector3(-0.15, 1, 0), "palm": Vector3(-0.3, 0, -1), "curl": 0.8}
+	var block2 := block.duplicate(true)
+	block2["dip"] = Vector3(0, -0.060, -0.04)
 	var dodge := guard.duplicate(true)
 	dodge.merge({"dip": Vector3(0.11, -0.10, -0.05), "pelvis": Vector3(12, -10, 16), "spine": Vector3(8, 0, 10), "head": Vector3(-10, 0, -16)}, true)
 	var hold := guard.duplicate(true)
@@ -237,6 +242,8 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		"greet": [[0.0, stand], [0.35, heart], [1.2, heart], [1.6, stand]],
 		"wave": [[0.0, stand], [0.3, wave.call(-1.0)], [0.5, wave.call(1.0)], [0.7, wave.call(-1.0)], [0.9, wave.call(1.0)], [1.1, wave.call(0.0)], [1.5, stand]],
 		"shake": [[0.0, stand], [0.4, shake.call(0.0)], [0.6, shake.call(0.025)], [0.8, shake.call(-0.015)], [1.0, shake.call(0.02)], [1.2, shake.call(0.0)], [1.6, stand]],
+		"shake_low": [[0.0, stand], [0.4, shake_low], [1.2, shake_low], [1.6, stand]],
+		"hug_low": [[0.0, stand], [0.5, hug_low], [1.7, hug_low], [2.2, stand]],
 		"hug": [[0.0, stand], [0.5, hug], [1.7, hug], [2.2, stand]],
 		"give": [[0.0, stand], [0.4, give], [1.0, give], [1.4, stand]],
 		"help": [[0.0, stand], [0.4, help], [0.8, help], [1.4, help2], [1.8, stand]],
@@ -247,6 +254,7 @@ static func _clips(old: bool, female: bool) -> Dictionary:
 		"strike": [[0.0, guard], [0.12, wind], [0.24, hit], [0.32, hit], [0.55, guard]],
 		"push": [[0.0, guard], [0.12, shove1], [0.28, shove2], [0.40, shove2], [0.65, guard]],
 		"block": [[0.0, guard], [0.10, block], [0.50, block], [0.70, guard]],
+		"blocking": [[0.0, block], [0.5, block2], [1.0, block]],
 		"dodge": [[0.0, guard], [0.16, dodge], [0.34, dodge], [0.55, guard]],
 		"hold": [[0.0, hold], [0.4, hold2], [0.8, hold]],
 		"hurt": [[0.0, stand], [0.12, hurt], [0.35, hurt], [0.75, stand]],

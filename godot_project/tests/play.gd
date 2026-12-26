@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves"] else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan == "drive":
+	if plan in ["drive", "fight"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -159,6 +159,10 @@ func _initialize() -> void:
 		"clothes": await clothes()
 		"life": await park_life()
 		"moves": await moves()
+		"acts": await acts()
+		"fight": await fights()
+		"sport": await sports()
+		"salah": await prayers()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -279,7 +283,7 @@ func objects() -> void:
 		for turn in 2:
 			# People open doors for themselves, so wait until nobody is about to walk through this one.
 			for i in 120:
-				if not g.crowd.everyone().any(func(n: Node3D) -> bool: return n.visible and not n.route.is_empty() and n.global_position.distance_to(d.global_position) < 3.5):
+				if not g.crowd.everyone().any(func(n: Node3D) -> bool: return n.visible and not n.route.is_empty() and n.global_position.distance_to(d.global_position) < 8.0):
 					break
 				await wait(0.5)
 			check(await reach(d, d.global_basis * Vector3(0, 0.1, 0.9)), id + " can be reached")
@@ -471,6 +475,336 @@ func drive() -> void:
 	await wait(0.2)
 	check(g.rides.mode == "" and p.visible and not p.frozen, "E gets out")
 
+## Every prayer has its postures, and the player, the imam and the rows pray them in the right order.
+func prayers() -> void:
+	var g := await quiet()
+	var Salah: GDScript = load("res://scripts/salah.gd")
+	for prayer: Dictionary in clock.PRAYERS:
+		var list: Array = Salah.order(prayer["id"], prayer["rakat"]).map(func(s: Array) -> String: return s[0])
+		var n: int = prayer["rakat"]
+		check(list.count("ruku") == n and list.count("qiyam") == n and list.count("sujud") == n * 2 and list.count("sit") == n and list.count("tashahhud") == (2 if n > 2 else 1) and list[0] == "takbir" and list[-1] == "salam_left" and list[-2] == "salam_right", "%s: %d rak'ahs, %d postures" % [prayer["name"], n, list.size()])
+	var short: Array = Salah.order("isha", 4, true)
+	check(short.size() < 18 and short[-1][0] == "salam_left", "the shorter view leaves out the middle")
+	# At home alone, in full, pressing E too soon in the first two postures.
+	gs.wudu = true
+	clock.hour = 5.2
+	var p: CharacterBody3D = g.player
+	g._guard(g._pray.bind("home_mat", clock.due()))
+	while not g.salah.active:
+		await process_frame
+	var seen := []
+	var hips := []
+	while g.salah.active and seen.size() < 60:
+		await wait(1.5 if seen.size() > 1 else 0.3)
+		if not g.salah.active:
+			break
+		seen.append(g.hud.banner_tr.text)
+		var sk: Skeleton3D = g.Look.skeleton_of(p.model)
+		hips.append((sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hips"))).origin.y / p.tall)
+		await tap(KEY_E)
+		await process_frame
+	check(seen.size() == 16 and hips.max() > 0.5 and hips.min() < 0.3, "Fajr at home takes %d postures" % seen.size())
+	await pick("Show the first and the last rak'ah")
+	await settle()
+	check(gs.prayed == ["fajr"] and gs.steps["short_salah"] and g.sound.calm == 0.0 and g.hud.calm_edge.modulate.a == 0.0 and not p.frozen, "it is written down, and the view goes back")
+	# In the masjid behind an imam. E too early does nothing.
+	clock.hour = 12.4
+	g._guard(g._pray.bind("carpet", clock.due()))
+	while not g.salah.active:
+		await process_frame
+	var imam: Skeleton3D = g.Look.skeleton_of(g.people["father"].model)
+	var mine: Skeleton3D = g.Look.skeleton_of(p.model)
+	var bone: int = imam.find_bone("upper_arm.L")
+	if bone < 0:
+		bone = imam.find_bone("hips")
+	await wait(0.5)
+	var line: String = g.hud.banner_tr.text
+	await tap(KEY_E)
+	check(g.hud.banner_tr.text == line, "nobody moves before the imam")
+	await wait(1.6)
+	await tap(KEY_E)
+	await wait(0.3)
+	var a0: Quaternion = imam.get_bone_pose_rotation(bone)
+	var b0: Quaternion = mine.get_bone_pose_rotation(bone)
+	await wait(0.2)
+	check(imam.get_bone_pose_rotation(bone).angle_to(a0) > mine.get_bone_pose_rotation(bone).angle_to(b0), "the imam moves first")
+	await settle()
+	check(gs.prayed.has("dhuhr") and gs.prayer_total == 2, "Dhuhr is prayed behind him")
+	# The congregation prays by itself too.
+	g.crowd.call_to_prayer()
+	var crowd: Node3D = g.crowd
+	var men: Array = crowd.jamaah.filter(func(n: Node3D) -> bool: return not n.get_meta("female"))
+	check(men.size() > 1 and men.filter(func(n: Node3D) -> bool: return n.get_meta("seat") == crowd.carpet() + crowd.IMAM).size() == 1, "one of the men leads")
+
+func mouse(button: int, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = down
+	Input.parse_input_event(e)
+
+## A quiet place on the grass with one stranger in front of the player.
+func meet(type: String, at: Vector3) -> Node3D:
+	var g := current_scene
+	var n: Node3D = g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.get_meta("type") == type and not o.has_meta("post") and not o.busy)[0]
+	n.visible = true
+	n.crossing = null
+	n.waiting = null
+	n.route = []
+	n.global_position = at
+	n.settle_down()
+	g.player.global_position = at + Vector3(0, 0.1, 1.2)
+	g.player.velocity = Vector3.ZERO
+	g.player.model.rotation.y = PI
+	await wait(0.3)
+	return n
+
+const LAWN := Vector3(-60, 0.02, 57)
+
+## Every entry of the wheel, with people it suits and people it does not.
+func acts() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var a: Node = g.actions
+	p.global_position = LAWN + Vector3(8, 0.1, 0)
+	await wait(0.3)
+	await tap(KEY_Q)
+	check(a.wheel.visible and p.frozen and a.wheel.slots[0]["off"] != "", "Q opens the wheel, and greeting needs somebody")
+	await tap(KEY_7)
+	await wait(0.4)
+	check(p.anim.current_animation == "wave" and not a.wheel.visible, "7 waves")
+	await wait(1.6)
+	check(not p.frozen and not g.busy, "and it ends")
+	var boy := await meet("boy", LAWN)
+	var id: String = a.id_of(boy)
+	var deen: float = honor.honor_score
+	await tap(KEY_Q)
+	await tap(KEY_1)
+	await wait(3.0)
+	check(honor.honor_score > deen and gs.trust(id) > 0.0 and not boy.busy, "a greeting is written down once")
+	deen = honor.honor_score
+	await a.perform("greet", boy)
+	check(honor.honor_score == deen, "and not twice in a day")
+	await a.perform("shake", boy)
+	await a.perform("hug", boy)
+	check(gs.memory.any(func(m: Dictionary) -> bool: return m["id"] == "act_hug"), "a friend can be hugged")
+	check(p.global_position.distance_to(boy.global_position) < 0.7, "and stands close (%.2f m)" % p.global_position.distance_to(boy.global_position))
+	var woman := await meet("woman", LAWN + Vector3(-9, 0, 0))
+	check(a.close_enough(woman), "a child may take a woman's hand")
+	gs.coins = 3
+	g._guard(a.perform.bind("give", woman))
+	await pick("Give 1 coin")
+	await wait(2.0)
+	check(gs.coins == 2 and gs.trust(a.id_of(woman)) >= 2.0, "a coin is given")
+	var man := await meet("man", LAWN + Vector3(9, 0, 0))
+	a.trip(man)
+	await wait(0.8)
+	check(man.has_meta("down") and p.focus and p.focus.place_id == "fallen", "somebody who tripped can be helped (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(3.2)
+	check(not man.has_meta("down") and not man.busy and a.fallen == null and not p.frozen, "and stands again")
+	a.trip(man)
+	a.lying = 0.3
+	await wait(2.2)
+	check(not man.has_meta("down") and not man.busy, "or gets up alone")
+	p.global_position = LAWN + Vector3(4, 0.1, 4)
+	await a.perform("sit", null)
+	check(not p.seat.is_empty(), "sits on the grass")
+	await a.perform("dua", null)
+	check(gs.steps["used_today"].has("dua") and not p.seat.is_empty(), "dua can be made sitting")
+	p.stand_up()
+	p.global_position = Vector3(-14, 0.1, -12)
+	await wait(0.2)
+	await a.perform("tidy", null)
+	check(gs.steps["used_today"].has("tidy"), "the house can be tidied")
+	gs.save_game()
+	var kept := gs.trust(id) as float
+	gs.steps = {}
+	check(gs.load_game() and gs.trust(id) == kept, "trust is saved")
+	gs.start_exploring("boy")
+	reload_current_scene()
+	await wait(5.0)
+	g = await quiet()
+	a = g.actions
+	woman = await meet("woman", LAWN)
+	await a.perform("shake", woman)
+	check(not gs.memory.any(func(m: Dictionary) -> bool: return m["id"] == "act_shake"), "a man greets a woman he does not know without touching")
+
+## Harm always costs, defence never does, and there is always a way out.
+func fights() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var f: Node = g.fight
+	var a: Node = g.actions
+	var man := await meet("man", LAWN)
+	var id: String = a.id_of(man)
+	var deen: float = honor.honor_score
+	var count: int = gs.ledger.size()
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.5)
+	check(honor.honor_score < deen and gs.ledger.size() > count and gs.wrongs(id).size() == 1 and gs.trust(id) < -10.0, "striking without cause costs Deen and trust (%.0f)" % (honor.honor_score - deen))
+	check(f.foe == man and not f.began and p.stance == "guard", "and he is angry")
+	mouse(MOUSE_BUTTON_RIGHT, true)
+	await wait(6.0)
+	check(f.breath == 5 and f.heat < 3, "blocking stops every blow (breath %d, anger %d)" % [f.breath, f.heat])
+	mouse(MOUSE_BUTTON_RIGHT, false)
+	deen = honor.honor_score
+	while f.foe:
+		await wait(0.1)
+		if not g.busy and f.foe:
+			g._guard(f.calm)
+			await wait(2.1)
+	check(honor.honor_score == deen and gs.wrongs(id).size() == 1, "calming your own fight earns nothing, and the harm stays")
+	await wait(0.8)
+	man.route = []
+	g._guard(f.sorry.bind(man))
+	await pick("Admit it was wrong and ask to be forgiven")
+	await wait(0.3)
+	check(gs.wrongs(id).is_empty() and honor.honor_score > deen, "he can forgive it")
+	# Children and family.
+	var boy := await meet("boy", LAWN + Vector3(9, 0, 0))
+	count = gs.ledger.size()
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.6)
+	check(gs.ledger.size() == count and boy.anim.current_animation != "hurt", "a child cannot be hit")
+	var elder := await meet("elder", LAWN + Vector3(-9, 0, 0))
+	deen = honor.honor_score
+	await tap(KEY_X)
+	await wait(0.6)
+	check(honor.honor_score < deen and f.foe == null, "an old man does not fight back, and pushing him costs")
+	await wait(1.5)
+	# Protecting somebody.
+	for how: String in ["strike", "hold", "words", "walk"]:
+		for o: Node3D in g.crowd.strangers:
+			if o.global_position.distance_to(LAWN) < 14.0 and not o.has_meta("post"):
+				o.busy = false
+				o.route = []
+				o.global_position = Vector3(-20, 0, 48)
+		gs.steps.get("used_today", {}).erase("anger")
+		var bad := await meet("worker", LAWN + Vector3(2, 0, 3))
+		var weak: Node3D = g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.get_meta("type") == "student" and not o.has_meta("post"))[0]
+		f.begin(bad, weak)
+		p.global_position = bad.global_position + Vector3(1.0, 0.1, 0.6)
+		p.face(bad.global_position)
+		await wait(0.4)
+		check(p.focus_prompt == "Step in", how + ": you can step in (%s)" % p.focus_prompt)
+		deen = honor.honor_score
+		count = gs.wrongs(a.id_of(bad)).size()
+		match how:
+			"strike":
+				for i in 8:
+					if f.foe == null and f.trouble.is_empty():
+						break
+					p.face(bad.global_position)
+					f._hit("strike")
+					await wait(0.8)
+				check(bad.has_meta("down"), "he goes down after a few blows")
+				check(honor.honor_score >= deen and gs.wrongs(a.id_of(bad)).size() == count, "and it is no sin to protect someone")
+				p.global_position = bad.global_position + Vector3(0, 0.1, 1.0)
+				p.face(bad.global_position)
+				await wait(0.7)
+				f._hit("strike")
+				await wait(0.5)
+				check(gs.wrongs(a.id_of(bad)).size() == count + 1, "but striking someone who is down is")
+				a.lying = 0.0
+				await wait(2.0)
+			"hold":
+				while f.foe or not f.trouble.is_empty():
+					p.face(bad.global_position)
+					await tap(KEY_V)
+					await wait(2.4)
+				check(honor.honor_score > deen, "holding back is rewarded")
+			"words":
+				g._guard(f._step_in)
+				await pick("Speak calmly to both")
+				await wait(2.4)
+				await f.calm()
+				check(f.trouble.is_empty() and honor.honor_score > deen, "so are calm words")
+			"walk":
+				g._guard(f._step_in)
+				await pick("Step between them")
+				await wait(0.3)
+				check(f.foe == bad and f.began, "he turns on the player")
+				p.global_position += Vector3(12, 0, 0)
+				await wait(1.6)
+				check(f.foe == null and honor.honor_score > deen, "walking away is always open")
+		await wait(0.5)
+		check(not weak.busy and not bad.busy and not p.frozen, how + ": everyone goes on with the day")
+	# Losing.
+	man = await meet("man", LAWN + Vector3(0, 0, -3))
+	f._engage(man, true, 3)
+	f.breath = 1
+	for i in 80:
+		await wait(0.1)
+		if p.down:
+			break
+	check(p.down, "without defence the player is knocked down")
+	await wait(4.0)
+	check(not p.down and not p.frozen and f.foe == null, "and gets up again")
+	# A child can only push.
+	gs.new_life({})
+	reload_current_scene()
+	await wait(5.0)
+	g = await quiet()
+	p = g.player
+	boy = await meet("boy", LAWN)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.1)
+	check(p.anim.current_animation == "push", "a child pushes instead of striking")
+	await wait(0.6)
+	check(g.fight.foe == null and gs.wrongs(g.actions.id_of(boy)).size() == 1, "and has to say sorry too")
+
+## A bout won, a bout lost, and a race that is fair to run.
+func sports() -> void:
+	var g := await quiet()
+	clock.hour = 10.0
+	await wait(1.0)
+	var p: CharacterBody3D = g.player
+	var s: Node = g.sport
+	var keys := [KEY_W, KEY_S, KEY_D, KEY_A]
+	for win: bool in [true, false]:
+		p.global_position = s.RING + Vector3(1.0, 0.2, 0)
+		await wait(0.4)
+		check(p.focus_prompt == "Wrestle", "the ring can be used (%s)" % p.focus_prompt)
+		await tap(KEY_E)
+		await pick("Agreed, bismillah")
+		for i in 600:
+			await wait(0.05)
+			if popup.visible:
+				break
+			if s.cue >= 0 and win:
+				await tap(keys[s.cue])
+		check(popup.visible and popup.texts[0].begins_with("Hold out" if win else "Take the hand"), "the bout is %s" % ("won" if win else "lost"))
+		popup.choose(0)
+		await wait(3.6)
+		check(not g.busy and not p.frozen and not s.wrestler.busy, "and ends with a handshake")
+	p.global_position = s.START + Vector3(0, 0.1, 0.5)
+	await wait(0.4)
+	check(p.focus_prompt == "Race around the pitch", "the race can be started (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(0.1)
+	popup.choose(0)
+	await wait(2.6)
+	check(s.racing and not p.frozen, "the race is on")
+	key(KEY_W, true)
+	for i in 700:
+		if not s.racing or s.mine >= s.COURSE.size():
+			break
+		var to: Vector3 = s.COURSE[s.mine] - p.global_position
+		p.yaw = atan2(-to.x, -to.z)
+		key(KEY_SHIFT, not p.winded)
+		await wait(0.1)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	check(s.mine == s.COURSE.size() and s.time > 24.0 and s.time < 45.0, "the course can be run (%.1f s, rival at corner %d of %d)" % [s.time, s.theirs, s.COURSE.size()])
+	for i in 200:
+		await wait(0.1)
+		if not g.busy:
+			break
+	check(not g.busy and not p.frozen and s.runner.global_position.distance_to(s.START) < 3.0 and gs.steps.has("best_race"), "and both are back at the start")
+
 ## Sitting, crouching, reaching, and that every body fits every prayer posture.
 func moves() -> void:
 	var g := await quiet()
@@ -587,7 +921,7 @@ func park_life() -> void:
 		while g.busy and time < 40.0:
 			await wait(0.2)
 			time += 0.2
-		check(gs.wudu and not p.frozen and not tap["stream"].visible and time > 8.0 and time < 25.0, "%s: wudu takes %.0f s" % [place, time])
+		check(gs.wudu and not p.frozen and not tap["stream"].visible and time > 12.0 and time < 32.0, "%s: wudu takes %.0f s" % [place, time])
 	# An errand.
 	clock.hour = 9.0
 	p.global_position = g.world.places["shop"]["pos"] + Vector3(-0.3, 0.1, 0)
@@ -664,6 +998,10 @@ func paths() -> void:
 ## strangers answer a greeting and pray together after the adhan.
 func strangers() -> void:
 	var g := current_scene
+	var looks := {}
+	for n: Node3D in current_scene.crowd.strangers.slice(0, 10):
+		looks[str(n.model.get_meta("look")) + str(n.model.get_meta("kind"))] = true
+	check(looks.size() == 10, "ten people all look different")
 	var c: Node3D = g.crowd
 	await settle()
 	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
@@ -851,6 +1189,8 @@ func old_save() -> void:
 	check(gs.load_game() and gs.day == 2 and gs.memory.size() == 2 and gs.outfit == "everyday" and gs.head_on, "a save from before the wardrobe opens")
 	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v3.json"))
 	check(gs.load_game() and gs.day == 1 and gs.coins == 7 and gs.outfit == "eid" and not gs.head_on and gs.household()["id"] == "merchant" and gs.steps["used_today"].has("errand") and gs.body.is_empty(), "a save from the end of phase 1 opens")
+	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v4.json"))
+	check(gs.load_game() and gs.body["face"] == "b" and gs.trust("stranger_3") == -20.0 and gs.wrongs("stranger_3").size() == 1, "a save from the end of phase 2 opens, with trust and harm")
 	write.call(from)
 	gs.load_game()
 	reload_current_scene()
@@ -881,7 +1221,7 @@ func saves() -> void:
 	check(gs.rule("beard_trim") == -1.0 and gs.ledger.is_empty() and honor.honor_score == 0.0, "new life starts clean")
 	await tap(KEY_ESCAPE)
 	await process_frame
-	check(popup.visible and popup.count == 2, "single life hides day replay")
+	check(popup.visible and not popup.texts.has("Start this day again"), "single life hides day replay")
 
 func start() -> void:
 	Engine.time_scale = 4.0
