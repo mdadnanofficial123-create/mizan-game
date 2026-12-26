@@ -226,4 +226,4 @@ static func material(id: String) -> Material:
 		"paving": return Kit.ground_mat(Streets.PAVING, 0.6)
 		"alley": return Kit.ground_mat(Color("b59c7c"), 0.35)
 		"paint": return Kit.mat(Streets.PAINT, 0.9)
-	return Kit.mat(Streets.KERB)
+	return Kit.mat(Color("c8c5bc"))
