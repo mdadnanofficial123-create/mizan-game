@@ -3,7 +3,7 @@ extends RefCounted
 
 const INK := Color("24121a")
 const CREAM := Color("fbeed6")
-const SOFT := Color("d9c2a6")
+const SOFT := Color("e6d5bd")
 const BRASS := Color("e3ab4a")
 const TILE := Color("45b5ab")
 const ROSE := Color("e8736a")
@@ -67,6 +67,59 @@ static func label(text: String, size := 17, color := CREAM, wrap := false) -> La
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
+## Keeps light text readable over any scene without a box behind it.
+static func outline(l: Label) -> void:
+	l.add_theme_color_override("font_outline_color", Color(INK, 0.95))
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_shadow_color", Color(INK, 0.6))
+	l.add_theme_constant_override("shadow_offset_y", 1)
+
+## A soft dark gradient behind the subtitle area.
+static func shade() -> TextureRect:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(INK, 0.0))
+	g.gradient.set_color(1, Color(INK, 0.72))
+	g.fill_to = Vector2(0, 1)
+	var t := TextureRect.new()
+	t.texture = g
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.anchor_top = 0.62
+	return t
+
+## A round shadow that fades out from a screen corner, so small HUD text stays readable.
+static func corner(right: bool) -> TextureRect:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(INK, 0.62))
+	g.gradient.set_color(1, Color(INK, 0.0))
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(1 if right else 0, 0)
+	g.fill_to = Vector2(0 if right else 1, 0)
+	var t := TextureRect.new()
+	t.texture = g
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if right else Control.PRESET_TOP_LEFT)
+	var wide := 420.0 if right else 300.0
+	t.offset_left = -wide if right else 0.0
+	t.offset_right = 0.0 if right else wide
+	t.offset_bottom = 300.0 if right else 220.0
+	return t
+
+## A see-through answer. The one in focus gets a brass edge as well as a lighter fill.
+static func choice(b: Button) -> void:
+	b.add_theme_font_size_override("font_size", 14)
+	for st: Array in [["normal", INK, 0.34, 0], ["hover", CREAM, 0.12, 0], ["pressed", CREAM, 0.22, 0], ["focus", CREAM, 0.12, 3]]:
+		var s := panel(st[2], 7, st[1])
+		s.set_corner_radius_all(4)
+		s.content_margin_left = 14
+		s.border_width_left = st[3]
+		s.border_color = BRASS
+		b.add_theme_stylebox_override(st[0], s)
+
 static func title(text: String, size := 30) -> Label:
 	var l := label(text, size, CREAM, true)
 	l.add_theme_font_override("font", serif())
@@ -75,11 +128,11 @@ static func title(text: String, size := 30) -> Label:
 static func bar(color: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(0, 9)
-	var bg := panel(1.0, 0, Color("4a2c36"))
-	bg.set_corner_radius_all(4)
+	b.custom_minimum_size = Vector2(0, 4)
+	var bg := panel(0.6, 0, INK)
+	bg.set_corner_radius_all(2)
 	var fg := panel(1.0, 0, color)
-	fg.set_corner_radius_all(4)
+	fg.set_corner_radius_all(2)
 	b.add_theme_stylebox_override("background", bg)
 	b.add_theme_stylebox_override("fill", fg)
 	return b

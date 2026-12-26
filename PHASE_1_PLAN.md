@@ -1,7 +1,7 @@
 # Phase 1 plan: the modern world
 
-Status: step 1 of 8 is built and waiting for your check. The four rewritten missions from step 6 were done early,
-because the new places needed them.
+Status: steps 1 and 2 of 9 are built. Step 2 is waiting for your check. The plan was changed on 26 December 2026 to add a modern
+HUD, a minimap, and doors and objects to use. The four rewritten missions from step 7 were done early.
 
 ## Roadmap
 
@@ -59,6 +59,27 @@ Smaller text changes:
 - Family dialogue, the menu text and place names lose their desert references.
 - The aqeeqah scene keeps its sheep, because that is part of the sunnah.
 
+## Screens
+
+The game should look like a modern story game, not a page of boxes.
+
+- **Dialogue and choices** sit in the subtitle area at the bottom, on a soft transparent shade. The world stays
+  visible and alive behind them. No box in the middle of the screen.
+- **Smaller text** for subtitles, prayer lines, messages and the HUD.
+- **Minimap** in the bottom left. It turns with the camera and shows roads, buildings, rooms, people, goals and the
+  qibla. It zooms in indoors. The time and the five prayers sit above it.
+- **Goals** in the top right show only the most important ones. Tab shows all of them.
+- Only the pause menu and the life review use a panel.
+
+## Doors and things to use
+
+- **Doors** open and close: hinged at home, glass at the masjid, sliding at the shop.
+- **Objects** in each place can be used: lights, television, fridge, sink, wardrobe, desk, bookshelf, sofa, shop
+  drinks and shelves, shoe rack, Qur'an shelf, swings.
+- They are listed in data, so later places add more without new code. A mission always comes before an object
+  when both are in reach.
+- Every new building in later steps and phases gets working doors and a few objects.
+
 ## Preparing for later phases
 
 Small pieces of groundwork that would be costly to add later. The player will not notice them.
@@ -75,19 +96,24 @@ Each step leaves the game playable and gets its own git commit.
 
 1. **Groundwork and layout. Built.** The preparation above, then plain blocks for streets, buildings and all
    mission places. **Check with you:** screenshots of the layout before any detail is added.
-2. **Streets and sky.** Roads, pavements, lights, cars, skyline, city haze and city sound.
-3. **Masjid and wudu area.**
-4. **Home interior**, using the free Kenney furniture already in the project, recoloured to match.
-5. **Shop, water station and park**, with cats, a road worker and passers-by.
-6. **Story.** The missions and text above, and modern clothing colours for the family.
-7. **Menu and birth scene** in the new setting.
-8. **Testing and clean-up.** Remove unused desert code (git keeps a copy), update the docs.
+2. **Screens, minimap, doors and objects. Built.** Everything in the two sections above, with plain shapes for the objects.
+   **Check with you:** screenshots of the new screens.
+3. **Streets and sky.** Roads, pavements, lights, cars, skyline, city haze and city sound.
+4. **Masjid and wudu area**, with real doors, shelves and shoe racks.
+5. **Home interior**, using the free Kenney furniture already in the project, recoloured to match, with more to use.
+6. **Shop, water station and park**, with cats, a road worker and passers-by.
+7. **Story.** The missions and text above, and modern clothing colours for the family.
+8. **Menu and birth scene** in the new setting and the new screen style.
+9. **Testing and clean-up.** Remove unused desert code (git keeps a copy), update the docs.
    **Check with you:** you play it and tell me what feels wrong.
 
 ## Technical notes
 
 - `scripts/world/desert_world.gd` is replaced by a short `city_world.gd` for the layout, with
   separate files for streets, masjid, home, and shop and park.
+- Doors are `scripts/world/door.gd`. Objects are listed in `data/props.json`, built in `scripts/world/fittings.gd` and
+  run by `scripts/props.gd`. The minimap is `scripts/ui/minimap.gd`.
+- The world keeps moving during dialogue. Only the player and the clock stop.
 - Missions find places by id in `places`. Ids change to match: `fountain` to `wudu_area`, `well` to
   `water_station`, `stall` to `shop`, `trough` to `cat_bowl`, `hay` to `cat_food`, `camel` to `worker`.
   `courtyard.gd`, `CHAPTERS.json` and the tests change together.
@@ -100,7 +126,7 @@ Each step leaves the game playable and gets its own git commit.
 
 - Childhood plays start to finish as a boy and as a girl, with every mission completable.
 - The existing bots pass (good, bad, walk, save, start), updated for the new places.
-- New checks pass: walking into the home, shop and masjid, and not leaving the map.
+- New checks pass: opening doors, walking into the home, shop and masjid, using every object, and not leaving the map.
 - A save from the current version loads and continues.
 - No desert references remain on screen, except the aqeeqah sheep.
 - It holds about 60 frames per second at 1080p on this computer.
@@ -117,10 +143,13 @@ Each step leaves the game playable and gets its own git commit.
 - **The camera indoors.** It can clip through walls in small rooms. The home gets generous rooms and a
   closer indoor camera.
 - **Speed.** A city has far more objects than a desert. Windows and repeated parts are drawn in batches,
-  and frame rate is measured from step 2 onwards.
+  and frame rate is measured from step 3 onwards.
 - **Furniture style.** If the Kenney pieces do not match, I will build simple ones instead.
 
 ## Progress notes
 
 - **Step 1, 26 December 2026.** Built and committed. All five bots pass. 375 to 405 frames per second at 1080p.
-  The indoor camera was checked in the home, shop and masjid. The layout is waiting for the user's approval.
+  The indoor camera was checked in the home, shop and masjid. The user approved it by moving on, and asked for the screens, minimap, doors and objects.
+- **Step 2, 26 December 2026.** Built: subtitle dialogue, smaller text, minimap, 4 doors and 17 usable objects.
+  All six bots pass. 328 to 404 frames per second at 1080p. Changes from the plan: a choice starts with no answer
+  selected, so a second press of E cannot pick by accident. The title menu keeps its old style until step 8.

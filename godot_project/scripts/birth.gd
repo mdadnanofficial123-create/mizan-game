@@ -106,14 +106,14 @@ func _ui() -> void:
 	lines.alignment = BoxContainer.ALIGNMENT_END
 	root.add_child(lines)
 	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	lines.offset_bottom = -52
-	ar = Style.label("", 46, Style.BRASS)
-	tr_label = Style.title("", 27)
-	en = Style.label("", 18, Style.SOFT)
+	lines.offset_bottom = -34
+	ar = Style.label("", 28, Style.BRASS)
+	tr_label = Style.label("", 17)
+	en = Style.label("", 14, Style.SOFT)
 	for l: Label in [ar, tr_label, en]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(l)
-	var tip := Style.label("E to move on", 14, Color(Style.CREAM, 0.7))
+	var tip := Style.label("E to move on", 11, Color(Style.CREAM, 0.7))
 	root.add_child(tip)
 	tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	tip.position -= Vector2(20, 14)

@@ -134,6 +134,7 @@ func next_day() -> void:
 	day += 1
 	prayed = []
 	wudu = false
+	steps.erase("used_today")
 	_set_age()
 	stats_changed.emit()
 

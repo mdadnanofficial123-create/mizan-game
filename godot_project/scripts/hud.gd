@@ -1,7 +1,11 @@
 extends Control
-## In-game HUD: stats, prayer strip, missions, prompt, toasts and the adhan banner.
+## In-game HUD. Goals sit top right, who you are top left, the map and time bottom left,
+## and everything spoken or shown as text shares the subtitle area at the bottom.
 
 const Style := preload("res://scripts/ui/style.gd")
+const Minimap := preload("res://scripts/ui/minimap.gd")
+const PrayerDots := preload("res://scripts/ui/prayer_dots.gd")
+const SHORT_LIST := 3
 
 var who: Label
 var deen_text: Label
@@ -10,31 +14,39 @@ var deen_high: ProgressBar
 var barakah: ProgressBar
 var purse: Label
 var clock: Label
-var next_label: Label
-var pips: Dictionary = {}
+var dots: Control
+var map: Control
 var tasks: VBoxContainer
-var prompt_box: PanelContainer
+var bottom: VBoxContainer
+var prompt_box: HBoxContainer
 var prompt_label: Label
-var toast_box: PanelContainer
-var toast_label: Label
-var banner: PanelContainer
+var toast_box: Label
+var banner: VBoxContainer
 var banner_ar: Label
 var banner_tr: Label
 var banner_en: Label
+var shade: TextureRect
+var keys: Label
 var fade: ColorRect
 var card_title: Label
 var card_text: Label
 var toast_tween: Tween
 var adhan_run := 0
 var missions: Node
+var show_all := false
+var notes := 0
 
 func _ready() -> void:
 	add_to_group("hud")
 	theme = Style.theme()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade = Style.shade()
+	add_child(shade)
+	add_child(Style.corner(false))
+	add_child(Style.corner(true))
 	_build_stats()
-	_build_clock()
-	_build_tasks()
+	_build_map()
+	tasks = _column(Control.PRESET_TOP_RIGHT, Vector2(-20, 18), 255)
 	_build_bottom()
 	_build_fade()
 	HonorManager.honor_changed.connect(func(_s: float) -> void: refresh())
@@ -42,28 +54,33 @@ func _ready() -> void:
 	GameState.deed_recorded.connect(_on_deed)
 	refresh()
 
-func _panel(preset: int, offset: Vector2, width: float) -> VBoxContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.custom_minimum_size.x = width
-	add_child(p)
-	p.set_anchors_and_offsets_preset(preset as Control.LayoutPreset)
-	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN if preset == Control.PRESET_TOP_RIGHT else (Control.GROW_DIRECTION_BOTH if preset == Control.PRESET_CENTER_TOP else Control.GROW_DIRECTION_END)
-	p.position += offset
+func _column(preset: int, offset: Vector2, width: float) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	p.add_child(v)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.custom_minimum_size.x = width
+	v.add_theme_constant_override("separation", 2)
+	add_child(v)
+	v.set_anchors_and_offsets_preset(preset as Control.LayoutPreset)
+	if preset == Control.PRESET_TOP_RIGHT:
+		v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	if preset == Control.PRESET_BOTTOM_LEFT:
+		v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.position += offset
 	return v
 
+func _text(text: String, size: int, color := Style.CREAM, wrap := false) -> Label:
+	var l := Style.label(text, size, color, wrap)
+	Style.outline(l)
+	return l
+
 func _build_stats() -> void:
-	var v := _panel(Control.PRESET_TOP_LEFT, Vector2(16, 16), 250)
-	who = Style.title("", 21)
-	who.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var v := _column(Control.PRESET_TOP_LEFT, Vector2(20, 18), 150)
+	who = _text("", 14)
 	v.add_child(who)
-	deen_text = Style.label("", 15, Style.SOFT)
+	deen_text = _text("", 11, Style.SOFT)
 	v.add_child(deen_text)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
+	row.add_theme_constant_override("separation", 1)
 	deen_low = Style.bar(Style.ROSE)
 	deen_low.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 	deen_high = Style.bar(Style.TILE)
@@ -71,78 +88,70 @@ func _build_stats() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	v.add_child(row)
-	v.add_child(Style.label("Barakah", 15, Style.SOFT))
+	v.add_child(_text("Barakah", 11, Style.SOFT))
 	barakah = Style.bar(Style.BRASS)
 	v.add_child(barakah)
-	purse = Style.label("", 15, Style.SOFT)
+	purse = _text("", 11, Style.SOFT)
 	v.add_child(purse)
 
-func _build_clock() -> void:
-	var v := _panel(Control.PRESET_CENTER_TOP, Vector2(0, 16), 390)
-	var top := HBoxContainer.new()
-	clock = Style.title("", 21)
-	clock.autowrap_mode = TextServer.AUTOWRAP_OFF
-	clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_label = Style.label("", 15, Style.SOFT)
-	top.add_child(clock)
-	top.add_child(next_label)
-	v.add_child(top)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	for p in PrayerClock.PRAYERS:
-		var l := Style.label(p["name"], 14)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		pips[p["id"]] = l
-	v.add_child(row)
-
-func _build_tasks() -> void:
-	tasks = _panel(Control.PRESET_TOP_RIGHT, Vector2(-16, 16), 290)
+func _build_map() -> void:
+	var v := _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
+	clock = _text("", 12)
+	v.add_child(clock)
+	dots = PrayerDots.new()
+	v.add_child(dots)
+	map = Minimap.new()
+	v.add_child(map)
 
 func _build_bottom() -> void:
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.alignment = BoxContainer.ALIGNMENT_END
-	col.add_theme_constant_override("separation", 10)
-	add_child(col)
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_bottom = -30
-	banner = _pill(self, 0.88)
-	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner.position.y += 112
-	var v := VBoxContainer.new()
-	banner.add_child(v)
-	banner_ar = Style.label("", 36, Style.BRASS)
-	banner_tr = Style.label("", 20)
-	banner_en = Style.label("", 16, Style.SOFT)
+	bottom = VBoxContainer.new()
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_theme_constant_override("separation", 8)
+	add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.offset_left = -290
+	bottom.offset_right = 290
+	bottom.offset_top = -30
+	bottom.offset_bottom = -30
+	prompt_box = HBoxContainer.new()
+	prompt_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	prompt_box.add_theme_constant_override("separation", 8)
+	prompt_box.hide()
+	var key := PanelContainer.new()
+	var cap := Style.panel(0.9, 0, Style.CREAM)
+	cap.set_corner_radius_all(4)
+	cap.content_margin_left = 7
+	cap.content_margin_right = 7
+	key.add_theme_stylebox_override("panel", cap)
+	key.add_child(Style.label("E", 13, Style.INK))
+	prompt_box.add_child(key)
+	prompt_label = _text("", 14)
+	prompt_box.add_child(prompt_label)
+	bottom.add_child(prompt_box)
+	banner = VBoxContainer.new()
+	banner.add_theme_constant_override("separation", 0)
+	banner.hide()
+	banner_ar = _text("", 25, Style.BRASS)
+	banner_tr = _text("", 16, Style.CREAM, true)
+	banner_en = _text("", 13, Style.SOFT, true)
 	for l: Label in [banner_ar, banner_tr, banner_en]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-	toast_box = _pill(col, 0.86)
-	toast_label = Style.label("", 17, Style.CREAM, true)
-	toast_label.custom_minimum_size.x = 520
-	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_box.add_child(toast_label)
-	prompt_box = _pill(col, 0.92)
-	prompt_label = Style.label("", 19)
-	prompt_box.add_child(prompt_label)
-	var keys := Style.label("WASD move   Shift run   Space jump   E interact   Esc pause", 14, Color(Style.CREAM, 0.85))
-	keys.add_theme_color_override("font_outline_color", Color(Style.INK, 0.8))
-	keys.add_theme_constant_override("outline_size", 5)
+		banner.add_child(l)
+	bottom.add_child(banner)
+	toast_box = _text("", 14, Style.CREAM, true)
+	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_box.hide()
+	bottom.add_child(toast_box)
+	keys = _text("WASD move    Shift run    E use    Tab all goals    Esc pause", 11, Style.SOFT)
 	add_child(keys)
-	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	keys.position += Vector2(16, -12)
-
-func _pill(parent: Control, alpha: float) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", Style.panel(alpha, 13))
-	p.visible = false
-	parent.add_child(p)
-	return p
+	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	keys.position -= Vector2(20, 14)
+	var t := create_tween()
+	t.tween_interval(25.0)
+	t.tween_property(keys, "modulate:a", 0.0, 1.5)
 
 func _build_fade() -> void:
 	fade = ColorRect.new()
@@ -154,11 +163,18 @@ func _build_fade() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	fade.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	card_title = Style.title("", 46)
-	card_text = Style.label("", 20, Style.SOFT, true)
+	card_title = Style.title("", 36)
+	card_text = Style.label("", 16, Style.SOFT, true)
 	for l: Label in [card_title, card_text]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
+
+## Gives the minimap what it draws. `goals` returns the place ids to mark.
+func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals: Callable) -> void:
+	map.world = world
+	map.player = player
+	map.people = people
+	map.goals = goals
 
 func fade_to(alpha: float, seconds := 0.45) -> void:
 	var t := create_tween()
@@ -175,13 +191,13 @@ func title_card(heading: String, text: String, seconds := 2.4) -> void:
 	card_text.text = ""
 
 func refresh() -> void:
-	who.text = "%s, age %d" % [GameState.profile["name"], GameState.age()]
+	who.text = "%s, %d" % [GameState.profile["name"], GameState.age()]
 	var d := HonorManager.honor_score
-	deen_text.text = "Deen  %+d" % int(d)
+	deen_text.text = "Deen %+d" % int(d)
 	deen_low.value = maxf(-d, 0.0)
 	deen_high.value = maxf(d, 0.0)
 	barakah.value = GameState.barakah
-	purse.text = "Coins  %d      Good  %d      Slips  %d" % [GameState.coins, MizanState.good_deeds, MizanState.bad_deeds]
+	purse.text = "%d coins" % GameState.coins
 	refresh_tasks()
 
 func refresh_tasks() -> void:
@@ -190,49 +206,57 @@ func refresh_tasks() -> void:
 	for c in tasks.get_children():
 		tasks.remove_child(c)
 		c.queue_free()
-	tasks.add_child(Style.title("Today", 21))
 	var due := PrayerClock.due()
+	var list := []
 	if not due.is_empty():
-		_task("Pray " + str(due["name"]), "At the masjid, or on the mat at home" if GameState.wudu else "Make wudu at the taps by the masjid first", true)
+		list.append(["Pray " + str(due["name"]), "At the masjid, or on the mat at home" if GameState.wudu else "Make wudu at the taps by the masjid first", true])
 	for t: Dictionary in ChapterManager.open_missions():
-		if t["completed"]:
-			continue
-		var hint: String = missions.call("hint", t) if missions else str(t.get("hint", ""))
-		_task(t["title"], hint, false)
-	if tasks.get_child_count() == 1:
-		_task("All done for today", "Rest on the bench, pray, then sleep", false)
+		if not t["completed"]:
+			list.append([t["title"], missions.call("hint", t) if missions else str(t.get("hint", "")), false])
+	if list.is_empty():
+		list.append(["All done for today", "Rest on the bench, pray, then sleep", false])
+	for i in list.size():
+		if i < SHORT_LIST or show_all:
+			_task(list[i][0], list[i][1], list[i][2])
+	if list.size() > SHORT_LIST and not show_all:
+		tasks.add_child(_right(_text("%d more    Tab" % (list.size() - SHORT_LIST), 11, Style.SOFT)))
 
 func _task(heading: String, hint: String, urgent: bool) -> void:
-	tasks.add_child(Style.label(heading, 16, Style.BRASS if urgent else Style.CREAM, true))
+	tasks.add_child(_right(_text(heading, 13, Style.BRASS if urgent else Style.CREAM, true)))
 	if hint != "":
-		var h := Style.label(hint, 14, Style.SOFT, true)
-		tasks.add_child(h)
+		tasks.add_child(_right(_text(hint, 11, Style.SOFT, true)))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 4
+	tasks.add_child(gap)
+
+func _right(l: Label) -> Label:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		show_all = not show_all
+		refresh_tasks()
 
 func _process(_delta: float) -> void:
-	clock.text = PrayerClock.clock_text()
-	var now := PrayerClock.current()
 	var up := PrayerClock.upcoming()
-	next_label.text = "" if up.is_empty() else "%s at %s" % [up["name"], PrayerClock.clock_text(up["start"])]
-	for p in PrayerClock.PRAYERS:
-		var l: Label = pips[p["id"]]
-		var color := Color(Style.SOFT, 0.55)
-		if GameState.prayed.has(p["id"]):
-			color = Style.TILE
-		elif not now.is_empty() and now["id"] == p["id"]:
-			color = Style.BRASS
-		elif PrayerClock.hour >= p["end"]:
-			color = Style.ROSE
-		l.add_theme_color_override("font_color", color)
+	clock.text = PrayerClock.clock_text() + ("" if up.is_empty() else "    %s %s" % [up["name"], PrayerClock.clock_text(up["start"])])
+	dots.queue_redraw()
+	# Dialogue uses the same area, so these lines step aside for it.
+	var popup := get_node_or_null("../EncounterPopup") as Control
+	var talking := popup != null and popup.visible
+	bottom.visible = not talking
+	shade.visible = not talking and (banner.visible or toast_box.visible or prompt_box.visible)
 
 func show_prompt(text: String) -> void:
-	prompt_label.text = "E   " + text
+	prompt_label.text = text
 	prompt_box.visible = text != ""
 
 func hide_prompt() -> void:
 	prompt_box.visible = false
 
 func show_toast(text: String, seconds := 4.0) -> void:
-	toast_label.text = text
+	toast_box.text = text
 	toast_box.visible = true
 	toast_box.modulate.a = 1.0
 	if toast_tween:
@@ -253,19 +277,19 @@ func _on_deed(e: Dictionary) -> void:
 	if parts.size() > 0:
 		_float_text("   ".join(parts), Style.TILE if e["good"] else Style.ROSE)
 
+## A small note under the stats that drifts up and fades.
 func _float_text(text: String, color: Color) -> void:
-	var l := Style.label(text, 24, color)
-	l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.9))
-	l.add_theme_constant_override("outline_size", 8)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var l := _text(text, 13, color)
 	add_child(l)
-	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	l.position.y -= 110
+	var y := 118.0 + notes * 18.0
+	notes += 1
+	l.position = Vector2(20, y + 14.0)
 	var t := create_tween()
-	t.tween_property(l, "position:y", l.position.y - 60, 2.2)
-	t.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(1.5)
-	t.tween_callback(l.queue_free)
+	t.tween_property(l, "position:y", y, 2.4)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(1.7)
+	t.tween_callback(func() -> void:
+		notes -= 1
+		l.queue_free())
 
 func show_lines(ar: String, tr_text: String, en: String) -> void:
 	banner_ar.text = ar

@@ -1,5 +1,5 @@
 {
-  "mother": {"name": "Mother", "model": "young_adult", "pos": [-17.4, 0, -11.2], "yaw": 50, "female": true, "top": "#3f5d7a", "scarf": "#e9dcc6",
+  "mother": {"name": "Mother", "model": "young_adult", "pos": [-16.4, 0, -10.7], "yaw": 30, "female": true, "top": "#3f5d7a", "scarf": "#e9dcc6",
     "lines": ["Say Bismillah before you eat, and Alhamdulillah after.", "Your grandfather lights up when you greet him first.", "When you hear the adhan, leave what is in your hands."]},
   "father": {"name": "Father", "model": "adult", "pos": [14.6, 0, -8.6], "yaw": 160, "top": "#eadfc8", "trim": "#1f7a78", "pants": "#cdbf9f", "kufi": "#f4efe4",
     "lines": ["Stand straight in the row, shoulder to shoulder.", "Do not hurry your sujud. Let every limb be still.", "Honest scales weigh more than gold, my dear."]},

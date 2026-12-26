@@ -1,0 +1,91 @@
+extends "res://scripts/interactable.gd"
+## A door in an opening `width` wide. Hinged doors open away from the player with E.
+## Automatic doors slide apart when the player comes near.
+
+const Kit := preload("res://scripts/world/kit.gd")
+
+signal moved
+
+var is_open := false
+var automatic := false
+var leaves: Array[Node3D] = []
+var shapes: Array[CollisionShape3D] = []
+var width := 1.4
+var tween: Tween
+
+func setup(id: String, opening: float, height: float, count: int, m: Material, open := false, auto := false) -> void:
+	place_id = id
+	width = opening
+	automatic = auto
+	radius = 1.2 + opening * 0.25
+	var each := opening / count
+	for i in count:
+		# A leaf hangs from its own side of the opening and reaches towards the middle.
+		var side := -1.0 if i == 0 else 1.0
+		var leaf := Node3D.new()
+		leaf.position = Vector3(side * opening / 2.0, 0, 0)
+		add_child(leaf)
+		var size := Vector3(each - 0.02, height - 0.03, 0.06)
+		Kit.box(leaf, size, Vector3(-side * each / 2.0, height / 2.0, 0), m)
+		for z: float in [-0.07, 0.07]:
+			Kit.box(leaf, Vector3(0.04, 0.22, 0.04), Vector3(-side * (each - 0.14), 1.05, z), Kit.mat(Color("c9ced2"), 0.3))
+		var body := AnimatableBody3D.new()
+		body.sync_to_physics = false
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		cs.shape = box
+		body.position = Vector3(-side * each / 2.0, height / 2.0, 0)
+		body.add_child(cs)
+		leaf.add_child(body)
+		leaves.append(leaf)
+		shapes.append(cs)
+	used.connect(func(_s: Area3D) -> void: toggle())
+	if open:
+		_place_leaves(1.0, 1.0)
+		is_open = true
+
+func prompt() -> String:
+	return "" if automatic else ("Close the door" if is_open else "Open the door")
+
+func toggle() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var from := 1.0
+	if player and to_local(player.global_position).z < 0.0:
+		from = -1.0
+	_move(not is_open, from)
+
+func _physics_process(_delta: float) -> void:
+	if not automatic:
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var near := global_position.distance_to(player.global_position) < 2.6
+	if near != is_open:
+		_move(near, 1.0)
+
+## Leaves pass through the player while they move, so nobody is pushed or trapped.
+func _move(open: bool, from: float) -> void:
+	is_open = open
+	moved.emit()
+	for s in shapes:
+		s.disabled = true
+	if tween:
+		tween.kill()
+	tween = create_tween()
+	var start := leaves[0].rotation.y / _swing(0, from) if not automatic else (absf(leaves[0].position.x) - width / 2.0) / (width * 0.48)
+	tween.tween_method(_place_leaves.bind(from), start, 1.0 if open else 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void:
+		for s in shapes:
+			s.disabled = false)
+
+func _swing(i: int, from: float) -> float:
+	return deg_to_rad(96.0) * from * (1.0 if i == 0 else -1.0)
+
+func _place_leaves(k: float, from: float) -> void:
+	for i in leaves.size():
+		if automatic:
+			leaves[i].position.x = (-1.0 if i == 0 else 1.0) * (width / 2.0 + width * 0.48 * k)
+		else:
+			leaves[i].rotation.y = _swing(i, from) * k

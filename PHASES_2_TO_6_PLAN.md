@@ -16,7 +16,7 @@ Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 
 
 | Phase | Needs | Leaves ready for later |
 |---|---|---|
-| 1 World | - | Places, indoor areas, life stages kept in data, save version, deed memory |
+| 1 World | - | Places, indoor areas, doors and usable objects, subtitle dialogue, minimap, life stages kept in data, save version, deed memory |
 | 2 Movement | Home, masjid and wudu area | Skeleton and prayer system used by every age |
 | 3 Consequences | Deed memory (1), posture and prayer focus (2) | Trust, signs, tawbah, events that return years later |
 | 4 Adult tone | Consequences to replace the lecturing text (3) | Writing rules, choice style, finished childhood prologue |
@@ -34,7 +34,8 @@ Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 
 - **New skeleton** for all four ages: neck, shoulders, hands, thumb, index finger and grouped fingers, toes.
   The index finger is separate because tashahhud needs it. Current looks are kept until phase 8.
 - **Clothing that bends.** The dress is one stiff shape today and would cut through the legs in sujud.
-- **Better everyday movement:** walk, run, turn, sit, talk, pick up, carry, open doors.
+- **Better everyday movement:** walk, run, turn, talk, pick up, carry. Hands reach for the doors and
+  objects from phase 1, and the player really sits on sofas, benches and chairs.
 - **Wudu at the taps,** with running water: intention and Bismillah, hands, mouth, nose, face, arms to the
   elbows, wiping the head and ears, feet to the ankles. Washing is shown three times when learning, right side first.
 - **Namaz:** the correct number of rak'ahs for each prayer, smooth movement between postures, the first and final
@@ -78,6 +79,7 @@ choose the full prayer or a shorter view that shows the opening and the ending. 
 - **Private and public.** People react only to what they saw, heard or were told. A hidden sin changes only the
   inside signs.
 - **Trust** is kept for each person, separately from Deen. One person may trust you while another does not.
+- **Objects matter.** Taking from the shop without paying, or helping yourself at home, becomes a choice people may notice.
 - **Echoes.** A choice can return days or years later. Each important choice gets at least one.
 
 ## The signs
@@ -90,7 +92,7 @@ choose the full prayer or a shorter view that shows the opening and the ending. 
 | Bad | Restless sleep, distracted prayer, duller colours | Short answers, conversations stop when you arrive |
 | Strongly bad | Heavy walk, muffled sound, adhan feels far away | People you wronged avoid you. Others only want something |
 
-- The scale symbol tilts slowly. The points number leaves the screen and returns only in the life review.
+- The scale symbol sits in the HUD and tilts slowly. The points number leaves the screen and returns only in the life review.
 - Signs change over days, not after each choice.
 - Hardship is never shown as proof of sin, or wealth as proof of good. Both can be tests.
 - Every visual sign has a second cue, so nothing depends on colour or sound alone.
@@ -142,8 +144,9 @@ A person of knowledge should confirm this.
 
 ## Look of the screens
 
-- Quieter colours and type, fewer pop-ups and markers, and dialogue shown in the scene.
-- Settings for text size, subtitles and guidance markers.
+- The subtitle dialogue, small text and minimap are already built in phase 1. Here they get quieter colours and type.
+- Speakers face each other, with a closer camera during conversations.
+- Settings for text size, subtitles, minimap and guidance markers.
 
 ## Order of work
 
@@ -166,6 +169,7 @@ A person of knowledge should confirm this.
 ## New places and people
 
 - **School:** classroom, yard, corridor. **Shopping street:** cafe, phone shop, clothes shop. **Your own room.**
+  All have working doors and objects, and appear on the minimap.
 - **Yusuf** grows up with you, and remembers childhood. **Bilal**, the boy who was mocked, returns.
 - **A charming friend** who is generous, funny and slowly leads you wrong. **A teacher** who sees your ability.
 - Boys and girls have their own close friends and some of their own scenes.
@@ -183,7 +187,7 @@ Six main missions, six side missions, and eight surprise moments.
 
 ## New systems
 
-- **Phone:** messages, group chats, screen time. Backbiting, private photos and what you look at become choices.
+- **Phone:** messages, group chats, screen time, and a full-screen city map. Backbiting, private photos and what you look at become choices.
 - **Fasting:** energy through the day, valid reasons not to fast, and making up missed days.
 - **Jumu'ah** at the masjid on Fridays.
 - **Modesty and grooming:** clothing, hijab, and the beard rule already in the menu.
@@ -220,6 +224,7 @@ It is built in two halves, and each half is played before the next starts.
 ## 6A: making a life (18, 21, 24, 27, 30)
 
 - **Three paths:** office career, skilled trade, or own business. Same tests, different situations.
+- **Workplaces and your own home,** with doors and objects to use, and furniture you can buy.
 - **Money:** rent, salary, savings, debts, and a record of what was earned rightly and wrongly.
 - **Temptations with a real reward:** a bribe, a false invoice, an interest loan for a family emergency, unpaid workers.
 - **Marriage:** meeting with family involved, honest questions, mahr, nikah and walimah. Staying single is a complete life too.

@@ -4,6 +4,7 @@ extends Node3D
 ## Every interactable spot is registered in `places` by the id used in CHAPTERS.json.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Fittings := preload("res://scripts/world/fittings.gd")
 const Bench := preload("res://assets/ready/custom/park_bench.glb")
 const Bin := preload("res://assets/ready/custom/dustbin.glb")
 
@@ -23,6 +24,13 @@ var places := {}
 var litter: Array[Vector3] = [Vector3(-10.5, 0, 13), Vector3(-18.5, 0, 10), Vector3(-20.5, 0, 16.5), Vector3(-11.5, 0, 20), Vector3(-17, 0, 26)]
 var spawn := Vector3(-20.0, 0.1, -16.4)
 var rooms: Array[Rect2] = []
+var room_lights := {}
+var doors := {}
+var swings: Array[Node3D] = []
+var props := {}
+## What the minimap draws: {at, size, color}, in walking order from the ground up.
+var map_shapes: Array[Dictionary] = []
+var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop": Vector2(13, 12), "water": Vector2(23, 8.6)}
 var panes: Array[Transform3D] = []
 var rng := RandomNumberGenerator.new()
 
@@ -40,6 +48,9 @@ func build() -> void:
 	_skyline()
 	_windows()
 	_bounds()
+	Fittings.build(self)
+	# Walls are drawn over floors on the minimap.
+	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 func is_indoors(p: Vector3) -> bool:
 	return rooms.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z)))
@@ -51,6 +62,11 @@ func _place(id: String, pos: Vector3, radius := 1.8, height := 2.0) -> void:
 
 func _flat(size: Vector2, pos: Vector3, color: Color, lift: float) -> void:
 	Kit.box(self, Vector3(size.x, 0.02, size.y), pos + Vector3(0, lift - 0.01, 0), Kit.mat(color, 0.95))
+	if minf(size.x, size.y) > 1.0 and size.x < 200.0 and color != PAINT:
+		_map(pos, size, Color(color, 0.95))
+
+func _map(pos: Vector3, size: Vector2, color: Color, wall := false) -> void:
+	map_shapes.append({"at": Vector2(pos.x, pos.z), "size": size, "color": color, "wall": wall})
 
 ## A straight wall from a to b. Each gap is Vector2(distance from a, width) and is `door` high.
 func _wall(a: Vector3, b: Vector3, h: float, m: Material, gaps: Array = [], t := 0.25, door := 2.4) -> void:
@@ -68,6 +84,8 @@ func _slab(a: Vector3, along: Vector3, from: float, to: float, low: float, high:
 		return
 	var size := Vector3(absf(along.x) * (to - from) + absf(along.z) * t, high - low, absf(along.z) * (to - from) + absf(along.x) * t)
 	Kit.box(self, size, a + along * (from + to) / 2.0 + Vector3(0, (low + high) / 2.0, 0), m, true)
+	if low == 0.0:
+		_map(a + along * (from + to) / 2.0, Vector2(size.x, size.z).max(Vector2(0.4, 0.4)), Color("f4efe4"), true)
 
 ## Rows of window panes on all four sides of a block, drawn together in _windows().
 func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1) -> void:
@@ -99,6 +117,8 @@ func _windows() -> void:
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	Kit.box(self, size, c + Vector3(0, size.y / 2.0, 0), Kit.mat(color), solid)
 	_panes(c, size)
+	if c.y == 0.0:
+		_map(c, Vector2(size.x, size.z), Color("8d8a84"))
 
 func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
 	var l := OmniLight3D.new()
@@ -111,13 +131,14 @@ func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
 	add_child(l)
 
 ## Soft light for a room, on all day.
-func _room_light(pos: Vector3, reach := 8.0, energy := 0.8) -> void:
+func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 	var l := OmniLight3D.new()
 	l.position = pos
 	l.light_color = Color("ffeeda")
 	l.light_energy = energy
 	l.omni_range = reach
 	add_child(l)
+	room_lights.get_or_add(id, []).append(l)
 
 func _street_lamp(pos: Vector3, over: Vector3) -> void:
 	var metal := Kit.mat(Color("3b4046"), 0.5)
@@ -212,11 +233,11 @@ func _home() -> void:
 	# Furniture stands in as plain shapes until step 4.
 	Kit.box(self, Vector3(3.0, 0.45, 0.9), Vector3(-17.4, 0.22, -13.8), Kit.mat(Color("56707e")), true)
 	Kit.box(self, Vector3(2.0, 0.5, 1.5), Vector3(-23.6, 0.25, -18.9), Kit.mat(Color("8fa3b5")), true)
-	Kit.box(self, Vector3(5.6, 0.9, 0.7), Vector3(-14.2, 0.45, -19.4), Kit.mat(Color("d8cfc0")), true)
+	Kit.box(self, Vector3(4.7, 0.9, 0.7), Vector3(-15.0, 0.45, -19.4), Kit.mat(Color("d8cfc0")), true)
 	_flat(Vector2(0.9, 1.5), Vector3(-22.5, 0, -11.6), TILE, 0.05)
-	_room_light(Vector3(-18, 2.5, -11.7))
-	_room_light(Vector3(-21.4, 2.5, -17.2), 6.0)
-	_room_light(Vector3(-14.2, 2.5, -17.2), 6.0)
+	_room_light("light_living", Vector3(-18, 2.5, -11.7))
+	_room_light("light_bedroom", Vector3(-21.4, 2.5, -17.2), 6.0)
+	_room_light("light_kitchen", Vector3(-14.2, 2.5, -17.2), 6.0)
 	_place("bed", Vector3(-22.4, 0, -17.4), 1.6, 1.5)
 	_place("kitchen", Vector3(-14.2, 0, -18.2), 1.7, 1.9)
 	_place("home_mat", Vector3(-22.5, 0, -11.4), 1.5, 1.6)
@@ -249,8 +270,8 @@ func _masjid(c: Vector3) -> void:
 	Kit.box(self, Vector3(2.0, 13.0, 2.0), t + Vector3(0, 6.5, 0), m, true)
 	Kit.box(self, Vector3(2.6, 0.3, 2.6), t + Vector3(0, 10.6, 0), Kit.mat(TILE, 0.45))
 	Kit.put(self, Kit.lathe([Vector2(1.1, 0), Vector2(0.8, 1.2), Vector2(0, 2.4)], 12), Kit.mat(TILE, 0.45), t + Vector3(0, 13, 0))
-	_room_light(c + Vector3(-3.6, 3.4, 0), 9.0, 0.7)
-	_room_light(c + Vector3(3.6, 3.4, 0), 9.0, 0.7)
+	_room_light("light_masjid", c + Vector3(-3.6, 3.4, 0), 9.0, 0.7)
+	_room_light("light_masjid", c + Vector3(3.6, 3.4, 0), 9.0, 0.7)
 	rooms.append(Rect2(c.x - hx, c.z - hz, hx * 2, hz * 2))
 	var b := c + Vector3(-4.6, 0, hz + 1.4)
 	b.x = 12.0
@@ -291,7 +312,7 @@ func _shop(c: Vector3) -> void:
 	Kit.box(self, Vector3(0.8, 1.0, 3.2), c + Vector3(3.2, 0.5, -0.6), Kit.mat(WOOD), true)
 	for z: float in [1.4, 4.0]:
 		Kit.box(self, Vector3(6.0, 1.9, 0.6), c + Vector3(-1.4, 0.95, z), Kit.mat(Color("8d9499")), true)
-	_room_light(c + Vector3(0, 2.8, -1), 9.0)
+	_room_light("light_shop", c + Vector3(0, 2.8, -1), 9.0)
 	rooms.append(Rect2(c.x - 5, c.z - 4.5, 10, 9))
 	_place("shop", c + Vector3(1.8, 0, -0.6), 1.6, 1.9)
 	_place("cat_food", c + Vector3(-3.4, 0, 0.3), 1.6, 2.3)
@@ -321,9 +342,13 @@ func _park(c: Vector3) -> void:
 			Kit.limb(self, g + Vector3(x, 0, z), g + Vector3(x, 2.3, 0), 0.05, 0.05, metal, 6)
 	Kit.limb(self, g + Vector3(-3.6, 2.3, 0), g + Vector3(-0.4, 2.3, 0), 0.05, 0.05, metal, 6)
 	for x: float in [-2.7, -1.3]:
-		Kit.box(self, Vector3(0.5, 0.05, 0.25), g + Vector3(x, 0.5, 0), Kit.mat(Color("2b2f33")))
+		var swing := Node3D.new()
+		swing.position = g + Vector3(x, 2.3, 0)
+		add_child(swing)
+		swings.append(swing)
+		Kit.box(swing, Vector3(0.5, 0.05, 0.25), Vector3(0, -1.8, 0), Kit.mat(Color("2b2f33")))
 		for s: float in [-0.22, 0.22]:
-			Kit.limb(self, g + Vector3(x + s, 0.5, 0), g + Vector3(x + s, 2.3, 0), 0.012, 0.012, Kit.mat(CONCRETE), 4)
+			Kit.limb(swing, Vector3(s, -1.8, 0), Vector3(s, 0, 0), 0.012, 0.012, Kit.mat(CONCRETE), 4)
 	Kit.box(self, Vector3(1.0, 1.5, 1.0), g + Vector3(2.6, 0.75, 1.6), Kit.mat(Color("3d86b3")), true)
 	var slide := Kit.box(self, Vector3(0.8, 0.08, 2.9), g + Vector3(2.6, 0.75, -0.1), Kit.mat(GOLD, 0.4), true)
 	slide.rotation.x = -0.54

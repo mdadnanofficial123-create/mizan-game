@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bot that plays childhood through the same prompts and keys a player uses.
 ## Env PLAN: good (every mission, every prayer), bad (worst choices, amends, misses prayers at ten),
-## start (menu, birth, first morning), walk (keyboard movement), save (save, reload, replay day, single life).
+## objects (every door and object), start (menu, birth, first morning), walk (keyboard movement), save (save, reload, replay day, single life).
 var gs: Node
 var clock: Node
 var cm: Node
@@ -37,11 +37,7 @@ var popup: Control:
 func answer() -> void:
 	if not popup.visible or popup.count == 0:
 		return
-	var texts := []
-	for b: Node in popup.box.get_children():
-		if b is Button:
-			var t: String = b.text
-			texts.append(t.substr(4) if popup.count > 1 else t)
+	var texts: Array = popup.texts.duplicate()
 	var pick := 0
 	var want_bad := plan == "bad"
 	for cat: String in cm.CATEGORIES:
@@ -58,7 +54,7 @@ func answer() -> void:
 		var steps: Array = gs.lessons[id]["steps"]
 		if texts.size() == 3 and steps.has(texts[0]):
 			for i in steps.size() - 1:
-				if ("Last: " + str(steps[i])) in (popup.box.get_child(1) as Label).text:
+				if ("Last: " + str(steps[i])) in popup.body:
 					pick = texts.find(steps[i + 1])
 	popup.choose(pick)
 
@@ -146,6 +142,7 @@ func _initialize() -> void:
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
 	match plan:
+		"objects": await objects()
 		"walk": await walk()
 		"save": await saves()
 		_: await life()
@@ -221,7 +218,8 @@ func walk() -> void:
 	# start, key, seconds, axis, must pass (+) or must stay short of (-) this value along the key's direction
 	for t: Array in [
 		["walks into the masjid", Vector3(19, 0.1, -8), KEY_W, 2.2, true, -13.0],
-		["walks into the home", Vector3(-14, 0.1, -7), KEY_W, 1.6, true, -10.5],
+		["closed front door is solid", Vector3(-14, 0.1, -7), KEY_W, 1.4, false, -9.0],
+		["walks through the open front door", Vector3(-14, 0.1, -7), KEY_W, 1.6, true, -10.5],
 		["home wall is solid", Vector3(-20, 0.1, -7), KEY_W, 1.4, false, -9.0],
 		["walks into the shop", Vector3(13, 0.1, 6), KEY_S, 1.6, true, 9.0],
 		["shop window is solid", Vector3(16.1, 0.1, 6), KEY_S, 1.4, false, 7.6],
@@ -229,6 +227,9 @@ func walk() -> void:
 		["south edge is closed", Vector3(0, 0.1, 31), KEY_S, 1.8, false, 34.0],
 		["west edge is closed", Vector3(-31, 0.1, 0), KEY_A, 1.8, false, -34.0],
 		["east edge is closed", Vector3(29, 0.1, 4.5), KEY_D, 2.2, false, 34.0]]:
+		if "open front" in t[0]:
+			current_scene.world.doors["door_home"].toggle()
+			await wait(0.6)
 		p.global_position = t[1]
 		p.velocity = Vector3.ZERO
 		await wait(0.2)
@@ -239,6 +240,90 @@ func walk() -> void:
 		var beyond: bool = at < t[5] if t[2] in [KEY_W, KEY_A] else at > t[5]
 		check(beyond == t[4] and p.global_position.y > -0.05, "%s %s" % [t[0], p.global_position])
 	check(current_scene.world.is_indoors(Vector3(-14, 0, -11)) and not current_scene.world.is_indoors(Vector3(0, 0, 1)), "knows indoors from outdoors")
+
+## Stands at every door and object, as a player would, and uses it with E.
+func objects() -> void:
+	var g := current_scene
+	await settle()
+	gs.coins = 1
+	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
+	clock.running = false
+	clock.hour = 9.0
+	await dialogue()
+	for id: String in g.world.doors:
+		var d: Node3D = g.world.doors[id]
+		if d.automatic:
+			g.player.global_position = d.global_position + Vector3(0, 0.1, -1.5)
+			await wait(1.0)
+			check(d.is_open, id + " slides open")
+			g.player.global_position = d.global_position + Vector3(0, 0.1, -8)
+			await wait(1.0)
+			check(not d.is_open, id + " closes again")
+			continue
+		var was: bool = d.is_open
+		for turn in 2:
+			check(await reach(d, Vector3(0, 0.1, 0.9)), id + " can be reached")
+			await tap(KEY_E)
+			await wait(0.8)
+			check(d.is_open == (was if turn == 1 else not was), "%s %s" % [id, "opens" if d.is_open else "closes"])
+	for id: String in g.world.props:
+		var p: Node3D = g.world.props[id]
+		var reached := false
+		for off: Vector3 in [Vector3.ZERO, Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0, 0, -0.5)]:
+			if await reach(p, off + Vector3(0, 0.1, 0)):
+				reached = true
+				break
+		check(reached, "%s can be reached (focus %s)" % [id, g.player.focus.place_id if g.player.focus else "none"])
+		if not reached:
+			continue
+		g.hud.toast_box.hide()
+		var was: bool = p.on
+		var kind: String = p.info["kind"]
+		var hour: float = clock.hour
+		var coins: int = gs.coins
+		await tap(KEY_E)
+		await wait(0.4)
+		if popup.visible:
+			popup.choose(0)
+		await settle()
+		await wait(0.3)
+		var worked: bool = g.hud.toast_box.visible
+		match kind:
+			"light", "switch", "open": worked = p.on != was
+			"rest": worked = clock.hour > hour
+			"buy": worked = gs.coins == coins - 1
+			"swing": worked = true
+		check(worked, "%s (%s) works" % [id, kind])
+		if kind == "light":
+			check(p.lamps.size() > 0 and p.lamps.all(func(l: Node3D) -> bool: return not l.visible), id + " turns its lamps off")
+
+## Choices: E alone never picks one, arrows then E does, numbers do, and the world stays alive.
+func dialogue() -> void:
+	var got := [-1]
+	var ask := func() -> void: got[0] = await popup.ask("Test", "Pick one.", ["First", "Second"])
+	ask.call()
+	await wait(0.4)
+	check(not paused and current_scene.player.frozen, "world stays alive while the player waits")
+	await tap(KEY_E)
+	await wait(0.2)
+	check(got[0] == -1 and popup.visible, "E alone does not pick an answer")
+	await tap(KEY_DOWN)
+	await tap(KEY_E)
+	await wait(0.2)
+	check(got[0] == 0 and not popup.visible and not current_scene.player.frozen, "arrow then E picks the first answer")
+	ask.call()
+	await wait(0.2)
+	await tap(KEY_2)
+	await wait(0.2)
+	check(got[0] == 1, "number key picks the second answer")
+
+func reach(spot: Node3D, off: Vector3) -> bool:
+	var p: CharacterBody3D = current_scene.player
+	p.global_position = spot.global_position + off
+	p.velocity = Vector3.ZERO
+	for i in 20:
+		await physics_frame
+	return p.focus == spot
 
 func data() -> void:
 	var known: Dictionary = current_scene.world.places

@@ -9,6 +9,7 @@ signal used(spot: Area3D)
 
 var prompt_source: Callable
 var place_id := ""
+var minor := false  # Everyday objects step aside for people, missions and doors.
 
 func _ready() -> void:
 	add_to_group("interactable")

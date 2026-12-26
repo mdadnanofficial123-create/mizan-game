@@ -144,11 +144,15 @@ func _physics_process(delta: float) -> void:
 
 func _find_focus() -> void:
 	var best: Node = null
-	var best_score := 1.0
+	var best_score := 2.0
 	var best_prompt := ""
 	for spot: Node3D in get_tree().get_nodes_in_group("interactable"):
 		var to := spot.global_position - global_position
 		var score := Vector2(to.x, to.z).length() / float(spot.get("radius"))
+		if score >= 1.0:
+			continue
+		if spot.get("minor"):
+			score += 1.0
 		if score < best_score:
 			var text: String = spot.call("prompt")
 			if text != "":

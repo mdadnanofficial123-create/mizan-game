@@ -3,9 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), step 1 of 8 finished.
-Next: step 2, streets, sky, traffic and city sound.
-Waiting for: your OK on the rough city layout.
+Phase 1 of 8 (modern world), steps 1 and 2 of 9 finished.
+Next: step 3, streets, sky, traffic and city sound.
+Waiting for: your OK on the new screens, minimap, doors and objects.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -26,13 +26,14 @@ Each phase is explained and approved before it starts, and played before the nex
 
 PHASE 1 STEPS
 [x] 1. Groundwork and rough layout
-[ ] 2. Streets, sky, traffic and city sound
-[ ] 3. Masjid and wudu area
-[ ] 4. Home interior
-[ ] 5. Shop, water station and park, with cats and passers-by
-[ ] 6. Story text (the four city missions are already done)
-[ ] 7. Menu and birth scene
-[ ] 8. Testing and clean-up, then you play it
+[x] 2. Modern HUD, subtitle dialogue, minimap, doors and usable objects
+[ ] 3. Streets, sky, traffic and city sound
+[ ] 4. Masjid and wudu area
+[ ] 5. Home interior
+[ ] 6. Shop, water station and park, with cats and passers-by
+[ ] 7. Story text (the four city missions are already done)
+[ ] 8. Menu and birth scene
+[ ] 9. Testing and clean-up, then you play it
 
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
@@ -41,19 +42,27 @@ WHAT WORKS TODAY
   road works. Plain shapes for now.
 - Life stages come from data, saves have a version, and every choice is remembered with
   who it affected. Saves from the desert version still open.
-- All five test bots pass. 375 to 405 frames per second at 1080p on the main computer,
-  measured on the rough layout.
+- Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
+  camera and shows rooms, goals and the qibla.
+- 4 working doors and 17 objects to use at home, in the shop, masjid and park.
+- All six test bots pass. 328 to 404 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
 KNOWN GAPS
-- Still desert: birth room (step 7), sky and wind sound (step 2), old world script (step 8).
-- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 7).
-- The road worker stands there all night (step 5).
+- Still desert: birth room (step 8), sky and wind sound (step 3), old world script (step 9).
+- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 8).
+- The road worker stands there all night (step 6).
+- Objects are plain shapes. The title menu still has the old boxed style (step 8).
+- Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
 - The beard rule in the menu does nothing until phase 5.
 
 DECISIONS MADE
 - Modern fictional city, not a desert. For adults, not children.
+- Dialogue sits in the subtitle area over the live world. Text is small. No boxes in the
+  middle of the screen except pause and life review.
+- Every place gets working doors and objects to use.
+- Reading Qur'an gives a little Barakah once a day in each place. Value needs review.
 - Signs and people show the consequences. The points number will be hidden (phase 3).
 - Hardship is never shown as proof of sin, or wealth as proof of good.
 - New skeleton in phase 2, before any youth or adult content. Realistic graphics come last.
@@ -70,7 +79,8 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E interact, Esc pause. Gold markers show where you are needed.
+E use, Tab all goals, Esc pause. Answer with number keys, the mouse, or arrows and E.
+Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
 PROJECT_ONE_PAGER.txt     Progress, decisions and next step (this page)
@@ -84,3 +94,4 @@ HISTORY
 25-26 Dec 2026  First version: birth and childhood in a desert quarter.
 26 Dec 2026     Project put on GitHub (private). New eight-phase plan.
 26 Dec 2026     Phase 1 step 1: rough modern city replaces the desert.
+26 Dec 2026     Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and objects.

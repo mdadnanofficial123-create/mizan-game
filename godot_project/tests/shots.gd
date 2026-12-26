@@ -52,6 +52,20 @@ func _initialize() -> void:
 		g.hud.toast_box.hide()
 		await wait(0.5)
 		await snap("p_walk")
+		g.player.global_position = Vector3(-14.4, 0.1, 14.2)
+		g.player.yaw = PI + 0.5
+		g._guard(g._talk.bind("yusuf"))
+		await wait(0.6)
+		await snap("p_talk")
+		g.popup.choose(0)
+		await wait(0.4)
+		g.player.global_position = Vector3(-14, 0.1, -7.6)
+		g.player.yaw = 0.2
+		await wait(0.6)
+		await snap("p_door")
+		g.world.doors["door_home"].toggle()
+		await wait(0.7)
+		await snap("p_door_open")
 		g.missions.run(ChapterManagerRef().find_task("m1_honest_lost_item"))
 		await wait(0.4)
 		await snap("p_choice")
@@ -80,6 +94,8 @@ func _initialize() -> void:
 	if group == "indoors":
 		cam.current = false
 		g.player.get_node("SpringArm3D/Camera3D").current = true
+		await wait(0.8)
+		await snap("p_morning")
 		g.hud.toast_box.hide()
 		for v: Array in [["p_living", Vector3(-14.5, 0.1, -12.5), 1.2], ["p_bedroom", Vector3(-20.5, 0.1, -16.5), 0.6], ["p_shop", Vector3(12, 0.1, 10.5), 2.6]]:
 			g.player.global_position = v[1]

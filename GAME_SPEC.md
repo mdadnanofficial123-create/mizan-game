@@ -45,6 +45,8 @@ All paths are inside `godot_project/`.
 | Prayer times | `autoload/prayer_clock.gd` |
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
+| Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
+| HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/encounter_popup.gd` |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayer postures | `scripts/salah.gd`, `scripts/world/postures.gd` |
 
@@ -54,6 +56,14 @@ All paths are inside `godot_project/`.
 - A mission has `who`: the people it affects.
 - Every choice has a fixed `id`. Text may change, but ids must not, because saves and later events refer to them.
 - Place ids are registered in `places` by `city_world.gd`, and by `courtyard.gd` for people.
+
+## Screens and objects
+
+- `popup.ask()` is for conversations: subtitle area, world alive, player and clock waiting. `popup.menu()` is for panels.
+- A choice between answers never starts with one selected.
+- An object needs an entry in `data/props.json` and a shape in `fittings.gd`. Its `kind` is one of `look`, `open`,
+  `light`, `switch`, `rest`, `daily`, `buy` or `swing`.
+- People, missions and doors win over objects when several are in reach.
 
 ## Saves
 
@@ -68,7 +78,7 @@ All paths are inside `godot_project/`.
 
 ## Tests
 
-- **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save` or `start`, then run Godot with
+- **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start` or `objects`, then run Godot with
   `--headless --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

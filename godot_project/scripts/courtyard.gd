@@ -6,6 +6,7 @@ const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Npc := preload("res://scripts/npc.gd")
 const Interactable := preload("res://scripts/interactable.gd")
+const Props := preload("res://scripts/props.gd")
 const Missions := preload("res://scripts/missions.gd")
 const Salah := preload("res://scripts/salah.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -21,6 +22,7 @@ const Soundscape := preload("res://scripts/soundscape.gd")
 var world: Node3D
 var missions: Node
 var salah: Node
+var props: Node
 var sound: Node
 var people := {}
 var markers := {}
@@ -46,6 +48,8 @@ func _ready() -> void:
 	add_child(sound)
 	_people()
 	_spots()
+	_objects()
+	hud.setup_map(world, player, people, goals)
 	player.dress(GameState.stage()["player_model"], GameState.stage()["look"][GameState.profile["gender"]])
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
@@ -100,14 +104,31 @@ func _spot(id: String, pos: Vector3, radius: float) -> Area3D:
 	spots[id] = s
 	return s
 
-func _process(_delta: float) -> void:
-	player.indoors = world.is_indoors(player.global_position)
-	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
+## Doors work at once. Other objects run one at a time, like every interaction.
+func _objects() -> void:
+	props = Props.new()
+	props.game = self
+	add_child(props)
+	for id: String in world.props:
+		var p: Area3D = world.props[id]
+		p.prompt_source = func() -> String: return "" if busy else props.prompt(p)
+		p.used.connect(func(_s: Area3D) -> void: _guard(props.use.bind(p)))
+	for id: String in world.doors:
+		world.doors[id].moved.connect(sound.play.bind("step"))
+
+## Places the player is needed now, for the markers and the minimap.
+func goals() -> Array:
 	var active: Array = missions.active_places()
 	if not PrayerClock.due().is_empty():
 		active.append_array(["carpet", "home_mat"] if GameState.wudu else ["wudu_area"])
 	elif PrayerClock.is_bedtime():
 		active.append("bed")
+	return active
+
+func _process(_delta: float) -> void:
+	player.indoors = world.is_indoors(player.global_position)
+	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
+	var active := goals()
 	for id: String in markers:
 		var m: Node3D = markers[id]
 		m.visible = id in active and not busy
@@ -347,24 +368,24 @@ func _review() -> void:
 	var good := GameState.ledger.filter(func(e: Dictionary) -> bool: return e["good"])
 	var slips := GameState.ledger.filter(func(e: Dictionary) -> bool: return not e["good"])
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.custom_minimum_size = Vector2(0, 260)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(v)
-	v.add_child(Style.label("Deen %+d     Barakah %d     Prayers %d of 20     Coins %d" % [int(HonorManager.honor_score), int(GameState.barakah), GameState.prayer_total, GameState.coins], 18, Style.BRASS, true))
-	v.add_child(Style.label("Good that was written for you", 18, Style.TILE))
+	v.add_child(Style.label("Deen %+d     Barakah %d     Prayers %d of 20     Coins %d" % [int(HonorManager.honor_score), int(GameState.barakah), GameState.prayer_total, GameState.coins], 14, Style.BRASS, true))
+	v.add_child(Style.label("Good that was written for you", 14, Style.TILE))
 	var tally := {}
 	for e: Dictionary in good:
 		tally[e["label"]] = int(tally.get(e["label"], 0)) + 1
 	for k: String in tally:
-		v.add_child(Style.label(k if tally[k] == 1 else "%s, %d times" % [k, tally[k]], 16, Style.CREAM, true))
+		v.add_child(Style.label(k if tally[k] == 1 else "%s, %d times" % [k, tally[k]], 13, Style.CREAM, true))
 	if slips.size() > 0:
-		v.add_child(Style.label("Lessons of childhood, not held against you", 18, Style.ROSE))
+		v.add_child(Style.label("Lessons of childhood, not held against you", 14, Style.ROSE))
 		for e: Dictionary in slips:
-			v.add_child(Style.label(str(e["label"]) + ("  (put right)" if e["repaired"] else ""), 16, Style.SOFT, true))
+			v.add_child(Style.label(str(e["label"]) + ("  (put right)" if e["repaired"] else ""), 13, Style.SOFT, true))
 	GameState.clear_save()
-	await popup.ask("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth arrives in phase two.", ["Return to the menu"], scroll)
+	await popup.menu("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth arrives in phase two.", ["Return to the menu"], scroll)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
@@ -392,7 +413,7 @@ func _pause() -> void:
 	if not GameState.profile["ironman"]:
 		options.append("Start this day again")
 	options.append("Save this morning and quit to the menu")
-	var pick: int = await popup.ask("Paused", "Your life is saved each morning when you wake." + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, E use, Tab all goals.\nYour life is saved each morning when you wake." + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
 		return
 	if pick == options.size() - 1:
