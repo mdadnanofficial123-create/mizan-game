@@ -1,0 +1,295 @@
+extends RefCounted
+## The city around the home blocks: housing, clinic, fuel station, school plot, east side, market,
+## library, the big park with its football pitch, and the riverside.
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Skyline := preload("res://scripts/world/skyline.gd")
+const Streets := preload("res://scripts/world/streets.gd")
+
+static func build(w: Node3D) -> void:
+	for part: Callable in [_garden_street, _apartments, _clinic, _fuel, _school_plot, _east_side, _small_houses, _market, _big_park, _library, _river_flats, _riverside]:
+		var before := w.get_child_count()
+		part.call(w)
+		w.merge_since(before)
+
+static func _shopfront(w: Node3D, c: Vector3, yaw: float, width: float, text: String, awning: Color, open := true) -> void:
+	var n := Node3D.new()
+	n.position = c
+	n.rotation.y = yaw
+	w.add_child(n)
+	if open:
+		Kit.box(n, Vector3(width - 0.4, 2.2, 0.06), Vector3(0, 1.25, 0.06), Kit.night_mat("shopfront", Color("5b7480"), Color("ffd79a"), 0.9))
+		Kit.box(n, Vector3(1.1, 2.2, 0.08), Vector3(width * 0.25, 1.12, 0.08), Kit.mat(Color("e9e6de")))
+	else:
+		for i in 9:
+			Kit.box(n, Vector3(width - 0.4, 0.22, 0.05 + 0.03 * (i % 2)), Vector3(0, 0.25 + i * 0.25, 0.06), Kit.mat(Color("9aa0a3"), 0.5))
+	var top := Kit.box(n, Vector3(width, 0.08, 1.2), Vector3(0, 2.75, 0.6), Kit.mat(awning))
+	top.rotation.x = 0.22
+	w.sign_board(c + n.basis * Vector3(0, 3.2, 0.12), yaw, text, Vector2(width - 0.3, 0.55), awning.darkened(0.25))
+
+static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34")) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = yaw
+	w.add_child(n)
+	Kit.box(n, Vector3(1.2, 2.2, 0.08), Vector3(0, 1.1, 0.05), Kit.mat(color))
+	Kit.box(n, Vector3(1.5, 0.1, 0.8), Vector3(0, 2.4, 0.4), Kit.mat(Color("cfc9bd")))
+	Kit.box(n, Vector3(1.6, 0.14, 0.6), Vector3(0, 0.07, 0.35), Kit.mat(Color("bdb7ab")))
+
+## North-west: older flats round a shared yard, reached by alleys.
+static func _garden_street(w: Node3D) -> void:
+	w._flat(Vector2(16, 14), Vector3(-63.5, 0, -63.5), Color("6f9150"), 0.02)
+	for b: Array in [[Vector3(-75, 0, -75), Vector3(14, 11, 13), "cfae91"], [Vector3(-55, 0, -76), Vector3(17, 14, 11), "d8cbb2"], [Vector3(-77, 0, -55), Vector3(10, 13, 18), "c3b5a5"], [Vector3(-51, 0, -56), Vector3(10, 10, 19), "bfc4bd"], [Vector3(-64, 0, -50), Vector3(12, 12, 8), "d9b9a0"]]:
+		Skyline.building(w, b[0], b[1], Color(b[2]))
+	for p: Vector3 in [Vector3(-68, 0, -66), Vector3(-59, 0, -61), Vector3(-66, 0, -60)]:
+		w._tree(p, 3.4)
+	w._bench(Vector3(-63, 0, -66), 0)
+	# Washing hung between two posts.
+	for x: float in [-66.0, -60.0]:
+		Kit.limb(w, Vector3(x, 0, -69), Vector3(x, 2.1, -69), 0.04, 0.04, Kit.mat(Color("6f4d34")), 6)
+	Kit.box(w, Vector3(6, 0.02, 0.02), Vector3(-63, 2.05, -69), Kit.mat(Color("d9d5ca")))
+	for i in 6:
+		Kit.box(w, Vector3(0.6, 0.75, 0.02), Vector3(-65.4 + i * 0.95, 1.65, -69), Kit.mat([Color("f1eee6"), Color("5b8fb0"), Color("c2706a")][i % 3]))
+	for d: Array in [[Vector3(-75, 0, -68.4), 0.0], [Vector3(-55, 0, -70.4), 0.0], [Vector3(-51, 0, -46.4), 0.0], [Vector3(-64, 0, -45.9), 0.0], [Vector3(-71.9, 0, -55), PI / 2]]:
+		_door(w, d[0], d[1])
+	for f in 3:
+		Skyline.balcony(w, Vector3(-64, 4.2 + f * 3.1, -45.5), 0.0, f % 2 == 0)
+
+static func _apartments(w: Node3D) -> void:
+	for b: Array in [[Vector3(-28, 0, -75), Vector3(11, 17, 13), "bcc3c6"], [Vector3(-11, 0, -75), Vector3(11, 15, 13), "d3c7b4"], [Vector3(-19.7, 0, -52), Vector3(26, 11, 11), "cbb39a"]]:
+		Skyline.building(w, b[0], b[1], Color(b[2]))
+	for i in 3:
+		_shopfront(w, Vector3(-28 + i * 8.3, 0, -46.45), 0.0, 7.4, ["Bakery", "Barber", "Tailor"][i], [Color("b5552e"), Color("3f6f8c"), Color("6b7f4a")][i])
+	w._flat(Vector2(24, 5), Vector3(-19.7, 0, -63), Color("6f9150"), 0.02)
+	for x: float in [-29.0, -22.0, -16.0, -10.0]:
+		w._tree(Vector3(x, 0, -63), 3.0)
+	w._bench(Vector3(-19, 0, -61), 0)
+
+static func _clinic(w: Node3D) -> void:
+	var c := Vector3(19.7, 0, -70)
+	Skyline.building(w, c, Vector3(26, 9.4, 14), Color("e6e9e8"))
+	Kit.box(w, Vector3(26.2, 0.5, 14.2), c + Vector3(0, 3.4, 0), Kit.mat(Color("2f8f86")))
+	Kit.box(w, Vector3(5.0, 0.2, 3.0), c + Vector3(0, 3.0, 8.4), Kit.mat(Color("cfd8d6")))
+	for x: float in [-2.3, 2.3]:
+		Kit.limb(w, c + Vector3(x, 0, 9.6), c + Vector3(x, 3.0, 9.6), 0.08, 0.08, Kit.mat(Color("9aa0a3")), 8)
+	Kit.box(w, Vector3(3.2, 2.4, 0.08), c + Vector3(0, 1.2, 7.05), Kit.night_mat("clinic_door", Color("6f8f98"), Color("e6f4ff"), 0.8))
+	w.sign_board(c + Vector3(0, 4.6, 7.12), 0.0, "Rahma Clinic", Vector2(5.0, 0.9), Color("2f8f86"))
+	Kit.crescent(w, c + Vector3(-4.6, 4.6, 7.2), 0.42, Kit.mat(Color("c23b2e")))
+	w._flat(Vector2(27, 14), Vector3(19.7, 0, -53), Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
+	for i in 9:
+		w._flat(Vector2(0.12, 4.6), Vector3(8.2 + i * 2.9, 0, -48.6), Streets.PAINT, 0.03)
+	for p: Array in [["car", 9.7, "c9ccd0"], ["car", 15.5, "7a2f34"], ["van", 21.3, "f1f1ee"], ["car", 27.1, "6f7a5c"]]:
+		Streets.parked(w, p[0], Vector3(p[1], 0, -48.6), PI, Color(p[2]))
+	w._bench(Vector3(26, 0, -60), 0)
+	w._place("clinic", c + Vector3(0, 0, 8.6), 2.0, 2.4)
+
+static func _fuel(w: Node3D) -> void:
+	var c := Vector3(63, 0, -55)
+	w._flat(Vector2(34, 18), c + Vector3(0, 0, 2), Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
+	Kit.box(w, Vector3(15, 0.7, 8), c + Vector3(-4, 4.9, 2), Kit.mat(Color("e8e6df")))
+	Kit.box(w, Vector3(15.1, 0.3, 8.1), c + Vector3(-4, 4.8, 2), Kit.mat(Color("d9772f")))
+	Kit.box(w, Vector3(13, 0.06, 0.4), c + Vector3(-4, 4.52, 2), Kit.night_mat("fuel_light", Color("eeeeea"), Color("ffffff"), 2.0))
+	w._lamp(c + Vector3(-4, 4.2, 2), 2.0, 12.0)
+	for x: float in [-9.0, 1.0]:
+		Kit.box(w, Vector3(0.5, 4.8, 0.5), c + Vector3(x, 2.4, 2), Kit.mat(Color("d0d2d0")), true)
+		Kit.box(w, Vector3(1.2, 0.2, 3.2), c + Vector3(x, 0.1, 2), Kit.mat(Color("c8c5bc")))
+		for z: float in [0.9, 3.1]:
+			Kit.box(w, Vector3(0.7, 1.6, 0.5), c + Vector3(x, 0.95, z), Kit.mat(Color("d9772f"), 0.4), true)
+			Kit.box(w, Vector3(0.72, 0.35, 0.3), c + Vector3(x, 1.4, z), Kit.mat(Color("1f262c"), 0.3))
+	Skyline.building(w, Vector3(63, 0, -75), Vector3(30, 7, 12), Color("d5cbb9"))
+	_shopfront(w, Vector3(55, 0, -68.95), 0.0, 9.0, "Station shop", Color("d9772f"))
+	_shopfront(w, Vector3(66, 0, -68.95), 0.0, 9.0, "Tyres and repairs", Color("3f6f8c"))
+	Streets.parked(w, "car", Vector3(73, 0, -64), 0.3, Color("b98a3c"))
+	w._place("fuel", c + Vector3(-7.4, 0, 2), 2.2, 2.2)
+
+## West: the school opens in phase 5. Until then it is a fenced plot with a court.
+static func _school_plot(w: Node3D) -> void:
+	w._flat(Vector2(36, 27), Vector3(-63.7, 0, -19.7), Color("8f9a62"), 0.02)
+	w._flat(Vector2(15, 11), Vector3(-72, 0, -19), Color("b5653f"), 0.03)
+	for s: float in [-1.0, 1.0]:
+		w._flat(Vector2(15, 0.1), Vector3(-72, 0, -19 + s * 5.4), Streets.PAINT, 0.036)
+		w._flat(Vector2(0.1, 11), Vector3(-72 + s * 7.4, 0, -19), Streets.PAINT, 0.036)
+		var hoop := Vector3(-72 + s * 7.0, 0, -19)
+		Kit.limb(w, hoop, hoop + Vector3(0, 2.9, 0), 0.07, 0.07, Kit.mat(Color("3b4046")), 7)
+		Kit.block(w, Vector3(0.2, 3, 0.2), hoop + Vector3(0, 1.5, 0))
+		Kit.box(w, Vector3(0.06, 0.8, 1.2), hoop + Vector3(-s * 0.1, 3.0, 0), Kit.mat(Color("f1eee6")))
+		for i in 10:
+			var a := TAU * i / 10.0
+			Kit.box(w, Vector3(0.12, 0.03, 0.04), hoop + Vector3(-s * 0.42 + cos(a) * 0.24, 2.75, sin(a) * 0.24), Kit.mat(Color("d9772f"))).rotation.y = -a + PI / 2
+	Skyline.building(w, Vector3(-55, 0, -26), Vector3(17, 7.2, 11), Color("d9c9a5"))
+	Kit.box(w, Vector3(17.2, 0.5, 11.2), Vector3(-55, 3.4, -26), Kit.mat(Color("7c2f3d")))
+	_door(w, Vector3(-55, 0, -20.45), 0.0, Color("3f6f8c"))
+	w.sign_board(Vector3(-55, 4.4, -20.4), 0.0, "Noor Street School", Vector2(6.4, 0.8), Color("7c2f3d"))
+	w.sign_board(Vector3(-49.5, 1.4, -8.6), 0.0, "Opens next term", Vector2(2.6, 0.6), Color("3f6f8c"))
+	Kit.limb(w, Vector3(-49.5, 0, -8.65), Vector3(-49.5, 1.4, -8.65), 0.05, 0.05, Kit.mat(Color("3b4046")), 6)
+	for x: float in [-60.0, -50.0]:
+		w._tree(Vector3(x, 0, -13), 3.2)
+
+## East: the shopping street of phase 5. Shutters are down for now.
+static func _east_side(w: Node3D) -> void:
+	for b: Array in [[Vector3(63.7, 0, -28.5), Vector3(36, 8.5, 9), "cfc3b0"], [Vector3(63.7, 0, -11), Vector3(36, 7, 8), "bcc3c4"]]:
+		Skyline.building(w, b[0], b[1], Color(b[2]))
+	w._flat(Vector2(36, 8), Vector3(63.7, 0, -19.5), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.4))
+	for i in 5:
+		var x := 49.2 + i * 7.2
+		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
+		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], false)
+	for x: float in [50.0, 63.0, 76.0]:
+		w._tree(Vector3(x, 0, -19.5), 2.8)
+		w._bench(Vector3(x + 3.0, 0, -19.5), 0)
+
+static func _small_houses(w: Node3D) -> void:
+	var tones := ["e3d3b8", "d9b9a0", "cfd3c4", "e6dccb", "c9b5a0", "d8c4b0"]
+	for i in 6:
+		var x := -77.0 + (i % 3) * 13.2
+		var north := i < 3
+		var c := Vector3(x, 0, 12.0 if north else 27.5)
+		Skyline.building(w, c, Vector3(9.5, 6.4, 8.0), Color(tones[i]))
+		var front := -1.0 if north else 1.0
+		_door(w, c + Vector3(1.5, 0, front * 4.05), PI if north else 0.0, [Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")][i % 3])
+		w._flat(Vector2(3.0, 5.0), c + Vector3(6.3, 0, 0), Color("6f9150"), 0.02)
+		w._tree(c + Vector3(6.3, 0, 0.6), 2.6)
+	w._flat(Vector2(34, 2.0), Vector3(-63.7, 0, 19.7), Color("c9bda2"), 0.03)
+	for x: float in [-72.0, -58.0]:
+		w._bench(Vector3(x, 0, 21.2), PI)
+
+static func _stall(w: Node3D, c: Vector3, yaw: float, cloth: Color, goods: Array) -> void:
+	var n := Node3D.new()
+	n.position = c
+	n.rotation.y = yaw
+	w.add_child(n)
+	var wood := Kit.mat(Color("8a6748"))
+	Kit.box(n, Vector3(3.2, 0.1, 1.2), Vector3(0, 0.9, 0), wood)
+	Kit.box(n, Vector3(3.1, 0.8, 0.06), Vector3(0, 0.45, 0.55), Kit.mat(cloth))
+	Kit.block(n, Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0))
+	for x: float in [-1.55, 1.55]:
+		for z: float in [-0.6, 0.6]:
+			Kit.limb(n, Vector3(x, 0, z), Vector3(x, 2.3 if z > 0.0 else 2.6, z), 0.035, 0.035, wood, 5)
+	for i in 6:
+		var strip := Kit.box(n, Vector3(0.56, 0.05, 1.9), Vector3(-1.4 + i * 0.56, 2.48, 0.1), Kit.mat(cloth if i % 2 == 0 else Color("f1eee6")))
+		strip.rotation.x = 0.2
+	for i in goods.size():
+		var x := -1.5 + 3.0 * (i + 0.5) / goods.size()
+		Kit.box(n, Vector3(3.0 / goods.size() - 0.08, 0.16, 0.95), Vector3(x, 1.02, 0), Kit.mat(Color("b08d5e")))
+		for k in 12:
+			Kit.blob(n, Vector3(x + (k % 3 - 1) * 0.17, 1.13 + 0.03 * (k % 2), -0.33 + (k / 3) * 0.22), Vector3(0.09, 0.08, 0.09), Kit.mat(goods[i]), 7)
+
+static func _market(w: Node3D) -> void:
+	w._flat(Vector2(36, 27), Vector3(63.7, 0, 19.7), Color("c2a27e"), 0.02, Kit.ground_mat(Color("c2a27e"), 0.5))
+	Skyline.building(w, Vector3(75.5, 0, 28.5), Vector3(12, 9, 9), Color("d2bb9c"))
+	Skyline.building(w, Vector3(52, 0, 28.5), Vector3(12, 8, 9), Color("c6b8a6"))
+	_shopfront(w, Vector3(52, 0, 23.95), PI, 9.0, "Spices and tea", Color("b5552e"))
+	_shopfront(w, Vector3(75.5, 0, 23.95), PI, 9.0, "Household goods", Color("3f6f8c"))
+	var red := Color("c23b2e")
+	var green := Color("6f9a45")
+	var orange := Color("e08a2e")
+	for s: Array in [[Vector3(52, 0, 12), 0.0, Color("2f7d4f"), [red, green, orange]], [Vector3(58.5, 0, 12), 0.0, Color("b5552e"), [Color("6b3f22"), Color("8c5a33"), Color("a8743f")]],
+		[Vector3(65, 0, 12), 0.0, Color("3f6f8c"), [Color("e6c33a"), Color("d98a5a")]], [Vector3(71.5, 0, 12), 0.0, Color("8a5a80"), [Color("d9a441"), Color("a3263b"), Color("55803f"), Color("e6dcc0")]],
+		[Vector3(60, 0, 19), PI, Color("c98a2e"), [Color("d39a55"), Color("e0b070")]], [Vector3(67, 0, 19), PI, Color("1f7a78"), [Color("3f6f8c"), red, Color("f1eee6")]]]:
+		_stall(w, s[0], s[1], s[2], s[3])
+	for i in 7:
+		var x := 48.0 + i * 5.2
+		Kit.limb(w, Vector3(x, 3.6, 8.5), Vector3(x + 5.2, 3.6, 8.5), 0.01, 0.01, Kit.mat(Color("3b4046")), 4)
+		Kit.blob(w, Vector3(x + 2.6, 3.45, 8.5), Vector3(0.12, 0.15, 0.12), Kit.night_mat("market_lamp", Color("f0dca8"), Color("ffc56a"), 2.4), 8)
+	for x: float in [48.0, 84.4 - 5.2]:
+		Kit.limb(w, Vector3(x, 0, 8.5), Vector3(x, 3.6, 8.5), 0.05, 0.05, Kit.mat(Color("6f4d34")), 6)
+	w._lamp(Vector3(63.5, 3.2, 15.5), 1.8, 14.0)
+	w.sign_board(Vector3(63.7, 3.9, 8.45), PI, "Market", Vector2(3.4, 0.7), Color("2f7d4f"), true)
+
+static func _big_park(w: Node3D) -> void:
+	w._flat(Vector2(77, 37), Vector3(-43.7, 0, 63.7), Color("6f9150"), 0.02)
+	w._flat(Vector2(77, 2.6), Vector3(-43.7, 0, 48.6), Color("c9bda2"), 0.028)
+	w._flat(Vector2(2.6, 37), Vector3(-39.5, 0, 63.7), Color("c9bda2"), 0.032)
+	# Football pitch.
+	var p := Vector3(-62.5, 0, 66)
+	w._flat(Vector2(34, 22), p, Color("5f8f45"), 0.034)
+	for s: float in [-1.0, 1.0]:
+		w._flat(Vector2(34, 0.12), p + Vector3(0, 0, s * 11), Streets.PAINT, 0.04)
+		w._flat(Vector2(0.12, 22), p + Vector3(s * 17, 0, 0), Streets.PAINT, 0.04)
+		w._flat(Vector2(0.12, 9), p + Vector3(s * 13.5, 0, 0), Streets.PAINT, 0.04)
+		var goal := p + Vector3(s * 17.0, 0, 0)
+		var white := Kit.mat(Color("f4f3ee"), 0.5)
+		for z: float in [-2.2, 2.2]:
+			Kit.limb(w, goal + Vector3(0, 0, z), goal + Vector3(0, 2.1, z), 0.06, 0.06, white, 7)
+			Kit.block(w, Vector3(0.15, 2.2, 0.15), goal + Vector3(0, 1.1, z))
+			Kit.limb(w, goal + Vector3(0, 2.1, z), goal + Vector3(s * 1.4, 0, z), 0.03, 0.03, white, 5)
+		Kit.limb(w, goal + Vector3(0, 2.1, -2.2), goal + Vector3(0, 2.1, 2.2), 0.06, 0.06, white, 7)
+		for i in 9:
+			Kit.limb(w, goal + Vector3(0, 2.1, -2.2 + i * 0.55), goal + Vector3(s * 1.4, 0, -2.2 + i * 0.55), 0.008, 0.008, white, 3)
+	w._flat(Vector2(0.12, 22), p, Streets.PAINT, 0.04)
+	# Pond.
+	var c := Vector3(-20, 0, 66)
+	Kit.put(w, Kit.lathe([Vector2(9.4, 0.0), Vector2(9.2, 0.16), Vector2(8.4, 0.16), Vector2(8.3, 0.05)], 32), Kit.mat(Color("bdb5a3")), c)
+	Kit.put(w, Kit.lathe([Vector2(8.4, 0.08), Vector2(0, 0.08)], 32), Kit.mat(Color("4f8fa0"), 0.08), c)
+	w._map(c, Vector2(14, 14), Color("5f9fb5"))
+	for i in 12:
+		var a := TAU * i / 12.0
+		Kit.block(w, Vector3(5.0, 1.2, 0.5), c + Vector3(cos(a) * 8.9, 0.4, sin(a) * 8.9))
+		(w.get_child(-1) as Node3D).rotation.y = PI / 2 - a
+	for i in 5:
+		var d := c + Vector3(-3.0 + i * 1.5, 0.16, -1.0 + sin(i * 2.0) * 3.0)
+		Kit.blob(w, d, Vector3(0.24, 0.13, 0.15), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("7a6248")), 8)
+		Kit.blob(w, d + Vector3(0.2, 0.2, 0), Vector3(0.09, 0.08, 0.07), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("3f6b4a")), 7)
+		Kit.box(w, Vector3(0.09, 0.03, 0.05), d + Vector3(0.31, 0.19, 0), Kit.mat(Color("e08a2e")))
+	for t: Vector3 in [Vector3(-78, 0, 50.5), Vector3(-66, 0, 50.8), Vector3(-54, 0, 50.5), Vector3(-43, 0, 54), Vector3(-43, 0, 66), Vector3(-43, 0, 78), Vector3(-34, 0, 53), Vector3(-34, 0, 79), Vector3(-26, 0, 80), Vector3(-12, 0, 79), Vector3(-9, 0, 53), Vector3(-24, 0, 52), Vector3(-80, 0, 80), Vector3(-9, 0, 66)]:
+		w._tree(t, w.rng.randf_range(3.0, 4.2))
+	for b: Array in [[Vector3(-31, 0, 66), PI / 2], [Vector3(-20, 0, 55.2), 0.0], [Vector3(-60, 0, 53), 0.0], [Vector3(-68, 0, 53), 0.0], [Vector3(-20, 0, 77), PI]]:
+		w._bench(b[0], b[1])
+	# Ice cream kiosk.
+	var k := Vector3(-35.2, 0, 60)
+	Kit.box(w, Vector3(2.2, 2.4, 2.2), k + Vector3(0, 1.2, 0), Kit.mat(Color("f1e3c8")), true)
+	Kit.box(w, Vector3(0.06, 1.0, 1.7), k + Vector3(-1.1, 1.5, 0), Kit.mat(Color("4b5157")))
+	Kit.put(w, Kit.lathe([Vector2(1.9, 0), Vector2(0, 0.9)], 8), Kit.mat(Color("c2706a")), k + Vector3(0, 2.4, 0))
+	w.sign_board(k + Vector3(-1.16, 2.2, 0), -PI / 2, "Ice cream", Vector2(1.6, 0.35), Color("c2706a"))
+
+static func _library(w: Node3D) -> void:
+	var c := Vector3(20, 0, 66)
+	Skyline.building(w, c, Vector3(24, 8.6, 16), Color("d8cdb8"))
+	for i in 7:
+		Kit.limb(w, c + Vector3(-9 + i * 3, 0, -9.4), c + Vector3(-9 + i * 3, 4.6, -9.4), 0.24, 0.2, Kit.mat(Color("efe8da")), 10)
+		Kit.block(w, Vector3(0.45, 4, 0.45), c + Vector3(-9 + i * 3, 2, -9.4))
+	Kit.box(w, Vector3(22, 0.5, 3.0), c + Vector3(0, 4.8, -8.9), Kit.mat(Color("efe8da")))
+	Kit.box(w, Vector3(22, 0.16, 3.4), c + Vector3(0, 0.05, -9.2), Kit.mat(Color("cfc5b2")))
+	_door(w, c + Vector3(0, 0, -8.05), PI, Color("5a3a28"))
+	w.sign_board(c + Vector3(0, 5.6, -8.12), PI, "City Library", Vector2(5.4, 0.9), Color("5a3a28"))
+	w._flat(Vector2(26, 6), Vector3(20, 0, 49.5), Color("6f9150"), 0.02)
+	for x: float in [9.0, 15.0, 25.0, 31.0]:
+		w._tree(Vector3(x, 0, 49.5), 3.2)
+	w._bench(Vector3(20, 0, 51), 0)
+	w._place("library", c + Vector3(0, 0, -10.6), 2.0, 2.4)
+
+static func _river_flats(w: Node3D) -> void:
+	for b: Array in [[Vector3(52, 0, 74), Vector3(13, 20, 14), "c4ccd0"], [Vector3(75, 0, 74), Vector3(13, 16, 14), "d6c6b0"], [Vector3(74, 0, 51), Vector3(15, 11, 10), "bfb3a6"]]:
+		Skyline.building(w, b[0], b[1], Color(b[2]))
+	w._flat(Vector2(17, 13), Vector3(54, 0, 53), Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
+	for i in 5:
+		w._flat(Vector2(0.12, 4.6), Vector3(48.5 + i * 2.9, 0, 56.4), Streets.PAINT, 0.03)
+	Streets.parked(w, "car", Vector3(50.0, 0, 56.4), PI, Color("e9e6de"))
+	Streets.parked(w, "van", Vector3(55.8, 0, 56.4), PI, Color("33506e"))
+	_door(w, Vector3(52, 0, 81.05), 0.0)
+	_door(w, Vector3(75, 0, 81.05), 0.0)
+	for f in 4:
+		Skyline.balcony(w, Vector3(49, 4.2 + f * 3.1, 81.5), 0.0, f % 2 == 1)
+		Skyline.balcony(w, Vector3(78, 4.2 + f * 3.1, 81.5), 0.0, f % 2 == 0)
+
+static func _riverside(w: Node3D) -> void:
+	var water := Kit.mat(Color("47808f"), 0.06)
+	Kit.box(w, Vector3(420, 0.04, 44), Vector3(0, 0.03, 122.2), water)
+	w._map(Vector3(0, 0, 122), Vector2(300, 44), Color("5f9fb5"))
+	w._flat(Vector2(190, 6), Vector3(0, 0, 97), Color("c9a184"), 0.024, Kit.ground_mat(Color("c9a184"), 0.5))
+	var rail := Kit.mat(Color("3b4046"), 0.5)
+	Kit.box(w, Vector3(200, 0.3, 0.5), Vector3(0, 0.15, 100), Kit.mat(Color("bdb5a3")))
+	for y: float in [0.65, 1.05]:
+		Kit.box(w, Vector3(196, 0.06, 0.06), Vector3(0, y, 100), rail)
+	for i in 50:
+		Kit.box(w, Vector3(0.07, 0.8, 0.07), Vector3(-98 + i * 4.0, 0.65, 100), rail)
+	for i in 9:
+		var x := -80.0 + i * 20.0
+		w._bench(Vector3(x, 0, 98.6), PI)
+		w._tree(Vector3(x + 9.0, 0, 95.5), 3.0)
+	# A footbridge, closed at the gate until a later phase.
+	Kit.box(w, Vector3(4, 0.4, 44), Vector3(-39.5, 1.0, 122), Kit.mat(Color("c8c5bc")))
+	for s: float in [-1.0, 1.0]:
+		Kit.box(w, Vector3(0.1, 1.0, 44), Vector3(-39.5 + s * 2.0, 1.7, 122), rail)
+		for z: float in [108.0, 122.0, 136.0]:
+			Kit.limb(w, Vector3(-39.5 + s * 1.6, -0.5, z), Vector3(-39.5 + s * 1.6, 1.0, z), 0.3, 0.3, Kit.mat(Color("bdb5a3")), 8)

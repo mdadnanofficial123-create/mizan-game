@@ -46,6 +46,8 @@ func _ready() -> void:
 	add_child(salah)
 	sound = Soundscape.new()
 	add_child(sound)
+	world.traffic.watch_out = _road_users
+	world.traffic.hooted.connect(func(_at: Vector3) -> void: sound.play("horn"))
 	_people()
 	_spots()
 	_objects()
@@ -115,6 +117,10 @@ func _objects() -> void:
 		p.used.connect(func(_s: Area3D) -> void: _guard(props.use.bind(p)))
 	for id: String in world.doors:
 		world.doors[id].moved.connect(sound.play.bind("door"))
+
+## Everyone the traffic must stop for: [position, radius].
+func _road_users() -> Array:
+	return [[player.global_position, 0.4]]
 
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:

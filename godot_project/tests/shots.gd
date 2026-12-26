@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, inside, fps), GENDER.
+## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, district, inside, fps), GENDER.
 ## godot --path godot_project -s tests/shots.gd
 var dir := OS.get_environment("SHOT_DIR")
 var cam: Camera3D
@@ -129,9 +129,12 @@ func _initialize() -> void:
 		quit()
 		return
 	var sets := {
-		"map": {"overview": [Vector3(0, 66, 30), Vector3(0, 0, 1)], "from_south": [Vector3(3, 13, 33), Vector3(0, 1, -8)]},
+		"map": {"overview": [Vector3(0, 150, 95), Vector3(0, 0, 6)], "from_south": [Vector3(30, 30, 112), Vector3(-6, 0, 20)]},
+		"district": {"garden": [Vector3(-60, 1.8, -43.5), Vector3(-64, 3, -60)], "clinic": [Vector3(6, 3, -44), Vector3(22, 3, -68)], "fuel": [Vector3(46, 2.4, -46), Vector3(64, 2, -62)], "school": [Vector3(-46, 2.6, -6), Vector3(-62, 1.6, -22)],
+			"east": [Vector3(45, 2, -19.5), Vector3(70, 2, -20)], "houses": [Vector3(-82, 2.2, 6), Vector3(-66, 2, 14)], "market": [Vector3(47, 2.0, 9.6), Vector3(64, 1.4, 16)], "pitch": [Vector3(-43, 3, 52), Vector3(-64, 0, 68)],
+			"pond": [Vector3(-33, 2.2, 74), Vector3(-18, 0.5, 64)], "library": [Vector3(8, 2.4, 47), Vector3(22, 3, 62)], "river": [Vector3(-20, 2, 95), Vector3(-50, 2, 110)], "junction": [Vector3(-34, 3.4, -33), Vector3(-42, 0.5, -42)]},
 		"street": {"masjid": [Vector3(3, 2.6, 3.5), Vector3(18, 3.6, -14)], "home": [Vector3(-6, 2.6, 4), Vector3(-17, 3.6, -10)],
-			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "cars": [Vector3(-23.5, 1.7, -1.5), Vector3(-19.5, 0.8, 3)], "traffic": [Vector3(31, 2.2, 31), Vector3(39.5, 1.0, 22)], "west_end": [Vector3(-20, 1.7, 0.5), Vector3(-40, 2.5, -1)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
+			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "cars": [Vector3(8, 1.7, -0.5), Vector3(12, 0.8, 2.6)], "traffic": [Vector3(33.5, 2.4, 31), Vector3(41, 1.0, 14)], "west_end": [Vector3(-20, 1.7, 0.5), Vector3(-40, 2.5, -1)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
 		"inside": {"living_room": [Vector3(-11.6, 2.3, -9.6), Vector3(-20, 0.6, -13)], "living_back": [Vector3(-20.8, 2.0, -13.9), Vector3(-16.6, 0.7, -9.6)], "prayer_corner": [Vector3(-20.3, 1.9, -9.6), Vector3(-23.6, 0.7, -13.8)],
 			"bedroom": [Vector3(-18.0, 2.2, -14.9), Vector3(-22.8, 0.5, -19)], "wardrobe": [Vector3(-19.8, 1.7, -17.0), Vector3(-18.2, 1.0, -19.6)], "kitchen": [Vector3(-11.5, 2.2, -14.9), Vector3(-15.8, 0.8, -19.4)], "fridge": [Vector3(-12.5, 1.5, -17.6), Vector3(-11.7, 1.0, -19.4)],
 			"bathroom": [Vector3(-10.7, 2.1, -16.2), Vector3(-8.2, 0.7, -19.2)], "shop_inside": [Vector3(17.2, 2.4, 8.2), Vector3(10.5, 0.8, 13)],
@@ -140,6 +143,12 @@ func _initialize() -> void:
 	if group == "map":
 		label_places(g)
 		g.get_node("WorldEnvironment").environment.fog_enabled = false
+		g.hud.visible = true
+		g.hud.city.show()
+		await wait(0.3)
+		await snap("city_map")
+		g.hud.city.hide()
+		g.hud.visible = false
 	if group == "inside":
 		for id: String in ["tv", "fridge", "wardrobe"]:
 			g.props.use(g.world.props[id])
@@ -175,7 +184,7 @@ func label_places(g: Node) -> void:
 func fps(g: Node) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	for at: Vector3 in [Vector3(0, 2, 1), Vector3(-8, 2, 6), Vector3(19, 2, -13)]:
+	for at: Vector3 in [Vector3(0, 2, 1), Vector3(-8, 2, 6), Vector3(19, 2, -13), Vector3(55, 2, 40), Vector3(-39.5, 2, 45)]:
 		for hour: float in [10.0, 20.5]:
 			root.get_node("PrayerClock").hour = hour
 			look(at, at + Vector3.FORWARD)

@@ -3,7 +3,7 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 4 of 13 finished. The plan grew on 26 December 2026:
+Phase 1 of 8 (modern world), steps 1 to 4, 6 and 7 of 13 finished. The plan grew on 26 December 2026:
 a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
 Next: step 5. Walking people with different looks
 Waiting for: nothing. The user approved doing as many steps as possible in one go.
@@ -31,8 +31,8 @@ PHASE 1 STEPS
 [x] 3. Streets, sky, traffic and city sound
 [x] 4. Home, properly furnished: fridge, television, kitchen, bathroom
 [ ] 5. Walking people with different looks
-[ ] 6. Bigger map with districts
-[ ] 7. Traffic on every main road
+[x] 6. Bigger map with districts
+[x] 7. Traffic on every main road
 [ ] 8. Bicycle, bus and car to use, and Explore mode
 [ ] 9. Clothes and wardrobe
 [ ] 10. Masjid and wudu area
@@ -43,8 +43,8 @@ PHASE 1 STEPS
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
   prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
-- A city with paved streets, signs, a bus stop, parked cars, moving traffic on the outer
-  road, a skyline that lights up at night, and a sky that follows the hour.
+- A city about 190 m across: 16 blocks in districts, a river, traffic with lights and buses on
+  every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
 - Home, masjid and shop you can walk into, wudu taps, water station, park and road works.
   These are still plain shapes.
 - City hum, birds, passing cars and door sounds, all made in code.
@@ -53,7 +53,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 22 objects to use at home, in the shop, masjid and park.
-- All six test bots pass. 311 to 425 frames per second at 1080p on the main computer.
+- All seven test bots pass. 206 to 261 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
 KNOWN GAPS
@@ -61,7 +61,8 @@ KNOWN GAPS
 - The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 12).
 - The road worker stands there all night (step 5).
 - City sounds were checked by numbers only. Nobody has listened to them yet.
-- Traffic only circles the outer road. The streets you walk on have parked cars only.
+- The new districts are outsides only. You cannot enter the clinic, library or shops there.
+- Buses stop at the bus stops but cannot be boarded yet (step 8).
 - No passers-by yet (step 5).
 - Character models are very simple, and cannot change clothes (step 9, then phase 2).
 - The title menu still has the old boxed style (step 12).
@@ -92,7 +93,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, Tab all goals, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -111,3 +112,5 @@ HISTORY
 26 Dec 2026     Phase 1 step 3: streets, traffic, city sky, skyline and city sound.
 26 Dec 2026     Plan widened after the user looked at the city. Phase 1 now has 13 steps.
 26 Dec 2026     Phase 1 step 4: furnished home with fridge, television, kitchen and bathroom.
+26 Dec 2026     Phase 1 step 6: city about eight times larger, with districts and a full map on M.
+26 Dec 2026     Phase 1 step 7: 24 vehicles on every open road, with lights, turns and bus stops.

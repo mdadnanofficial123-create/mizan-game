@@ -1,6 +1,7 @@
 extends Node3D
-## The home neighbourhood: two streets crossing at the origin, with the flats (north-west), the
-## masjid (north-east), the park (south-west) and the shops (south-east). North (-Z) is the qibla.
+## The city. Two streets cross at the origin, with the home (north-west), the masjid (north-east), the
+## small park (south-west) and the shop (south-east). The other districts lie around them, and a river
+## closes the city to the south. North (-Z) is the qibla.
 ## Every interactable spot is registered in `places` by the id used in CHAPTERS.json.
 
 const Kit := preload("res://scripts/world/kit.gd")
@@ -8,12 +9,13 @@ const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
+const Districts := preload("res://scripts/world/districts.gd")
 const Traffic := preload("res://scripts/world/traffic.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 const Bench := preload("res://assets/ready/custom/park_bench.glb")
 const Bin := preload("res://assets/ready/custom/dustbin.glb")
 
-const EDGE := 34.0  # The player can walk this far from the centre.
+const EDGE := 95.0  # The player can walk this far from the centre, and to 99.5 by the river.
 const CONCRETE := Color("b9bcbd")
 const PAINT := Streets.PAINT
 const GRASS := Color("6f9150")
@@ -34,28 +36,116 @@ var traffic: Node3D
 ## What the minimap draws: {at, size, color}, in walking order from the ground up.
 var map_shapes: Array[Dictionary] = []
 var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop": Vector2(13, 12), "water": Vector2(23, 8.6)}
+## Names on the full-screen map.
+var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),
+	"Fuel station": Vector2(63, -60), "East Side": Vector2(63.7, -19.5), "Market": Vector2(63.7, 17), "City Park": Vector2(-24, 57), "Football pitch": Vector2(-62.5, 66), "Library": Vector2(20, 66), "Garden Street": Vector2(-63, -63), "Riverside": Vector2(0, 97)}
 var panes: Array[Transform3D] = []
 var rng := RandomNumberGenerator.new()
 
 func build() -> void:
 	rng.seed = 7
-	Streets.build(self)
-	Home.build(self)
-	_masjid(Vector3(19, 0, -17))
-	_wudu_area(Vector3(9.4, 0, -15))
-	_shop(Vector3(13, 0, 12))
-	_water_station(Vector3(23, 0, 8.6))
-	_park(Vector3(-19.5, 0, 20))
-	_road_works(Vector3(31, 0, 0))
-	Skyline.build(self)
-	traffic = Traffic.new()
-	add_child(traffic)
-	traffic.setup(Streets.OUTER, Soundscape.engine())
+	for part: Callable in [Streets.build.bind(self), Home.build.bind(self), _masjid.bind(Vector3(19, 0, -17)), _wudu_area.bind(Vector3(9.4, 0, -15)), _shop.bind(Vector3(13, 0, 12)),
+		_water_station.bind(Vector3(23, 0, 8.6)), _park.bind(Vector3(-19.5, 0, 20)), _road_works.bind(Vector3(31, 0, 0)), Skyline.build.bind(self), Skyline.far.bind(self)]:
+		var before := get_child_count()
+		part.call()
+		merge_since(before)
+	Districts.build(self)
 	_windows()
 	_bounds()
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.setup(Soundscape.engine())
 	Fittings.build(self)
 	# Walls are drawn over floors on the minimap.
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
+
+## Joins the still pieces built since `first` into one mesh per material, so a whole district draws
+## cheaply. Nodes with a script, or marked "moves", keep their own pieces.
+func merge_since(first: int) -> void:
+	var piles := {}
+	var done: Array[MeshInstance3D] = []
+	for i in range(first, get_child_count()):
+		_gather(get_child(i), piles, done)
+	for key: String in piles:
+		var pile: Dictionary = piles[key]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pile["v"]
+		arrays[Mesh.ARRAY_NORMAL] = pile["n"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = pile["m"]
+		add_child(mi)
+	for mi in done:
+		for c in mi.get_children():
+			if c is StaticBody3D:
+				var place := _placed(c)
+				mi.remove_child(c)
+				add_child(c)
+				c.transform = place
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+
+func _placed(n: Node3D) -> Transform3D:
+	var t := n.transform
+	var up := n.get_parent()
+	while up != self:
+		t = (up as Node3D).transform * t
+		up = up.get_parent()
+	return t
+
+func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
+	if n.get_script() != null or n.has_meta("moves") or n is Label3D or not n is Node3D:
+		return
+	for c in n.get_children():
+		_gather(c, piles, done)
+	var mi := n as MeshInstance3D
+	if mi == null or mi.mesh == null or mi.has_meta("keep"):
+		return
+	var t := _placed(mi)
+	# Pieces of one district are split into tiles so that what is off screen is skipped.
+	var tile := Vector2i(floori(t.origin.x / 40.0), floori(t.origin.z / 40.0))
+	for s in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(s)
+		var key := "%d|%s" % [m.get_instance_id() if m else 0, tile]
+		var pile: Dictionary = piles.get_or_add(key, {"m": m, "v": PackedVector3Array(), "n": PackedVector3Array()})
+		var a := mi.mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
+		var normals: PackedVector3Array = turn * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		if a[Mesh.ARRAY_INDEX] == null:
+			pile["v"].append_array(v)
+			pile["n"].append_array(normals)
+		else:
+			var vi := PackedVector3Array()
+			var ni := PackedVector3Array()
+			for k: int in a[Mesh.ARRAY_INDEX]:
+				vi.append(v[k])
+				ni.append(normals[k].normalized())
+			pile["v"].append_array(vi)
+			pile["n"].append_array(ni)
+	done.append(mi)
+
+## A sign with writing. `yaw` turns +Z to face the reader.
+func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Color, both := false) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = yaw
+	add_child(n)
+	Kit.box(n, Vector3(size.x, size.y, 0.05), Vector3.ZERO, Kit.mat(color, 0.6))
+	for back in (2 if both else 1):
+		var l := Label3D.new()
+		l.text = text
+		l.font_size = 64
+		l.outline_size = 0
+		l.modulate = Color("fbf6ea")
+		l.pixel_size = minf(size.y / 100.0, size.x / (text.length() * 38.0))
+		l.position.z = 0.032 if back == 0 else -0.032
+		l.rotation.y = back * PI
+		l.visibility_range_end = 70.0
+		n.add_child(l)
 
 func is_indoors(p: Vector3) -> bool:
 	return rooms.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z)))
@@ -67,7 +157,7 @@ func _place(id: String, pos: Vector3, radius := 1.8, height := 2.0) -> void:
 
 func _flat(size: Vector2, pos: Vector3, color: Color, lift: float, m: Material = null) -> void:
 	Kit.box(self, Vector3(size.x, 0.02, size.y), pos + Vector3(0, lift - 0.01, 0), m if m else Kit.mat(color, 0.95))
-	if minf(size.x, size.y) > 1.0 and size.x < 200.0 and color != PAINT:
+	if minf(size.x, size.y) > 1.0 and size.x < 400.0 and color != PAINT:
 		_map(pos, size, Color(color, 0.95))
 
 func _map(pos: Vector3, size: Vector2, color: Color, wall := false) -> void:
@@ -139,6 +229,9 @@ func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
 	l.light_energy = 0.0
 	l.set_meta("power", power)
 	l.add_to_group("lantern")
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 45.0
+	l.distance_fade_length = 15.0
 	add_child(l)
 
 ## Soft light for a room, on all day.
@@ -277,6 +370,7 @@ func _park(c: Vector3) -> void:
 	for x: float in [-2.7, -1.3]:
 		var swing := Node3D.new()
 		swing.position = g + Vector3(x, 2.3, 0)
+		swing.set_meta("moves", true)
 		add_child(swing)
 		swings.append(swing)
 		Kit.box(swing, Vector3(0.5, 0.05, 0.25), Vector3(0, -1.8, 0), Kit.mat(Color("2b2f33")))
@@ -302,11 +396,6 @@ func _park(c: Vector3) -> void:
 
 func _bounds() -> void:
 	for s: float in [-1.0, 1.0]:
-		Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, s * (EDGE + 0.5)))
-		Kit.block(self, Vector3(1, 6, EDGE * 2 + 2), Vector3(s * (EDGE + 0.5), 3, 0))
-	# Low barriers show where the streets are closed for now.
-	for p: Vector3 in [Vector3(-33.6, 0, 0), Vector3(0, 0, -33.6), Vector3(0, 0, 33.6)]:
-		for i in 3:
-			var off := (i - 1) * 2.4
-			var side := Vector3(0, 0, off) if absf(p.x) > 1.0 else Vector3(off, 0, 0)
-			Kit.box(self, Vector3(0.3, 0.8, 2.2) if absf(p.x) > 1.0 else Vector3(2.2, 0.8, 0.3), p + side + Vector3(0, 0.4, 0), Kit.mat(CONCRETE))
+		Kit.block(self, Vector3(1, 6, EDGE * 2 + 12), Vector3(s * (EDGE + 0.5), 3, 2))
+	Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, -EDGE - 0.5))
+	Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, 100))

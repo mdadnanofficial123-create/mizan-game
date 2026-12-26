@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/courtyard.gd" id="10_courtyard"]
 [ext_resource type="PackedScene" path="res://scenes/encounter_popup.tscn" id="11_encounter_popup"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(90, 0.2, 90)
+size = Vector3(420, 0.2, 420)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.385, 0.55, 0.75, 1)

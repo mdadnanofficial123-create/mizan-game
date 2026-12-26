@@ -4,6 +4,7 @@ extends Control
 
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
+const CityMap := preload("res://scripts/ui/city_map.gd")
 const PrayerDots := preload("res://scripts/ui/prayer_dots.gd")
 const SHORT_LIST := 3
 
@@ -16,6 +17,7 @@ var purse: Label
 var clock: Label
 var dots: Control
 var map: Control
+var city: Control
 var tasks: VBoxContainer
 var bottom: VBoxContainer
 var prompt_box: HBoxContainer
@@ -48,6 +50,8 @@ func _ready() -> void:
 	_build_map()
 	tasks = _column(Control.PRESET_TOP_RIGHT, Vector2(-20, 18), 255)
 	_build_bottom()
+	city = CityMap.new()
+	add_child(city)
 	_build_fade()
 	HonorManager.honor_changed.connect(func(_s: float) -> void: refresh())
 	GameState.stats_changed.connect(refresh)
@@ -144,7 +148,7 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    E use    Tab all goals    Esc pause", 11, Style.SOFT)
+	keys = _text("WASD move    Shift run    E use    Tab all goals    M map    Esc pause", 11, Style.SOFT)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -175,6 +179,9 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	map.player = player
 	map.people = people
 	map.goals = goals
+	city.world = world
+	city.player = player
+	city.goals = goals
 
 func fade_to(alpha: float, seconds := 0.45) -> void:
 	var t := create_tween()
@@ -237,6 +244,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
 		show_all = not show_all
 		refresh_tasks()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M and city.world:
+		city.visible = not city.visible
 
 func _process(_delta: float) -> void:
 	var up := PrayerClock.upcoming()

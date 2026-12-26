@@ -17,6 +17,7 @@ func _ready() -> void:
 	_add("water", _noise(3.6, 0.35, 0.3), -17.0)
 	_add("step", _noise(0.18, 0.2, 0.0), -18.0)
 	_add("door", _noise(0.3, 0.05, 0.0), -10.0)
+	_add("horn", _horn(), -20.0)
 	for i in 3:
 		_add("bird%d" % i, _bird(i), -27.0)
 	players["city"].play()
@@ -82,6 +83,17 @@ func _seamless(w: AudioStreamWAV) -> AudioStreamWAV:
 		if i < RATE:
 			var k := i / float(RATE)
 			out[i] = out[i] * sqrt(k) + w.data.decode_s16((n + i) * 2) / 20000.0 * sqrt(1.0 - k)
+	return _wav(out)
+
+## Two short, polite notes.
+func _horn() -> AudioStreamWAV:
+	var out := PackedFloat32Array()
+	for k in 2:
+		for i in int(RATE * 0.16):
+			var t := i / float(RATE)
+			out.append((signf(sin(TAU * 392.0 * t)) * 0.3 + sin(TAU * 494.0 * t) * 0.4) * minf(1.0, minf(t, 0.16 - t) * 80.0))
+		for i in int(RATE * 0.08):
+			out.append(0.0)
 	return _wav(out)
 
 ## A few short rising or falling notes.

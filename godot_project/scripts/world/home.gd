@@ -142,6 +142,7 @@ static func _living(w: Node3D) -> void:
 	glow.light_color = Color("a9cdf0")
 	glow.visible = false
 	w.add_child(glow)
+	screen.set_meta("keep", true)
 	w.tv = {"view": view, "show": show, "screen": screen, "glow": glow, "dark": dark}
 	var clock := WallClock.new()
 	clock.position = Vector3(-11.14, 2.05, -12.3)

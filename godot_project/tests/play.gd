@@ -132,7 +132,7 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan == "walk" else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city"] else 16.0
 	if plan == "start":
 		await start()
 		gs.clear_save()
@@ -144,6 +144,7 @@ func _initialize() -> void:
 	match plan:
 		"objects": await objects()
 		"walk": await walk()
+		"city": await city()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -223,10 +224,10 @@ func walk() -> void:
 		["home wall is solid", Vector3(-20, 0.1, -7), KEY_W, 1.4, false, -9.0],
 		["walks into the shop", Vector3(13, 0.1, 6), KEY_S, 1.6, true, 9.0],
 		["shop window is solid", Vector3(16.1, 0.1, 6), KEY_S, 1.4, false, 7.6],
-		["north edge is closed", Vector3(0, 0.1, -31), KEY_W, 1.8, false, -34.0],
-		["south edge is closed", Vector3(0, 0.1, 31), KEY_S, 1.8, false, 34.0],
-		["west edge is closed", Vector3(-31, 0.1, 0), KEY_A, 1.8, false, -34.0],
-		["east edge is closed", Vector3(29, 0.1, 4.5), KEY_D, 2.2, false, 34.0]]:
+		["north edge is closed", Vector3(-20, 0.1, -92.5), KEY_W, 1.8, false, -95.2],
+		["south edge is closed", Vector3(-26, 0.1, 97), KEY_S, 1.8, false, 99.8],
+		["west edge is closed", Vector3(-92.5, 0.1, 0), KEY_A, 1.8, false, -95.2],
+		["east edge is closed", Vector3(92.5, 0.1, 4.5), KEY_D, 2.2, false, 95.2]]:
 		if "open front" in t[0]:
 			current_scene.world.doors["door_home"].toggle()
 			await wait(0.6)
@@ -250,7 +251,6 @@ func objects() -> void:
 	clock.running = false
 	clock.hour = 9.0
 	await dialogue()
-	await city()
 	for id: String in g.world.doors:
 		var d: Node3D = g.world.doors[id]
 		if d.automatic:
@@ -319,23 +319,64 @@ func dialogue() -> void:
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
 
-## Traffic moves, never overlaps and never enters the walkable area. The city lights up at night.
+## Traffic keeps moving, never overlaps, obeys red lights and stops for the player. The city lights up at night.
 func city() -> void:
-	var t: Node3D = current_scene.world.traffic
-	var before: Vector3 = t.cars[0]["node"].position
-	var nearest := 999.0
-	var closest := 999.0
-	for i in 60:
-		await wait(1.0)
+	var g := current_scene
+	var t: Node3D = g.world.traffic
+	await settle()
+	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
+	clock.running = false
+	clock.hour = 9.0
+	var overlap := 0
+	var jumped := 0
+	var far := {}
+	var seen := {}
+	g.player.global_position = Vector3(-20, 0.1, 12)
+	for i in 1500:
+		await physics_frame
+		await physics_frame
 		for a: Dictionary in t.cars:
-			var p: Vector3 = a["node"].position
-			nearest = minf(nearest, maxf(absf(p.x), absf(p.z)))
+			var id: int = a["node"].get_instance_id()
+			far[id] = float(far.get(id, 0.0)) + a["node"].position.distance_to(seen.get(id, a["node"].position))
+			seen[id] = a["node"].position
+			if a["curve"] != null and a.get("was_lane", false) and t.junctions[a["b"]]["lit"] and t._light(t.junctions[a["b"]], a["a"]) == "red":
+				jumped += 1
+			a["was_lane"] = a["curve"] == null
 			for b: Dictionary in t.cars:
-				if a["node"] != b["node"] and a["lane"] == b["lane"]:
-					closest = minf(closest, p.distance_to(b["node"].position))
-	check(t.cars[0]["node"].position != before, "traffic moves")
-	check(nearest > 36.0, "traffic stays on the outer road (%.1f m out)" % nearest)
-	check(closest > 7.5, "cars in a lane keep apart (%.1f m)" % closest)
+				if a["node"] != b["node"] and _touch(a, b):
+					overlap += 1
+					if overlap % 20 == 1:
+						for c: Dictionary in [a, b]:
+							print("  overlap: %s %s>%s>%s s %.1f v %.1f %s" % [c["kind"], c["a"], c["b"], c["next"], c["s"], c["v"], "turning" if c["curve"] else "lane"])
+	var least := 9999.0
+	for id: int in far:
+		least = minf(least, far[id])
+	check(least > 40.0, "every vehicle keeps moving in 50 seconds (least %.0f m)" % least)
+	check(overlap == 0, "vehicles never overlap (%d)" % overlap)
+	check(jumped == 0, "no vehicle enters on red (%d)" % jumped)
+	# Stand in the road in front of a moving car, several times.
+	var hit := 0
+	var stopped := 0
+	for turn in 6:
+		var c := {}
+		for i in 2000:
+			await physics_frame
+			for a: Dictionary in t.cars:
+				if a["curve"] == null and a["v"] > 6.0 and a["s"] < 12.0:
+					c = a
+			if not c.is_empty():
+				break
+		if c.is_empty():
+			break
+		g.player.global_position = c["node"].position + c["node"].basis.z * (c["half"] + 9.0) + Vector3(0, 0.1, 0)
+		for i in 240:
+			await physics_frame
+			var to: Vector3 = g.player.global_position - c["node"].position
+			if absf(to.dot(c["node"].basis.z)) < c["half"] + 0.3 and absf(to.dot(c["node"].basis.x)) < c["wide"] + 0.3:
+				hit += 1
+		stopped += int(c["v"] < 0.1)
+		g.player.global_position = Vector3(-20, 0.1, 12)
+	check(hit == 0 and stopped == 6, "cars stop for the player (%d of 6, touched %d)" % [stopped, hit])
 	for loop: AudioStreamWAV in [current_scene.sound.players["city"].stream, current_scene.world.Soundscape.engine()]:
 		var last := loop.data.size() / 2 - 1
 		var peak := 0
@@ -349,6 +390,18 @@ func city() -> void:
 	await wait(0.3)
 	check(windows.get_shader_parameter("night") > 0.9, "windows light up at night")
 	clock.hour = 9.0
+
+## Two vehicles seen from above, as turned boxes.
+func _touch(a: Dictionary, b: Dictionary) -> bool:
+	var to: Vector3 = b["node"].position - a["node"].position
+	if to.length() > a["half"] + b["half"] + 1.0:
+		return false
+	for axis: Vector3 in [a["node"].basis.x, a["node"].basis.z, b["node"].basis.x, b["node"].basis.z]:
+		var reach_a: float = a["half"] * absf(a["node"].basis.z.dot(axis)) + a["wide"] * absf(a["node"].basis.x.dot(axis))
+		var reach_b: float = b["half"] * absf(b["node"].basis.z.dot(axis)) + b["wide"] * absf(b["node"].basis.x.dot(axis))
+		if absf(to.dot(axis)) >= reach_a + reach_b:
+			return false
+	return true
 
 func reach(spot: Node3D, off: Vector3) -> bool:
 	var p: CharacterBody3D = current_scene.player

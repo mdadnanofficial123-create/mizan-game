@@ -1,6 +1,6 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 to 4 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
+Status: steps 1 to 4, 6 and 7 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
 people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
 were approved the same day, to be built in one go.
 
@@ -135,8 +135,8 @@ Each step leaves the game playable and gets its own git commit.
 3. **Streets and sky. Built.** Roads, pavements, lights, cars, skyline, city haze and city sound.
 4. **Home, properly furnished.** Built. Everything under Home above. **Check with you.**
 5. **Walking people** with different looks, and the family's daily routine. **Check with you.**
-6. **Bigger map** with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
-7. **Traffic on every main road,** with lights, crossings and safe braking.
+6. **Bigger map** Built. with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
+7. **Traffic on every main road,** Built. with lights, crossings and safe braking.
 8. **Vehicles you can use,** and Explore mode. **Check with you.**
 9. **Clothes and wardrobe.**
 10. **Masjid and wudu area:** mihrab, minbar, women's area, shoe racks, and a detailed place for wudu.
@@ -205,3 +205,13 @@ Each step leaves the game playable and gets its own git commit.
   furniture from the Kenney kit, a bathroom with a basin for wudu, windows, a clock that keeps game time. 47 files
   were copied to assets/ready/furniture. All six bots pass, and every object and door is reached and used by the
   objects bot. A save from this version (v2) is now a test fixture.
+- **Step 6, 26 December 2026.** Built: a grid of five by five main roads, 16 blocks, about 190 by 195 m to walk.
+  Districts: Garden Street flats, clinic, fuel station, school plot, East Side shops (shutters down until phase 5),
+  small houses, market, City Park with football pitch and pond, library, river flats and riverside. Only their
+  outsides are built. Still pieces are joined by material and by tile to keep drawing cheap. Steps 6 and 7 were built
+  before step 5, because people need the pavements and crossings.
+- **Step 7, 26 December 2026.** Built: right-hand lanes on every road, turns, lights that let one road go at a time
+  and then people, cars that keep their distance, never block a junction and stop for the player. The closed street by
+  the road works has no traffic. A seventh test bot, city, watches 50 seconds of traffic: no overlap, nobody enters on
+  red, all 6 test cars stopped. The bots now use Godot's fixed clock, so all seven finish in about 35 seconds. Frame
+  rate at 1080p: average 206 to 261, slowest 1% never under 124.

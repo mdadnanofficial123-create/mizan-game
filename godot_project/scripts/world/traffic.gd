@@ -1,62 +1,296 @@
 extends Node3D
-## Vehicles that circle the outer road, two lanes in opposite directions, driving on the right.
-## The outer road lies beyond the edge of the walkable area, so no car can reach the player.
+## Vehicles on the road grid. They keep to the right, keep their distance, obey the lights and stop
+## for people. Junctions let one road go at a time, then hold every car while people cross.
 
 const Car := preload("res://scripts/world/car.gd")
-const SPEED := 8.5
+const Kit := preload("res://scripts/world/kit.gd")
+const Roads := preload("res://scripts/world/roads.gd")
+const Streets := preload("res://scripts/world/streets.gd")
 
-var lanes: Array[Curve3D] = []
+const SPEED := 9.0
+const TURN_SPEED := 5.5
+const COUNT := 24
+const BUS_ROUTE: Array[Vector2i] = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
+	Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(3, 4), Vector2i(2, 4), Vector2i(2, 3)]
+
+signal hooted(at: Vector3)
+
 var cars: Array[Dictionary] = []
+var junctions := {}
+## Positions the cars must stop for: [position, radius]. Filled each tick by whoever runs the scene.
+var watch_out := Callable()
+var rng := RandomNumberGenerator.new()
+var engine: AudioStream
 
-func setup(centre: float, engine: AudioStream = null) -> void:
-	lanes = [_lane(centre - 1.75, false), _lane(centre + 1.75, true)]
-	var paints := [Color("c9ccd0"), Color("33506e"), Color("e9e6de"), Color("7a2f34"), Color("23272c"), Color("6f7a5c")]
-	for lane in 2:
-		var count := 7
-		for i in count:
-			var kind := "bus" if lane == 1 and i == 3 else ("van" if i % 4 == 2 else "car")
-			var node := Car.build(kind, Color("2f7d6b") if kind == "bus" else paints[(i * 2 + lane) % paints.size()])
-			add_child(node)
-			# Uneven gaps look like real traffic; equal speeds keep them from ever touching.
-			var gap := lanes[lane].get_baked_length() / count
-			cars.append({"node": node, "lane": lane, "at": gap * (i + 0.28 * sin(i * 2.3 + lane)), "late": i % 2 == 1})
-			if engine and i % 2 == 0:
-				var s := AudioStreamPlayer3D.new()
-				s.stream = engine
-				s.unit_size = 5.0
-				s.max_distance = 45.0
-				s.volume_db = -9.0
-				s.autoplay = true
-				node.add_child(s)
+func setup(engine_sound: AudioStream = null) -> void:
+	rng.seed = 11
+	engine = engine_sound
+	for n in Roads.nodes():
+		var ways := Roads.neighbours(n)
+		junctions[n] = {"ways": ways, "lit": ways.size() >= 3, "turn": rng.randi() % maxi(1, ways.size()), "state": "go", "time": 0.0, "walkers": 0, "waiting": 0, "lamps": []}
+		if ways.size() >= 3:
+			for from in ways:
+				_signal(n, from)
+	var paints := [Color("c9ccd0"), Color("33506e"), Color("e9e6de"), Color("7a2f34"), Color("23272c"), Color("6f7a5c"), Color("b98a3c"), Color("4f7a8c")]
+	for i in 3:
+		var leg := i * 5
+		add_car("bus", Color("2f7d6b"), BUS_ROUTE[leg], BUS_ROUTE[leg + 1], 4.0)["bus"] = true
+	var lanes := []
+	for e: Array in Roads.edges():
+		if Roads.open(e[0], e[1]):
+			lanes.append_array([e, [e[1], e[0]]])
+	var tries := 0
+	while cars.size() < COUNT and tries < 400:
+		tries += 1
+		var way: Array = lanes[rng.randi() % lanes.size()]
+		var s := rng.randf_range(4.0, Roads.length(way[0], way[1]) - 8.0)
+		if room_at(way[0], way[1], s, 12.0):
+			add_car("van" if cars.size() % 5 == 4 else "car", paints[cars.size() % paints.size()], way[0], way[1], s)
 
-## A square loop with rounded corners. Clockwise from above unless reversed.
-func _lane(half: float, reverse: bool) -> Curve3D:
-	var points := PackedVector3Array()
-	# The inner lane turns tightly, so cars keep clear of the rail on the pavement corner.
-	var r := 6.0 if reverse else 2.5
-	for corner in 4:
-		var turn := corner * PI / 2.0
-		for i in 9:
-			var a := PI + i / 8.0 * PI / 2.0
-			var p := Vector2(-half + r + cos(a) * r, -half + r + sin(a) * r).rotated(turn)
-			points.append(Vector3(p.x, 0.02, p.y))
-	points.append(points[0])
-	if reverse:
-		points.reverse()
-	var c := Curve3D.new()
-	for p in points:
-		c.add_point(p)
+func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float) -> Dictionary:
+	var node := Car.build(kind, color)
+	add_child(node)
+	var half: float = {"car": 2.1, "van": 2.3, "bus": 4.6}[kind]
+	var wide: float = 1.15 if kind == "bus" else 0.9
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(wide * 2.0, 2.0, half * 2.0)
+	cs.shape = box
+	cs.position.y = 1.0
+	body.add_child(cs)
+	node.add_child(body)
+	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": false, "route": [], "goal": -1.0,
+		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false}
+	c["next"] = _choose(c)
+	cars.append(c)
+	_put(c)
+	if engine and cars.size() % 2 == 0:
+		var p := AudioStreamPlayer3D.new()
+		p.stream = engine
+		p.unit_size = 5.0
+		p.max_distance = 45.0
+		p.volume_db = -10.0
+		p.autoplay = true
+		node.add_child(p)
 	return c
 
-func _process(delta: float) -> void:
-	var quiet := PrayerClock.hour > 22.0 or PrayerClock.hour < 5.5
+func remove_car(c: Dictionary) -> void:
+	cars.erase(c)
+	c["node"].queue_free()
+
+## True when no vehicle is within `gap` metres of this spot on a lane.
+func room_at(a: Vector2i, b: Vector2i, s: float, gap: float) -> bool:
+	var p := Roads.lane(a, b, s)
+	return cars.all(func(c: Dictionary) -> bool: return c["node"].position.distance_to(p) > gap)
+
+## Moves other vehicles away so that a bus or a lift can appear here.
+func clear_spot(a: Vector2i, b: Vector2i, s: float, keep: Dictionary = {}) -> void:
+	var p := Roads.lane(a, b, s)
+	for c in cars.duplicate():
+		if c != keep and not c["rider"] and c["node"].position.distance_to(p) < 15.0:
+			for e: Array in Roads.edges():
+				if Roads.open(e[0], e[1]) and Roads.lane(e[0], e[1], 12.0).distance_to(p) > 40.0 and room_at(e[0], e[1], 12.0, 14.0) and not c["bus"]:
+					place_car(c, e[0], e[1], 12.0)
+					break
+			if c["bus"]:
+				var i := (BUS_ROUTE.find(c["a"]) + 5) % BUS_ROUTE.size()
+				place_car(c, BUS_ROUTE[i], BUS_ROUTE[(i + 1) % BUS_ROUTE.size()], 4.0)
+
+func place_car(c: Dictionary, a: Vector2i, b: Vector2i, s: float) -> void:
+	c.merge({"a": a, "b": b, "s": s, "v": 0.0, "curve": null, "served": "", "dwell": 0.0}, true)
+	c["next"] = _choose(c)
+	_put(c)
+
+func _choose(c: Dictionary) -> Vector2i:
+	if c["bus"]:
+		return BUS_ROUTE[(BUS_ROUTE.find(c["b"]) + 1) % BUS_ROUTE.size()]
+	if c["route"].size() > 0:
+		return c["route"].pop_front()
+	var ways := Roads.neighbours(c["b"]).filter(func(n: Vector2i) -> bool: return n != c["a"])
+	return ways[rng.randi() % ways.size()]
+
+# --- Lights ------------------------------------------------------------------
+
+func _signal(n: Vector2i, from: Vector2i) -> void:
+	var d := Roads.heading(from, n)
+	var pole := Roads.at(n) - d * 6.7 + Roads.right_of(d) * 4.1
+	Kit.limb(self, pole, pole + Vector3(0, 2.5, 0), 0.05, 0.05, Kit.mat(Color("3b4046"), 0.5), 6)
+	Kit.block(self, Vector3(0.15, 3, 0.15), pole + Vector3(0, 1.5, 0))
+	var head := Node3D.new()
+	head.position = pole + Vector3(0, 2.9, 0)
+	head.rotation.y = atan2(-d.x, -d.z)
+	add_child(head)
+	Kit.box(head, Vector3(0.3, 0.85, 0.2), Vector3.ZERO, Kit.mat(Color("22252a"), 0.6))
+	var lamps := []
+	for i in 3:
+		lamps.append(Kit.blob(head, Vector3(0, 0.27 - i * 0.27, 0.1), Vector3(0.09, 0.09, 0.04), Kit.mat(Color("30343a")), 10))
+	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
+
+func _light(j: Dictionary, from: Vector2i) -> String:
+	if j["state"] == "go" and j["ways"][j["turn"]] == from:
+		return "green"
+	if j["state"] == "clear" and j["ways"][j["turn"]] == from:
+		return "amber"
+	return "red"
+
+func _show_lights(j: Dictionary) -> void:
+	for l: Dictionary in j["lamps"]:
+		var now := _light(j, l["from"])
+		if now != l["shown"]:
+			l["shown"] = now
+			for i in 3:
+				var on: bool = i == ["red", "amber", "green"].find(now)
+				l["lamps"][i].material_override = Kit.mat([Color("ff4030"), Color("ffb030"), Color("3fe07a")][i], 0.4, false, 1.8) if on else Kit.mat(Color("30343a"))
+
+func inside(n: Vector2i) -> int:
+	return cars.filter(func(c: Dictionary) -> bool: return c["curve"] != null and c["b"] == n).size()
+
+func _wanted(n: Vector2i, from: Vector2i) -> bool:
+	return cars.any(func(c: Dictionary) -> bool: return c["curve"] == null and c["b"] == n and c["a"] == from and c["s"] > Roads.length(from, n) - 26.0)
+
+func _run_junction(n: Vector2i, delta: float) -> void:
+	var j: Dictionary = junctions[n]
+	j["time"] += delta
+	match j["state"]:
+		"go":
+			var from: Vector2i = j["ways"][j["turn"]]
+			if j["time"] > 7.0 or (j["time"] > 1.6 and not _wanted(n, from)):
+				j["state"] = "clear"
+				j["time"] = 0.0
+		"clear":
+			if j["time"] > 1.0 and inside(n) == 0:
+				j["time"] = 0.0
+				j["turn"] = (j["turn"] + 1) % j["ways"].size()
+				# People get their turn once in every round.
+				j["state"] = "walk" if j["turn"] == 0 and j["waiting"] > 0 else "go"
+		"walk":
+			if j["time"] > 3.0 and j["walkers"] == 0:
+				j["state"] = "go"
+				j["time"] = 0.0
+	_show_lights(j)
+
+## True while people may step onto the crossings of this junction.
+func may_walk(n: Vector2i) -> bool:
+	var j: Dictionary = junctions[n]
+	return not j["lit"] or (j["state"] == "walk" and j["time"] < 2.4)
+
+# --- Driving -----------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	for n: Vector2i in junctions:
+		if junctions[n]["lit"]:
+			_run_junction(n, delta)
+	var people: Array = watch_out.call() if watch_out.is_valid() else []
 	for c in cars:
-		var lane := lanes[c["lane"]]
-		var length := lane.get_baked_length()
-		c["at"] = fposmod(c["at"] + SPEED * delta, length)
-		var node: Node3D = c["node"]
-		var ahead := lane.sample_baked(fposmod(c["at"] + 1.6, length))
-		var behind := lane.sample_baked(fposmod(c["at"] - 1.6, length))
-		node.position = (ahead + behind) / 2.0
-		node.rotation.y = atan2(ahead.x - behind.x, ahead.z - behind.z)
-		node.visible = not (quiet and c["late"])
+		_drive(c, delta, people)
+
+func _drive(c: Dictionary, delta: float, people: Array) -> void:
+	var length: float = Roads.length(c["a"], c["b"]) if c["curve"] == null else c["curve"].get_baked_length()
+	var free := _free_ahead(c, length)
+	var node: Node3D = c["node"]
+	var ahead: Vector3 = node.basis.z
+	var someone := false
+	for o: Array in people:
+		var to: Vector3 = o[0] - node.position
+		var f := to.dot(ahead)
+		if f > 0.0 and f < 22.0 and absf(to.dot(node.basis.x)) < c["wide"] + 0.35 + o[1]:
+			var gap: float = f - c["half"] - o[1] - 1.4
+			if gap < free:
+				free = gap
+				someone = true
+	if someone and c["v"] < 0.3:
+		c["blocked"] += delta
+		if c["blocked"] > 4.0:
+			c["blocked"] = -6.0
+			hooted.emit(node.position)
+	else:
+		c["blocked"] = minf(c["blocked"], 0.0) if someone else 0.0
+	var top: float = SPEED if c["curve"] == null else TURN_SPEED
+	if c["curve"] == null and length - c["s"] < 12.0:
+		top = lerpf(TURN_SPEED, SPEED, clampf((length - c["s"]) / 12.0, 0.0, 1.0))
+	if c["dwell"] > 0.0:
+		c["dwell"] -= delta
+		top = 0.0
+	var safe := sqrt(2.0 * 5.0 * maxf(free, 0.0))
+	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 if c["v"] < top else 7.0)), safe)
+	c["s"] += c["v"] * delta
+	if c["bus"] and c["curve"] == null:
+		_serve_stop(c)
+	if c["goal"] >= 0.0 and c["curve"] == null and c["route"].is_empty() and c["next"] == Vector2i(-1, -1) and c["s"] >= c["goal"] - 0.6:
+		c["arrived"] = true
+		c["v"] = 0.0
+	if c["s"] >= length:
+		c["s"] -= length
+		if c["curve"] == null:
+			c["curve"] = _turn(c["a"], c["b"], c["next"])
+		else:
+			c["curve"] = null
+			c["a"] = c["b"]
+			c["b"] = c["next"]
+			c["served"] = ""
+			c["next"] = Vector2i(-1, -1) if c["goal"] >= 0.0 and c["route"].is_empty() else _choose(c)
+	_put(c)
+
+## Metres this vehicle can still roll before a red light, a full road or the vehicle in front.
+func _free_ahead(c: Dictionary, length: float) -> float:
+	var free := 60.0
+	var front: float = c["s"] + c["half"]
+	if c["goal"] >= 0.0 and c["next"] == Vector2i(-1, -1) and c["curve"] == null:
+		free = maxf(c["goal"] - c["s"], 0.0)
+	for o in cars:
+		if o == c:
+			continue
+		var gap := INF
+		if o["a"] == c["a"] and o["b"] == c["b"] and (o["curve"] == null) == (c["curve"] == null) and o["s"] > c["s"]:
+			gap = o["s"] - o["half"] - front
+		elif c["curve"] == null and o["curve"] != null and o["a"] == c["a"] and o["b"] == c["b"]:
+			gap = length - front + maxf(o["s"] - o["half"], 0.0)
+		elif c["curve"] != null and o["curve"] == null and o["a"] == c["b"] and o["b"] == c["next"]:
+			gap = length - front + o["s"] - o["half"]
+		free = minf(free, gap - 1.8)
+	if c["curve"] == null and c["next"] != Vector2i(-1, -1) and front < length + 0.4:
+		var j: Dictionary = junctions[c["b"]]
+		var stop: bool = j["lit"] and _light(j, c["a"]) != "green"
+		# Never enter a junction that cannot be left again.
+		if not stop:
+			for o in cars:
+				if o != c and ((o["curve"] == null and o["a"] == c["b"] and o["b"] == c["next"] and o["s"] - o["half"] < c["half"] * 2.0 + 2.5) or (o["curve"] != null and o["b"] == c["b"] and o["next"] == c["next"] and o["a"] != c["a"])):
+					stop = true
+					break
+		if stop:
+			free = minf(free, length - front - 0.5)
+	return free
+
+func _turn(a: Vector2i, b: Vector2i, c: Vector2i) -> Curve3D:
+	var d := Roads.heading(a, b)
+	var e := Roads.heading(b, c)
+	var from := Roads.lane(a, b, Roads.length(a, b))
+	var to := Roads.lane(b, c, 0.0)
+	var pull := 4.0 if d.dot(e) > 0.5 else (3.4 if Roads.right_of(d).dot(e) > 0.0 else 4.6)
+	var curve := Curve3D.new()
+	curve.add_point(from, Vector3.ZERO, d * pull)
+	curve.add_point(to, -e * pull, Vector3.ZERO)
+	return curve
+
+func _put(c: Dictionary) -> void:
+	var node: Node3D = c["node"]
+	if c["curve"] == null:
+		var d := Roads.heading(c["a"], c["b"])
+		node.position = Roads.lane(c["a"], c["b"], c["s"])
+		node.rotation.y = atan2(d.x, d.z)
+	else:
+		var curve: Curve3D = c["curve"]
+		var length := curve.get_baked_length()
+		node.position = curve.sample_baked(c["s"])
+		var to := curve.sample_baked(minf(c["s"] + 0.6, length)) - curve.sample_baked(maxf(c["s"] - 0.6, 0.0))
+		node.rotation.y = atan2(to.x, to.z)
+	node.position.y = 0.02
+
+func _serve_stop(c: Dictionary) -> void:
+	for s: Dictionary in Streets.STOPS:
+		if c["a"] == s["a"] and c["b"] == s["b"] and c["served"] != s["id"] and absf(c["s"] - s["s"]) < 0.4:
+			c["served"] = s["id"]
+			c["dwell"] = 6.0
+			c["v"] = 0.0
