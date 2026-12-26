@@ -6,6 +6,7 @@ extends Node3D
 
 const Options := preload("res://scripts/options.gd")
 const Acoustics := preload("res://scripts/systems/acoustics.gd")
+const Layers := preload("res://scripts/systems/layers.gd")
 const DIR := "res://assets/audio/sfx/"
 const ADHAN_FILES := ["res://assets/audio/adhan.ogg", "res://assets/audio/adhan.mp3", "res://assets/audio/adhan.wav"]
 const NAMES := {"till": "coins", "water": "splash", "bump": "thud", "step": "cloth", "door": "door_open", "thunder": "thunder"}
@@ -21,6 +22,8 @@ var loops := {}
 var goals := {}
 var adhan_player: AudioStreamPlayer
 var place: Node  # Echo, walls and tone: systems/acoustics.gd.
+var layers: Node  # Rain on roofs, tyres, wind, people and the far city: systems/layers.gd.
+var since := 0.0
 var player: Node3D
 var world: Node3D
 var indoors := true
@@ -72,6 +75,13 @@ func _ready() -> void:
 	for id: String in LOOPS:
 		loops[id] = _loop(id, "World" if id == "breath" else "Outside")
 		goals[id] = -60.0
+	for id: String in Layers.LOOPS:
+		loops[id] = _loop("crowd" if id == "murmur" else id, Layers.LOOPS[id][0])
+		goals[id] = -60.0
+	loops["murmur"].pitch_scale = 0.93
+	layers = Layers.new()
+	layers.sound = self
+	add_child(layers)
 	engine = _loop("engine", "World")
 	tap = _loop("tap", "World")
 	for path: String in ADHAN_FILES:
@@ -90,6 +100,11 @@ func _loop(id: String, bus: String) -> AudioStreamPlayer:
 	return p
 
 static func looped(id: String) -> AudioStream:
+	if Layers.LOOPS.has(id) and id != "murmur":
+		var w: AudioStreamWAV = load(Layers.DIR + id + ".wav").duplicate()
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = roundi(w.get_length() * w.mix_rate)
+		return w
 	var s: AudioStreamOggVorbis = load(DIR + id + ".ogg").duplicate()
 	s.loop = true
 	return s
@@ -163,6 +178,7 @@ func _feel_ground() -> void:
 func _process(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
 	slow -= delta
+	since += delta
 	if slow <= 0.0:
 		slow = 0.25
 		_listen()
@@ -181,7 +197,8 @@ func _process(delta: float) -> void:
 func _listen() -> void:
 	var hour: float = PrayerClock.hour
 	var day := smoothstep(4.8, 6.5, hour) * (1.0 - smoothstep(18.2, 19.6, hour))
-	var quiet: float = place.goal["loss"] + (12.0 if hush > 0.0 else 0.0) + 18.0 * calm
+	var still := (12.0 if hush > 0.0 else 0.0) + 18.0 * calm
+	var quiet: float = place.goal["loss"] + still
 	var town := 1.0
 	var water := 0.0
 	var busy := 0.0
@@ -192,22 +209,32 @@ func _listen() -> void:
 			place.world = world
 		_feel_ground()
 		var p := player.global_position
-		town = clampf(1.0 - (p.z - 110.0) / 70.0, 0.12, 1.0)
+		layers.listen(since)
+		since = 0.0
+		town = layers.town
 		water = clampf(1.0 - absf(p.z - 118.0) / 26.0, 0.0, 1.0)
 		busy = clampf(1.0 - p.distance_to(Vector3(60, 0, 14)) / 26.0, 0.0, 1.0)
 		if GameState.explore:
 			busy = maxf(busy, clampf(1.0 - p.distance_to(Vector3(-44, 0, -120)) / 34.0, 0.0, 1.0))
-	_aim("city", lerpf(0.35, 1.0, day) * town, quiet)
-	_aim("birds", day * (1.0 - clampf(rain_now * 2.0, 0.0, 1.0)) * lerpf(1.0, 0.55, town), quiet)
+		busy = busy * 0.6 * smoothstep(7.0, 10.0, hour) * (1.0 - smoothstep(20.0, 21.5, hour))
+		for id: String in Layers.LOOPS:
+			goals[id] = level(layers.amount[id], Layers.LOOPS[id][1]) - (quiet if Layers.LOOPS[id][0] == "Outside" else still)
+	# High above the streets the near sounds fall away and the far city remains.
+	var low: float = 1.0 - 0.75 * layers.high
+	_aim("city", Layers.busy(hour) * town * low, quiet)
+	_aim("birds", day * (1.0 - clampf(rain_now * 2.0, 0.0, 1.0)) * lerpf(1.0, 0.55, town) * low, quiet)
 	_aim("crickets", (1.0 - day) * (1.0 - clampf(rain_now * 3.0, 0.0, 1.0)) * lerpf(1.0, 0.4, town), quiet)
 	_aim("wind", clampf(wind_now, 0.1, 1.5) * 0.7, quiet)
-	_aim("rain", 0.0 if rain_now < 0.03 else 0.25 + rain_now, quiet)
-	_aim("crowd", busy * smoothstep(7.0, 10.0, hour) * (1.0 - smoothstep(20.0, 21.5, hour)), quiet)
+	_aim("rain", 0.0 if rain_now < 0.03 else 0.25 + rain_now, quiet + (3.0 if float(layers.amount["brolly"]) > 0.0 else 0.0))
+	_aim("crowd", maxf(busy, layers.crowd) * low, quiet)
 	_aim("river", water, quiet)
 	goals["breath"] = -60.0 if calm < 0.02 else lerpf(-24.0, LOOPS["breath"], calm)
 
 func _aim(id: String, amount: float, less: float) -> void:
-	goals[id] = -60.0 if amount < 0.02 else float(LOOPS[id]) + linear_to_db(amount) - less
+	goals[id] = level(amount, LOOPS[id]) - less
+
+static func level(amount: float, db: float) -> float:
+	return -60.0 if amount < 0.02 else db + linear_to_db(amount)
 
 func weather(rain: float, wind: float) -> void:
 	rain_now = rain
