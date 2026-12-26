@@ -40,21 +40,21 @@ static var STOPS: Array = NEAR_STOPS
 static func build(w: Node3D) -> void:
 	STOPS = NEAR_STOPS + FAR_STOPS if Roads.wide else NEAR_STOPS
 	if Roads.wide:
-		w._flat(Vector2(700, 430), Vector3(0, 0, -115), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+		w._flat(Vector2(700, 324.6), Vector3(0, 0, -62.3), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))  # Up to the ring line. Beyond it the tiles have their own ground.
 	else:
 		w._flat(Vector2(420, 310), Vector3(0, 0, -55), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
 		w._flat(Vector2(420, 66), Vector3(0, 0, 177), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
 	var tar := Kit.ground_mat(ASPHALT)
-	for e: Array in Roads.edges():
+	for e: Array in Roads.city().edges:
 		var a := Roads.at(e[0])
 		var b := Roads.at(e[1])
 		var across := a.z == b.z
 		w._flat(Vector2(a.distance_to(b), 7) if across else Vector2(7, a.distance_to(b)), (a + b) / 2.0, ASPHALT, 0.012 if across else 0.016, tar)
-	for n: Vector2i in Roads.nodes():
+	for n: Vector2i in Roads.city().nodes:
 		w._flat(Vector2(7, 7), Roads.at(n), ASPHALT, 0.014, tar)
-	for e: Array in Roads.edges():
+	for e: Array in Roads.city().edges:
 		_road(w, e[0], e[1])
-	for n: Vector2i in Roads.nodes():
+	for n: Vector2i in Roads.city().nodes:
 		_corner(w, n)
 	for p: Vector3 in [Vector3(-9, 0, 1.2), Vector3(1.0, 0, -10), Vector3(16, 0, 1.4), Vector3(-1.1, 0, 15), Vector3(-38.5, 0, -20), Vector3(41, 0, 18), Vector3(-60, 0, 38.4), Vector3(60, 0, -38)]:
 		Kit.put(w, Kit.lathe([Vector2(0.36, 0), Vector2(0.36, 0.012), Vector2(0, 0.012)], 18), Kit.mat(Color("3a3d41"), 0.6), p + Vector3(0, 0.017, 0))
@@ -126,14 +126,14 @@ static func _bridge(w: Node3D, x: float) -> void:
 ## Closes the kerb where a junction has no road on one side.
 static func _corner(w: Node3D, n: Vector2i) -> void:
 	for d: Vector2i in Roads.DIRS:
-		if not Roads.has_road(n, n + d):
+		if not Roads.has_road(n, n + d) and not Roads.neighbours(n).any(func(m: Vector2i) -> bool: return Roads.heading(n, m).dot(Vector3(d.x, 0, d.y)) > 0.8):
 			var out := Vector3(d.x, 0, d.y)
 			var side := Roads.right_of(out)
 			Kit.box(w, Vector3(absf(side.x) * 11.8 + 0.18 * absf(out.x), 0.08, absf(side.z) * 11.8 + 0.18 * absf(out.z)), Roads.at(n) + out * 3.55 + Vector3(0, 0.04, 0), Kit.mat(KERB))
 
 ## The old quarter and the bazaar keep their iron lanterns.
 static func _old(p: Vector3) -> bool:
-	return Roads.wide and p.x < 6.0 and p.z < -82.0
+	return Roads.wide and p.x < 6.0 and p.z < -82.0 and p.z > -224.0
 
 ## `towards` is where the drivers on this side come from. Here and there the mast carries a sign for them.
 static func _lamp(w: Node3D, pos: Vector3, over: Vector3, towards: Vector3, i: int, count: int) -> void:
@@ -144,8 +144,9 @@ static func _lamp(w: Node3D, pos: Vector3, over: Vector3, towards: Vector3, i: i
 		pieces.append(["plate_" + (["limit", "nopark", "limit", "stopno", "warn"][luck / 3 % 5] as String), Transform3D(Basis(Vector3.UP, atan2(towards.x, towards.z)), Vector3(0, 2.62, 0))])
 	StreetKit.stand(w, "lamp", pieces, Transform3D(Basis.IDENTITY, pos), Vector3(0.25, 3, 0.25), Vector3(0, 1.5, 0))["light"] = w._lamp(pos + over + Vector3(0, 4.7, 0), 2.4, 12.0)
 
-static func _street_names(w: Node3D, c: Vector3, one: String, two: String) -> void:
-	var names := [[one, 2.85, 0.0], [two, 2.55, PI / 2]]
+## `yaw` turns +X into the street of that name.
+static func _street_names(w: Node3D, c: Vector3, one: String, two: String, yaw_one := 0.0, yaw_two := PI / 2) -> void:
+	var names := [[one, 2.85, yaw_one], [two, 2.55, yaw_two]]
 	var place := func(n: Array) -> Vector3: return Vector3(0, n[1], 0) + Vector3(0.6, 0, 0).rotated(Vector3.UP, n[2])
 	var f: Dictionary = w.frail("sign", Transform3D(Basis.IDENTITY, c), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
 		StreetKit.piece(q, "names", Transform3D.IDENTITY, ["post"])

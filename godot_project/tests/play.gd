@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -182,6 +182,7 @@ func _initialize() -> void:
 		"peril": await peril()
 		"popping": await popping()
 		"bridges": await bridges()
+		"island": await island()
 		"breaks": await breaks()
 		"handling": await handling()
 		"glass": await glass()
@@ -1330,7 +1331,7 @@ func travels() -> void:
 	check(p.global_position.x < -228.0, "the crossing leads to the airport (%s)" % p.global_position)
 	t.trains[0].merge({"d": g.world.Outskirts.Railway.along(1, 185.0), "stop": 2, "dwell": 0.0, "v": 14.0}, true)
 	await wait(1.6)
-	check(t.closed > 0.5, "the poles come down for a train")
+	check(t.closed.values()[0] > 0.5, "the poles come down for a train")
 	p.global_position = g.world.Outskirts.Railway.at(float(t.trains[0]["d"]) + 24.0)[0] + Vector3(0.6, 0.1, 0)
 	var health: float = g.city.body.health
 	await wait(2.0)
@@ -4097,3 +4098,91 @@ func bridges() -> void:
 	check(p.global_position.z > 145.0 and top > 2.0, "the footbridge leads over the river, height %.1f" % top)
 	check(absf(p.global_position.y) < 0.4, "and ends on the south bank")
 	print("RESULT bridges: %d failures" % fails)
+
+## Out of the city over the ring line into Crescent Heights, where tiles come and go. Everything of the city must be there too.
+func island() -> void:
+	var g := current_scene
+	var p: CharacterBody3D = g.player
+	var isle: Node3D = g.world.island
+	var Roads: GDScript = load("res://scripts/world/roads.gd")
+	var Rail: GDScript = g.world.Outskirts.Railway
+	g.city.director.gap = 1e9
+	await wait(1.0)
+	var frails: int = g.world.frails.size()
+	var parked: int = g.world.parked_cars.size()
+	check(isle.here.is_empty(), "at home no tile of the island is loaded (%d)" % isle.here.size())
+	# Trains far away, then north over the crossing on the pavement of College Avenue.
+	for i in 2:
+		g.city.trains.trains[i].merge({"d": float(g.world.rail[4 + i * 2]["d"]), "stop": 4 + i * 2, "dwell": 200.0, "v": 0.0}, true)
+	p.global_position = Vector3(82, 0.1, -205)
+	p.yaw = 0.0
+	var t := Time.get_ticks_msec()
+	while not isle.ready_here() and Time.get_ticks_msec() - t < 30000:
+		await wait(0.2)
+	check(isle.ready_here() and isle.here.size() >= 4, "%d tiles stand after %.1f s, all within reach" % [isle.here.size(), (Time.get_ticks_msec() - t) / 1000.0])
+	key(KEY_W, true)
+	await wait(14.0)
+	key(KEY_W, false)
+	check(p.global_position.z < -236.0 and p.global_position.y > -0.3, "one walks out of the city over the crossing (%s)" % p.global_position)
+	# Counted on streets of the island: each kind of thing that a street of the city has.
+	var kinds := {}
+	for f: Dictionary in g.world.frails.slice(frails):
+		kinds[f.get("kind", "gone")] = int(kinds.get(f.get("kind", "gone"), 0)) + 1
+	for id: String in ["lamp", "signal", "sign"]:
+		check(int(kinds.get(id, 0)) >= 3, "streets of the island have what breaks: %s (%d)" % [id, kinds.get(id, 0)])
+	check(g.world.parked_cars.size() > parked, "cars are parked there (%d)" % (g.world.parked_cars.size() - parked))
+	var lit := 0
+	for n: Vector2i in g.world.traffic.junctions:
+		if n.y >= 1000 and g.world.traffic.junctions[n]["lamps"].size() >= 3:
+			lit += 1
+	check(lit >= 3, "traffic lights work with the traffic (%d junctions)" % lit)
+	# A lamp breaks as in the city.
+	var i := frails
+	while g.world.frails[i].get("kind", "") != "lamp":
+		i += 1
+	var f: Dictionary = g.world.frails[i]
+	var car: CharacterBody3D = g.rides.car
+	car.global_position = f["node"].global_position + Vector3(3, 0.1, 0)
+	car.rotation.y = -PI / 2
+	car.speed = 18.0
+	check(g.city.breakage.knock(i, car), "a lamp of the island gives way to a car")
+	# What lies under the wheels.
+	var road: RefCounted = Roads.net().closest(Vector2(100, -300))[2]
+	var mid: Vector3 = road.lane(road.length() / 2.0)
+	check(g.world.ground.at(mid) == "asphalt" and g.world.ground.at(Vector3(-390, 0, -250)) == "grass", "the ground knows road and grass (%s, %s)" % [g.world.ground.at(mid), g.world.ground.at(Vector3(-390, 0, -250))])
+	# Right through the district and to its edge. The floor never ends, and traffic follows.
+	var missing := 0
+	var most := 0
+	for to: Vector3 in [Vector3(100, 0.1, -420), Vector3(20, 0.1, -560), Vector3(-200, 0.1, -470), Vector3(-330, 0.1, -330)]:
+		p.global_position = to
+		t = Time.get_ticks_msec()
+		while not isle.ready_here() and Time.get_ticks_msec() - t < 30000:
+			await wait(0.2)
+		missing += 0 if isle.ready_here() else 1
+		most = maxi(most, isle.here.size())
+		check(p.global_position.y > -0.3, "ground at %s" % to)
+	check(missing == 0 and most < 26, "tiles are built everywhere and let go again (at most %d stood)" % most)
+	await wait(6.0)
+	var near: int = g.world.traffic.cars.filter(func(c: Dictionary) -> bool: return c["node"].position.distance_to(p.global_position) < 170.0).size()
+	check(near >= 6, "traffic is there (%d cars near)" % near)
+	p.global_position = Vector3(-60, 0.1, -676)
+	p.yaw = 0.0
+	key(KEY_W, true)
+	await wait(5.0)
+	key(KEY_W, false)
+	check(p.global_position.z > -685.0, "the district ends at its edge (%s)" % p.global_position)
+	# A barrier stops the traffic on the avenue.
+	var here_d: float = Rail.along(0, 88.0)
+	g.city.trains.trains[0].merge({"d": fposmod(here_d - 100.0, Rail.total()), "stop": 0, "dwell": 0.0, "v": 9.0}, true)
+	p.global_position = Vector3(96, 0.1, -205)
+	await wait(1.5)
+	check(g.city.trains.shut().size() >= 2, "traffic hears that the crossing is shut")
+	# Home again: nothing of the island may stay behind.
+	p.global_position = Vector3(1, 0.1, 6)
+	await wait(6.0)
+	var left: int = g.world.frails.slice(frails).filter(func(f_: Dictionary) -> bool: return not f_.is_empty()).size()
+	check(isle.here.is_empty() and left == 0 and g.world.parked_cars.size() == parked, "all of it is let go (%d tiles, %d things, %d cars)" % [isle.here.size(), left, g.world.parked_cars.size() - parked])
+	# A save made there opens there.
+	p.global_position = Vector3(88, 0.1, -330)
+	await wait(1.0)
+	check(p.global_position.y > -0.3, "one can stand there before its tile is ready")

@@ -98,6 +98,8 @@ func _ready() -> void:
 	add_child(weather)
 	weather.setup(self, light, nature)
 	player.world = world
+	if world.island:
+		world.island.game = self
 	player.splashed.connect(func() -> void: sound.play("splash"))
 	player.fell.connect(_fell)
 	player.stepped.connect(func() -> void: sound.step(0.45 if player.crouched else clampf(Vector2(player.velocity.x, player.velocity.z).length() / 3.4, 0.6, 1.6), player.model.get_meta("look").get("barefoot", false)))
@@ -284,9 +286,10 @@ func _park_life() -> void:
 
 ## Everyone the traffic must stop for: [position, radius].
 func _road_users() -> Array:
+	var shut: Array = city.trains.shut() if city and city.get("trains") else []
 	if rides.mode in ["bus", "lift"]:
-		return crowd.on_road()
-	return [[player.global_position, 2.2 if rides.mode == "drive" else 0.4]] + crowd.on_road()
+		return crowd.on_road() + shut
+	return [[player.global_position, 2.2 if rides.mode == "drive" else 0.4]] + crowd.on_road() + shut
 
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:

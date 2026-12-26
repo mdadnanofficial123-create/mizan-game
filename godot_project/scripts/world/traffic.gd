@@ -40,7 +40,7 @@ func setup(engine_sound: AudioStream = null) -> void:
 	for n in Roads.nodes():
 		var ways := Roads.neighbours(n)
 		junctions[n] = {"ways": ways, "lit": ways.size() >= 3, "turn": rng.randi() % maxi(1, ways.size()), "state": "go", "time": 0.0, "walkers": 0, "waiting": 0, "lamps": [], "asleep": false}
-		if ways.size() >= 3:
+		if ways.size() >= 3 and n.y < Roads.Graph.ISLAND:  # The lights of the island come with its tiles.
 			for from in ways:
 				_signal(n, from)
 	var paints := [Color("c9ccd0"), Color("33506e"), Color("e9e6de"), Color("7a2f34"), Color("23272c"), Color("6f7a5c"), Color("b98a3c"), Color("4f7a8c")]
@@ -51,7 +51,7 @@ func setup(engine_sound: AudioStream = null) -> void:
 		for i in 3:
 			add_car("bus", Color("b5552e"), RING[i * 9], RING[i * 9 + 1], 4.0, 5)
 	var lanes := []
-	for e: Array in Roads.edges():
+	for e: Array in Roads.city().edges:
 		if Roads.open(e[0], e[1]):
 			lanes.append_array([e, [e[1], e[0]]])
 	var tries := 0
@@ -144,22 +144,26 @@ func _choose(c: Dictionary) -> Vector2i:
 # --- Lights ------------------------------------------------------------------
 
 func _signal(n: Vector2i, from: Vector2i) -> void:
+	junctions[n]["lamps"].append(signal_at(get_parent(), self, n, from))
+
+## A traffic light for those who come from `from`. `w` is the city or a tile of the island, `up` the node that holds the light.
+static func signal_at(w: Node3D, up: Node3D, n: Vector2i, from: Vector2i) -> Dictionary:
 	var long := Roads.length(from, n)
 	var d := Roads.heading(from, n, long)
 	var pole := Roads.lane(from, n, long) - d * 0.7 + Roads.right_of(d) * (Roads.lane(n, from, 0.0).distance_to(Roads.lane(from, n, long)) / 2.0 + 0.6)
 	var turn := Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), Vector3.ZERO)
-	var f: Dictionary = get_parent().frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
+	var f: Dictionary = w.frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
 		for part in StreetKit.piece(q, "signal", turn):
 			if String(part.name) in LENSES:
-				part.material_override = StreetKit.lens(LENSES.find(String(part.name)), false), self)
+				part.material_override = StreetKit.lens(LENSES.find(String(part.name)), false), up)
 	f["node"].set_meta("moves", true)  # Its lights change colour, so they are never joined with others.
-	StreetKit.share(get_parent(), f, LENSES)
+	StreetKit.share(w, f, LENSES)
 	var lamps: Array = LENSES.map(func(id: String) -> Node: return f["node"].get_node(id))
 	for i in lamps.size():
 		lamps[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if Roads.wide:
 			Kit.fade_far(lamps[i], 170.0 if i < 3 else 60.0, 30.0 if i < 3 else 10.0)
-	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
+	return {"from": from, "lamps": lamps, "shown": ""}
 
 func _light(j: Dictionary, from: Vector2i) -> String:
 	if j["asleep"]:
@@ -223,10 +227,14 @@ func _stay_near(delta: float) -> void:
 	for n: Vector2i in junctions:
 		junctions[n]["asleep"] = Roads.at(n).distance_to(here) > 135.0
 	var camera := get_viewport().get_camera_3d()
+	var edges := []
 	for c in cars:
 		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c["node"].position.distance_to(here) < 165.0:
 			continue
-		var edges := Roads.edges()
+		if edges.is_empty():
+			edges = Roads.net().near(Vector2(here.x, here.z), 140.0)
+			if edges.is_empty():
+				return
 		for i in 10:
 			var e: Array = edges[rng.randi() % edges.size()]
 			var way := e if rng.randf() < 0.5 else [e[1], e[0]]
@@ -275,7 +283,7 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 			var gap: float = f - c["half"] - o[1] - 1.4
 			if gap < free:
 				free = gap
-				someone = true
+				someone = o.size() < 3  # Nobody hoots at a barrier.
 	if someone and c["v"] < 0.3:
 		c["blocked"] += delta
 		if c["blocked"] > 4.0:

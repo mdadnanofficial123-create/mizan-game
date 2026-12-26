@@ -32,6 +32,12 @@ static func bush(parent: Node, pos: Vector3, size: Vector3) -> Node3D:
 	return stand(parent, pos - Vector3(0, size.y, 0), "bush", absi(hash(pos.snapped(Vector3.ONE * 0.1))) % 3, Basis(Vector3.UP, pos.x * 3.7 + pos.z).scaled(Vector3(maxf(size.x, size.z), size.y * 2.0, maxf(size.x, size.z)) * 1.08))
 
 static func stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Basis) -> Node3D:
+	Kit.lock.lock()
+	var it := _safe_stand(parent, pos, kind, form, turn)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Basis) -> Node3D:
 	var key := "%s%d" % [kind, form]
 	if not _grown.has(key):
 		_grown[key] = _grow(kind, form)
@@ -67,6 +73,12 @@ static func still(plant: Node3D) -> void:
 			mi.set_surface_override_material(i, _looks[from])
 
 static func _look(kind: String) -> ShaderMaterial:
+	Kit.lock.lock()
+	var it := _safe_look(kind)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_look(kind: String) -> ShaderMaterial:
 	if not _looks.has(kind):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/leaves.gdshader")
@@ -76,6 +88,12 @@ static func _look(kind: String) -> ShaderMaterial:
 	return _looks[kind]
 
 static func _bark(kind: String) -> ShaderMaterial:
+	Kit.lock.lock()
+	var it := _safe_bark(kind)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_bark(kind: String) -> ShaderMaterial:
 	var key := "bark_" + ("palm" if kind == "palm" else ("olive" if kind == "olive" else "wood"))
 	if not _looks.has(key):
 		var m := ShaderMaterial.new()

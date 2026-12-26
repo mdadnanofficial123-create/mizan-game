@@ -1,12 +1,14 @@
 extends RefCounted
 ## Curved roads with kerbs and pavements, and junctions where any number of them meet at any angle.
 ## Reads data/world/streets.json. All places on the ground are Vector2(x, z). Each piece belongs to one tile of the world.
-## The road lies 12 cm below the pavement, so that houses and people stay at the height they have in the present city.
+## All is as flat as in the old city: the road lies at the height of the pavement, with a low kerb between them.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Graph := preload("res://scripts/world/road_graph.gd")
 const Streets := preload("res://scripts/world/streets.gd")
-const DEEP := -0.12
+const DEEP := 0.012
+const LIP := 0.08  # The kerb.
+const OLD_HALF := 3.5  # Roads that leave the old city begin as narrow as the streets there.
 const KERB := 0.18
 const STEP := 4.0
 
@@ -20,6 +22,7 @@ var marks: Array[PackedFloat32Array] = []  # Metres from the start at each point
 var trims := []  # For each road, how much of it belongs to the junction at each end.
 var runs := {}  # tile: [[road, from metre, to metre]]
 var spots := {}  # tile: [node]
+var old := {}  # Junctions of the old city. The city draws them, and its own roads.
 
 static func right(d: Vector2) -> Vector2:
 	return Vector2(-d.y, d.x)
@@ -29,6 +32,10 @@ func _init(layout: Dictionary, streets: Dictionary) -> void:
 	tile = layout["tile"]
 	nodes = streets["nodes"]
 	edges = streets["edges"]
+	for e: Dictionary in edges:
+		if e.has("old"):
+			old[int(e["a"])] = true
+			old[int(e["b"])] = true
 	for i in edges.size():
 		var e: Dictionary = edges[i]
 		_curve(e["line"])
@@ -38,9 +45,11 @@ func _init(layout: Dictionary, streets: Dictionary) -> void:
 			(arms.get_or_add(int(e["a"] if end == 0 else e["b"]), []) as Array).append({"edge": i, "end": end, "way": way.normalized(), "half": float(kinds[e["kind"]]["half"]), "walk": float(kinds[e["kind"]]["walk"])})
 	for n: int in arms:
 		_trim(n)
-		(spots.get_or_add(key(Vector2(nodes[n][0], nodes[n][1])), []) as Array).append(n)
+		if not old.has(n):
+			(spots.get_or_add(key(Vector2(nodes[n][0], nodes[n][1])), []) as Array).append(n)
 	for i in edges.size():
-		_cut(i)
+		if not edges[i].has("old"):
+			_cut(i)
 
 func key(p: Vector2) -> Vector2i:
 	return Vector2i((p / tile).floor())
@@ -60,12 +69,21 @@ func point(i: int, s: float) -> Vector2:
 func heading(i: int, s: float) -> Vector2:
 	return (point(i, s + 1.0) - point(i, s - 1.0)).normalized()
 
+## Half the width of a road at metre s.
+func half_at(i: int, s: float) -> float:
+	var half: float = kinds[edges[i]["kind"]]["half"]
+	if old.has(int(edges[i]["a"])):
+		half = lerpf(OLD_HALF, half, smoothstep(3.5, 8.5, s))
+	if old.has(int(edges[i]["b"])):
+		half = lerpf(OLD_HALF, half, smoothstep(3.5, 8.5, long(i) - s))
+	return half
+
 func _trim(n: int) -> void:
 	for a: Dictionary in arms[n]:
 		a["long"] = long(a["edge"])
 	Graph.trim(arms[n])
 	for a: Dictionary in arms[n]:
-		trims[a["edge"]][a["end"]] = a["trim"]
+		trims[a["edge"]][a["end"]] = 3.4 if old.has(n) else a["trim"]
 
 ## Shares a road between the tiles it runs through.
 func _cut(i: int) -> void:
@@ -117,8 +135,9 @@ static func _side(p: Pile, line: PackedVector2Array, out: PackedVector2Array, wi
 		if a.distance_to(b) < 0.01 or maxf(wide[i], wide[i + 1]) < 0.3:
 			continue
 		var back := -up3((oa + ob).normalized(), 0.0)
-		p.quad("kerb", up3(a, DEEP), up3(b, DEEP), up3(b, 0.0), up3(a, 0.0), back)
-		p.quad("kerb", up3(a, 0.0), up3(b, 0.0), up3(b + ob * KERB, 0.0), up3(a + oa * KERB, 0.0), Vector3.UP)
+		p.quad("kerb", up3(a, 0.0), up3(b, 0.0), up3(b, LIP), up3(a, LIP), back)
+		p.quad("kerb", up3(a, LIP), up3(b, LIP), up3(b + ob * KERB, LIP), up3(a + oa * KERB, LIP), Vector3.UP)
+		p.quad("kerb", up3(a + oa * KERB, 0.0), up3(b + ob * KERB, 0.0), up3(b + ob * KERB, LIP), up3(a + oa * KERB, LIP), -back)
 		p.quad("paving", up3(a + oa * KERB, 0.0), up3(b + ob * KERB, 0.0), up3(b + ob * wide[i + 1], 0.0), up3(a + oa * wide[i], 0.0), Vector3.UP)
 		p.quad("kerb", up3(a + oa * wide[i], -0.3), up3(b + ob * wide[i + 1], -0.3), up3(b + ob * wide[i + 1], 0.0), up3(a + oa * wide[i], 0.0), -back)
 
@@ -135,8 +154,11 @@ func build_run(p: Pile, run: Array) -> void:
 		mid.append(point(i, s))
 		side.append(right(heading(i, s)))
 	var y := 0.0 if alley else DEEP
+	var broad := PackedFloat32Array()
+	for k in many + 1:
+		broad.append(half_at(i, lerpf(run[1], run[2], float(k) / many)))
 	for k in many:
-		p.quad("alley" if alley else "tar", up3(mid[k] - side[k] * half, y), up3(mid[k + 1] - side[k + 1] * half, y), up3(mid[k + 1] + side[k + 1] * half, y), up3(mid[k] + side[k] * half, y), Vector3.UP)
+		p.quad("alley" if alley else "tar", up3(mid[k] - side[k] * broad[k], y), up3(mid[k + 1] - side[k + 1] * broad[k + 1], y), up3(mid[k + 1] + side[k + 1] * broad[k + 1], y), up3(mid[k] + side[k] * broad[k], y), Vector3.UP)
 	if alley:
 		return
 	for s: float in [-1.0, 1.0]:
@@ -144,7 +166,7 @@ func build_run(p: Pile, run: Array) -> void:
 		var out := PackedVector2Array()
 		var wide := PackedFloat32Array()
 		for k in many + 1:
-			line.append(mid[k] + side[k] * s * half)
+			line.append(mid[k] + side[k] * s * broad[k])
 			out.append(side[k] * s)
 			wide.append(kind["walk"])
 		_side(p, line, out, wide)

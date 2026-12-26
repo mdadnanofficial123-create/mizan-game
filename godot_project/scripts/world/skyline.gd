@@ -23,9 +23,12 @@ static func far(w: Node3D) -> void:
 			var p: Vector3 = dir / maxf(absf(dir.x), absf(dir.z)) * ring.x * w.rng.randf_range(0.99, 1.05)
 			if p.z > 94.0 and (p.z < 148.0 or w.wide):
 				continue
+			var real: bool = w.wide and p.z < -224.0  # The island itself stands there. The dice are thrown all the same, so that the rest stays as it was.
 			var size := Vector3(w.rng.randf_range(10, 15), ring.z * w.rng.randf_range(0.75, 1.7), w.rng.randf_range(10, 15))
-			w._mass(p, size, tones[w.rng.randi() % tones.size()], "far", false)
-	for p: Vector3 in ([Vector3(-60, 62, -254), Vector3(72, 68, -252), Vector3(258, 64, 10)] if w.wide else [Vector3(-60, 42, -124), Vector3(72, 48, -122), Vector3(128, 44, 10)]):
+			var tone: Color = tones[w.rng.randi() % tones.size()]
+			if not real:
+				w._mass(p, size, tone, "far", false)
+	for p: Vector3 in ([Vector3(258, 64, 10)] if w.wide else [Vector3(-60, 42, -124), Vector3(72, 48, -122), Vector3(128, 44, 10)]):
 		Kit.limb(w, Vector3(p.x, 0, p.z), p, 0.6, 0.12, Kit.mat(Color("8d9499"), 0.5), 6)
 		Kit.blob(w, p, Vector3.ONE * 0.5, Kit.night_mat("mast", Color("8a2a24"), Color("ff3a2a"), 3.0), 8)
 

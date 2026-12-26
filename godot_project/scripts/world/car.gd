@@ -16,6 +16,12 @@ static var _glass: StandardMaterial3D
 
 ## The meshes of a kind, as {name: [mesh, place]}.
 static func parts(kind: String) -> Dictionary:
+	Kit.lock.lock()
+	var it := _safe_parts(kind)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_parts(kind: String) -> Dictionary:
 	if not _files.has(kind):
 		var out := {}
 		var file := (load("res://assets/ready/vehicles/%s.glb" % kind) as PackedScene).instantiate()
@@ -29,6 +35,12 @@ static func parts(kind: String) -> Dictionary:
 	return _files[kind]
 
 static func paint(color: Color) -> ShaderMaterial:
+	Kit.lock.lock()
+	var it := _safe_paint(color)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_paint(color: Color) -> ShaderMaterial:
 	var key := color.to_html(false)
 	if not _paints.has(key):
 		var m := ShaderMaterial.new()
@@ -40,6 +52,11 @@ static func paint(color: Color) -> ShaderMaterial:
 
 ## The lamps, after dark.
 static func set_night(amount: float) -> void:
+	Kit.lock.lock()
+	_safe_set_night(amount)
+	Kit.lock.unlock()
+
+static func _safe_set_night(amount: float) -> void:
 	for key: String in _paints:
 		_paints[key].set_shader_parameter("night", amount)
 	if _beam:

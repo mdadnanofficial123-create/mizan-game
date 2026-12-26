@@ -17,6 +17,12 @@ static var _lenses := {}
 
 ## The parts of a piece: {part: [detailed mesh, simple mesh]}.
 static func parts(id: String) -> Dictionary:
+	Kit.lock.lock()
+	var it := _safe_parts(id)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_parts(id: String) -> Dictionary:
 	if not _files.has(id):
 		var out := {}
 		var file := (load("res://assets/ready/streets/%s.glb" % id) as PackedScene).instantiate()
@@ -32,6 +38,12 @@ static func parts(id: String) -> Dictionary:
 
 ## `lod` 1 shows only what is close, 2 only what is not, 0 everything.
 static func coat(part: String, lod := 0) -> Material:
+	Kit.lock.lock()
+	var it := _safe_coat(part, lod)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_coat(part: String, lod := 0) -> Material:
 	if part == "glow":
 		return Kit.night_mat("street_lamp", Color("e6e2d6"), Color("ffdca4"), 2.5)
 	var marks := part.begins_with("mark")
@@ -48,6 +60,12 @@ static func coat(part: String, lod := 0) -> Material:
 
 ## The glass of a traffic light: 0 red, 1 amber, 2 green, 3 wait, 4 walk.
 static func lens(i: int, on: bool) -> ShaderMaterial:
+	Kit.lock.lock()
+	var it := _safe_lens(i, on)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_lens(i: int, on: bool) -> ShaderMaterial:
 	var key := i * 2 + int(on)
 	if not _lenses.has(key):
 		var m := ShaderMaterial.new()

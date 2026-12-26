@@ -6,6 +6,7 @@ const Ribbons := preload("res://scripts/bigger/ribbons.gd")
 const Doors := [Color("6f4d34"), Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")]
 const SHOPS := {"grocer": ["Grocer", "3f8a4f"], "cafe": ["Coffee House", "7a4a2a"], "restaurant": ["Kitchen", "b5552e"], "bakery": ["Bakery", "c98a2e"], "clothes": ["Clothes", "7c2f3d"], "barber": ["Barber", "3f6f8c"], "pharmacy": ["Pharmacy", "2f8f86"], "clinic": ["Clinic", "c23b2e"], "school": ["School", "5b5fa8"], "police": ["Police", "2f4f7f"], "bank": ["Bank", "1f4a3c"], "gym": ["Gym", "8a5a80"], "bookshop": ["Books", "5a3a28"], "garage": ["Garage", "4b5157"], "fuel": ["Fuel", "c23b2e"], "market": ["Market", "d9772f"], "masjid": ["Masjid", "1f7a78"], "flats_over_shops": ["Shop", "8a5a3c"]}
 
+var lights := {}  # Junction: its traffic lights, for traffic.gd.
 var spent := {}  # Milliseconds for each part of the work.
 
 func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> void:
@@ -19,7 +20,9 @@ func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> voi
 		_plot(p, kinds[int(p[7])])
 	t = _lap("houses", t)
 	_along(ribbons, square)
+	_junctions(ribbons, square)
 	t = _lap("street things", t)
+	StreetKit.draw(self)
 	merge_since(0)
 	t = _lap("joining", t)
 	var before := get_child_count()
@@ -44,7 +47,6 @@ func _ground(ribbons: Ribbons, square: Vector2i) -> void:
 		ribbons.build_run(pile, r)
 	for n: int in ribbons.spots.get(square, []):
 		ribbons.build_node(pile, n)
-	var solid := PackedVector3Array()
 	for id: String in pile.v:
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
@@ -55,23 +57,11 @@ func _ground(ribbons: Ribbons, square: Vector2i) -> void:
 		var mi := Kit.put(self, mesh, Ribbons.material(id))
 		mi.set_meta("keep", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if id != "paint":
-			solid.append_array(pile.v[id])
-	if solid.size() > 0:
-		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(solid)
-		shape.backface_collision = true
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		var body := StaticBody3D.new()
-		body.add_child(cs)
-		add_child(body)
 	var size := ribbons.tile
 	var mid := (Vector2(square) + Vector2(0.5, 0.5)) * size
 	var lawn := PlaneMesh.new()
 	lawn.size = Vector2(size, size)
-	Kit.put(self, lawn, _lawn(), Vector3(mid.x, -0.2, mid.y)).set_meta("keep", true)
-	Kit.block(self, Vector3(size, 2, size), Vector3(mid.x, -1.2, mid.y))
+	Kit.put(self, lawn, _lawn(), Vector3(mid.x, -0.05, mid.y)).set_meta("keep", true)  # What one stands on is the floor of the world, see city_world.gd.
 
 static var _grass: Material
 
@@ -93,14 +83,14 @@ func _plot(p: Array, kind: String) -> void:
 	_mass(c, size, tone, shape, true, 4.1 if shape == "tower" else -1.0)
 	var front := c + Vector3(0, 0, size.z / 2.0 + 0.02)
 	var garden := 5.5 if kind == "suburb" else 1.2
-	Kit.box(self, Vector3(size.x + 0.6, 0.3, size.z + 1.2), c + Vector3(0, -0.15, 0.4), Kit.mat(Color("b3aea3"), 0.95))
+	Kit.box(self, Vector3(size.x + 0.6, 0.3, size.z + 1.2), c + Vector3(0, -0.155, 0.4), Kit.mat(Color("b3aea3"), 0.95))
 	var use: String = p[6]
 	if SHOPS.has(use) and shape != "house":
 		Districts._shopfront(self, front, 0.0, minf(size.x - 2.6, 9.0), SHOPS[use][0], Color(SHOPS[use][1]))
 		Districts._door(self, front + Vector3(size.x / 2.0 - 1.4, 0, 0), 0.0, Doors[absi(int(c.x)) % 4])
 	else:
 		Districts._door(self, front + Vector3(size.x * 0.12, 0, 0), 0.0, Doors[absi(int(c.x)) % 4])
-	Kit.box(self, Vector3(1.8 if kind == "suburb" else size.x, 0.3, garden + 0.4), front + Vector3(size.x * 0.12 if kind == "suburb" else 0.0, -0.152, garden / 2.0), Kit.mat(Color("bdb7ab"), 0.95))
+	Kit.box(self, Vector3(1.8 if kind == "suburb" else size.x, 0.3, garden + 0.4), front + Vector3(size.x * 0.12 if kind == "suburb" else 0.0, -0.157, garden / 2.0), Kit.mat(Color("bdb7ab"), 0.95))
 	if kind == "suburb":
 		for s: float in [-1.0, 1.0]:  # A low wall with a gap for the path.
 			var from := s * (size.x / 2.0 + 1.5)
@@ -141,7 +131,8 @@ func _along(ribbons: Ribbons, square: Vector2i) -> void:
 				var out := Ribbons.right(ribbons.heading(i, s)) * side
 				var p := ribbons.point(i, s) + out * (half + 0.62)
 				if k % 4 < 2:
-					Streets._lamp(self, Vector3(p.x, 0, p.y), -Vector3(out.x, 0, out.y) * 1.3)
+					var way := ribbons.heading(i, s) * -side
+					Streets._lamp(self, Vector3(p.x, 0, p.y), -Vector3(out.x, 0, out.y) * 1.3, Vector3(way.x, 0, way.y), k / 4 % 4, 4)
 				elif kind == "avenue" or k % 3 == 0:
 					_tree(Vector3(p.x, 0, p.y), rng.randf_range(2.6, 3.4))
 				if kind == "street" and rng.randf() < 0.35:
@@ -149,3 +140,25 @@ func _along(ribbons: Ribbons, square: Vector2i) -> void:
 					var h := ribbons.heading(i, s + 4.0) * side
 					Streets.parked(self, ["car", "car", "van", "pickup"][rng.randi() % 4], Vector3(q.x, Ribbons.DEEP, q.y), atan2(-h.x, -h.y), Color(["c9ccd0", "33506e", "e9e6de", "7a2f34", "23272c", "6f7a5c"][rng.randi() % 6]))
 			k += 1
+
+## Traffic lights and street names.
+func _junctions(ribbons: Ribbons, square: Vector2i) -> void:
+	for i: int in ribbons.spots.get(square, []):
+		var n := Vector2i(i, Roads.Graph.ISLAND)
+		var net := Roads.net()
+		if not net.free.has(n) or net.free[n].size() < 3:
+			continue
+		lights[n] = net.free[n].map(func(from: Vector2i) -> Dictionary: return Traffic.signal_at(self, self, n, from))
+		# The names stand on a corner between two streets that are not the same one.
+		var arms: Array = ribbons.arms[i]
+		for k in arms.size():
+			var a: Dictionary = arms[k]
+			var b: Dictionary = arms[(k + 1) % arms.size()]
+			var one: String = ribbons.edges[a["edge"]]["name"]
+			var two: String = ribbons.edges[b["edge"]]["name"]
+			if one == two or a["walk"] < 1.0 or b["walk"] < 1.0:
+				continue
+			var way: Vector2 = a["way"]
+			var p := Vector2(ribbons.nodes[i][0], ribbons.nodes[i][1]) + way * (float(a["trim"]) + 0.8) + Ribbons.right(way) * (float(a["half"]) + 1.0)
+			Streets._street_names(self, Vector3(p.x, 0, p.y), one, two, atan2(-way.y, way.x), atan2(-b["way"].y, b["way"].x))
+			break

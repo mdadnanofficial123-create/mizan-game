@@ -8,6 +8,7 @@ const Far := preload("res://scripts/bigger/far.gd")
 const NEAR := 190.0  # A tile closer than this is wanted.
 const LET_GO := 270.0  # And one farther than this may go. The gap stops tiles that come and go at a border.
 const BUDGET := 2000  # Microseconds for each frame.
+const RUSH := 12000  # The same when somebody stands where nothing is yet.
 
 var ribbons: Ribbons
 var plots := {}  # tile: [plot]
@@ -25,6 +26,18 @@ var log_ := []  # {key, houses, ms, spent, nodes, pieces}
 var at := Vector3.ZERO
 var ahead := Vector3.ZERO
 var start_ms := {}
+var hurry := false
+
+## Which buildings belong to this world.
+func wanted(_p: Array) -> bool:
+	return true
+
+## A tile stands: `tile` still knows what is in it. And one goes.
+func _came(_k: Vector2i, _tile: Node3D) -> void:
+	pass
+
+func _left(_k: Vector2i) -> void:
+	pass
 
 func setup() -> void:
 	var t := Time.get_ticks_msec()
@@ -41,6 +54,8 @@ func setup() -> void:
 		of[d["id"]] = d["kind"]
 	kinds = (all["districts"] as Array).map(func(id: String) -> String: return of[id])
 	for p: Array in all["plots"]:
+		if not wanted(p):
+			continue
 		(plots.get_or_add(ribbons.key(Vector2(p[0], p[1])), []) as Array).append(p)
 	for k: Vector2i in plots:
 		var mi := MeshInstance3D.new()
@@ -55,6 +70,10 @@ func gap(k: Vector2i, p: Vector3) -> float:
 	var q := Vector2(p.x, p.z)
 	return q.distance_to(q.clamp(box.position, box.end))
 
+## Tiles that are drawn at all.
+func _mine(_k: Vector2i) -> bool:
+	return true
+
 ## Nothing missing within reach.
 func ready_here() -> bool:
 	return _next() == Vector2i(99999, 0) and work < 0 and made == null and coming == null
@@ -66,7 +85,7 @@ func _next() -> Vector2i:
 	for x in range(-2, 3):
 		for z in range(-2, 3):
 			var k := mid + Vector2i(x, z)
-			if here.has(k) or (coming and coming_key == k) or ((work >= 0 or made) and making == k) or not (ribbons.runs.has(k) or plots.has(k)) or gap(k, at) > NEAR:
+			if not _mine(k) or here.has(k) or (coming and coming_key == k) or ((work >= 0 or made) and making == k) or not (ribbons.runs.has(k) or plots.has(k)) or gap(k, at) > NEAR:
 				continue
 			var s := gap(k, at + ahead * 1.5)  # What lies in front comes first.
 			if s < score:
@@ -75,7 +94,7 @@ func _next() -> Vector2i:
 	return best
 
 func _process(_delta: float) -> void:
-	var stop := Time.get_ticks_usec() + BUDGET
+	var stop := Time.get_ticks_usec() + (RUSH if hurry else BUDGET)
 	if work >= 0 and WorkerThreadPool.is_task_completed(work):
 		WorkerThreadPool.wait_for_task_completion(work)
 		work = -1
@@ -97,6 +116,7 @@ func _process(_delta: float) -> void:
 			if far.has(coming_key):
 				far[coming_key].visible = false
 			here[coming_key] = coming_root
+			_came(coming_key, coming)
 			coming.free()
 			coming = null
 	if work < 0 and made == null:
@@ -106,6 +126,7 @@ func _process(_delta: float) -> void:
 			work = WorkerThreadPool.add_task(_make.bind(k), false, "tile")
 	for k: Vector2i in here.keys():
 		if gap(k, at) > LET_GO:
+			_left(k)
 			here[k].visible = false
 			going.append(here[k])
 			here.erase(k)

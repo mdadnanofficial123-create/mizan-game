@@ -2,8 +2,16 @@ extends RefCounted
 ## Small modelling kit: faceted meshes that match the existing low-poly characters.
 
 static var _mats := {}
+## Tiles of the bigger world are built on a second thread. Whoever reads or fills a shared list of finished things holds this.
+static var lock := Mutex.new()
 
 static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> StandardMaterial3D:
+	lock.lock()
+	var it := _safe_mat(color, rough, plaster, glow)
+	lock.unlock()
+	return it
+
+static func _safe_mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> StandardMaterial3D:
 	var key := "%s|%s|%s|%s" % [color.to_html(), rough, plaster, glow]
 	if _mats.has(key):
 		return _mats[key]
@@ -33,6 +41,12 @@ const METRES := [3.0, 4.0, 2.0, 1.4, 2.4, 2.4, 1.6, 0.7, 3.0, 2.0, 2.0, 3.0, 1.2
 static var _skins: Texture2DArray
 
 static func skins() -> Texture2DArray:
+	lock.lock()
+	var it := _safe_skins()
+	lock.unlock()
+	return it
+
+static func _safe_skins() -> Texture2DArray:
 	if _skins == null:
 		var all: Array[Image] = []
 		for id: String in SKINS:
@@ -79,6 +93,12 @@ static func skin_for(color: Color, rough: float, plaster: bool, size: Vector3) -
 
 ## Takes its colour from the corners of the mesh, and the texture from their alpha. Many pieces can share it.
 static func painted(rough: float) -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_painted(rough)
+	lock.unlock()
+	return it
+
+static func _safe_painted(rough: float) -> ShaderMaterial:
 	rough = snappedf(rough, 0.1)
 	var key := "painted|%s" % rough
 	if not _mats.has(key):
@@ -93,6 +113,12 @@ static func painted(rough: float) -> ShaderMaterial:
 
 ## The same surface with streaks of rain and dirt from the street, for walls outside. `part` 1 shows only what is close, 2 only what is not.
 static func worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_worn(m, part)
+	lock.unlock()
+	return it
+
+static func _safe_worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
 	var key := "worn|%d|%d" % [m.get_instance_id(), part]
 	if not _mats.has(key):
 		var copy: ShaderMaterial = m.duplicate()
@@ -103,6 +129,12 @@ static func worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
 
 ## A material that glows only after dark. Shared by name.
 static func night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
+	lock.lock()
+	var it := _safe_night_mat(id, day, glow, power)
+	lock.unlock()
+	return it
+
+static func _safe_night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
 	var key := "night_" + id
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
@@ -117,6 +149,12 @@ static func night_mat(id: String, day: Color, glow: Color, power: float) -> Stan
 
 ## The opposite: glows by day and goes dark at night.
 static func day_mat(id: String, color: Color, power: float) -> StandardMaterial3D:
+	lock.lock()
+	var it := _safe_day_mat(id, color, power)
+	lock.unlock()
+	return it
+
+static func _safe_day_mat(id: String, color: Color, power: float) -> StandardMaterial3D:
 	var key := "day_" + id
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
@@ -131,6 +169,12 @@ static func day_mat(id: String, color: Color, power: float) -> StandardMaterial3
 
 ## Leaves that move with the wind. With `pin`, cloth that hangs from that height.
 static func leaf(color: Color, pin := -1.0) -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_leaf(color, pin)
+	lock.unlock()
+	return it
+
+static func _safe_leaf(color: Color, pin := -1.0) -> ShaderMaterial:
 	var key := "leaf%s%s" % [color.to_html(), pin]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
@@ -141,6 +185,12 @@ static func leaf(color: Color, pin := -1.0) -> ShaderMaterial:
 	return _mats[key]
 
 static func water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_water_mat(flow, swell)
+	lock.unlock()
+	return it
+
+static func _safe_water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
 	var key := "water%s%s" % [flow, swell]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
@@ -152,6 +202,12 @@ static func water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
 	return _mats[key]
 
 static func window_mat() -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_window_mat()
+	lock.unlock()
+	return it
+
+static func _safe_window_mat() -> ShaderMaterial:
 	if not _mats.has("window"):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/window.gdshader")
@@ -160,6 +216,12 @@ static func window_mat() -> ShaderMaterial:
 
 ## The fronts of the far city.
 static func tower_mat() -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_tower_mat()
+	lock.unlock()
+	return it
+
+static func _safe_tower_mat() -> ShaderMaterial:
 	if not _mats.has("tower"):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/tower.gdshader")
@@ -170,6 +232,11 @@ static func tower_mat() -> ShaderMaterial:
 static var night := 0.0  # How dark it is, for things that are made later.
 
 static func set_night(amount: float) -> void:
+	lock.lock()
+	_safe_set_night(amount)
+	lock.unlock()
+
+static func _safe_set_night(amount: float) -> void:
 	night = amount
 	load("res://scripts/world/car.gd").set_night(amount)
 	window_mat().set_shader_parameter("night", amount)
@@ -182,6 +249,12 @@ static func set_night(amount: float) -> void:
 
 ## Asphalt, or paving when `slab` gives the size of the stones in metres.
 static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
+	lock.lock()
+	var it := _safe_ground_mat(color, slab)
+	lock.unlock()
+	return it
+
+static func _safe_ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
 	var key := "ground%s%s" % [color.to_html(), slab]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
@@ -256,6 +329,12 @@ static var _boxes := {}
 
 ## A box with softened edges that catch the light. Walls, floors and thin sheets stay sharp, so that they join without a gap.
 static func cuboid(size: Vector3) -> Mesh:
+	lock.lock()
+	var it := _safe_cuboid(size)
+	lock.unlock()
+	return it
+
+static func _safe_cuboid(size: Vector3) -> Mesh:
 	var low := minf(size.x, minf(size.y, size.z))
 	var longest := size[size.max_axis_index()]
 	var second := size.x + size.y + size.z - low - longest
@@ -352,11 +431,22 @@ static func shaped(v: PackedVector3Array, n: PackedVector3Array) -> ArrayMesh:
 
 ## While the city is being built most pieces are joined into bigger ones and thrown away. They only go to the
 ## graphics card if they are still in use at the end, which saves half of the loading time.
-static var building := false
+static var building: bool:  # Only true for the thread that builds.
+	get:
+		return _builder == OS.get_thread_caller_id()
+	set(on):
+		_builder = OS.get_thread_caller_id() if on else -1
+static var _builder := -1
 static var _drafts: Array[ArrayMesh] = []
 
 ## Sends a mesh to the graphics card now, for code that needs its surfaces.
 static func real(mesh: Mesh) -> Mesh:
+	lock.lock()
+	var it := _safe_real(mesh)
+	lock.unlock()
+	return it
+
+static func _safe_real(mesh: Mesh) -> Mesh:
 	if mesh.get_surface_count() == 0 and mesh.has_meta("plain"):
 		(mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.get_meta("plain"))
 	return mesh
@@ -483,6 +573,12 @@ static var _balls := {}
 static var _blobs := {}
 
 static func blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 9, bumpy := 0.0) -> MeshInstance3D:
+	lock.lock()
+	var it := _safe_blob(parent, pos, size, m, seg, bumpy)
+	lock.unlock()
+	return it
+
+static func _safe_blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 9, bumpy := 0.0) -> MeshInstance3D:
 	var key := [size.snapped(Vector3.ONE * 0.0005), seg, bumpy]
 	if _blobs.has(key):
 		return put(parent, _blobs[key] if building else real(_blobs[key]), m, pos)

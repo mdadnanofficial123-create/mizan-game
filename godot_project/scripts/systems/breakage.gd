@@ -500,6 +500,16 @@ func mend(i: int) -> bool:
 	hurt.erase(i)
 	return true
 
+## A tile of the island goes, and with it what stood there.
+func forget(i: int) -> void:
+	for b: Variant in hurt[i]["pieces"]:
+		if is_instance_valid(b):
+			b.queue_free()
+	for id: String in ["stump", "stand"]:
+		if is_instance_valid(hurt[i].get(id)):
+			hurt[i][id].queue_free()
+	hurt.erase(i)
+
 ## The city has been at work overnight.
 func morning() -> void:
 	for i: int in hurt.keys():

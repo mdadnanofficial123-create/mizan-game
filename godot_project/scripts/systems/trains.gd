@@ -15,7 +15,7 @@ var trains: Array[Dictionary] = []
 var riding := {}
 var skip := false
 var cab := false  # The player holds the handle.
-var closed := 0.0  # How far the poles of the crossing are down.
+var closed := {}  # Crossing: 1 when its barriers are down.
 var bell := 0.0
 var hit_wait := 0.0
 var called := ""  # The station where the waiting player was told that the train is in.
@@ -231,20 +231,29 @@ func _inside(c: Node3D, at: Vector3, room: float) -> bool:
 	return absf(q.x) < 1.3 + room and absf(q.z) < 6.2 + room and at.y < 1.6
 
 func _crossing(delta: float) -> void:
-	var here_d := Rail.along(1, Rail.CROSSING)
-	var near := trains.any(func(t: Dictionary) -> bool:
-		var far := fposmod(here_d - float(t["d"]) + 24.0, Rail.total())
-		return far < 130.0 and (float(t["v"]) > 0.5 or t["dwell"] < 3.0))
-	closed = move_toward(closed, 1.0 if near else 0.0, delta * 0.45)
-	for b: Dictionary in game.world.barriers:
-		b["pole"].rotation.x = b["side"] * 1.4 * (1.0 - smoothstep(0.0, 1.0, closed))
-		b["shape"].disabled = closed < 0.7
 	bell -= delta
-	if near and bell < 0.0:
+	var ring := false
+	for c: Array in Rail.crossings():
+		var here_d: float = c[0]
+		var near := trains.any(func(t: Dictionary) -> bool:
+			var far := fposmod(here_d - float(t["d"]) + 24.0, Rail.total())
+			return far < 130.0 and (float(t["v"]) > 0.5 or t["dwell"] < 3.0))
+		closed[here_d] = move_toward(closed.get(here_d, 0.0), 1.0 if near else 0.0, delta * 0.45)
+		for b: Dictionary in game.world.barriers:
+			if b["d"] == here_d:
+				b["pole"].rotation.x = b["side"] * 1.4 * (1.0 - smoothstep(0.0, 1.0, closed[here_d]))
+				b["shape"].disabled = closed[here_d] < 0.7
+		if near and bell < 0.0:
+			ring = true
+			var at: Vector3 = Rail.at(here_d)[0]
+			if at.distance_to(game.player.global_position) < 70.0:
+				game.sound.play("bell", at + Vector3(4, 2.5, 4), -6.0, 1.4)
+	if ring:
 		bell = 0.7
-		var at: Vector3 = Rail.at(here_d)[0]
-		if at.distance_to(game.player.global_position) < 70.0:
-			game.sound.play("bell", at + Vector3(4, 2.5, 4), -6.0, 1.4)
+
+## Where traffic has to wait, in the form that traffic.gd asks for: [place, radius, "barrier"].
+func shut() -> Array:
+	return game.world.barriers.filter(func(b: Dictionary) -> bool: return closed.get(b["d"], 0.0) > 0.02).map(func(b: Dictionary) -> Array: return [b["stop"], 2.6, "barrier"])
 
 # --- Travelling --------------------------------------------------------------
 

@@ -1,6 +1,7 @@
 extends Control
 ## Round map that turns with the camera: roads, buildings, rooms, people, goals and the qibla.
 
+const Roads := preload("res://scripts/world/roads.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const R := 72.0
 
@@ -70,6 +71,12 @@ func _draw_ground() -> void:
 		var box := Rect2(s["at"] - s["size"] / 2.0, s["size"])
 		if box.grow(110.0 if flying else 64.0).has_point(drawn_at):
 			ground.draw_rect(box, s["color"])
+
+	if world.wide and drawn_at.y < Roads.OPEN.end.y + 110.0:  # The island has no shapes for the map yet, only its roads.
+		for e: Array in Roads.net().near(drawn_at, 130.0):
+			var road := Roads.net().way(e[0], e[1])
+			if maxi(e[0].y, e[1].y) >= Roads.Graph.ISLAND:
+				ground.draw_polyline(road.line, Color("6a6d71"), road.half * 2.0)
 
 func _draw_way() -> void:
 	if guide == null or not guide.on:

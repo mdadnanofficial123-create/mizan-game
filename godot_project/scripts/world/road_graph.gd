@@ -170,6 +170,18 @@ func finish() -> void:
 				to.append(m)
 		free[n] = to
 
+## The open roads that come within `reach` of a point, each once, as [node, node].
+func near(p: Vector2, reach: float) -> Array:
+	var out := {}
+	var low := Vector2i(((p - Vector2.ONE * reach) / CELL).floor())
+	var high := Vector2i(((p + Vector2.ONE * reach) / CELL).floor())
+	for x in range(low.x, high.x + 1):
+		for z in range(low.y, high.y + 1):
+			for w: Way in cells.get(Vector2i(x, z), []):
+				if w.open and p.distance_to(p.clamp(w.box.position, w.box.end)) < reach:
+					out[w] = [w.a, w.b]
+	return out.values()
+
 func way(a: Vector2i, b: Vector2i) -> Way:
 	return links[a].get(b) if links.has(a) else null
 
@@ -195,8 +207,8 @@ func closest(p: Vector2, only_open := true, edge := false) -> Array:
 						best = [hit[0], hit[1], w, hit[2]]
 	return best
 
-## The whole island: the roads of the old city from `old`, and all others from data/world. Nothing in the game calls this yet.
-static func from_files(old: RefCounted) -> RefCounted:
+## The roads of the old city from `old`, and those of the island from data/world: all of them, or only what lies in `area`.
+static func from_files(old: RefCounted, area := Rect2()) -> RefCounted:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/layout.json"))
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/streets.json"))
 	var g: RefCounted = old
@@ -213,13 +225,15 @@ static func from_files(old: RefCounted) -> RefCounted:
 				var a: Array = data["nodes"][int(e["a"])]
 				name_of[int(e["a"] if Vector2(a[0], a[1]).distance_to(Vector2(at.x, at.z)) < 1.0 else e["b"])] = n
 	for i in data["nodes"].size():
-		if not name_of.has(i):
+		if not name_of.has(i) and (not area.has_area() or area.has_point(Vector2(data["nodes"][i][0], data["nodes"][i][1]))):
 			name_of[i] = Vector2i(i, ISLAND)
 			g.add_node(name_of[i], Vector3(data["nodes"][i][0], 0, data["nodes"][i][1]))
 	var arms := {}
 	for number in data["edges"].size():
 		var e: Dictionary = data["edges"][number]
-		if e.has("old"):
+		if e.has("old") or not name_of.has(int(e["a"])) or not name_of.has(int(e["b"])):
+			continue
+		if area.has_area() and not e["line"].all(func(q: Array) -> bool: return area.grow(20.0).has_point(Vector2(q[0], q[1]))):
 			continue
 		var a: Vector2i = name_of[int(e["a"])]
 		var b: Vector2i = name_of[int(e["b"])]

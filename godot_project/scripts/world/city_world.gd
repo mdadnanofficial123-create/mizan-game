@@ -84,6 +84,7 @@ var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehi
 var street := []  # Pieces of the street until StreetKit.draw(): [piece, part, place, breakable thing or null].
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
+var island: Node3D  # What lies beyond the ring line, see bigger/island.gd.
 var outer := []  # Where the city ends: [west, east, north, south].
 
 func build() -> void:
@@ -124,6 +125,10 @@ func build() -> void:
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
 	Kit.finish()
 	ground.draw(self)
+	if wide:
+		island = load("res://scripts/bigger/island.gd").new()
+		add_child(island)
+		island.setup()
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws
@@ -506,7 +511,14 @@ func _bounds() -> void:
 		Kit.block(self, Vector3(1, 20, 375), Vector3(outer[0] - 0.5, 6, -39))
 		Kit.block(self, Vector3(1, 20, 196), Vector3(-350.5, 6, 247))
 		Kit.block(self, Vector3(127, 20, 1), Vector3(-287, 6, 149.0))
-		Kit.block(self, Vector3(460, 20, 1), Vector3(0, 6, outer[2] - 0.5))
+		# To the north lies the part of the island that is open. Its edges are walls nobody sees, until the next district is built.
+		var open := Roads.OPEN
+		for s: float in [-1.0, 1.0]:
+			var side := open.position.x if s < 0.0 else open.end.x
+			Kit.block(self, Vector3(1, 20, open.size.y), Vector3(side + s * 0.5, 6, open.get_center().y))
+			Kit.block(self, Vector3(absf(side) - outer[1], 20, 1), Vector3(s * (absf(side) + outer[1]) / 2.0, 6, outer[2] + 0.5))
+		Kit.block(self, Vector3(open.size.x, 20, 1), Vector3(open.get_center().x, 6, open.position.y - 0.5))
+		Kit.block(self, Vector3(900, 6, 520), Vector3(0, -3, -580))
 		Kit.block(self, Vector3(580, 20, 1), Vector3(-62, 6, outer[3] + 0.5))
 		Kit.block(self, Vector3(900, 6, 420), Vector3(0, -3, -110))
 		Kit.block(self, Vector3(900, 1, 60), Vector3(0, -3.5, 122))

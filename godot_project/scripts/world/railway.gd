@@ -12,6 +12,7 @@ const ARC := PI * R / 2.0
 const STEP := 0.40  # Height of a platform.
 const LONG := 36.0
 const STATIONS := [["bazaar", "Bazaar Station", 0, -44.0], ["gardens", "West Gardens Station", 1, 4.0], ["airport", "Airport Station", 1, 262.0], ["forest", "Forest Halt", 2, 118.0], ["docks", "Docks Station", 3, 186.0], ["works", "The Works Station", 3, 40.0], ["downtown", "Downtown Station", 3, -128.0]]
+const AVENUES: Array[float] = [-88.0, 88.0]  # x of the two avenues that lead north into the island.
 const CROSSING := 220.0  # z of the road to the airport, on the west side.
 
 static func total() -> float:
@@ -64,6 +65,10 @@ static func build(w: Node3D) -> void:
 		_station(w, s)
 		w.merge_since(before)
 
+## All level crossings: [metres along the ring, half the width of the road].
+static func crossings() -> Array:
+	return [[along(1, CROSSING), 3.5]] + AVENUES.map(func(x: float) -> Array: return [along(0, x), 7.0])
+
 static func _near_station(w: Node3D, d: float) -> bool:
 	return w.rail.any(func(s: Dictionary) -> bool: return absf(d - s["d"]) < LONG / 2.0 + 1.0)
 
@@ -80,7 +85,7 @@ static func _track(w: Node3D, from: float, to: float) -> void:
 	var wood := Kit.mat(Color("5c4a3a"))
 	var wire := Kit.mat(Color("4d5a55"), 0.6)
 	var d := from
-	var cross := along(1, CROSSING)
+	var cross := crossings()
 	while d < to - 0.01:
 		var straight: bool = (at(d)[1] as Vector3).dot(at(d + 8.0)[1]) > 0.999
 		var long := minf(8.0 if straight else 3.0, to - d)
@@ -105,14 +110,15 @@ static func _track(w: Node3D, from: float, to: float) -> void:
 			Kit.box(n, Vector3(2.4, 0.1, 0.24), Vector3(0, 0.15, -long / 2.0 + 0.5 + i * 1.0), wood)
 		# A fence on the side of the city, and one towards the fields.
 		var mid := d + long / 2.0
-		var open := absf(mid - cross) < 7.0
+		var open := cross.any(func(c: Array) -> bool: return absf(mid - c[0]) < c[1] + 3.5)
 		if not open and not wet and not _near_station(w, mid):
 			_fence(n, 7.4, span, wire)
 		if not open and not wet and a.z > 146.0 and a.x < -200.0:
 			_fence(n, -4.6, span, wire)
 		d += long
-	if from <= cross and to > cross:
-		_crossing(w, cross)
+	for c: Array in cross:
+		if from <= c[0] and to > c[0]:
+			_crossing(w, c[0], c[1])
 
 static func _fence(n: Node3D, x: float, long: float, m: Material) -> void:
 	n.get_parent().frail("wire", Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)), Vector3(0.2, 2.2, long), Vector3(0, 1.1, 0), func(q: Node3D) -> void:
@@ -120,24 +126,31 @@ static func _fence(n: Node3D, x: float, long: float, m: Material) -> void:
 			Kit.box(q, Vector3(0.04, 0.04, long), Vector3(0, y, 0), m)
 		Kit.box(q, Vector3(0.09, 1.25, 0.09), Vector3(0, 0.62, long / 2.0 - 0.1), m), n)
 
-static func _crossing(w: Node3D, d: float) -> void:
-	var c: Vector3 = at(d)[0]
-	w._flat(Vector2(26, 7), Vector3(c.x - 0.5, 0, c.z), Color("4a4d52"), 0.03)
+## The road runs along x here, seen from the crossing. On a road of four lanes each arm closes the half that comes towards it.
+static func _crossing(w: Node3D, d: float, half: float) -> void:
+	var up := Node3D.new()
+	up.position = at(d)[0]
+	up.rotation.y = atan2(at(d)[1].x, at(d)[1].z)
+	w.add_child(up)
+	var c := Vector3.ZERO
+	if half < 4.0:
+		w._flat(Vector2(26, 7), at(d)[0] + Vector3(-0.5, 0, 0), Color("4a4d52"), 0.03)
 	for i in 3:
-		Kit.box(w, Vector3(0.9, 0.1, 6.6), c + Vector3((i - 1) * 0.95, 0.26, 0), Kit.mat(Color("6f5a48")))
+		Kit.box(up, Vector3(0.9, 0.1, half * 2.0 - 0.4), c + Vector3((i - 1) * 0.95, 0.26, 0), Kit.mat(Color("6f5a48")))
 	for s: float in [-1.0, 1.0]:
-		var p := c + Vector3(s * 4.2, 0, s * 4.0)
+		var q := s if half < 4.0 else -s
+		var p := c + Vector3(s * 4.2, 0, q * (half + 0.5))
 		var post: Dictionary = w.frail("signal", Transform3D(Basis.IDENTITY, p), Vector3(0.16, 3, 0.16), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
 			Kit.limb(n, Vector3.ZERO, Vector3(0, 3.0, 0), 0.07, 0.07, Kit.mat(Color("d9dbdb")), 8)
 			for r: float in [-0.7, 0.7]:
-				Kit.box(n, Vector3(0.06, 0.16, 1.3), Vector3(s * 0.08, 2.8, 0), Kit.mat(Color("c23b2e"))).rotation.x = r)
+				Kit.box(n, Vector3(0.06, 0.16, 1.3), Vector3(s * 0.08, 2.8, 0), Kit.mat(Color("c23b2e"))).rotation.x = r, up)
 		var pole := Node3D.new()
 		pole.set_meta("moves", true)
 		pole.position = p + Vector3(0, 1.0, 0)
-		w.add_child(pole)
+		up.add_child(pole)
 		var arm := func(n: Node3D) -> void:
 			for i in 5:
-				Kit.box(n, Vector3(0.09, 0.12, 1.5), Vector3(0, 0, -s * (0.9 + i * 1.5)), Kit.mat(Color("c23b2e") if i % 2 == 0 else Color("f1eee6")))
+				Kit.box(n, Vector3(0.09, 0.12, 1.5), Vector3(0, 0, -q * (0.9 + i * 1.5)), Kit.mat(Color("c23b2e") if i % 2 == 0 else Color("f1eee6")))
 		arm.call(pole)
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
@@ -145,13 +158,13 @@ static func _crossing(w: Node3D, d: float) -> void:
 		(cs.shape as BoxShape3D).size = Vector3(0.3, 1.2, 7.6)
 		cs.disabled = true
 		body.add_child(cs)
-		w.add_child(body)
-		body.position = p + Vector3(0, 0.8, -s * 4.0)
-		pole.rotation.x = s * 1.4
-		w.barriers.append({"pole": pole, "side": s, "shape": cs})
+		up.add_child(body)
+		body.position = p + Vector3(0, 0.8, -q * 4.0)
+		pole.rotation.x = q * 1.4
+		w.barriers.append({"pole": pole, "side": q, "shape": cs, "d": d, "stop": up.transform * Vector3(s * 4.6, 0, 0 if half < 4.0 else -s * half / 2.0)})
 		# The arm hangs on the post: when the post goes, it falls too.
 		post["bears"] = w.frails.size()
-		w.frails.append({"kind": "arm", "node": pole, "body": body, "size": Vector3(0.3, 1.2, 7.6), "middle": Vector3(0, -0.2, -s * 4.0), "make": arm, "parts": []})
+		w.frails.append({"kind": "arm", "node": pole, "body": body, "size": Vector3(0.3, 1.2, 7.6), "middle": Vector3(0, -0.2, -q * 4.0), "make": arm, "parts": []})
 
 static func _station(w: Node3D, s: Dictionary) -> void:
 	var a := at(s["d"])

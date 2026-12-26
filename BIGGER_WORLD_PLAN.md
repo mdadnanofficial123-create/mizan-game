@@ -225,6 +225,19 @@ The island is built from the same pieces as the city, through the same functions
 Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
 and fails when one kind is missing.
 
+### Step 2: unfinished, paused on 27 December 2026
+
+**Written on the branch `claude/bigger-world-82e614` only, and never run: not even checked that the scripts load. Do not merge it.**
+
+- `bigger/island.gd` joins the tiles to the game: what breaks, parked cars, traffic lights and lamps belong to the city while their tile stands.
+- `Roads.OPEN` is the part one can enter, Crescent Heights; walls nobody sees close it. Rose Avenue and College Avenue lead there over two new level crossings, which stop traffic.
+- Island streets lie at the height of the city now. The false towers in the north are gone; the real island stands there.
+- `Kit.lock` guards shared lists, because tiles are built on a second thread. Traffic far away moves to a road near the player.
+- Tests: bot `island` in `tests/play.gd`, pictures of city and island streets with `tests/island_views.gd`.
+
+Next: merge the new main, load all scripts, run bot and pictures, then connect the street pieces (`street_line.gd`, agreed with the street-models session: kerbs, surface, crossings, signs, bollards,
+drains, poles) and add bus stops, puddles and sound by ground. The bot must then count every kind. Still to do as well: move the shared insides at x = -430, people on the pavements, old saves, speed and memory.
+
 ## 9. Risks
 
 - **Sameness.** Nearly 5,000 buildings from one kit can look alike. Each district needs a few forms of its own and hand-made landmarks.

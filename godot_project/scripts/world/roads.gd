@@ -21,6 +21,9 @@ const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), 
 
 static var wide := false  # The whole city, or only the neighbourhood.
 
+## The part of the island that one can walk into: Crescent Heights, north of the ring line. x, z and size.
+const OPEN := Rect2(-404, -684, 806, 460)
+
 static var _nets := {}  # The neighbourhood (false) and the whole city (true).
 static var _other: Graph  # Another net in place of the city, such as the island.
 
@@ -28,8 +31,16 @@ static func net() -> Graph:
 	if _other:
 		return _other
 	if not _nets.has(wide):
-		_nets[wide] = grid(wide)
+		_nets[wide] = Graph.from_files(grid(true), OPEN) if wide else grid(false)
 	return _nets[wide]
+
+## Only the old city, without the roads of the island.
+static func city() -> Graph:
+	if not wide:
+		return net()
+	if not _nets.has("city"):
+		_nets["city"] = grid(true)
+	return _nets["city"]
 
 ## Lets everybody drive and walk on another net. Null brings the city back.
 static func use(g: Graph) -> void:

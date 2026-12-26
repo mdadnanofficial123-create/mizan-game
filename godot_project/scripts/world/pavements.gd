@@ -10,7 +10,7 @@ var ids := {}
 var corners: Array = []  # [node, side x, side z]
 
 func _init() -> void:
-	for n in Roads.nodes():
+	for n in Roads.city().nodes:
 		for sx: int in [-1, 1]:
 			for sz: int in [-1, 1]:
 				ids[[n, sx, sz]] = corners.size()
