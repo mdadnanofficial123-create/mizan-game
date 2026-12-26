@@ -3,6 +3,7 @@ extends "res://scripts/interactable.gd"
 ## Automatic doors slide apart when the player comes near.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 
 signal moved
 signal knocked
@@ -31,9 +32,13 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 		leaf.position = Vector3(side * opening / 2.0, 0, 0)
 		add_child(leaf)
 		var size := Vector3(each - 0.02, height - 0.03, 0.06)
-		Kit.box(leaf, size, Vector3(-side * each / 2.0, height / 2.0, 0), m)
-		for z: float in [-0.07, 0.07]:
-			Kit.box(leaf, Vector3(0.04, 0.22, 0.04), Vector3(-side * (each - 0.14), 1.05, z), Kit.mat(Color("c9ced2"), 0.3))
+		var plain := m as StandardMaterial3D
+		if plain and plain.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and height < 3.0:
+			Joinery.stamp(leaf, "door %s %s %s" % [size, plain.albedo_color, side], Vector3(-side * each / 2.0, height / 2.0, 0), 0.0, func(q: Node3D) -> void: Joinery.door_leaf(q, size, plain.albedo_color, -side))
+		else:
+			Kit.box(leaf, size, Vector3(-side * each / 2.0, height / 2.0, 0), m)
+			for z: float in [-0.07, 0.07]:
+				Kit.box(leaf, Vector3(0.04, 0.22, 0.04), Vector3(-side * (each - 0.14), 1.05, z), Kit.mat(Color("c9ced2"), 0.3))
 		var body := AnimatableBody3D.new()
 		body.sync_to_physics = false
 		var cs := CollisionShape3D.new()

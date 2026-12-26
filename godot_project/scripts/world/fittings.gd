@@ -2,6 +2,7 @@ extends RefCounted
 ## Doors, and the simple shapes for the objects in data/props.json.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Prop := preload("res://scripts/world/prop.gd")
 
@@ -82,12 +83,31 @@ static func _cupboard(world: Node3D, id: String, pos: Vector3, size: Vector3, m:
 	var lid := Node3D.new()
 	lid.position = pos + Vector3(-size.x / 2.0, 0, size.z / 2.0 + 0.03)
 	world.add_child(lid)
-	Kit.box(lid, Vector3(size.x, size.y - 0.04, 0.05), Vector3(size.x / 2.0, size.y / 2.0, 0), m)
+	Joinery.stamp(lid, "cupboard door %s" % id, Vector3(size.x / 2.0, size.y / 2.0, 0), 0.0, func(q: Node3D) -> void: _door(q, id, Vector2(size.x, size.y - 0.04), (m as StandardMaterial3D).albedo_color))
 	Kit.box(lid, Vector3(size.x - 0.08, size.y - 0.14, 0.01), Vector3(size.x / 2.0, size.y / 2.0, -0.03), inside)
-	Kit.box(lid, Vector3(0.03, 0.4, 0.05), Vector3(size.x - 0.09, size.y * 0.52, 0.04), Kit.mat(Color("8d9499"), 0.3))
 	world.props[id].lid = lid
 	world.props[id].lid_angle = -1.9
 	return lid
+
+## The front of a cupboard, round the middle of the door.
+static func _door(q: Node3D, id: String, s: Vector2, c: Color) -> void:
+	Joinery._box(q, Vector3(s.x, s.y, 0.03), Vector3(0, 0, -0.01), c, 0.4, 0 if id == "fridge" else 4)
+	if id == "fridge":
+		for k: Vector2 in [Vector2(-s.y / 2.0, s.y * 0.13), Vector2(s.y * 0.137, s.y / 2.0)]:
+			Joinery.cushion(q, Vector3(s.x, k.y - k.x, 0.07), Vector3(0, (k.x + k.y) / 2.0, 0.025), c, 0.16, 0)
+		for k: Vector2 in [Vector2(-0.35, 0.10), Vector2(0.32, 0.62)]:
+			Kit.limb(q, Vector3(s.x * 0.41, k.x, 0.085), Vector3(s.x * 0.41, k.y, 0.085), 0.012, 0.012, Kit.mat(Joinery.STEEL, 0.2), 8)
+			for y: float in [k.x + 0.03, k.y - 0.03]:
+				Kit.limb(q, Vector3(s.x * 0.41, y, 0.04), Vector3(s.x * 0.41, y, 0.085), 0.008, 0.008, Kit.mat(Joinery.STEEL, 0.2), 8)
+		for k in 5:  # Notes and drawings under magnets.
+			Joinery._box(q, Vector3(0.09, 0.09 + 0.04 * (k % 2), 0.002), Vector3(-0.3 + k * 0.12, 0.42 + 0.12 * (k % 2), 0.062), [Color("f4e08a"), Color("f6f2e6"), Color("bcd7e0"), Color("e3a9a0"), Color("cfe0b8")][k], 0.9, 0).rotation.z = (k - 2) * 0.06
+		return
+	var doors := 2 if s.x > 1.0 else 1
+	for i in doors:
+		var w := s.x / doors
+		var x := (i - (doors - 1) / 2.0) * w
+		Joinery.front(q, Vector2(w - 0.01, s.y * 0.60), Vector3(x, s.y * 0.19, 0.015), c, "right" if i == 0 else "left", Joinery.BRASS)
+		Joinery.front(q, Vector2(w - 0.01, s.y * 0.36), Vector3(x, -s.y * 0.31, 0.015), c, "")
 
 static func _bottle(parent: Node, pos: Vector3, color: Color, h := 0.24) -> void:
 	Kit.put(parent, Kit.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, h * 0.78), Vector2(0.026, h * 0.92), Vector2(0.026, h)], 9), Kit.mat(color, 0.25), pos)

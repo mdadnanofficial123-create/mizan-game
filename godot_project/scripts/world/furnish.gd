@@ -3,6 +3,7 @@ extends RefCounted
 ## `pos` is the middle of the footprint on the floor. The front faces +Z before `yaw` turns it.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 const PALETTE := {
 	"wood": "a57a52", "woodDark": "6f4d34", "metal": "c3c8cb", "metalDark": "3a4046", "metalMedium": "858c92", "metalLight": "dfe3e4",
 	"carpet": "5b7685", "carpetDarker": "46606e", "carpetWhite": "f1eee6", "carpetBlue": "d0a24a", "plant": "55803f", "lamp": "fff0cf",
@@ -31,6 +32,18 @@ static func put(parent: Node, item: String, pos: Vector3, yaw: float, width: flo
 	var holder := Node3D.new()
 	holder.position = pos
 	holder.rotation.y = yaw
+	holder.set_meta("inside", true)
+	if item in Joinery.MADE:
+		var s := bounds.size * Vector3(k, tall, k)
+		model.free()
+		parent.add_child(holder)
+		if item.to_lower().contains("plant"):  # Leaves have their own versions for near and far.
+			Joinery.make(holder, item, s, tint)
+		else:
+			Joinery.stamp(holder, "%s %s %s" % [item, s.snapped(Vector3.ONE * 0.001), tint], Vector3.ZERO, 0.0, func(n: Node3D) -> void: Joinery.make(n, item, s, tint))
+		if solid:
+			Kit.block(holder, s, Vector3(0, s.y / 2.0, 0))
+		return holder
 	model.scale = Vector3(k, tall, k)
 	var c := bounds.get_center()
 	model.position = -Vector3(c.x * k, bounds.position.y * tall, c.z * k)

@@ -110,7 +110,7 @@ func _falling_leaves() -> GPUParticles3D:
 	look.vertex_color_use_as_albedo = true
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	look.roughness = 0.9
-	mesh.surface_set_material(0, look)
+	Kit.real(mesh).surface_set_material(0, look)
 	p.draw_pass_1 = mesh
 	add_child(p)
 	return p

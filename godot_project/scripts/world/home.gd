@@ -3,6 +3,7 @@ extends RefCounted
 ## bathroom behind, and three floors of neighbours above.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 const Furnish := preload("res://scripts/world/furnish.gd")
 const TvScreen := preload("res://scripts/world/tv_screen.gd")
 const WallClock := preload("res://scripts/world/wall_clock.gd")
@@ -11,6 +12,7 @@ const WALL := Color("e4ddd0")
 const TILE := Color("1f7a78")
 
 static func build(w: Node3D) -> void:
+	var first := w.get_child_count()
 	var m := Kit.mat(WALL)
 	var inner := Kit.mat(Color("f3eee4"))
 	var h := 3.0
@@ -30,6 +32,9 @@ static func build(w: Node3D) -> void:
 	Kit.box(w, Vector3(3.8, h, 6.7), Vector3(-8.95, h / 2, -12.5), m, true)
 	w._wall(Vector3(-11, 0, -20), Vector3(-7, 0, -20), h, m)
 	w._wall(Vector3(-7, 0, -20), Vector3(-7, 0, -15.8), h, m)
+	for i in range(first, w.get_child_count()):  # Plastered, not bare concrete.
+		if w.get_child(i) is MeshInstance3D and absf(w.get_child(i).position.y - h / 2.0) < 1.45:
+			w.get_child(i).set_meta("skin", 1)
 	w._flat(Vector2(3.8, 4.1), Vector3(-9, 0, -17.9), Color("9dbcc0"), 0.034)
 	Kit.box(w, Vector3(4.2, 0.2, 4.4), Vector3(-9, h + 0.1, -17.9), Kit.mat(Color("f5f2ec")), true)
 	w.rooms.append(Rect2(-11, -20, 4, 4.1))
@@ -51,6 +56,12 @@ static func build(w: Node3D) -> void:
 	for z: float in [-9.14, -14.4, -14.6, -19.86]:
 		for part: Vector2 in ([Vector2(-19.8, 10.2), Vector2(-12.2, 2.2)] if z == -9.14 else [Vector2(-22.8, 4.2), Vector2(-17.4, 3.7), Vector2(-12.3, 2.4)]):
 			Kit.box(w, Vector3(part.y, 0.1, 0.02), Vector3(part.x, 0.08, z), Kit.mat(Color("d9cfbd")))
+	for r: Array in [[Vector3(-18, 0, -11.75), 7.0, 2.75, Vector2(4.0, 1.4)], [Vector3(-9, 0, -17.9), 2.0, 2.05, Vector2(9, 0)]]:
+		var q := Joinery.stamp(w, "home shell %s" % r[1], r[0], 0.0, func(d: Node3D) -> void: Joinery.shell(d, r[1], r[2], h, WALL, r[3], 0 if r[1] > 3.0 else 3, -0.4))
+		q.set_meta("inside", true)
+	Joinery.stamp(w, "lamp lantern", Vector3(-18, h, -11.7), 0.0, func(d: Node3D) -> void: Joinery.pendant(d, 0.34, "lantern"))
+	Joinery.stamp(w, "home lamp", Vector3(-21.4, h, -17.2), 0.0, func(d: Node3D) -> void: Joinery.pendant(d, 0.25, "crown"))
+	Joinery.stamp(w, "home lamp 2", Vector3(-15.9, h, -16.5), 0.0, func(d: Node3D) -> void: Joinery.pendant(d, 0.5, "shade"))
 	_living(w)
 	_prayer_corner(w)
 	_bedroom(w)
@@ -73,11 +84,8 @@ static func _window(w: Node3D, pos: Vector3, yaw: float, width: float, curtains 
 		for x: float in [-width / 2.0 - 0.04, 0.0, width / 2.0 + 0.04]:
 			Kit.box(n, Vector3(0.06, 1.3, 0.05), Vector3(x, 0, z), frame)
 	if curtains:
-		var cloth := Kit.mat(Color("c9a56a"))
-		Kit.limb(n, Vector3(-width * 0.8, 0.86, -0.24), Vector3(width * 0.8, 0.86, -0.24), 0.018, 0.018, Kit.mat(Color("6f4d34")), 6)
-		for s: float in [-1.0, 1.0]:
-			for i in 4:
-				Kit.limb(n, Vector3(s * (width * 0.5 + 0.02 + i * 0.09), -0.98, -0.24), Vector3(s * (width * 0.5 + 0.02 + i * 0.075), 0.84, -0.24), 0.06, 0.045, cloth, 6)
+		var q := Joinery.stamp(n, "home curtains %s" % width, Vector3(0, 0.88, -0.16), PI, func(d: Node3D) -> void: Joinery.curtains(d, width, 1.86, Color("c9a56a")))
+		q.set_meta("inside", true)
 
 ## A framed picture or line of writing on a wall. `yaw` turns +Z to face the room.
 static func frame(w: Node3D, pos: Vector3, yaw: float, size: Vector2, back: Color, text := "", kind := "") -> void:
@@ -85,6 +93,11 @@ static func frame(w: Node3D, pos: Vector3, yaw: float, size: Vector2, back: Colo
 	n.position = pos
 	n.rotation.y = yaw
 	w.add_child(n)
+	if kind == "hills":
+		var what: String = ["hills", "sea", "flowers"][absi(int(pos.x * 3.0 + pos.z * 5.0)) % 3]
+		n.set_meta("inside", true)
+		Joinery.picture(n, size, what)
+		return
 	Kit.box(n, Vector3(size.x + 0.08, size.y + 0.08, 0.03), Vector3.ZERO, Kit.mat(Color("6f4d34")))
 	Kit.box(n, Vector3(size.x, size.y, 0.032), Vector3(0, 0, 0.003), Kit.mat(back))
 	if text != "":
@@ -96,9 +109,6 @@ static func frame(w: Node3D, pos: Vector3, yaw: float, size: Vector2, back: Colo
 		l.outline_size = 0
 		l.position.z = 0.022
 		n.add_child(l)
-	if kind == "hills":
-		Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-size.x / 2, -size.y / 2), Vector2(size.x / 2, -size.y / 2), Vector2(size.x / 2, -size.y * 0.1), Vector2(size.x * 0.2, size.y * 0.2), Vector2(-size.x * 0.15, -size.y * 0.15), Vector2(-size.x / 2, size.y * 0.1)]), 0.004), Kit.mat(Color("55803f")), Vector3(0, 0, 0.021))
-		Kit.put(n, Kit.lathe([Vector2(0, 0), Vector2(0.05, 0), Vector2(0, 0.004)], 12), Kit.mat(Color("f0c060")), Vector3(size.x * 0.25, size.y * 0.32, 0.021)).rotation.x = PI / 2.0
 
 static func _living(w: Node3D) -> void:
 	Furnish.put(w, "rugRectangle", Vector3(-17.5, 0.032, -12.0), 0.0, 3.4, {"carpet": "8c3b3b", "carpetDarker": "d3b98a"}, false)

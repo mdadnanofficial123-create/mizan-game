@@ -25,7 +25,7 @@ static func shop(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(9.6, 0.7, 0.2), c + Vector3(0, 3.0, -4.75), Kit.mat(Color("2f7d4f")))
 	w.sign_board(c + Vector3(0, 3.0, -4.88), PI, "Corner Shop", Vector2(3.4, 0.6), Color("2f7d4f"))
 	for i in 8:
-		var strip := Kit.box(w, Vector3(1.2, 0.06, 1.3), c + Vector3(-4.2 + i * 1.2, 2.72, -5.3), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("2f7d4f")))
+		var strip := Kit.box(w, Vector3(1.2, 0.06, 1.3), c + Vector3(-4.2 + i * 1.2, 2.5, -5.3), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("2f7d4f")))
 		strip.rotation.x = -0.25
 	for x: float in [-2.2, 1.6]:
 		Kit.box(w, Vector3(0.25, 0.06, 6.0), c + Vector3(x, h - 0.05, 0), Kit.night_mat("shop_tube", Color("f4f4ee"), Color("ffffff"), 1.2))

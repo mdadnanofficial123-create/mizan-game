@@ -224,7 +224,7 @@ static func _melt(root: Node3D) -> ArrayMesh:
 				tint = mi.get_meta("tint")
 			elif mi.material_override is StandardMaterial3D:
 				tint = Color((mi.material_override as StandardMaterial3D).albedo_color, 0.0)
-			var a := mi.mesh.surface_get_arrays(0)
+			var a := Kit.real(mi.mesh).surface_get_arrays(0)
 			var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
 			var points: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 			var normals: PackedVector3Array = turn * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)

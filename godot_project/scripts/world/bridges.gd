@@ -87,7 +87,7 @@ static func _over(w: Node3D, at: Vector3, yaw: float, far: String) -> void:
 	for z: float in [-1.42, 1.62]:
 		Kit.limb(n, Vector3(-half - 0.3, HIGH + 2.4, z), Vector3(half + 0.3, HIGH + 2.4, z), 0.055, 0.055, grey, 8)
 	# Flower boxes outside, over the traffic.
-	for x: float in [-4.6, -2.3, 2.3, 4.6]:
+	for x: float in [-4.7, 4.7]:  # The road signs hang between them.
 		Kit.box(n, Vector3(1.5, 0.24, 0.26), Vector3(x, HIGH + 0.2, -1.22), Kit.mat(Color("9c5a3c")))
 		for k in 4:
 			load("res://scripts/world/flora.gd").bush(n, Vector3(x - 0.55 + k * 0.37, HIGH + 0.42, -1.24), Vector3(0.24, 0.18, 0.2))
@@ -111,6 +111,8 @@ static func _over(w: Node3D, at: Vector3, yaw: float, far: String) -> void:
 			board.position = Vector3(x, HIGH + 0.62, z)
 			board.rotation.y = face
 			n.add_child(board)
+			var stands: Transform3D = n.transform * board.transform
+			w.signs.append({"pos": stands.origin, "yaw": stands.basis.get_euler().y, "size": Vector2(3.2, 1.15), "text": "road sign", "both": false})
 			Kit.box(board, Vector3(3.3, 1.25, 0.06), Vector3.ZERO, Kit.mat(Color("e9ebe8"), 0.6))
 			Kit.box(board, Vector3(3.2, 1.15, 0.07), Vector3.ZERO, Kit.mat(Color("1f6b52"), 0.6)).set_meta("skin", 0)
 			var l := Label3D.new()
@@ -253,8 +255,8 @@ static func footbridge(w: Node3D) -> void:
 	w._lamp(Vector3(FOOT_X, foot_high(122.0) + 3.4, 122), 1.6, 14.0)
 	w._flat(Vector2(4.6, 5.0), Vector3(FOOT_X, 0, 147.0), Color("c9a184"), 0.03, Kit.ground_mat(Color("c9a184"), 0.5))
 	w._map(Vector3(FOOT_X, 0, 122), Vector2(3.6, 45), Color("a08062"))
-	w.sign_board(Vector3(FOOT_X + 2.9, 1.9, FOOT.x - 0.9), PI, "Footbridge", Vector2(1.5, 0.34), Color("1f6b52"), true)
-	Kit.limb(w, Vector3(FOOT_X + 2.9, 0, FOOT.x - 0.9), Vector3(FOOT_X + 2.9, 1.9, FOOT.x - 0.9), 0.04, 0.04, dark, 8)
+	w.sign_board(Vector3(FOOT_X + 2.9, 2.35, FOOT.x - 0.9), PI, "Footbridge", Vector2(1.5, 0.34), Color("1f6b52"), true)
+	Kit.limb(w, Vector3(FOOT_X + 2.9, 0, FOOT.x - 0.9), Vector3(FOOT_X + 2.9, 2.2, FOOT.x - 0.9), 0.04, 0.04, dark, 8)
 
 ## The side of a road bridge at `x`: turned stone posts under a rail, lamps, and arches over the water.
 static func stone_side(w: Node3D, x: float, out: float) -> void:

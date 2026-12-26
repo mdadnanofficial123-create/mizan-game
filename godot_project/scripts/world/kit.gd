@@ -210,7 +210,7 @@ static func put(parent: Node, mesh: Mesh, m: Material, pos := Vector3.ZERO, soli
 	if solid:
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
-		var shape := mesh.create_trimesh_shape()
+		var shape := real(mesh).create_trimesh_shape()
 		shape.backface_collision = true
 		cs.shape = shape
 		body.add_child(cs)
@@ -240,8 +240,8 @@ static func cuboid(size: Vector3) -> Mesh:
 		return sharp_box(size)
 	var key := size.snapped(Vector3.ONE * 0.001)
 	if not _boxes.has(key):
-		_boxes[key] = _soft_box(size, clampf(low * 0.15, 0.004, 0.028))
-	return _boxes[key]
+		_boxes[key] = _cached(_soft_box(size, clampf(low * 0.15, 0.004, 0.028)))
+	return _boxes[key] if building else real(_boxes[key])
 
 static var _unit := []
 
@@ -256,7 +256,9 @@ static func sharp_box(size: Vector3) -> Mesh:
 			v.append(a[Mesh.ARRAY_VERTEX][k])
 			n.append(a[Mesh.ARRAY_NORMAL][k])
 		_unit = [v, n]
-	return shaped(Transform3D(Basis.from_scale(size), Vector3.ZERO) * (_unit[0] as PackedVector3Array), _unit[1])
+	var mesh := shaped(Transform3D(Basis.from_scale(size), Vector3.ZERO) * (_unit[0] as PackedVector3Array), _unit[1])
+	mesh.set_meta("box", AABB(-size / 2.0, size))
+	return mesh
 
 static func _soft_box(size: Vector3, r: float) -> ArrayMesh:
 	var h := size / 2.0
@@ -318,9 +320,46 @@ static func shaped(v: PackedVector3Array, n: PackedVector3Array) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = n
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	mesh.set_meta("plain", a)  # Kept for joining, which is quicker than asking the graphics card for it.
+	if building:
+		_drafts.append(mesh)
+	else:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return mesh
+
+## While the city is being built most pieces are joined into bigger ones and thrown away. They only go to the
+## graphics card if they are still in use at the end, which saves half of the loading time.
+static var building := false
+static var _drafts: Array[ArrayMesh] = []
+
+## Sends a mesh to the graphics card now, for code that needs its surfaces.
+static func real(mesh: Mesh) -> Mesh:
+	if mesh.get_surface_count() == 0 and mesh.has_meta("plain"):
+		(mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.get_meta("plain"))
+	return mesh
+
+static func finish() -> void:
+	building = false
+	while _drafts.size() > 0:
+		var mesh: ArrayMesh = _drafts.pop_back()
+		if mesh.get_reference_count() > (2 if mesh.has_meta("cached") else 1):
+			real(mesh)
+
+static func _cached(mesh: ArrayMesh) -> ArrayMesh:
+	mesh.set_meta("cached", true)
+	return mesh
+
+## The size of a mesh, also of one that is not on the graphics card yet.
+static func bounds(mesh: Mesh) -> AABB:
+	if mesh.get_surface_count() > 0 or not mesh.has_meta("plain"):
+		return mesh.get_aabb()
+	if not mesh.has_meta("box"):
+		var v: PackedVector3Array = mesh.get_meta("plain")[Mesh.ARRAY_VERTEX]
+		var box := AABB(v[0] if v.size() > 0 else Vector3.ZERO, Vector3.ZERO)
+		for p in v:
+			box = box.expand(p)
+		mesh.set_meta("box", box)
+	return mesh.get_meta("box")
 
 static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
@@ -377,7 +416,14 @@ static func lathe(profile: Array, seg := 12) -> ArrayMesh:
 			if b.x > 0.0001:
 				t.append_array([p0, p2, Vector3(c0.x * b.x, b.y, c0.y * b.x)])
 				normals.append_array([n0, n2, Vector3(m0.x * nb.x, nb.y, m0.y * nb.x)])
-	return shaped(t, normals)
+	var mesh := shaped(t, normals)
+	var low: float = profile[0].y
+	var high := low
+	for p: Vector2 in profile:
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+	mesh.set_meta("box", AABB(Vector3(-widest, low, -widest), Vector3(widest * 2.0, high - low, widest * 2.0)))
+	return mesh
 
 ## A tapered limb between two points.
 static func limb(parent: Node, a: Vector3, b: Vector3, ra: float, rb: float, m: Material, seg := 7) -> MeshInstance3D:
@@ -389,15 +435,24 @@ static func limb(parent: Node, a: Vector3, b: Vector3, ra: float, rb: float, m: 
 	mi.basis = Basis(x, y, x.cross(y))
 	return mi
 
+static var _balls := {}
+static var _blobs := {}
+
 static func blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 9, bumpy := 0.0) -> MeshInstance3D:
-	var sm := SphereMesh.new()
+	var key := [size.snapped(Vector3.ONE * 0.0005), seg, bumpy]
+	if _blobs.has(key):
+		return put(parent, _blobs[key] if building else real(_blobs[key]), m, pos)
 	var big := size[size.max_axis_index()]
-	sm.radial_segments = maxi(seg, 10 if big < 0.06 else (16 if big < 0.4 else 24))
-	@warning_ignore("integer_division")
-	sm.rings = maxi(6, sm.radial_segments / 2)
-	sm.radius = 1.0
-	sm.height = 2.0
-	var f := sm.get_faces()
+	var around := maxi(seg, 10 if big < 0.06 else (16 if big < 0.4 else 24))
+	if not _balls.has(around):
+		var sm := SphereMesh.new()
+		sm.radial_segments = around
+		@warning_ignore("integer_division")
+		sm.rings = maxi(6, around / 2)
+		sm.radius = 1.0
+		sm.height = 2.0
+		_balls[around] = sm.get_faces()
+	var f: PackedVector3Array = (_balls[around] as PackedVector3Array).duplicate()
 	var n := PackedVector3Array()
 	n.resize(f.size())
 	for i in f.size():
@@ -411,7 +466,9 @@ static func blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 
 			var slope := Vector3(11.0 * cos(a) * cos(b), 7.0 * cos(a) * cos(b) - 5.0 * sin(a) * sin(b), -9.0 * sin(a) * sin(b)) * bumpy
 			n[i] = ((p - (slope - p * slope.dot(p)) / k) / size).normalized()
 		f[i] = p * size * k
-	return put(parent, shaped(f, n), m, pos)
+	_blobs[key] = _cached(shaped(f, n))
+	_blobs[key].set_meta("box", AABB(-size * (1.0 + bumpy), size * 2.0 * (1.0 + bumpy)))
+	return put(parent, _blobs[key], m, pos)
 
 ## A wall w wide and h high, t thick, with pointed arches cut up from the floor.
 ## Each opening is Vector3(centre x, width, height).

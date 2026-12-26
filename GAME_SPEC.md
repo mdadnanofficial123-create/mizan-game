@@ -103,6 +103,9 @@ All paths are inside `godot_project/`.
 | Shapes of buildings | `scripts/world/massing.gd`. `world._mass(c, size, color, kind)` picks a shape from `SHAPES`, always the same for the same place. `_block` is still a plain box. Kind "front" keeps the front wall flat for signs and balconies |
 | Windows, ledges, coolers | `scripts/world/facade.gd`, each with a simple version for the distance |
 | Bridges | `scripts/world/bridges.gd` |
+| Furniture and rooms | `scripts/world/joinery.gd`. `Joinery.stamp(parent, key, at, yaw, build)` builds a piece once and reuses it. `furnish.gd` uses these instead of the Kenney models listed in `MADE`. Nodes with the meta "inside" are joined per 20 m and fade out at 48 m |
+| Building the city | While `Kit.building` is true, meshes stay off the graphics card until `Kit.finish()`. Use `Kit.real(mesh)` where the surfaces are needed at once and `Kit.bounds(mesh)` for the size |
+| Signs | `world.sign_board` remembers every board in `world.signs`; `tests/signs.gd` finds boards that are covered, and meshes that would be invisible |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |

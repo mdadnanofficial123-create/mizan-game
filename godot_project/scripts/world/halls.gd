@@ -4,6 +4,7 @@ extends RefCounted
 ## house, and the lobby of a tower with an office floor. systems/blocks.gd moves the player in and out.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const X := -430.0
@@ -183,8 +184,8 @@ static func _tower(w: Node3D, c: Vector3) -> void:
 	for z: float in [1.6, 4.4]:
 		var s := c + Vector3(5.0, 0, z)
 		var yaw := 0.0 if z < 3.0 else PI
-		Kit.box(w, Vector3(2.4, 0.42, 0.85), s + Vector3(0, 0.21, 0), Kit.mat(Color("2f5d57")), true)
-		Kit.box(w, Vector3(2.4, 0.5, 0.2), s + Vector3(0, 0.62, -0.33 if yaw == 0.0 else 0.33), Kit.mat(Color("2a524d")))
+		var f := Joinery.stamp(w, "lobby sofa", s + Vector3(0, 0.03, 0), yaw, func(d: Node3D) -> void: Joinery.sofa(d, Vector3(2.4, 0.82, 0.88), Color("2f5d57"), 3))
+		Kit.block(f, Vector3(2.4, 0.42, 0.85), Vector3(0, 0.21, 0))
 		for x: float in [-0.6, 0.6]:
 			w.seats.append({"pos": s + Vector3(x, 0.03, 0.05 if yaw == 0.0 else -0.05), "yaw": yaw, "high": 0.42})
 	Kit.box(w, Vector3(1.1, 0.05, 0.6), c + Vector3(5.0, 0.4, 3.0), Kit.mat(WOOD), true)
@@ -207,17 +208,11 @@ static func _office(w: Node3D, c: Vector3) -> void:
 	var who := ["man", "sister", "thobe", "woman"]
 	for i in 8:
 		var p := c + Vector3(-5.4 + (i % 4) * 3.6, 0, -1.6 + int(i / 4.0) * 4.2)
-		Kit.box(w, Vector3(1.5, 0.04, 0.75), p + Vector3(0, 0.74, 0), Kit.mat(Color("d9cbb0")))
+		Joinery.stamp(w, "office desk", p + Vector3(0, 0.03, 0), 0.0, func(d: Node3D) -> void: Joinery.table(d, Vector3(1.5, 0.74, 0.75), Color("d9cbb0"), 2))
 		Kit.block(w, Vector3(1.5, 0.76, 0.75), p + Vector3(0, 0.38, 0))
-		for x: float in [-0.7, 0.7]:
-			Kit.box(w, Vector3(0.05, 0.73, 0.7), p + Vector3(x, 0.37, 0), Kit.mat(Color("8d9499"), 0.4))
-		Kit.box(w, Vector3(0.55, 0.36, 0.03), p + Vector3(0, 1.05, -0.12), Kit.mat(Color("1d2126"), 0.3))
-		Kit.box(w, Vector3(0.5, 0.31, 0.01), p + Vector3(0, 1.05, -0.1), Kit.mat(Color("5c93b0"), 0.3, false, 0.5))
-		Kit.box(w, Vector3(0.42, 0.02, 0.14), p + Vector3(0, 0.77, 0.14), Kit.mat(Color("2a2f34")))
+		Joinery.stamp(w, "computer", p + Vector3(0, 0.77, 0.0), PI, Joinery.computer)
 		var q := p + Vector3(0, 0, 0.72)
-		Kit.box(w, Vector3(0.46, 0.06, 0.46), q + Vector3(0, 0.44, 0), Kit.mat(Color("33424c")))
-		Kit.limb(w, q, q + Vector3(0, 0.43, 0), 0.04, 0.04, Kit.mat(Color("6d757a"), 0.4), 6)
-		Kit.box(w, Vector3(0.44, 0.5, 0.05), q + Vector3(0, 0.78, 0.23), Kit.mat(Color("33424c")))
+		Joinery.stamp(w, "clerk chair", q, PI, func(d: Node3D) -> void: Joinery.office_chair(d, Vector3(0.5, 0.95, 0.5), Color("33424c")))
 		if i in [1, 2, 4, 7]:
 			w.keepers.append({"id": "clerk_%d" % i, "type": who[(i * 3) % 4], "pos": [q.x, 0.02, q.z], "yaw": 180, "from": 8, "to": 17, "title": "clerk", "pose": "bench", "near": 60})
 		else:

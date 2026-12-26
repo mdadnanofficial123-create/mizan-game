@@ -176,6 +176,8 @@ Added after that. Textures start now, directly after the draw distance:
   round corners, courtyards, domes, arcades, pitched and flat roofs.
 - [x] A detailed overbridge (User). Three over roads, and the footbridge over the river is open.
 - [ ] Detailed furniture and interior decoration in homes, shops and halls (User).
+- [ ] Before drawing the bigger map, study the maps of GTA, Assassin's Creed and Red Dead Redemption online, for
+  inspiration only (User).
 - [ ] When the map grows (User): curved roads, bends, winding alleys and uneven blocks as in a real city, not a grid.
   Shops spread through the neighbourhoods, not all in one place. Shops with their own icons on the map, and a legend.
 - [ ] Voices for people and their dialogue, then the adhan and the prayers. The adhan and the Qur'an are never spoken by a computer

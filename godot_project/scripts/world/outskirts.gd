@@ -202,9 +202,15 @@ static func _downtown(w: Node3D) -> void:
 		_tower(w, Vector3(t[0], 0, t[1]), Vector3(t[2], t[3], t[4]), t[5])
 	Rooms.build(w, Vector3(130, 0, -165), 15, 13, 0, {"id": "paper", "name": "The Daily Scale", "kind": "office", "color": "d9dbd6", "sign": "33506e", "floors": 3, "keeper": "woman", "who": "editor", "hours": [7, 22]})
 	Rooms.build(w, Vector3(167, 0, -165), 16, 13, 0, {"id": "police", "name": "Police Station", "kind": "station", "color": "cfd3d6", "sign": "2f4f7f", "floors": 2, "keeper": "man", "who": "duty officer", "hours": [0, 24]})
-	Rooms.build(w, Vector3(166, 0, -106), 22, 15, 2, {"id": "hall", "name": "City Hall", "kind": "office", "color": "e6dcc4", "sign": "5a3a28", "floors": 3, "keeper": "elder", "who": "clerk", "hours": [8, 16]})
+	Rooms.build(w, Vector3(166, 0, -106), 22, 15, 2, {"id": "hall", "name": "City Hall", "kind": "office", "color": "e6dcc4", "sign": "5a3a28", "sign_at": Vector2(2.42, 5.45), "floors": 3, "keeper": "elder", "who": "clerk", "hours": [8, 16]})
+	# A porch: columns with feet and heads carry a beam, and the name stands on the beam.
+	var marble := Kit.mat(Color("efe8da"), 0.6)
 	for i in 6:
-		Kit.limb(w, Vector3(157.0 + i * 3.6, 0, -115.4), Vector3(157.0 + i * 3.6, 5.0, -115.4), 0.3, 0.26, Kit.mat(Color("efe8da")), 10)
+		Kit.put(w, Kit.lathe([Vector2(0.44, 0), Vector2(0.44, 0.16), Vector2(0.37, 0.2), Vector2(0.39, 0.28), Vector2(0.31, 0.36), Vector2(0.30, 2.2), Vector2(0.255, 4.4), Vector2(0.29, 4.46), Vector2(0.27, 4.54), Vector2(0.40, 4.74), Vector2(0.42, 4.9), Vector2(0, 4.9)], 24), marble, Vector3(157.0 + i * 3.6, 0, -115.4))
+		Kit.block(w, Vector3(0.55, 4.9, 0.55), Vector3(157.0 + i * 3.6, 2.45, -115.4))
+	Kit.box(w, Vector3(19.4, 0.95, 0.75), Vector3(166, 5.38, -115.4), marble)
+	Kit.box(w, Vector3(19.8, 0.14, 2.6), Vector3(166, 5.92, -114.6), marble)
+	Kit.box(w, Vector3(20.1, 0.12, 2.9), Vector3(166, 6.05, -114.6), marble)
 	Rooms.build(w, Vector3(107, 0, -57), 18, 14, 0, {"id": "bank", "name": "Harbour Bank", "kind": "office", "color": "c9ced2", "sign": "1f4a3c", "floors": 5, "keeper": "man", "who": "bank clerk", "hours": [8, 16]})
 	Rooms.build(w, Vector3(167, 0, -57), 22, 14, 0, {"id": "mall", "name": "City Stores", "kind": "shop", "color": "d6c6b0", "sign": "b5552e", "floors": 2, "keeper": "woman", "who": "saleswoman", "hours": [9, 22]})
 	Rooms.build(w, Vector3(130, 0, -19.7), 15, 14, 0, {"id": "trust_office", "name": "Amanah House", "kind": "office", "color": "dcd6c4", "sign": "2f7d6b", "floors": 2, "keeper": "thobe", "who": "adviser", "hours": [8, 17]})
@@ -367,7 +373,7 @@ static func _docks(w: Node3D) -> void:
 	w._flat(Vector2(118, 9), Vector3(155, 0, 149), Color("8f8a81"), 0.02, Kit.ground_mat(Color("8f8a81"), 0.8))
 	for c: Vector3 in [Vector3(118, 0, 190), Vector3(178, 0, 190)]:
 		w._flat(Vector2(46, 46), c, Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
-	Rooms.build(w, Vector3(106, 0, 178), 14, 12, 2, {"id": "dock_office", "name": "Dock Office", "kind": "office", "color": "b8c4ca", "sign": "33506e", "keeper": "worker", "who": "dock master", "hours": [0, 24]})
+	Rooms.build(w, Vector3(106, 0, 178), 14, 12, 2, {"id": "dock_office", "name": "Dock Office", "sign_at": Vector2(0.2, 3.2), "kind": "office", "color": "b8c4ca", "sign": "33506e", "keeper": "worker", "who": "dock master", "hours": [0, 24]})
 	Rooms.build(w, Vector3(130, 0, 178), 16, 12, 2, {"id": "seamen", "name": "Seamen's Mosque Hall", "kind": "masjid", "color": "e6dcc4", "sign": "1f7a78", "keeper": "elder", "who": "retired sailor", "hours": [4, 23]})
 	var tones := [Color("b5552e"), Color("3f6f8c"), Color("2f7d6b"), Color("c98a2e"), Color("7c2f3d")]
 	var k := 0
@@ -506,7 +512,7 @@ static func _hills(w: Node3D) -> void:
 	land.set_meta("keep", true)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
-	cs.shape = mesh.create_trimesh_shape()
+	cs.shape = Kit.real(mesh).create_trimesh_shape()
 	(cs.shape as ConcavePolygonShape3D).backface_collision = true
 	body.add_child(cs)
 	w.add_child(body)

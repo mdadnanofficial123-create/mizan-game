@@ -12,7 +12,8 @@ The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushe
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
-Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges.
+Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges,
+most furniture. Being done: the last simple pieces, and furniture you can walk through.
 Next, in this order: detailed furniture and interiors, voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
@@ -73,7 +74,7 @@ WHAT WORKS TODAY
   fall shut, and at the wheel that is dangerous. Thirst, hunger and stress show at the edges of the view.
 - Fat and muscle change over days with food, water and movement. The body shows it, and speed, breath and force follow.
   People in the street have different builds.
-- A loading screen with a real progress bar between the menu and the world. The city takes about 14 seconds on
+- A loading screen with a real progress bar between the menu and the world. The city takes about 20 seconds on
   the main computer, a few seconds longer the first time after a change, when the movements are worked out and stored.
 - The date (or the age, in the story) stands above the clock.
 - Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
@@ -108,6 +109,10 @@ WHAT WORKS TODAY
 - Houses have some 25 shapes: L and U, stepped, round and slanted corners, drums, twin towers, bays, courtyards, galleries,
   domes, vaults, pitched roofs and rooms on the roof. Windows have frames, sills, shutters, arches or railings, and a
   room with curtains behind the glass. Some towers are glass from floor to floor. Edges of objects are softened.
+- Furniture has real parts: sofas with cushions and seams, turned table legs, panelled cupboards and doors, kitchens with
+  sink, stove, hood and tiles, beds with posts and bedding, bookcases, lamps, woven rugs, curtains, pictures, shop counters
+  and racks, hospital beds, wheelchairs, desks with computers. Rooms have skirting, mouldings, beams or coffers.
+- No sign is covered by another object: a test looks at all 140.
 - Three covered overbridges with stairs over busy roads, an arched footbridge over the river (it used to be closed), and
   stone sides with lamps on the road bridges.
 - Houses are drawn at any distance. Small things and people fade instead of popping up or vanishing.
@@ -241,6 +246,10 @@ DECISIONS MADE
 - 26 Dec 2026, later: high detail in the shapes themselves, on top of textures. Wanted are a good mix of building shapes, a
   detailed overbridge, detailed furniture and interiors, and, when the map grows, curved roads and alleys, uneven blocks,
   shops spread through the neighbourhoods, shop icons on the map and a legend.
+- 26 Dec 2026, later: for the bigger map, look at the maps of large open-world games (GTA, Assassin's Creed, Red Dead
+  Redemption) on the internet for inspiration only. The city stays our own design.
+- 26 Dec 2026, later: detail means the quality of the models themselves, not only textures. Pieces still in the old simple
+  style, such as the Quran bookshelf, are to be rebuilt everywhere, and all furniture must be solid.
 - 26 Dec 2026, later: the speed is measured once after a few tasks, not after every one. Bots still run before each push.
 - 26 Dec 2026, later: every object can be picked up, snatched, used, eaten or fought with. Shopkeepers act out selling.
 

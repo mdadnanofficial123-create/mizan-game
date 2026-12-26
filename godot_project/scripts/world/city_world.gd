@@ -38,6 +38,7 @@ var litter: Array[Vector3] = [Vector3(-10.5, 0, 13), Vector3(-18.5, 0, 10), Vect
 var spawn := Vector3(-20.0, 0.1, -16.4)
 var rooms: Array[Rect2] = []
 var blocks := []  # Closed buildings: {at, size}. halls.gd gives each of them a way in.
+var signs := []  # Boards with writing: {pos, yaw, size, text, both}.
 var fronts := []  # Their front doors: {at, yaw, high, kind}.
 var halls := {}  # The insides that they share, by kind.
 var insides := {}  # Named places inside rooms with a purpose, by room: {what: [{pos, yaw}]}.
@@ -76,6 +77,7 @@ var keepers: Array[Dictionary] = []  # People who work in the venues.
 var outer := []  # Where the city ends: [west, east, north, south].
 
 func build() -> void:
+	Kit.building = true
 	Roads.wide = wide
 	outer = [-224.6, 224.6, -224.6, 344.6] if wide else [-EDGE, EDGE, -EDGE, 143.0]
 	if wide:
@@ -109,6 +111,7 @@ func build() -> void:
 	# On the maps the open country and the river lie under the roads and bridges, and walls over floors.
 	var country := func(s: Dictionary) -> bool: return s["size"].x * s["size"].y > 9000.0
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
+	Kit.finish()
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws
@@ -133,7 +136,10 @@ func merge_since(first: int) -> void:
 		mi.material_override = pile["m"]
 		if wide:
 			# Houses, streets and hills are always drawn. Only small things fade out in the distance.
-			if pile["tiny"]:
+			if pile["inside"]:
+				Kit.fade_far(mi, 48.0, 10.0)
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif pile["tiny"]:
 				Kit.fade_far(mi, 75.0, 22.0)
 			elif not pile["big"]:
 				Kit.fade_far(mi, 190.0, 40.0)
@@ -156,27 +162,30 @@ func _placed(n: Node3D) -> Transform3D:
 		up = up.get_parent()
 	return t
 
-func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
+func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := false) -> void:
 	if n.get_script() != null or n.has_meta("moves") or n is Label3D or n is RigidBody3D or not n is Node3D:
 		return
+	inside = wide and (inside or n.has_meta("inside"))
 	for c in n.get_children():
-		_gather(c, piles, done)
+		_gather(c, piles, done, inside)
 	var mi := n as MeshInstance3D
 	if mi == null or mi.mesh == null or mi.has_meta("keep"):
 		return
 	var t := _placed(mi)
 	# Pieces of one district are split into tiles so that what is off screen is skipped.
 	var tile := Vector2i(floori(t.origin.x / 40.0), floori(t.origin.z / 40.0))
-	var size: Vector3 = (t.basis * mi.mesh.get_aabb().size).abs()
+	var size: Vector3 = (t.basis * Kit.bounds(mi.mesh).size).abs()
 	var big := size[size.max_axis_index()] > 3.5
 	# Bars, knobs and cups: too small to see from the other end of the street.
 	var longest := size[size.max_axis_index()]
 	var tiny := wide and (longest < 0.5 or size.x + size.y + size.z - longest < 0.13)
-	if tiny:
+	if tiny or inside:
 		big = false
+	if inside:  # What stands in a room is not seen from the next street.
+		tile = Vector2i(floori(t.origin.x / 20.0), floori(t.origin.z / 20.0))
 	if big and wide:
 		tile = Vector2i(floori(t.origin.x / 80.0), floori(t.origin.z / 80.0))
-	for s in mi.mesh.get_surface_count():
+	for s in maxi(1, mi.mesh.get_surface_count()):
 		var m := mi.get_active_material(s)
 		# Plain colours are painted onto the corners, so that all of them share one material and one draw.
 		var plain := m as StandardMaterial3D
@@ -187,8 +196,8 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 			tint = plain.albedo_color
 			tint.a8 = 12 * (int(mi.get_meta("skin")) if mi.has_meta("skin") else Kit.skin_for(tint, plain.roughness, plain.normal_enabled, size))
 			m = Kit.painted(plain.roughness)
-		var key := "%d|%s|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide, tiny]
-		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
+		var key := "%d|%s|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide, "in" if inside else str(tiny)]
+		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "inside": inside, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
 		var first: int = pile["v"].size()
 		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
@@ -210,6 +219,8 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 			paint.resize(pile["v"].size() - first)
 			paint.fill(tint)
 			pile["c"].append_array(paint)
+		elif m is ShaderMaterial and mi.mesh.has_meta("plain") and a[Mesh.ARRAY_COLOR] != null:  # Finished furniture, painted already.
+			pile["c"].append_array(a[Mesh.ARRAY_COLOR])
 	done.append(mi)
 
 ## A sign with writing. `yaw` turns +Z to face the reader.
@@ -218,7 +229,13 @@ func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Co
 	n.position = pos
 	n.rotation.y = yaw
 	add_child(n)
+	signs.append({"pos": pos, "yaw": yaw, "size": size, "text": text, "both": both})
 	Kit.box(n, Vector3(size.x, size.y, 0.05), Vector3.ZERO, Kit.mat(color, 0.6))
+	# A raised rim, as on a painted board.
+	var rim := minf(0.045, size.y * 0.09)
+	for s: float in [-1.0, 1.0]:
+		Kit.box(n, Vector3(size.x + 0.03, rim, 0.075), Vector3(0, s * (size.y - rim) / 2.0, 0), Kit.mat(color.lightened(0.35), 0.45))
+		Kit.box(n, Vector3(rim, size.y - rim * 2.0, 0.075), Vector3(s * (size.x - rim) / 2.0, 0, 0), Kit.mat(color.lightened(0.35), 0.45))
 	for back in (2 if both else 1):
 		var l := Label3D.new()
 		l.text = text

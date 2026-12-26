@@ -41,7 +41,7 @@ func start() -> void:
 	for id: String in CAMERAS:
 		var v: Dictionary = game.world.venues[id]
 		var out: Vector3 = (v["door"] - v["at"]).normalized()
-		var at: Vector3 = v["door"] - out * 1.55 + Vector3(0, 2.9, 0) + out.rotated(Vector3.UP, PI / 2) * 1.6
+		var at: Vector3 = v["door"] - out * 1.55 + Vector3(0, 2.46, 0) + out.rotated(Vector3.UP, PI / 2) * 1.8
 		Kit.box(game.world, Vector3(0.12, 0.12, 0.3), at, Kit.mat(Color("e4e6e8"), 0.4))
 		Kit.box(game.world, Vector3(0.05, 0.05, 0.05), at + out * 0.17, Kit.mat(Color("16181c"), 0.2))
 
