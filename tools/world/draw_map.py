@@ -120,6 +120,10 @@ def icon(im, x, y, r, what, family):
         poly((-0.7, 0.0), (0.7, -0.3), (0.5, 0.35), (-0.45, 0.5)); line((0, -0.1), (-0.15, -0.68), t=0.1)
     elif what == "beach":
         d.pieslice((c - 0.6 * R, c - 0.6 * R, c + 0.6 * R, c + 0.6 * R), 180, 360, fill=w); line((0, 0), (0, 0.65), t=0.1)
+    elif what == "pillar":
+        rect(-0.2, -0.62, 0.2, 0.32); d.arc((c - 0.6 * R, c + 0.1 * R, c + 0.6 * R, c + 0.62 * R), 0, 360, fill=w, width=int(0.11 * R))
+    elif what == "bed":
+        rect(-0.65, -0.35, -0.5, 0.5); rect(-0.65, 0.1, 0.65, 0.3); rect(0.5, 0.1, 0.65, 0.5); ball(-0.3, -0.08, 0.15); rect(-0.1, -0.12, 0.6, 0.05)
     t = t.resize((max(1, n // k), max(1, n // k)), Image.LANCZOS)
     im.paste(t, (int(x - t.width / 2), int(y - t.height / 2)), t)
 

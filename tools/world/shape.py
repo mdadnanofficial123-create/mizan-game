@@ -53,6 +53,8 @@ def noise(x, z, size, seed=0):
 
 def coast(layout):
     """The coast with small bays and points added to the drawn line."""
+    if layout.get("inland"):  # A map without a sea: its frame.
+        return np.array(layout["coast"], float)
     line = smooth(layout["coast"], True, 10.0)
     away = np.roll(line, -1, 0) - np.roll(line, 1, 0)
     away = np.stack([away[:, 1], -away[:, 0]], 1) / np.linalg.norm(away, axis=1)[:, None]

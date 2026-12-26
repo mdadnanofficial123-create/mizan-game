@@ -1,12 +1,14 @@
 """Makes the small streets and the building plots of the island from data/world/layout.json.
-python tools/world/make_world.py        Writes streets.json and plots.json beside it and checks them."""
+python tools/world/make_world.py        Writes streets.json and plots.json beside it and checks them.
+python tools/world/make_world.py mecca  The same for the small map in data/world/mecca."""
 import json, math, os, random, sys
 from collections import defaultdict
 import numpy as np
 from PIL import Image, ImageDraw
 from shape import DATA, coast, height, length, load, noise, smooth
 
-L = load("layout.json")
+PLACE = sys.argv[1] + "/" if len(sys.argv) > 1 else ""
+L = load(PLACE + "layout.json")
 KINDS = L["road_kinds"]
 X0, Z0, X1, Z1 = L["frame"]
 rng = random.Random(41)
@@ -60,10 +62,10 @@ for r in L["roads"]:
     add(p, r["kind"], r["name"])
 
 # The streets of the present city, node for node.
-P = L["present_city"]
+P = L.get("present_city", {"missing": []})  # Only the island has it.
 gone = {tuple(m) for m in P["missing"]} | {(c, d, a, b) for a, b, c, d in P["missing"]}
 spot = lambda c, r: (P["columns"][c - P["first"]], P["rows"][r - P["first"]])
-for c in range(-2, 7):
+for c in range(-2, 7) if "columns" in P else ():
     for r in range(-2, 7):
         for dc, dr in ((1, 0), (0, 1)):
             e = (c, r, c + dc, r + dr)
@@ -162,9 +164,14 @@ for l in lines:
 for r in L["rails"]:
     if not r.get("present"):
         stroke(md, smooth(r["points"], False, 7.0), 11)
-x, c = P["railway"]["x"], 13
-md.rectangle((-228 - X0, -228 - Z0, 228 - X0, 347 - Z0), fill=1)
-md.rectangle((-352 - X0, 150 - Z0, -222 - X0, 560 - Z0), fill=1)
+def keep_free(d):
+    """The ground of the present city, or what the layout keeps free itself."""
+    if "columns" in P:
+        d.rectangle((-228 - X0, -228 - Z0, 228 - X0, 347 - Z0), fill=1)
+        d.rectangle((-352 - X0, 150 - Z0, -222 - X0, 560 - Z0), fill=1)
+    for o in L.get("keep_free", []):
+        d.polygon([(x - X0, z - Z0) for x, z in o["outline"]], fill=1)
+keep_free(md)
 MOTOR = np.array(motor)
 shore = np.array(water_im) | (1 - LAND)
 kept = []
@@ -328,7 +335,7 @@ while True:
     gone_ids = {id(e) for e in drop}
     edges = [e for e in edges if id(e) not in gone_ids]
 w = ways(edges)
-reach, todo = set(), [next(e["a"] for e in edges if e["fixed"])]
+reach, todo = set(), [next((e["a"] for e in edges if e["fixed"]), edges[0]["a"])]
 while todo:
     n = todo.pop()
     if n in reach:
@@ -426,7 +433,7 @@ def write(name, head, lists):
             f.write(',\n"%s": [\n' % k + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in v) + "\n]")
         f.write("\n}\n")
 
-write("streets.json", {"about": "Made by tools/world/make_world.py from layout.json. Do not edit. nodes: [x, z, kind]. A road joins the nodes a and b along its line. old: the same road in the present roads.gd."},
+write(PLACE + "streets.json", {"about": "Made by tools/world/make_world.py from layout.json. Do not edit. nodes: [x, z, kind]. A road joins the nodes a and b along its line. old: the same road in the present roads.gd."},
     {"nodes": out_nodes, "edges": out_edges, "rail_crossings": crossings})
 
 # --- Plots -------------------------------------------------------------------
@@ -441,8 +448,7 @@ for n in out_nodes:
 for r in L["rails"]:
     if not r.get("present"):
         stroke(full, smooth(r["points"], False, 7.0), 7)
-full.rectangle((-228 - X0, -228 - Z0, 228 - X0, 347 - Z0), fill=1)
-full.rectangle((-352 - X0, 150 - Z0, -222 - X0, 560 - Z0), fill=1)
+keep_free(full)
 YARD = {"tower": 34, "masjid": 38, "fort": 62, "train": 40, "sport": 100, "school": 62, "hospital": 46, "wheel": 34, "factory": 80, "gate": 14, "prison": 60, "craft": 24}
 for m in L["landmarks"]:
     r = YARD.get(m["icon"], 0)
@@ -456,7 +462,7 @@ FULL.paste(1, (0, 0), wet_full)
 
 # width, depth, gap to the next, distance from the pavement
 SIZES = {"downtown": ((24, 40), (24, 36), 9, 3), "neon": ((12, 24), (12, 18), 0.6, 0.2), "midrise": ((14, 26), (12, 16), 1.5, 1.0), "estate": ((13, 24), (11, 15), 2.5, 1.2), "suburb": ((10, 15), (9, 13), 7, 5.5), "old": ((8, 13), (8, 13), 0.3, 0.1),
-    "town": ((9, 15), (8, 13), 1.0, 0.4), "village": ((8, 13), (8, 12), 2.5, 0.8), "industry": ((26, 52), (22, 40), 8, 5), "port": ((24, 46), (14, 26), 7, 4), "resort": ((15, 30), (13, 18), 7, 5)}
+    "town": ((9, 15), (8, 13), 1.0, 0.4), "village": ((8, 13), (8, 12), 2.5, 0.8), "industry": ((26, 52), (22, 40), 8, 5), "port": ((24, 46), (14, 26), 7, 4), "resort": ((15, 30), (13, 18), 7, 5), "lodging": ((16, 28), (13, 18), 1.5, 1.0), "tents": ((8, 8), (8, 8), 0.8, 0.4)}
 plots = []
 def free(box):
     xs, zs = [p[0] for p in box], [p[1] for p in box]
@@ -500,7 +506,7 @@ def build(e, dist, line, side, size, seen_from):
                 break
         if not placed:
             s += 3.0
-for e in sorted(out_edges, key=lambda e: ["avenue", "street", "alley", "highway", "track", "motorway"].index(e["kind"])):
+for e in sorted(out_edges, key=lambda e: ["avenue", "street", "alley", "highway", "track", "motorway", "walkway"].index(e["kind"])):
     if e["kind"] == "motorway" or "old" in e or e.get("bridge"):
         continue
     mid = e["line"][len(e["line"]) // 2]
@@ -544,7 +550,7 @@ for p in plots:
     else:
         p["h"] = rng.uniform(lo, hi) if p["kind"] == "avenue" else rng.uniform(lo, lo + (hi - lo) * 0.75)
     p["tone"] = rng.choice(d["tones"])
-    p["use"] = {"industry": "works", "port": "works", "downtown": "office"}.get(d["kind"], "home")
+    p["use"] = {"industry": "works", "port": "works", "downtown": "office", "lodging": "lodging", "tents": "tent"}.get(d["kind"], "home")
     if d["kind"] == "neon" or (d["kind"] in ("midrise", "resort") and p["kind"] == "avenue"):
         p["use"] = "flats_over_shops"
 
@@ -553,7 +559,7 @@ for what, rule in L["needs"].items():
     if what == "about":
         continue
     spots = []
-    pool = [p for p in plots if p["dist"] in DIST and p["use"] in ("home", "office", "flats_over_shops", "works") and (rule["in"] == "all" or p["dist"] in rule["in"])]
+    pool = [p for p in plots if p["dist"] in DIST and p["use"] in ("home", "office", "flats_over_shops", "works", "lodging") and (rule["in"] == "all" or p["dist"] in rule["in"])]
     pool.sort(key=lambda p: (p["kind"] != "avenue") * 1.0 + (p["end"] > 14) * 0.8 + rng.random() * 1.6)
     if what in ("school", "clinic", "masjid", "police"):
         pool.sort(key=lambda p: p["w"] < 13)
@@ -568,7 +574,7 @@ for what, rule in L["needs"].items():
 ids = [d["id"] for d in L["districts"]] + ["farm"]
 plots.sort(key=lambda p: (p["z"] // L["tile"], p["x"] // L["tile"]))
 rows = [[round(p["x"], 1), round(p["z"], 1), round(p["w"], 1), round(p["d"], 1), round(p["h"], 1), round(p["yaw"], 1), p["use"], ids.index(p["dist"]), p["tone"]] for p in plots]
-write("plots.json", {"about": "Made by tools/world/make_world.py. Do not edit. plots: [x, z, width along the street, depth, height, yaw in degrees (the front looks to +Z before turning), use, district, colour]", "districts": ids}, {"plots": rows})
+write(PLACE + "plots.json", {"about": "Made by tools/world/make_world.py. Do not edit. plots: [x, z, width along the street, depth, height, yaw in degrees (the front looks to +Z before turning), use, district, colour]", "districts": ids}, {"plots": rows})
 
 # --- Report ------------------------------------------------------------------
 def total(kind):
