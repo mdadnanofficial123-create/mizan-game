@@ -10,6 +10,27 @@ var fails := 0
 var plan := OS.get_environment("PLAN")
 var own := [load("res://scripts/controls.gd"), load("res://scripts/options.gd")]  # Their settings are kept apart from the player's.
 
+## Hears every script error, so that a bot can fail on it.
+class Ear extends Logger:
+	var errors: Array[String] = []
+	func _log_error(_function: String, file: String, line: int, code: String, why: String, _notify: bool, type: int, _trace: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("%s:%d %s %s" % [file, line, code, why])
+
+var ear := Ear.new()
+
+## Cars of the traffic leave while their engines and tyres are heard.
+func cars_leave(g: Node3D) -> void:
+	var t: Node3D = g.world.traffic
+	for i in 6:
+		var c: Dictionary = t.cars[0]
+		var held: Array = g.sound.layers.passing.filter(func(one: Dictionary) -> bool: return t.cars.any(func(k: Dictionary) -> bool: return is_same(k, one["car"])))
+		if not held.is_empty():
+			c = held[0]["car"]
+		t.remove_car(c)
+		await wait(0.4)
+	check(ear.errors.is_empty(), "cars that leave the street leave no error behind %s" % [ear.errors.slice(0, 3)])
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
@@ -131,6 +152,7 @@ func pray() -> void:
 	check(gs.prayed.has(due["id"]), "age %d prayed %s" % [gs.age(), due["name"]])
 
 func _initialize() -> void:
+	OS.add_logger(ear)
 	await process_frame
 	gs = root.get_node("GameState")
 	for o: GDScript in own:
@@ -141,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -165,6 +187,7 @@ func _initialize() -> void:
 		"glass": await glass()
 		"acoustics": await acoustics()
 		"heft": await heft()
+		"layers": await layers_heard()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1892,16 +1915,19 @@ func acoustics() -> void:
 		most = maxf(most, absf(a.effect("World", 0).wet - was))
 		was = a.effect("World", 0).wet
 	check(most < 0.02 and was > 0.2, "one place blends into the next (largest step %.3f)" % most)
+	await stand.call(Vector3(5, 0.1, 9), 2.2)
+	await cars_leave(g)
 	# Walls. What really comes out is recorded and measured: how loud it is, and how much of it lies above 1000 Hz.
 	var tape := AudioEffectCapture.new()
 	tape.buffer_length = 4.0
 	AudioServer.add_bus_effect(0, tape)
-	for h: AudioStreamPlayer3D in a.hums:
+	for h: Node in get_nodes_in_group("hum"):
 		h.stop()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), true)
 	var listen := func(id: String, at: Vector3) -> Array:
-		seed(5)
+		seed(5)  # The same recording at the same pitch each time.
 		g.sound.last.clear()
+		g.sound.left.clear()
 		tape.clear_buffer()
 		g.sound.play(id, at, 6.0)
 		var until := Time.get_ticks_msec() + 900
@@ -1918,7 +1944,7 @@ func acoustics() -> void:
 		return [linear_to_db(sqrt(all) + 1e-6), high / (all + 1e-12)]
 	var inside := Vector3(19, 0.1, -15)
 	await stand.call(inside, 1.0)
-	for h: AudioStreamPlayer3D in a.hums:
+	for h: Node in get_nodes_in_group("hum"):
 		h.stop()
 	check(a.behind(inside + Vector3(3, 1, 0)) == 0.0 and a.behind(inside + Vector3(0, 1, 12)) > 0.6, "a wall stands between the prayer hall and the street, and none within the hall")
 	var out := inside + Vector3(0, 1, 9.0)
@@ -1952,7 +1978,7 @@ func acoustics() -> void:
 			house = b
 	var west: Vector3 = house["at"] - Vector3(house["size"].x / 2.0 + 2.0, -0.1, 0)
 	var east: Vector3 = house["at"] + Vector3(house["size"].x / 2.0 + 2.0, 0.6, 0)
-	var hum: AudioStreamPlayer3D = a.hums[0]
+	var hum: AudioStreamPlayer3D = g.world.traffic.cars.map(func(c: Dictionary) -> Array: return c["node"].find_children("*", "AudioStreamPlayer3D", false, false)).filter(func(e: Array) -> bool: return not e.is_empty())[0][0]
 	var old: Node = hum.get_parent()
 	old.remove_child(hum)
 	g.add_child(hum)
@@ -1970,6 +1996,159 @@ func acoustics() -> void:
 	print("      engine: %d Hz in view, %d Hz behind the house, largest step %d Hz, bus %s, %d engines" % [clear, last, step, hum.bus, a.hums.size()])
 	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
 	hum.queue_free()
+
+## Rain on what is above, tyres by ground and speed, wind by height, people by number, the city by the hour.
+func layers_heard() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = false
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	g.weather.set_to("clear", true)
+	var stand := func(at: Vector3, seconds: float) -> void:
+		p.global_position = at
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
+		await wait(seconds)
+	var a: Node = g.sound.place
+	var l: Node = g.sound.layers
+	var loud := func(id: String) -> float: return g.sound.loops[id].volume_db if g.sound.loops[id].playing else -60.0
+	check(l.LOOPS.keys().all(func(id: String) -> bool: return AudioServer.get_bus_index(l.LOOPS[id][0]) > 0 and g.sound.loops[id].bus == StringName(l.LOOPS[id][0])), "every layer plays on its own bus")
+	check(["roof", "tyre", "gust"].all(func(id: String) -> bool: return g.sound.loops[id].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and g.sound.loops[id].stream.get_length() > 5.0), "the layers go round without an end")
+	check(loud.call("roof") < -50.0 and loud.call("metal") < -50.0 and loud.call("brolly") < -50.0, "no rain, no drops")
+	g.weather.set_to("storm", true)
+	await stand.call(Vector3(-60, 0.1, 60), 3.0)
+	check(loud.call("rain") > -8.0 and loud.call("roof") < -45.0, "in the open the rain itself is heard")
+	p.shelter(true)
+	await wait(3.0)
+	check(p.holds_brolly() and loud.call("brolly") > -12.0, "and drops on the umbrella (%.0f dB)" % loud.call("brolly"))
+	var shop: Rect2 = g.world.rooms.filter(func(r: Rect2) -> bool: return a.room_kind(r) == "room" and r.position.x > -400.0)[0]
+	await stand.call(Vector3(shop.get_center().x, 0.1, shop.get_center().y), 3.5)
+	check(loud.call("roof") > -10.0 and loud.call("brolly") < -30.0 and loud.call("rain") < -5.0, "under a roof it drums above (%.0f dB)" % loud.call("roof"))
+	# Beside a road the tyres of others pass, and may be gone at any moment.
+	await stand.call(Vector3(5, 0.1, 9), 1.0)
+	var rolling := false
+	for i in 40:
+		rolling = rolling or l.passing.any(func(one: Dictionary) -> bool: return one["p"].playing and one["p"].volume_db > -30.0)
+		await wait(0.25)
+	check(rolling, "tyres of passing cars are heard")
+	await cars_leave(g)
+	# At the wheel.
+	var car: CharacterBody3D = g.rides.car
+	g.rides._drive()
+	await wait(3.5)
+	check(a.kind == "cabin" and loud.call("metal") > -10.0 and loud.call("roof") < -30.0, "in the car it drums on the metal (%.0f dB)" % loud.call("metal"))
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	var roll := func(at: Vector3, seconds := 2.6) -> Dictionary:
+		car.global_position = at
+		car.rotation.y = 0.0
+		car.slip = 0.0
+		var rough := 0.0
+		var under := {}
+		for i in int(seconds * 60.0):
+			car.speed = 11.0
+			await physics_frame
+			under[g.world.ground.at(p.global_position)] = true
+			rough = maxf(rough, l.amount["tyre_rough"])
+		return {"under": under.keys(), "most rough": rough, "tyre": l.amount["tyre"], "wet": l.amount["tyre_wet"], "rough": l.amount["tyre_rough"], "speed": l.speed}
+	var road := Vector3(1.75, 0.1, 20)
+	var rainy: Dictionary = await roll.call(road)
+	g.weather.set_to("clear", true)
+	var dry: Dictionary = await roll.call(road)
+	var field: Dictionary = await roll.call(Vector3(-60, 0.1, 45))
+	print("      tyres: wet road ", rainy, " dry road ", dry, " field ", field)
+	check(rainy["wet"] > 0.15 and dry["wet"] < 0.01 and dry["tyre"] > 0.2 and dry["most rough"] == 0.0 and field["most rough"] > 0.15, "tyres hiss on wet roads, hum on dry ones and crunch on the field")
+	car.speed = 0.0
+	g.rides._stop_driving()
+	await wait(0.5)
+	# Height, people, hours.
+	p.set_physics_process(false)
+	await stand.call(Vector3(-60, 0.1, 60), 1.5)
+	var down: float = l.amount["gust"]
+	await stand.call(Vector3(-60, 45.0, 60), 1.5)
+	check(down < 0.05 and l.amount["gust"] > 0.2 and l.high > 0.6, "wind grows with height (%.2f to %.2f)" % [down, l.amount["gust"]])
+	p.set_physics_process(true)
+	await stand.call(Vector3(-60, 0.1, 60), 1.0)
+	var alone: float = l.amount["murmur"]
+	var folk: Array = g.crowd.strangers.slice(0, 9)
+	for i in folk.size():
+		folk[i].visible = true
+		folk[i].global_position = p.global_position + Vector3(4, 0, 0).rotated(Vector3.UP, i * 0.7)
+	await wait(0.6)
+	check(alone < 0.02 and l.amount["murmur"] > 0.5, "nine people around you murmur, an empty lawn does not (%.2f)" % l.amount["murmur"])
+	for n: Node3D in folk:
+		n.global_position = Vector3(0, -20, 0)
+	clock.hour = 8.0
+	await wait(0.6)
+	var morning: float = g.sound.goals["city"]
+	clock.hour = 3.0
+	await wait(0.6)
+	check(morning > g.sound.goals["city"] + 8.0 and g.sound.goals["far"] > -25.0, "the city sleeps at night, and is still there far off")
+	clock.hour = 6.9
+	# The city makes room for a voice and for what happens close by.
+	var gain := func(bus: String) -> float: return a.effect(bus, 0 if bus == "Ambience" else 2).volume_db
+	await wait(3.0)
+	check(gain.call("Ambience") > -0.5 and gain.call("World") > -0.5, "nobody speaks, nothing steps back")
+	a.speech.line("Shopkeeper", "He smiles. \"The bread is still warm. Take two.\"")
+	await wait(1.2)
+	var low: float = gain.call("Ambience")
+	check(low < -5.5 and gain.call("World") < -3.0, "the city steps back for a voice (%.1f dB)" % low)
+	a.speech.hush()
+	await wait(0.3)
+	var soon: float = gain.call("Ambience")
+	await wait(3.5)
+	check(soon < -4.0 and gain.call("Ambience") > -0.6, "and comes back slowly")
+	g.sound.play("crash", p.global_position + Vector3(4, 1, 0))
+	await wait(0.4)
+	var dip: float = gain.call("Ambience")
+	await wait(4.0)
+	g.sound.step_at(p.global_position + Vector3(2, 0, 0))
+	await wait(0.4)
+	check(dip < -2.0 and dip > -4.0 and gain.call("Ambience") > -0.6, "a crash close by takes a little of it away, a step does not (%.1f dB)" % dip)
+	# Nothing sounds the same twice in a row.
+	var same := []
+	g.sound.left.clear()
+	g.sound.last.clear()
+	var beyond := []
+	for id: String in g.sound.banks:
+		var many: int = g.sound.banks[id].size()
+		var before := [-1, 0.0]
+		var heard := {}
+		for i in many * 6:
+			g.sound.play(id)
+			var one: Array = g.sound.last[id]
+			if (many > 1 and one[0] == before[0]) or absf(one[1] - before[1]) < 0.004:
+				same.append(id)
+			if absf(one[1] - 1.0) > 0.12:
+				beyond.append(id)
+			before = one
+			heard[one[0]] = true
+			if i == many - 1 and heard.size() < many:
+				same.append(id)
+	check(same.is_empty() and beyond.is_empty(), "no sound plays twice alike in a row, and none is bent far (%s %s)" % [same, beyond])
+	# What it costs.
+	var cost := {}
+	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
+		await stand.call(spot[1], 0.6)
+		var from := Time.get_ticks_usec()
+		for i in 200:
+			a.feel()
+		var felt := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			g.sound._listen()
+		var listened := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			a._process(0.0)
+			l._process(0.0)
+			g.sound._process(0.0)
+		cost[spot[0]] = [felt, listened, (Time.get_ticks_usec() - from) / 200.0]
+	print("      microseconds [places, layers: 4 times a second; each frame]: ", cost)
+	check(cost.values().all(func(c: Array) -> bool: return c[0] + c[1] < 3000.0 and c[2] < 400.0), "listening costs next to nothing")
 
 ## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:

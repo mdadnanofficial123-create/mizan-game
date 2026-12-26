@@ -17,6 +17,7 @@ static var _voices := {}
 
 var game: Node3D
 var speaker: Node3D
+var saying := false
 
 func _ready() -> void:
 	add_to_group("speech")
@@ -87,9 +88,15 @@ func line(heading: String, text: String) -> void:
 	var m := manner(heading, text, speaker)
 	if speaker:
 		Look.talk(speaker.model, true)
+	saying = true
 	_utter(said, m)
 
+## Whether a voice is heard now. The city lowers itself for it.
+func sounding() -> bool:
+	return saying and (DisplayServer.get_name() == "headless" or DisplayServer.tts_is_speaking())
+
 func hush() -> void:
+	saying = false
 	if DisplayServer.get_name() != "headless" and DisplayServer.tts_is_speaking():
 		DisplayServer.tts_stop()
 	if is_instance_valid(speaker):

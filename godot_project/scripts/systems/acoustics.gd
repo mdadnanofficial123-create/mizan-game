@@ -9,6 +9,10 @@ const LOOKS := 10  # Humming engines that are checked for walls at one look.
 const FAR := 24.0  # How far the walls of a street are felt.
 ## Echo: how much, how large, how dull. `slap` is one clear answer from a wall, in dB. `tone` is how bright the
 ## sounds of the city still are, `loss` how many dB of them stay outside.
+## How far the city steps back, in dB: for a voice, for something loud close by, and for the adhan. [Ambience, World]
+const FOR_VOICE := [-7.0, -4.0]
+const FOR_NEAR := [-3.5, 0.0]
+const FOR_ADHAN := [0.0, -5.0]  # The loops of the city are lowered by the soundscape itself.
 const PLACES := {
 	"field": {"wet": 0.0, "size": 0.2, "damp": 0.9, "slap": -60.0, "tone": 15000.0, "loss": 0.0},
 	"street": {"wet": 0.07, "size": 0.42, "damp": 0.75, "slap": -21.0, "tone": 11000.0, "loss": 0.0},
@@ -34,6 +38,11 @@ var now: Dictionary = PLACES["room"].duplicate()
 var gap := 0.0  # How near an open door is, from 0 to 1.
 var hums: Array = []  # Engines of the traffic, trains and aircraft: the group "hum".
 var next := 0
+var speech: Node  # Says whether somebody is speaking.
+var speaking := false
+var close_by := 0.0  # Seconds for which something loud nearby is still heard.
+var adhan := false
+var back := [0.0, 0.0]
 var wait := 0.0
 var turn := 0
 
@@ -64,6 +73,8 @@ static func make_buses() -> void:
 		slap.tap2_level_db = -60.0
 		slap.tap2_pan = -0.3
 		AudioServer.add_bus_effect(i, slap)
+	for id: String in ["Ambience", "World"]:
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(id), AudioEffectAmplify.new())
 
 static func effect(bus: String, i: int) -> AudioEffect:
 	return AudioServer.get_bus_effect(AudioServer.get_bus_index(bus), i)
@@ -74,14 +85,27 @@ func _process(delta: float) -> void:
 		wait = EVERY
 		if is_instance_valid(player) and world:
 			feel()
+			if speech == null:
+				speech = get_tree().get_first_node_in_group("speech")
+			speaking = speech != null and speech.sounding()
 	var k := minf(1.0, delta * 2.6)
 	for id: String in now:
 		now[id] = lerpf(now[id], goal[id], k)
 	_tune()
+	_step_back(delta)
 	for h: Variant in hums:  # A car may have left since the last look.
 		if is_instance_valid(h) and h.get_meta("wall") != h.get_meta("wall_goal"):
 			h.set_meta("wall", move_toward(h.get_meta("wall"), h.get_meta("wall_goal"), delta * 2.2))
 			veil(h, h.get_meta("wall"))
+
+## The city makes room at once and comes back slowly.
+func _step_back(delta: float) -> void:
+	close_by = maxf(close_by - delta, 0.0)
+	for i in 2:
+		var want: float = minf(float(FOR_VOICE[i]) * float(speaking), float(FOR_NEAR[i]) * float(close_by > 0.0)) + float(FOR_ADHAN[i]) * float(adhan)
+		back[i] = lerpf(back[i], want, minf(1.0, delta * (7.0 if want < back[i] else 1.2)))
+	(effect("Ambience", 0) as AudioEffectAmplify).volume_db = back[0]
+	(effect("World", 2) as AudioEffectAmplify).volume_db = back[1]
 
 func _tune() -> void:
 	(effect("Outside", 0) as AudioEffectLowPassFilter).cutoff_hz = now["tone"]
@@ -221,6 +245,8 @@ func _check_hums(p: Vector3) -> void:
 		for h: AudioStreamPlayer3D in hums:
 			if not h.has_meta("wall"):
 				h.bus = "World"
+				if h.pitch_scale == 1.0:  # No two engines of the traffic are alike.
+					h.pitch_scale = randf_range(0.86, 1.14)
 				h.set_meta("wall", 0.0)
 				h.set_meta("wall_goal", 0.0)
 	var done := 0

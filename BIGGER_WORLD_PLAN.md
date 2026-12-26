@@ -1,8 +1,8 @@
 # The bigger world: plan
 
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
-districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) still has to be approved by the user and reviewed by a
-person of knowledge. No model has been made in Blender for this yet.
+districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) is approved by the user as well
+("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
 
@@ -210,6 +210,21 @@ Different from the plan, and still open:
   Step 2 must choose among near roads.
 - Setting up all traffic lights of the island at once takes about 0.3 s. In step 2 they belong to the tiles.
 
+### Everything new must meet on the island
+
+Asked for by the user on 27 December 2026: work done side by side has to come together in one game, not only merge without a clash.
+The island is built from the same pieces as the city, through the same functions, never from copies.
+
+| Piece | On the island today (checked in the code, 27 December) | Needed in step 2 |
+|---|---|---|
+| Lamps, trees | come from the functions of the city, so new models arrive by themselves | keep it so |
+| Kerbs, gutters, road surface, paint, crossings, paving, alleys | drawn by `bigger/ribbons.gd` with old materials | the pieces and shaders of `world/street_kit.gd`, bent along the curve |
+| Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | not there | placed along every road by its kind, from `street_kit.gd` |
+| Breaking, puddles, tyre grip and sound by ground | not there | the same lists as in the city |
+
+Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
+and fails when one kind is missing.
+
 ## 9. Risks
 
 - **Sameness.** Nearly 5,000 buildings from one kit can look alike. Each district needs a few forms of its own and hand-made landmarks.
@@ -320,5 +335,4 @@ every set until its Blender set is finished, so no step waits for models.
 
 ## 12. Open questions for the user
 
-1. Is the small map of Mecca right as a layout?
-2. Who can be the person of knowledge who reviews it?
+1. Who can be the person of knowledge who reviews the map of Mecca?
