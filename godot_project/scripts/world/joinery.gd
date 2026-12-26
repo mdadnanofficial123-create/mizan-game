@@ -578,7 +578,8 @@ static func pot_plant(n: Node3D, high: float, r: float, pot := Color("b5653f")) 
 		Kit.block(n, Vector3(r * 2.7, high * 0.8, r * 2.7), Vector3(0, high * 0.4, 0))
 	_turned(n, [Vector2(r * 0.62, 0), Vector2(r * 0.70, h * 0.08), Vector2(r * 0.94, h * 0.78), Vector2(r * 1.06, h * 0.80), Vector2(r * 1.06, h), Vector2(r * 0.92, h), Vector2(r * 0.9, h * 0.88), Vector2(0, h * 0.88)], Vector3.ZERO, pot, 0.75, 22)
 	_turned(n, [Vector2(r * 0.8, 0), Vector2(r * 0.95, 0.02), Vector2(r * 0.9, 0.022), Vector2(0, 0.012)], Vector3.ZERO, pot.darkened(0.1), 0.75, 22)
-	load("res://scripts/world/flora.gd").bush(n, Vector3(0, h + (high - h) * 0.5, 0), Vector3(r * 1.35, (high - h) * 0.52, r * 1.35))
+	var flora: GDScript = load("res://scripts/world/flora.gd")
+	flora.still(flora.bush(n, Vector3(0, h + (high - h) * 0.5, 0), Vector3(r * 1.35, (high - h) * 0.52, r * 1.35)))
 
 static func vase(n: Node3D, at: Vector3, high: float, c: Color, flowers := true) -> void:
 	_turned(n, [Vector2(high * 0.18, 0), Vector2(high * 0.30, high * 0.25), Vector2(high * 0.32, high * 0.45), Vector2(high * 0.14, high * 0.8), Vector2(high * 0.19, high), Vector2(high * 0.15, high * 0.98), Vector2(0, high * 0.8)], at, c, 0.25, 22)

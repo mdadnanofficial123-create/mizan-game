@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley;
 global uniform vec3 wind;
 global uniform float wet;
 uniform sampler2D leaf : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float calm = 1.0;  // Close to 0 for plants in a room.
 uniform vec3 tint : source_color = vec3(1.0);
 varying float own;
 varying float light_in;
@@ -20,7 +21,7 @@ void vertex() {
 	vec2 dir = normalize(vec2(wind.x, wind.z) + vec2(0.001));
 	vec2 move = dir * (wave + 0.5) * gust * wind.y * up * up * 0.011;
 	vec3 flutter = vec3(sin(t * 5.0 + world.x * 3.0 + world.y * 4.0), sin(t * 6.3 + world.z * 3.7 + world.x * 2.0), sin(t * 5.6 + world.y * 3.1)) * COLOR.g * (0.012 + 0.07 * wind.y);
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(vec3(move.x, 0.0, move.y) + flutter, 0.0)).xyz;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4((vec3(move.x, 0.0, move.y) + flutter) * calm, 0.0)).xyz;
 }
 
 void fragment() {

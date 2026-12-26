@@ -41,29 +41,59 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	env.sky = s
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_density = 0.003
 	env.fog_sky_affect = 0.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.ssao_enabled = true
+	rich(load("res://scripts/options.gd").on("light"))
 	sun.add_to_group("sun")
+	sun.set_meta("day", self)
 	sun.shadow_enabled = load("res://scripts/options.gd").on("shadows")
 	sun.directional_shadow_max_distance = 60.0
 	sun.light_angular_distance = 0.6
 	apply(PrayerClock.hour)
 
-var fog := 0.003
+## Light that bounces from sunlit ground and walls, reflections, and the tone of a camera. LIGHT_TEST leaves parts out.
+func rich(yes: bool) -> void:
+	var without := OS.get_environment("LIGHT_TEST")
+	yes = yes and not without.contains("old")
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if yes else Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.15 if yes else 1.0
+	env.adjustment_enabled = yes
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.12
+	env.ssil_enabled = yes and not without.contains("ssil")
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.9
+	env.ssr_enabled = yes and not without.contains("ssr")
+	env.ssr_max_steps = 48
+	env.sdfgi_enabled = yes and without.contains("+sdfgi")
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.3
+	env.sdfgi_use_occlusion = true
+	env.glow_intensity = 0.35 if yes else 0.5
+	env.glow_bloom = 0.03 if yes else 0.0
 
-func _process(_delta: float) -> void:
+var fog := 0.003
+var is_room := Callable()  # Tells whether a point is indoors.
+var room := 0.0
+var room_shown := 0.0
+
+func _process(delta: float) -> void:
 	# The sun moves in steps too small to see. Rain clouds and lightning count at once.
 	var now := Vector4(PrayerClock.hour, gloom, mist, flash)
+	var cam := get_viewport().get_camera_3d()
+	if cam and is_room.is_valid():
+		room = move_toward(room, 1.0 if env.adjustment_enabled and is_room.call(cam.global_position) and cam.global_position.y < 4.5 else 0.0, delta * 2.0)
+	if absf(room - room_shown) > 0.02 or (room != room_shown and room in [0.0, 1.0]):
+		room_shown = room
+		shown.x = -9.0
 	if sun and (absf(now.x - shown.x) > 0.004 or absf(now.y - shown.y) + absf(now.z - shown.z) > 0.002 or now.w != shown.w):
 		shown = now
 		apply(PrayerClock.hour)
 	# High up the air is thin, and the city lies clear below, with its shadows.
-	var cam := get_viewport().get_camera_3d()
 	var high := clampf((cam.global_position.y - 15.0) / 60.0, 0.0, 1.0) if cam else 0.0
 	env.fog_density = fog * lerpf(1.0, 0.35, high)
 	if sun and absf(sun.directional_shadow_max_distance - lerpf(60.0, 260.0, high)) > 4.0:
@@ -108,7 +138,9 @@ func apply(h: float) -> void:
 		env.fog_light_color = hor.lerp(grey, maxf(gloom, mist) * 0.8)
 	sky.set_shader_parameter("gloom", gloom)
 	fog = 0.003 + 0.004 * gloom + 0.028 * mist
-	env.ambient_light_energy += flash * 1.6
+	env.ambient_light_color = env.ambient_light_color.lerp(Color("e9dcc8"), room * 0.65)
+	env.ambient_light_energy *= (1.0 - 0.32 * room) * (1.0 + (0.45 * night if env.adjustment_enabled else 0.0))
+	env.ambient_light_energy += flash * 1.6 * (1.0 - 0.6 * room)
 	var lit := smoothstep(0.1, 0.6, night)
 	if is_equal_approx(lit, lit_shown):
 		return

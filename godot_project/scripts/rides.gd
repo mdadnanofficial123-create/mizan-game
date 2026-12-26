@@ -16,6 +16,7 @@ var traffic: Node3D
 var mode := ""  # "", "bike", "bus", "lift" or "drive"
 var bike: Node3D
 var bike_spot: Area3D
+var bike_shape: CollisionShape3D  # Stops people while the bicycle stands by itself.
 var car: CharacterBody3D  # The one being driven, or the family car.
 var car_spot: Area3D
 var fleet: Array[CharacterBody3D] = []
@@ -124,12 +125,21 @@ func _build_bike() -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		Kit.limb(pedals, Vector3(s * 0.05, 0, 0), Vector3(s * 0.05, s * 0.09, 0), 0.01, 0.01, steel, 5)
 		Kit.box(pedals, Vector3(0.08, 0.02, 0.06), Vector3(s * 0.09, s * 0.09, 0), dark)
+	var solid := StaticBody3D.new()
+	bike_shape = CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.26, 0.76, 1.3)
+	bike_shape.shape = box
+	bike_shape.position.y = 0.39
+	solid.add_child(bike_shape)
+	b.add_child(solid)
 	return b
 
 func ride_bike() -> void:
 	if mode != "" or game.busy:
 		return
 	mode = "bike"
+	bike_shape.disabled = true
 	bike.reparent(player.model, false)
 	bike.position = Vector3.ZERO
 	bike.rotation = Vector3.ZERO
@@ -147,6 +157,7 @@ func leave_bike() -> void:
 	bike.scale = Vector3.ONE * (1.0 if player.anim == null else player.bike_size())
 	bike.global_position = player.global_position + Vector3(0, -player.global_position.y, 0) + Vector3(0.55, 0, 0).rotated(Vector3.UP, turn)
 	bike.rotation = Vector3(0, turn, 0.12)
+	bike_shape.set_deferred("disabled", false)
 
 # --- Bus ---------------------------------------------------------------------
 

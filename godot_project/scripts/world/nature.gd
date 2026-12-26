@@ -23,7 +23,7 @@ func setup(w: Node3D, who: Node3D) -> void:
 	leaves = _falling_leaves()
 	drops = _rain()
 	roofs = GPUParticlesCollisionHeightField3D.new()
-	roofs.size = Vector3(48, 40, 48)
+	roofs.size = Vector3(56, 60, 56)
 	roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
 	roofs.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	roofs.visible = false
@@ -50,9 +50,10 @@ func _process(delta: float) -> void:
 	drops.amount_ratio = clampf(rain, 0.05, 1.0)
 	roofs.visible = drops.emitting
 	drops.global_position = at + Vector3(-wind.x * wind.y * 3.0, 13.0, -wind.z * wind.y * 3.0)
-	if Vector2(roofs.global_position.x - at.x, roofs.global_position.z - at.z).length() > 9.0:
-		roofs.global_position = Vector3(roundf(at.x / 4.0) * 4.0, 18.0, roundf(at.z / 4.0) * 4.0)
+	if Vector2(roofs.global_position.x - at.x, roofs.global_position.z - at.z).length() > 6.0:
+		roofs.global_position = Vector3(roundf(at.x / 4.0) * 4.0, 28.0, roundf(at.z / 4.0) * 4.0)
 	_leaves_near(at)
+	leaves.visible = not world.is_indoors(eye.global_position if eye else at)
 
 ## Leaves only fall where there are trees, and more of them in a strong wind.
 func _leaves_near(at: Vector3) -> void:
@@ -119,6 +120,9 @@ func _rain() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = 5200
 	p.lifetime = 1.15
+	# A drop falls a quarter of a metre in one step, and stops 0.35 m above what it hits, so none gets below a ceiling.
+	p.fixed_fps = 60
+	p.collision_base_size = 0.35
 	p.emitting = false
 	p.visibility_aabb = AABB(Vector3(-20, -18, -20), Vector3(40, 24, 40))
 	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY

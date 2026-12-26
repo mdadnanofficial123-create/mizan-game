@@ -6,7 +6,8 @@ const BUSES := {"Master": "Everything", "World": "Actions and objects", "Steps":
 ## Switches: id: [section, name, note, on at first]
 const FLAGS := {
 	"fullscreen": ["picture", "Full screen", "", false], "vsync": ["picture", "Smooth picture (V-Sync)", "Turn it off if the mouse feels slow", true],
-	"shadows": ["picture", "Shadows", "Turning them off helps a slow computer", true], "shake": ["picture", "The view shakes", "After a blow or a crash", true],
+	"shadows": ["picture", "Shadows", "Turning them off helps a slow computer", true], "light": ["picture", "Rich light", "Bounced light, reflections and the tone of a camera. Off helps a slow computer", true],
+	"shake": ["picture", "The view shakes", "After a blow or a crash", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
 	"deaths": ["content", "People can die", "Off: people who are badly hurt still live", true],
 	"mortal": ["content", "You can die", "Off: you faint and wake up in the hospital, whatever happens", true],
@@ -66,6 +67,8 @@ static func apply(at: Node) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if on("vsync") else DisplayServer.VSYNC_DISABLED)
 	for l: Node in at.get_tree().get_nodes_in_group("sun"):
 		(l as DirectionalLight3D).shadow_enabled = on("shadows")
+		if l.has_meta("day"):
+			l.get_meta("day").rich(on("light"))
 	var p := at.get_tree().get_first_node_in_group("player")
 	if p:
 		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")

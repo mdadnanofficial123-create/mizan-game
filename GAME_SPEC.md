@@ -108,6 +108,8 @@ All paths are inside `godot_project/`.
 | Building the city | While `Kit.building` is true, meshes stay off the graphics card until `Kit.finish()`. Use `Kit.real(mesh)` where the surfaces are needed at once and `Kit.bounds(mesh)` for the size |
 | Signs | `world.sign_board` remembers every board in `world.signs`; `tests/signs.gd` finds boards that are covered, and meshes that would be invisible |
 | Solid furniture | `tests/solid.gd` (headless) lists furniture in any room that can be walked through. Leaves of trees are left out |
+| Rain and rooms | `tests/rain.gd` (needs a window) walks into 11 places during a storm and counts how much rain shows. All rooms should be near 0 |
+| Light | `day_light.gd` `rich()`: AgX tone, SSIL, SSR. `is_room` makes rooms warmer. Settings flag `light`. SDFGI was tried and left out: it drew a dark band on walls in rooms |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |

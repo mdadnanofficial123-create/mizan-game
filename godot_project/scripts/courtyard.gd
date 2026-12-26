@@ -73,6 +73,7 @@ func _ready() -> void:
 	light_node = light
 	add_child(light)
 	light.setup($DirectionalLight3D, $WorldEnvironment)
+	light.is_room = world.is_indoors
 	missions = Missions.new()
 	missions.game = self
 	add_child(missions)

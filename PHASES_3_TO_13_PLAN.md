@@ -176,6 +176,18 @@ Added after that. Textures start now, directly after the draw distance:
   round corners, courtyards, domes, arcades, pitched and flat roofs.
 - [x] A detailed overbridge (User). Three over roads, and the footbridge over the river is open.
 - [x] Detailed furniture and interior decoration in homes, shops and halls (User). All of it is solid, checked by `tests/solid.gd`.
+- [ ] Closer to present-day graphics (User, 26 December 2026: "way behind", and realistic characters and mocap are needed).
+  In this order, each measured and shown to the user:
+  1. Light: bounced light, reflections, better shadows and tone. Needs no files. Done: bounced light on screen, reflections, camera tone, warm rooms.
+  2. Photographed surfaces (brick, plaster, wood, cloth, ground) instead of self-made ones. Needs files, user approves first.
+  3. Realistic people on a proper human base, with our clothes and choices kept. Needs files, user approves first.
+  4. Mocap for walking, running, sitting, talking, fighting, falling. Prayer and wudu stay hand-made until checked by a
+     person of knowledge, or are recorded with one. Needs files, user approves first.
+  5. Realistic buildings and vehicles as ready-made or AI-made assets, not drawn by code (User, 26 December 2026). Code only
+     places them and adds doors, rooms, collision and window light. Nothing may cost money. AI-made models are fine if a
+     free tool runs on the user's computer or its free licence allows use in a game.
+  6. Vehicles and bicycles in detail, with collision that follows their shape instead of one plain box (User).
+  Can wait for phase 13: faces that act in close-up, hair strands, cloth that moves by itself.
 - [ ] Before drawing the bigger map, study the maps of GTA, Assassin's Creed and Red Dead Redemption online, for
   inspiration only (User).
 - [ ] When the map grows (User): curved roads, bends, winding alleys and uneven blocks as in a real city, not a grid.

@@ -53,6 +53,19 @@ static func stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Bas
 		group.add_child(mi)
 	return group
 
+## Takes the wind away from a plant that stands in a room.
+static func still(plant: Node3D) -> void:
+	for mi: MeshInstance3D in plant.get_children():
+		for i in mi.mesh.get_surface_count():
+			var from := mi.mesh.surface_get_material(i) as ShaderMaterial
+			if from == null:
+				continue
+			if not _looks.has(from):
+				var m := from.duplicate() as ShaderMaterial
+				m.set_shader_parameter("calm", 0.0)
+				_looks[from] = m
+			mi.set_surface_override_material(i, _looks[from])
+
 static func _look(kind: String) -> ShaderMaterial:
 	if not _looks.has(kind):
 		var m := ShaderMaterial.new()

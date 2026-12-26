@@ -3,6 +3,7 @@ shader_type spatial;
 global uniform vec3 wind;
 global uniform float wet;
 uniform sampler2DArray skins : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float calm = 1.0;  // Close to 0 for plants in a room.
 uniform vec3 tint : source_color = vec3(0.43, 0.34, 0.26);
 uniform float layer = 13.0;
 
@@ -16,7 +17,7 @@ void vertex() {
 	float wave = sin(t * 1.3 + root.x * 0.35 + root.z * 0.27) * 0.6 + sin(t * 2.7 + own * 40.0) * 0.25;
 	vec2 dir = normalize(vec2(wind.x, wind.z) + vec2(0.001));
 	vec2 move = dir * (wave + 0.5) * gust * wind.y * up * up * 0.011;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(move.x, 0.0, move.y, 0.0)).xyz;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(move.x, 0.0, move.y, 0.0) * calm).xyz;
 }
 
 void fragment() {
