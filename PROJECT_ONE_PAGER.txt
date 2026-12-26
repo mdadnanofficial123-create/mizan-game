@@ -11,7 +11,7 @@ Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
-Next: meters that matter, with fat and muscle; every vehicle and
+Next: every vehicle and
 plane usable; breakable fences, poles and signs (asked for on 26 December). Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -61,6 +61,10 @@ WHAT WORKS TODAY
   and news; what you did; how you are.
 - All 78 items have a model of their own. They are used for the pictures now, on shelves and in the hand later.
 - Click the big map, or use Navigate on the phone, and a blue line shows the way with the next turn. It keeps to roads.
+- Six meters under the small map: health, breath, food, water, energy, calm. Tired people have less breath, their eyes
+  fall shut, and at the wheel that is dangerous. Thirst, hunger and stress show at the edges of the view.
+- Fat and muscle change over days with food, water and movement. The body shows it, and speed, breath and force follow.
+  People in the street have different builds.
 - A loading screen with a real progress bar between the menu and the world. The city takes about 11 to 13 seconds on
   the main computer, a few seconds longer the first time after a change, when the movements are worked out and stored.
 - The date (or the age, in the story) stands above the clock.

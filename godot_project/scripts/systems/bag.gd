@@ -5,7 +5,7 @@ var game: Node3D
 var items: Dictionary = GameState.load_json("res://data/items.json")
 
 func most() -> float:
-	return 14.0 + 2.0 * GameState.skill("fitness")
+	return 14.0 + 2.0 * GameState.skill("fitness") + 6.0 * maxf(0.0, game.city.physique.shape().y)
 
 func list(where := "bag") -> Array:
 	return GameState.city.get_or_add(where, [])
@@ -131,7 +131,7 @@ func _use(s: Array) -> bool:
 
 func eat(id: String) -> void:
 	await game.city.meals.have(id, items[id])
-	game.city.needs.eat(items[id])
+	game.city.needs.eat(items[id], id)
 	game.city.body.heal(float(items[id].get("food", 0)) * 0.12 + float(items[id].get("water", 0)) * 0.06)
 	if not GameState.city.get("said_bismillah", false):
 		GameState.city["said_bismillah"] = true

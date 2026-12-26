@@ -4,6 +4,7 @@ extends Node
 
 signal stats_changed
 signal deed_recorded(entry: Dictionary)
+signal practised(skill: String, points: float)
 signal learned(skill: String, level: int)
 
 const SAVE_VERSION := 5
@@ -191,6 +192,7 @@ func skill(id: String) -> int:
 func practise(id: String, points: float) -> void:
 	if not city.has("skills"):
 		return
+	practised.emit(id, points)
 	var before := skill(id)
 	city["skills"][id] = float(city["skills"].get(id, 0.0)) + points
 	if skill(id) > before:

@@ -29,6 +29,8 @@ func wear() -> void:
 	if GameState.outfit != "everyday":
 		body.erase("top")  # The favourite colour is for everyday clothes.
 	look.merge(body, true)
+	if GameState.explore and game.city and game.city.physique:
+		look["shape"] = (game.city.physique.shape() * 10.0).round() / 10.0
 	var kind: String = {"man": "adult", "woman": "young_adult"}.get(group(), "child")
 	game.player.dress(kind, look)
 

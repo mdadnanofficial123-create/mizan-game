@@ -181,7 +181,7 @@ func blow() -> void:
 	n.anim.play("clinched_hit", 0.04)
 	grip = minf(1.0, grip + 0.05)
 	_count(n, "strike")
-	if game.city.harm.hurt(n, (4.0 if tired else 7.0) * (0.25 if game.fight.sparring else 1.0), ["nose", "lip", "brow_l", "cheek_l"].pick_random(), 0.45 if randf() < 0.5 and not game.fight.sparring else -0.4):
+	if game.city.harm.hurt(n, (4.0 if tired else 7.0) * game.city.physique.force() * (0.25 if game.fight.sparring else 1.0), ["nose", "lip", "brow_l", "cheek_l"].pick_random(), 0.45 if randf() < 0.5 and not game.fight.sparring else -0.4):
 		_drop(false)
 
 ## Blows and throws against somebody who did not begin it are wrongs of their own.

@@ -93,6 +93,8 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 	greeter.minor = true
 	add_child(greeter)
 
+const SHAPES := [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5, -0.2), Vector2(0.9, 0), Vector2(0.1, 0.7), Vector2(0.3, 0.3)]
+
 func _person(type: String) -> Node3D:
 	var t: Dictionary = info["types"][type]
 	var n := Walker.new()
@@ -104,6 +106,8 @@ func _person(type: String) -> Node3D:
 	look["skin"] = info["skins"][rng.randi() % info["skins"].size()]
 	if t["model"] != "elder":
 		look["hair"] = info["hairs"][rng.randi() % info["hairs"].size()]
+	if t["model"] != "child":  # Bodies differ, as they do in any street.
+		look["shape"] = SHAPES[absi(hash(type + str(strangers.size()))) % SHAPES.size()]
 	n.dress(t["model"], look)
 	n.crowd = self
 	var tall := rng.randf_range(0.94, 1.05)

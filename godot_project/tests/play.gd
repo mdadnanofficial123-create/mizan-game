@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -175,6 +175,7 @@ func _initialize() -> void:
 		"street": await street()
 		"brawl": await brawl()
 		"guide": await guide()
+		"physique": await physique()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -2369,3 +2370,68 @@ func guide() -> void:
 	await sheet("Home")
 	await wait(0.3)
 	check(way.on and way.name_text == "Home", "the phone shows the way home (%s)" % way.name_text)
+
+## Fat, muscle and the meters that change how the game plays.
+func physique() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var ph: Node = g.city.physique
+	var c: Dictionary = gs.city
+	g.city.director.gap = 1e9
+	p.global_position = LAWN
+	var front := func() -> float:  # How far the body reaches forward.
+		var most := 0.0
+		var a: Array = (g.actions.Look.skeleton_of(p.model).get_node("Body") as MeshInstance3D).mesh.surface_get_arrays(0)
+		for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			if v.y > 0.95 and v.y < 1.15:
+				most = maxf(most, v.z)
+		return most
+	var slim: float = front.call()
+	c["food"] = 95.0
+	for i in 12:
+		c["food"] = 95.0
+		g.city.needs.eat(g.city.bag.items["date_cake"], "date_cake")
+	check(ph.fat > 60.0 and ph.full > 0.0, "eating far too much makes you fat (%.0f) and heavy" % ph.fat)
+	check(front.call() > slim + 0.03, "and the belly shows it (%.3f, was %.3f)" % [front.call(), slim])
+	check(ph.weight() > 80.0 and ph.speed() < 0.9 and ph.breath() > 1.2, "more weight, less speed, less breath (%.0f kg)" % ph.weight())
+	var fat: float = ph.fat
+	c["food"] = 5.0
+	g.city.needs.pass_time(16.0)
+	check(ph.fat < fat - 5.0, "hunger takes it away again (%.0f)" % ph.fat)
+	fat = ph.fat
+	c.merge({"food": 60.0, "water": 60.0, "energy": 90.0}, true)
+	var strong: float = ph.muscle
+	key(KEY_SHIFT, true)
+	key(KEY_W, true)
+	await wait(4.0)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	check(ph.fat < fat, "running burns fat")
+	ph.work(20.0)
+	var fed: float = ph.muscle - strong
+	strong = ph.muscle
+	c["water"] = 5.0
+	ph.work(20.0)
+	check(fed > 5.0 and ph.muscle - strong < fed * 0.5, "training builds muscle, and little of it without water (%.1f and %.1f)" % [fed, ph.muscle - strong])
+	ph.muscle = 85.0
+	var hard: float = ph.force()
+	ph.muscle = 15.0
+	check(hard > 1.3 and ph.force() < 0.95, "muscle gives force (%.2f and %.2f)" % [hard, ph.force()])
+	# Tiredness takes breath away and closes the eyes.
+	c.merge({"water": 60.0, "energy": 8.0}, true)
+	g.city.body.stamina = 1.0
+	await wait(6.0)
+	check(g.city.body.stamina < 0.6, "tired people have less breath (%.2f)" % g.city.body.stamina)
+	var closed := 0.0
+	g.hud.strain.next = 0.1
+	for i in 40:
+		await process_frame
+		closed = maxf(closed, g.hud.strain.lid)
+	check(closed > 0.9 and g.hud.strain.nod, "and their eyes fall shut")
+	c.merge({"energy": 90.0, "stress": 10.0}, true)
+	await wait(1.5)
+	check(g.hud.strain.lid < 0.05, "rest opens them again")
+	c["fat"] = 90.0
+	gs.save_game()
+	gs.load_game()
+	check(is_equal_approx(float(gs.city["fat"]), 90.0), "the body is saved")

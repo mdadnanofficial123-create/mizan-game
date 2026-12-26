@@ -39,6 +39,7 @@ func hurt(amount: float, why := "") -> void:
 	if not GameState.explore or fainting or amount <= 0.0:
 		return
 	amount *= 0.6 if int(GameState.city.get("ease", 0)) > 0 else 1.0
+	amount *= game.city.physique.felt()
 	health -= amount
 	flash = 1.0
 	rest_for = 1.2
@@ -69,9 +70,11 @@ func _physics_process(delta: float) -> void:
 	var p: CharacterBody3D = game.player
 	var c := GameState.city
 	var moving := Vector2(p.velocity.x, p.velocity.z).length()
-	var fit := 1.0 + 0.12 * GameState.skill("fitness")
+	var fit: float = (1.0 + 0.12 * GameState.skill("fitness")) / game.city.physique.breath()
 	var running: bool = p.ride == null and p.is_on_floor() and moving > p.walk_speed * 1.25 and not p.frozen
 	rest_for = maxf(0.0, rest_for - delta)
+	var most: float = game.city.physique.breath_most()
+	stamina = move_toward(stamina, most, delta * 0.1) if stamina > most else stamina
 	if running:
 		stamina = maxf(0.0, stamina - delta / (15.0 * fit))
 		rest_for = 0.5
@@ -81,11 +84,11 @@ func _physics_process(delta: float) -> void:
 		rest_for = 0.4
 	elif rest_for <= 0.0:
 		var body := clampf((float(c.get("energy", 50)) + float(c.get("water", 50))) / 110.0, 0.35, 1.0)
-		stamina = minf(1.0, stamina + delta / (9.0 if moving < 0.3 else 15.0) * body * (1.4 if not p.seat.is_empty() else 1.0))
+		stamina = minf(most, stamina + delta / (9.0 if moving < 0.3 else 15.0) * body * (1.4 if not p.seat.is_empty() else 1.0))
 	if stamina <= 0.0 and not p.winded and game.sport.phase == "":
 		p.winded = true
 		game.sound.play("breath")
-	elif p.winded and stamina > 0.3 and game.sport.phase == "":
+	elif p.winded and stamina > 0.3 * most and game.sport.phase == "":
 		p.winded = false
 	# Wounds close slowly, faster in a body that is fed and rested.
 	var hours := delta / PrayerClock.seconds_per_hour * PrayerClock.pace if PrayerClock.running else 0.0

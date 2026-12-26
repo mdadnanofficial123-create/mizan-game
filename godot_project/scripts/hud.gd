@@ -3,6 +3,7 @@ extends Control
 ## and everything spoken or shown as text shares the subtitle area at the bottom.
 
 const GuidePanel := preload("res://scripts/ui/guide_panel.gd")
+const Strain := preload("res://scripts/ui/strain.gd")
 const Vitals := preload("res://scripts/ui/vitals.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
@@ -44,6 +45,7 @@ var show_all := false
 var notes := 0
 var meter_box: VBoxContainer
 var vitals: Control
+var strain: Control
 var guide_panel: Control
 var stats: VBoxContainer
 var corner: VBoxContainer  # Hour, prayers, small map and body.
@@ -143,6 +145,9 @@ func _build_map() -> void:
 	corner.add_child(dots)
 	map = Minimap.new()
 	corner.add_child(map)
+	strain = Strain.new()
+	add_child(strain)
+	move_child(strain, 0)
 	vitals = Vitals.new()
 	corner.add_child(vitals)
 
@@ -245,6 +250,7 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	map.goals = goals
 	city.world = world
 	vitals.game = player.get_parent()
+	strain.game = player.get_parent()
 	city.player = player
 	city.goals = goals
 

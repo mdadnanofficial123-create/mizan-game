@@ -204,7 +204,7 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 
 ## What a blow does to the body. A push only bruises.
 func _damage(n: Node3D, clip: String, kind: String) -> bool:
-	var strong := 1.0 + 0.08 * GameState.skill("defence")
+	var strong: float = (1.0 + 0.08 * GameState.skill("defence")) * (game.city.physique.force() if GameState.explore else 1.0)
 	var amount: float = {"jab": 5.0, "strike": 8.0, "hook": 10.0, "front_kick": 13.0}.get(clip, 1.5) * strong
 	var arm: Array = game.city.arms.now() if clip.begins_with("swing") else []
 	if arm:

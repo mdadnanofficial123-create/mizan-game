@@ -399,6 +399,8 @@ func _physics_process(delta: float) -> void:
 		if player.model.visible:
 			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
 		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, 5.8 + absf(car.speed) * 0.12, minf(1.0, delta * 2.0))
+		if GameState.explore and game.hud.strain.nod:  # Asleep at the wheel for a second.
+			car.rotation.y += delta * 0.35 * clampf(car.speed / 8.0, 0.0, 1.0) * (1.0 if int(game.hud.strain.time) % 2 == 0 else -1.0)
 		if absf(car.speed) > 1.0:
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():

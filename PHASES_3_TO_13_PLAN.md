@@ -132,8 +132,8 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 - [x] The phone looks like a phone, the bag like a bag and the journal like a book.
 - [x] The arrow for the player on the map points the right way, also inside vehicles. Route guidance like a GPS.
 - [ ] Every vehicle can be used, planes included.
-- [ ] Meters for tiredness and the other needs on the screen, and they change how the game plays. A line of text is not enough.
-- [ ] Fat and muscle change with food, water and exercise, and the body shows it.
+- [x] Meters for tiredness and the other needs on the screen, and they change how the game plays. A line of text is not enough.
+- [x] Fat and muscle change with food, water and exercise, and the body shows it.
 - [ ] Fences, steel fences, poles and traffic signs can be broken.
 
 ## Phase 6B: shops, looks and real goods

@@ -16,7 +16,8 @@ func rate() -> float:
 func add(what: String, by: float) -> void:
 	c[what] = clampf(float(c.get(what, 50.0)) + by, 0.0, 100.0)
 
-func eat(item: Dictionary) -> void:
+func eat(item: Dictionary, id := "") -> void:
+	game.city.physique.ate(id, float(item.get("food", 0)))
 	add("food", float(item.get("food", 0)))
 	add("water", float(item.get("water", 0)))
 	add("energy", float(item.get("energy", 0)))
@@ -31,6 +32,7 @@ func patience() -> float:
 ## Hours that pass at once: a nap, a night, a ride.
 func pass_time(hours: float, asleep := false) -> void:
 	var r := rate() * (0.45 if asleep else 1.0)
+	game.city.physique.pass_time(hours, asleep)
 	add("food", -4.2 * hours * r)
 	add("water", -5.5 * hours * r * (1.7 if game.weather.now == "hot" and not asleep else 1.0))
 	add("energy", 12.5 * hours if asleep else -2.6 * hours * r)
@@ -47,6 +49,8 @@ func signs() -> Array:
 		out.append(["On edge", float(c["stress"]) > 85.0])
 	if game.city.bag.weight() > game.city.bag.most():
 		out.append(["Heavy bag", false])
+	if game.city.physique.full > 0.0:
+		out.append(["Too full", false])
 	if game.nature.wet > 0.5 and game.weather.raining() and not game.player.indoors and not sheltered():
 		out.append(["Soaked", false])
 	return out
@@ -76,13 +80,14 @@ func _process(delta: float) -> void:
 	if game.world.is_garden(p.global_position):
 		add("stress", -delta * 0.1)
 	var heavy: bool = game.city.bag.weight() > game.city.bag.most()
-	p.pace = (0.78 if float(c["energy"]) < 15.0 else 1.0) * (0.9 if float(c["food"]) < 10.0 or float(c["water"]) < 10.0 else 1.0) * (0.72 if heavy else 1.0)
+	p.pace = (0.78 if float(c["energy"]) < 15.0 else 1.0) * (0.9 if float(c["food"]) < 10.0 or float(c["water"]) < 10.0 else 1.0) * (0.72 if heavy else 1.0) * game.city.physique.speed()
 	p.weary = float(c["energy"]) < 10.0 or heavy
 	for s: Array in signs():
 		if not warned.has(s[0]):
 			warned[s[0]] = PrayerClock.hour
-			var line: String = {"Tired": "Your eyes are heavy. Sit for a while, drink tea, or sleep.", "Thirsty": "Your mouth is dry. Find some water.", "Hungry": "Your stomach reminds you that you have not eaten.", "On edge": "Your shoulders are tight. A prayer, a walk in the park or a good talk would help.", "Heavy bag": "The bag cuts into your shoulder. You cannot run with this much.", "Soaked": "You are getting soaked. An umbrella would have been wise."}[s[0]]
-			game.hud.show_toast(line)
+			var line: String = {"Tired": "Your eyes are heavy. Sit for a while, drink tea, or sleep.", "Thirsty": "Your mouth is dry. Find some water.", "Hungry": "Your stomach reminds you that you have not eaten.", "On edge": "Your shoulders are tight. A prayer, a walk in the park or a good talk would help.", "Too full": "", "Heavy bag": "The bag cuts into your shoulder. You cannot run with this much.", "Soaked": "You are getting soaked. An umbrella would have been wise."}[s[0]]
+			if line != "":
+				game.hud.show_toast(line)
 	if float(c["energy"]) <= 0.0 and not game.busy and p.is_on_floor() and game.rides.mode == "":
 		game._guard(_collapse)
 

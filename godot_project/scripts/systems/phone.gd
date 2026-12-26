@@ -265,6 +265,10 @@ func _journal_self() -> Array:
 	var rows := [{"text": "Your body", "kind": "head"}]
 	for q: Array in [["Health", game.city.body.health, "b8443c"], ["Energy", c["energy"], "c98a2e"], ["Food", c["food"], "a8662e"], ["Water", c["water"], "3f7fa8"], ["Stress", c["stress"], "7a5a8a"]]:
 		rows.append({"text": q[0], "kind": "gauge", "share": float(q[1]) / 100.0, "color": q[2]})
+	var ph: Node = game.city.physique
+	rows.append({"text": "%s, %d kg" % [ph.words(), roundi(ph.weight())], "note": "Eating past the full mark adds fat. Hunger takes it, and later muscle. Movement with food and water builds strength."})
+	for q: Array in [["Fat", ph.fat, "c9a24a"], ["Muscle", ph.muscle, "8a4a3a"]]:
+		rows.append({"text": q[0], "kind": "gauge", "share": float(q[1]) / 100.0, "color": q[2]})
 	rows.append({"text": "Where your money came from", "kind": "head"})
 	var inc: Dictionary = c["income"]
 	for q: Array in [["Clean", "clean"], ["Doubtful", "doubtful"], ["Wrong", "wrong"]]:

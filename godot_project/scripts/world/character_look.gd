@@ -5,12 +5,14 @@ extends RefCounted
 const Alive := preload("res://scripts/world/alive.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Rig := preload("res://scripts/world/rig.gd")
+const Figure := preload("res://scripts/world/figure.gd")
 const Face := preload("res://scripts/world/face.gd")
 
 const EYES := ["#4a2f1a", "#5d3c20", "#39251a", "#6b5a34", "#3e4a3a"]
 
 static var _bodies := {}
 static var _meshes := {}
+static var _bent := {}  # Layers of a fuller, thinner or stronger body.
 static var _material: ShaderMaterial
 
 static func body_name(kind: String, look: Dictionary) -> String:
@@ -59,7 +61,7 @@ static func person(kind: String, look: Dictionary) -> Node3D:
 static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
 	var sk := skeleton_of(model)
 	model.set_meta("look", look)
-	(sk.get_node("Body") as MeshInstance3D).mesh = _merged(body_name(kind, look), layers(kind, look))
+	(sk.get_node("Body") as MeshInstance3D).mesh = _merged(body_name(kind, look), layers(kind, look), look.get("shape", Vector2.ZERO))
 
 ## Which layers this look needs, and the colour of each.
 static func layers(kind: String, look: Dictionary) -> Array:
@@ -187,12 +189,22 @@ static func _body(body: String) -> Dictionary:
 	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count()}
 	return _bodies[body]
 
-static func _merged(body: String, list: Array) -> ArrayMesh:
-	var key := body + str(list)
+static func _vertices(body: String, layer: String, shape: Vector2) -> PackedVector3Array:
+	var a: Array = _body(body)["parts"][layer]
+	if shape == Vector2.ZERO:
+		return a[Mesh.ARRAY_VERTEX]
+	var key := "%s %s %s" % [body, layer, shape]
+	if not _bent.has(key):
+		_bent[key] = Figure.bend(body, skeleton_of(_body(body)["rig"]), layer, a, shape.x, shape.y, Rig.HEIGHT[body])
+	return _bent[key]
+
+static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMesh:
+	var key := body + str(list) + ("" if shape == Vector2.ZERO else str(shape))
 	if _meshes.has(key):
 		return _meshes[key]
 	var parts: Dictionary = _body(body)["parts"]
 	var v := PackedVector3Array()
+	var made := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var b := PackedInt32Array()
@@ -204,7 +216,8 @@ static func _merged(body: String, list: Array) -> ArrayMesh:
 			continue
 		var a: Array = parts[l[0]]
 		var first := v.size()
-		v.append_array(a[Mesh.ARRAY_VERTEX])
+		v.append_array(_vertices(body, l[0], shape))
+		made.append_array(a[Mesh.ARRAY_VERTEX])
 		n.append_array(a[Mesh.ARRAY_NORMAL])
 		b.append_array(a[Mesh.ARRAY_BONES])
 		w.append_array(a[Mesh.ARRAY_WEIGHTS])
@@ -231,9 +244,9 @@ static func _merged(body: String, list: Array) -> ArrayMesh:
 	var rest := PackedFloat32Array()
 	rest.resize(v.size() * 3)
 	for i in v.size():
-		rest[i * 3] = v[i].x
-		rest[i * 3 + 1] = v[i].y
-		rest[i * 3 + 2] = v[i].z
+		rest[i * 3] = made[i].x
+		rest[i * 3 + 1] = made[i].y
+		rest[i * 3 + 2] = made[i].z
 	arrays[Mesh.ARRAY_CUSTOM0] = rest
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
