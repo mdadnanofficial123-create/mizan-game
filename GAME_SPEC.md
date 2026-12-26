@@ -95,6 +95,9 @@ All paths are inside `godot_project/`.
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
 | Tired eyes, thirst and stress in the view | `scripts/ui/strain.gd` |
+| Furniture of special rooms, goods on shelves | `scripts/world/interiors.gd`, called by `rooms.gd` |
+| Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
+| What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
@@ -169,7 +172,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `settings` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `settings` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

@@ -5,12 +5,14 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Arms := preload("res://scripts/systems/arms.gd")
 
+static var fine := true  # Off for the many copies on the shelves.
+
 static func has(id: String) -> bool:
 	return id in ALL
 
 const ALL := ["bread", "milk", "eggs", "rice", "lentils", "onion", "tomato", "chicken", "lamb", "fish", "flour", "oil", "sugar", "tea", "spices", "dates", "apple", "orange", "cheese", "honey", "water_bottle", "juice", "coffee", "ice_cream", "sandwich", "kebab", "pastry",
 	"lentil_soup", "omelette", "shakshuka", "chicken_rice", "lamb_stew", "fish_rice", "fresh_bread", "salad", "mint_tea", "date_cake", "toolbox", "tape", "screws", "plank", "bulb", "paint", "tyre_kit", "first_aid", "umbrella", "torch", "jerrycan", "rod", "bait", "tent",
-	"kite", "seeds", "soap", "rope", "spade", "flowers", "perfume", "book", "toy_car", "scarf", "cat_food", "cloth", "spice_sack", "date_box", "pots", "carpet", "honey_crate", "leather", "radio", "stolen_watch", "ring", "sapling", "stick", "bat", "pan", "pipe", "bottle"]
+	"kite", "seeds", "soap", "rope", "spade", "flowers", "perfume", "book", "toy_car", "scarf", "cat_food", "cloth", "spice_sack", "date_box", "pots", "carpet", "honey_crate", "leather", "radio", "stolen_watch", "ring", "sapling", "stick", "bat", "pan", "pipe", "bottle", "shoes", "slippers", "sunglasses", "headphones", "football", "teddy", "plates", "basket"]
 
 static func m(color: String, rough := 0.7) -> StandardMaterial3D:
 	return Kit.mat(Color(color), rough)
@@ -18,8 +20,8 @@ static func m(color: String, rough := 0.7) -> StandardMaterial3D:
 ## A smooth ball, stretched to these half sizes.
 static func ball(n: Node3D, at: Vector3, half: Vector3, color: String, rough := 0.55) -> MeshInstance3D:
 	var s := SphereMesh.new()
-	s.radial_segments = 20
-	s.rings = 10
+	s.radial_segments = 20 if fine else 10
+	s.rings = 10 if fine else 5
 	s.radius = 1.0
 	s.height = 2.0
 	var mi := Kit.put(n, s, m(color, rough), at)
@@ -491,6 +493,71 @@ static func make(id: String) -> Node3D:
 				var y := 0.2 + i * 0.013
 				var l := ball(n, Vector3(cos(a) * 0.045, y, sin(a) * 0.045), Vector3(0.034, 0.004, 0.015), ["5d9e44", "4c8a3a", "74b552"][i % 3], 0.75)
 				l.rotation = Vector3(0, -a, 0.45)
+		"shoes", "slippers":
+			for x: float in [-0.055, 0.055]:
+				if id == "shoes":
+					box(n, Vector3(0.075, 0.018, 0.25), Vector3(x, 0.009, 0), "efe9dc", 0.8)
+					ball(n, Vector3(x, 0.04, 0.055), Vector3(0.037, 0.035, 0.07), "7a4a2c", 0.5)
+					ball(n, Vector3(x, 0.052, -0.06), Vector3(0.036, 0.048, 0.062), "7a4a2c", 0.5)
+					ball(n, Vector3(x, 0.092, -0.066), Vector3(0.026, 0.01, 0.045), "2a1c14", 0.9)
+					for i in 3:
+						box(n, Vector3(0.036, 0.004, 0.006), Vector3(x, 0.082 - i * 0.008, 0.0 + i * 0.022), "f1ece0")
+				else:
+					box(n, Vector3(0.08, 0.014, 0.24), Vector3(x, 0.007, 0), "c98a2e", 0.8)
+					ball(n, Vector3(x, 0.022, 0.05), Vector3(0.042, 0.03, 0.075), "a3263b", 0.7)
+					ball(n, Vector3(x, 0.034, 0.125), Vector3(0.012, 0.02, 0.018), "e3ab4a", 0.5)
+		"sunglasses":
+			for x: float in [-0.034, 0.034]:
+				ball(n, Vector3(x, 0.024, 0.0), Vector3(0.029, 0.023, 0.004), "1c2026", 0.08)
+				stick(n, Vector3(x * 1.85, 0.034, 0), Vector3(x * 1.75, 0.03, -0.13), 0.0024, "3a2a1c", 0.4)
+			stick(n, Vector3(-0.012, 0.032, 0), Vector3(0.012, 0.032, 0), 0.0025, "3a2a1c", 0.4)
+		"headphones":
+			for i in 9:
+				var a := PI * i / 9.0
+				var b := PI * (i + 1) / 9.0
+				stick(n, Vector3(cos(a) * 0.08, 0.06 + sin(a) * 0.1, 0), Vector3(cos(b) * 0.08, 0.06 + sin(b) * 0.1, 0), 0.007, "2a2d33", 0.4)
+			for x: float in [-0.076, 0.076]:
+				ball(n, Vector3(x, 0.05, 0), Vector3(0.022, 0.042, 0.038), "c23b2e", 0.4)
+				ball(n, Vector3(x * 0.8, 0.05, 0), Vector3(0.014, 0.036, 0.033), "1f2226", 0.95)
+		"football":
+			ball(n, Vector3(0, 0.11, 0), Vector3.ONE * 0.11, "f4f2ec", 0.5)
+			for i in 12:  # The dark patches sit where the corners of an icosahedron would.
+				var y := [1.0, 0.447, -0.447, -1.0][0 if i == 0 else (3 if i == 11 else (1 if i < 6 else 2))] as float
+				var a := (i * 2 + (1 if i > 5 else 0)) * PI / 5.0
+				var r := sqrt(maxf(0.0, 1.0 - y * y))
+				var d := Vector3(cos(a) * r, y, sin(a) * r)
+				ball(n, Vector3(0, 0.11, 0) + d * 0.084, Vector3.ONE * 0.034, "23262b", 0.5)
+		"teddy":
+			var fur := "b07d4c"
+			ball(n, Vector3(0, 0.085, 0), Vector3(0.062, 0.075, 0.052), fur, 1.0)
+			ball(n, Vector3(0, 0.082, 0.02), Vector3(0.042, 0.05, 0.038), "e0c194", 1.0)
+			ball(n, Vector3(0, 0.195, 0.005), Vector3(0.054, 0.05, 0.05), fur, 1.0)
+			ball(n, Vector3(0, 0.182, 0.045), Vector3(0.024, 0.019, 0.02), "e0c194", 1.0)
+			ball(n, Vector3(0, 0.19, 0.065), Vector3(0.008, 0.006, 0.005), "2a1c14", 0.3)
+			for x: float in [-1.0, 1.0]:
+				ball(n, Vector3(x * 0.042, 0.24, 0), Vector3(0.02, 0.02, 0.012), fur, 1.0)
+				ball(n, Vector3(x * 0.02, 0.205, 0.049), Vector3.ONE * 0.006, "1a1412", 0.2)
+				ball(n, Vector3(x * 0.07, 0.11, 0.025), Vector3(0.022, 0.045, 0.024), fur, 1.0).rotation.z = x * 0.5
+				ball(n, Vector3(x * 0.045, 0.03, 0.06), Vector3(0.026, 0.028, 0.05), fur, 1.0)
+		"plates":
+			for i in 3:
+				turn(n, [Vector2(0, 0), Vector2(0.06, 0), Vector2(0.12, 0.016), Vector2(0.118, 0.02), Vector2(0.06, 0.007), Vector2(0, 0.007)], ["1f7a78", "f1ece0", "33608c"][i], 0.25, Vector3(0, i * 0.013, 0))
+			var up := Node3D.new()
+			up.position = Vector3(0, 0.15, -0.06)
+			up.rotation.x = PI / 2 - 0.25
+			n.add_child(up)
+			turn(up, [Vector2(0, 0), Vector2(0.07, 0), Vector2(0.13, 0.014), Vector2(0.128, 0.019), Vector2(0.07, 0.007), Vector2(0, 0.007)], "f1ece0", 0.25)
+			turn(up, [Vector2(0.098, 0.0135), Vector2(0.122, 0.0195)], "1f7a78", 0.25)
+			for i in 8:
+				ball(up, Vector3(cos(i * PI / 4) * 0.05, 0.008, sin(i * PI / 4) * 0.05), Vector3(0.012, 0.002, 0.012), ["33608c", "c23b2e"][i % 2], 0.3)
+		"basket":
+			for i in 7:
+				hoop(n, Vector3(0, 0.012 + i * 0.022, 0), 0.10 + i * 0.006, 0.011, ["c49a5e", "a87c44"][i % 2], 0.95)
+			turn(n, [Vector2(0, 0.0), Vector2(0.1, 0.0), Vector2(0.1, 0.008), Vector2(0, 0.008)], "a87c44", 0.95)
+			for i in 8:
+				var a := PI * i / 8.0
+				var b := PI * (i + 1) / 8.0
+				stick(n, Vector3(cos(a) * 0.136, 0.15 + sin(a) * 0.12, 0), Vector3(cos(b) * 0.136, 0.15 + sin(b) * 0.12, 0), 0.008, "8f6636", 0.95)
 		_:
 			var a: Node3D = Arms.thing(id)
 			if a.get_child_count() > 0:  # Long things lean, so that they fit a picture.

@@ -22,7 +22,7 @@ const HILLS := [[0.0, 288.0, 17.0, 27.0], [-46.0, 280.0, 9.0, 20.0], [42.0, 300.
 
 static func build(w: Node3D) -> void:
 	var done := 0
-	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, _near_rooms, Airport.build]:
+	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, Airport.build]:
 		var before := w.get_child_count()
 		part.call(w)
 		w.merge_since(before)
@@ -125,7 +125,9 @@ static func _bazaar(w: Node3D) -> void:
 		5: {"id": "sweets", "name": "Sweets of Abu Zayd", "kind": "cafe", "color": "e0cda8", "sign": "b5552e", "keeper": "trader", "who": "sweet maker"}, 8: {"id": "antiques", "name": "Old and Rare", "kind": "shop", "color": "c9a27a", "sign": "5a3a28", "keeper": "elder", "who": "antique seller"},
 		0: {"id": "lamps", "name": "Lamps of Noor", "kind": "shop", "color": "d8c09a", "sign": "8a5a3c", "keeper": "man", "who": "lamp maker"}, 4: {"id": "copper", "name": "Copper Alley", "kind": "store", "color": "cfae84", "sign": "9c4a36", "keeper": "elder", "who": "coppersmith"},
 		7: {"id": "nuts", "name": "Nuts and Spices", "kind": "shop", "color": "e0cda8", "sign": "6f7a3c", "keeper": "trader", "who": "spice seller"}, 9: {"id": "toys", "name": "The Kite Room", "kind": "shop", "color": "dcc7a4", "sign": "3d86b3", "keeper": "woman", "who": "toy maker"},
-		13: {"id": "soap", "name": "Soap and Roses", "kind": "shop", "color": "d8c09a", "sign": "8a5a80", "keeper": "sister", "who": "soap maker"}, 11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 14: {"id": "barber", "name": "Barber Salim", "kind": "office", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
+		13: {"id": "soap", "name": "Soap and Roses", "kind": "shop", "color": "d8c09a", "sign": "8a5a80", "keeper": "sister", "who": "soap maker"}, 11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 3: {"id": "silk", "name": "Silk and Thread", "kind": "tailor", "color": "d8c09a", "sign": "7c2f3d", "keeper": "grandmother", "who": "silk seller", "sells": ["cloth", "scarf"]}, 6: {"id": "baskets", "name": "Baskets and Mats", "kind": "shop", "color": "d8c09a", "sign": "a8743f", "keeper": "elder", "who": "basket weaver", "sells": ["basket", "carpet"]},
+		10: {"id": "blades", "name": "Knives and Tools", "kind": "shop", "color": "cfae84", "sign": "4b5157", "keeper": "man", "who": "tool maker", "sells": ["pan", "spade", "toolbox", "pots"]}, 12: {"id": "slippers", "name": "Slippers", "kind": "shoes", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "slipper maker", "sells": ["slippers", "leather"]},
+		15: {"id": "tiles", "name": "Tiles and Plates", "kind": "shop", "color": "e0cda8", "sign": "2f7d6b", "keeper": "sister", "who": "potter", "sells": ["plates", "pots"]}, 14: {"id": "barber", "name": "Barber Salim", "kind": "barber", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
 	var n := 0
 	for k in 8:
 		for s: float in [-1.0, 1.0]:
@@ -165,13 +167,13 @@ static func _bazaar(w: Node3D) -> void:
 # --- New Town ----------------------------------------------------------------
 
 static func _new_town(w: Node3D) -> void:
-	Rooms.build(w, Vector3(19.7, 0, -186), 20, 18, 0, {"id": "college", "name": "City College", "kind": "books", "color": "d9c9a5", "sign": "7c2f3d", "floors": 3, "keeper": "woman", "who": "teacher", "hours": [8, 18]})
+	Rooms.build(w, Vector3(19.7, 0, -186), 20, 18, 0, {"id": "college", "name": "City College", "kind": "class", "color": "d9c9a5", "sign": "7c2f3d", "floors": 3, "keeper": "woman", "who": "teacher", "hours": [8, 18]})
 	_lawn(w, Vector3(19.7, 0, -166), Vector2(23, 14), 3)
 	Rooms.build(w, Vector3(63.7, 0, -186), 26, 18, 0, {"id": "sports_hall", "name": "Sports Hall", "kind": "hall", "color": "c4ccd0", "sign": "3f6f8c", "keeper": "man", "who": "coach", "hours": [6, 22]})
 	w._flat(Vector2(32, 16), Vector3(63.7, 0, -165), Color("b5653f"), 0.03)
 	for i in 5:
 		w._flat(Vector2(32, 0.1), Vector3(63.7, 0, -171.0 + i * 3.0), Streets.PAINT, 0.036)
-	Rooms.build(w, Vector3(19.7, 0, -118), 23, 16, 0, {"id": "hospital", "name": "City Hospital", "kind": "clinic", "color": "e6e9e8", "sign": "2f8f86", "floors": 6, "keeper": "sister", "who": "ward sister", "hours": [0, 24]})
+	Rooms.build(w, Vector3(19.7, 0, -118), 23, 16, 0, {"id": "hospital", "name": "City Hospital", "kind": "ward", "beds": 6, "floor": "c9d3d0", "color": "e6e9e8", "sign": "2f8f86", "floors": 6, "keeper": "sister", "who": "ward sister", "hours": [0, 24]})
 	Kit.crescent(w, Vector3(14.6, 6.2, -109.8), 0.5, Kit.mat(Color("c23b2e")))
 	for b: Array in [[Vector3(54, 0, -130), Vector3(13, 18, 14), "cbb39a"], [Vector3(73, 0, -130), Vector3(13, 21, 14), "bcc3c6"], [Vector3(54, 0, -105), Vector3(13, 15, 14), "d3c7b4"], [Vector3(73, 0, -105), Vector3(13, 24, 14), "c4ccd0"]]:
 		if b[0].z < -120.0:
@@ -200,7 +202,7 @@ static func _downtown(w: Node3D) -> void:
 		[106, -106, 16, 34, 15, "b0bcc2"], [130, -106, 15, 22, 15, "cbb39a"], [190, -106, 14, 32, 15, "9fb0ba"], [132, -63, 13, 40, 26, "8fa3b0"], [192, -63, 13, 30, 28, "b8c4ca"], [106, -19.7, 17, 20, 20, "c4ccd0"], [192, -19.7, 14, 36, 20, "a4b2ba"]]:
 		_tower(w, Vector3(t[0], 0, t[1]), Vector3(t[2], t[3], t[4]), t[5])
 	Rooms.build(w, Vector3(130, 0, -165), 15, 13, 0, {"id": "paper", "name": "The Daily Scale", "kind": "office", "color": "d9dbd6", "sign": "33506e", "floors": 3, "keeper": "woman", "who": "editor", "hours": [7, 22]})
-	Rooms.build(w, Vector3(167, 0, -165), 16, 13, 0, {"id": "police", "name": "Police Station", "kind": "office", "color": "cfd3d6", "sign": "2f4f7f", "floors": 2, "keeper": "man", "who": "duty officer", "hours": [0, 24]})
+	Rooms.build(w, Vector3(167, 0, -165), 16, 13, 0, {"id": "police", "name": "Police Station", "kind": "station", "color": "cfd3d6", "sign": "2f4f7f", "floors": 2, "keeper": "man", "who": "duty officer", "hours": [0, 24]})
 	Rooms.build(w, Vector3(166, 0, -106), 22, 15, 2, {"id": "hall", "name": "City Hall", "kind": "office", "color": "e6dcc4", "sign": "5a3a28", "floors": 3, "keeper": "elder", "who": "clerk", "hours": [8, 16]})
 	for i in 6:
 		Kit.limb(w, Vector3(157.0 + i * 3.6, 0, -115.4), Vector3(157.0 + i * 3.6, 5.0, -115.4), 0.3, 0.26, Kit.mat(Color("efe8da")), 10)
@@ -227,10 +229,10 @@ static func _works(w: Node3D) -> void:
 	Rooms.build(w, Vector3(106, 0, 22), 16, 13, 2, {"id": "garage", "name": "Idris Repairs", "kind": "garage", "color": "b8bcb8", "sign": "3f6f8c", "keeper": "worker", "who": "mechanic", "hours": [7, 21]})
 	Rooms.build(w, Vector3(130, 0, 22), 15, 12, 2, {"id": "courier", "name": "Swift Couriers", "kind": "store", "color": "cfc3b0", "sign": "d9772f", "keeper": "worker", "who": "dispatcher", "hours": [6, 22]})
 	Rooms.build(w, Vector3(168, 0, 22), 18, 13, 2, {"id": "warehouse", "name": "Noor Wholesale", "kind": "store", "color": "b0a898", "sign": "2f7d4f", "keeper": "trader", "who": "wholesaler", "hours": [5, 18]})
-	for b: Array in [[Vector3(192, 0, 20), Vector3(14, 9, 18), "a4adb4"], [Vector3(108, 0, 66), Vector3(20, 10, 24), "b8a994"], [Vector3(134, 0, 72), Vector3(14, 8, 14), "a9b0a8"], [Vector3(166, 0, 70), Vector3(18, 12, 18), "9aa6ad"]]:
-		w._block(b[0], b[1], Color(b[2]))
-		for i in 3:
-			Kit.box(w, Vector3(3.0, 3.4, 0.08), b[0] + Vector3(-b[1].x * 0.32 + i * b[1].x * 0.32, 1.7, -b[1].z / 2.0 - 0.04), Kit.mat(Color("7f8a90"), 0.5))
+	Rooms.build(w, Vector3(192, 0, 20), 14, 18, 2, {"id": "cold_store", "name": "Harbour Fish and Ice", "kind": "store", "color": "a4adb4", "sign": "33506e", "high": 9.0, "keeper": "worker", "who": "fish seller", "hours": [4, 16]})
+	Rooms.build(w, Vector3(108, 0, 66), 20, 24, 2, {"id": "timber", "name": "Timber and Tools", "kind": "store", "color": "b8a994", "sign": "8a5a3c", "high": 10.0, "keeper": "worker", "who": "carpenter", "hours": [7, 19]})
+	Rooms.build(w, Vector3(134, 0, 72), 14, 14, 2, {"id": "outdoor", "name": "Sport and Outdoors", "kind": "shop", "color": "a9b0a8", "sign": "6f7a3c", "high": 8.0, "keeper": "man", "who": "outfitter", "hours": [8, 20], "sells": ["rod", "tent", "rope", "torch", "bat", "kite", "football", "shoes"]})
+	Rooms.build(w, Vector3(166, 0, 70), 18, 18, 2, {"id": "iron_gym", "name": "Iron House Gym", "kind": "gym", "color": "9aa6ad", "sign": "c23b2e", "high": 12.0, "floor": "3f4347", "keeper": "man", "who": "trainer", "hours": [5, 24]})
 	for i in 3:
 		Kit.put(w, Kit.lathe([Vector2(2.6, 0), Vector2(2.6, 8), Vector2(1.6, 9.2), Vector2(0, 9.6)], 16), Kit.mat(Color("d0d4d4"), 0.4), Vector3(186 + i * 6.4, 0, 72))
 		Kit.block(w, Vector3(4.6, 9, 4.6), Vector3(186 + i * 6.4, 4.5, 72))
@@ -284,7 +286,7 @@ static func _west(w: Node3D) -> void:
 					if i % 2 == 0:
 						_home(w, "west_%d" % i, h, 9.0, 8.0, 0 if s > 0.0 else 2, {"color": tones[i % 6], "roof": roofs[(i * 3) % 4]})
 					else:
-						_house(w, h, 0.0 if s > 0.0 else PI, tones[i % 6], roofs[(i * 3) % 4])
+						_home(w, "west_%d" % i, h, 9.0, 8.0, 0 if s > 0.0 else 2, {"color": tones[i % 6], "roof": roofs[(i * 3) % 4], "floors": 0.0})
 					w._flat(Vector2(1.6, 5.0), h + Vector3(-2.2 * s, 0, s * 5.6), Color("c9bda2"), 0.03)
 					w._tree(h + Vector3(6.8, 0, -s * 2.0), 2.8)
 					i += 1
@@ -301,8 +303,8 @@ static func _west(w: Node3D) -> void:
 	Kit.put(w, Kit.lathe([Vector2(5.0, 0), Vector2(4.8, 1.6), Vector2(3.6, 3.4), Vector2(1.6, 4.6), Vector2(0, 5.2)], 20), Kit.mat(Color("1f7a78")), m + Vector3(0, 3.6, 1))
 	Kit.put(w, Kit.lathe([Vector2(1.0, 0), Vector2(0.9, 15), Vector2(1.5, 15.4), Vector2(1.5, 16.2), Vector2(0.7, 16.4), Vector2(0.7, 19), Vector2(0, 22)], 14), Kit.mat(Color("efe8da")), m + Vector3(13, 0, 6))
 	Kit.block(w, Vector3(1.9, 16, 1.9), m + Vector3(13, 8, 6))
-	for x: float in [-16.0, -12.0, 17.0]:
-		w._tree(m + Vector3(x, 0, -4), 3.2)
+	w._tree(m + Vector3(17, 0, -4), 3.2)
+	Rooms.build(w, m + Vector3(-15.4, 0, 1), 12, 14, 0, {"id": "madrasa", "name": "Madrasat an-Nur", "kind": "madrasa", "color": "e0d6bd", "sign": "2f7d6b", "high": 6.8, "keeper": "thobe", "who": "teacher", "hours": [7, 20]})
 	# Archery: the lane runs north, with straw targets.
 	var a := Vector3(-178, 0, 63.7)
 	w._flat(Vector2(44, 33), a, Color("6f9150"), 0.02)
@@ -547,15 +549,3 @@ static func _camp(w: Node3D) -> void:
 		log.name = "Log"
 		w.seats.append({"pos": c + Vector3(s * 2.5, 0, 0), "yaw": -s * PI / 2, "high": 0.48})
 	Rooms.venue(w, "camp", "Camp clearing", c + Vector3(0, 0, 3), c + Vector3(0, 0, 6), {"kind": "camp"})
-
-## Rooms added to buildings of the neighbourhood, where a gap was left for them.
-static func _near_rooms(w: Node3D) -> void:
-	Rooms.venue(w, "library", "City Library", Vector3(20, 0, 55.4), Vector3(20, 0, 54), {"who": "librarian", "kind": "books", "hours": [8, 20]})
-	Rooms.venue(w, "clinic", "Rahma Clinic", Vector3(19.7, 0, -61.4), Vector3(19.7, 0, -60), {"who": "nurse", "kind": "clinic", "hours": [6, 23]})
-	Rooms.venue(w, "tyres", "Tyres and repairs", Vector3(66, 0, -67.4), Vector3(66, 0, -66), {"who": "tyre fitter", "kind": "garage", "hours": [7, 21]})
-	Rooms.venue(w, "cafe", "Cafe Yasmin", Vector3(49.2, 0, -22.4), Vector3(49.2, 0, -21), {"who": "Yasmin", "kind": "cafe", "hours": [7, 23]})
-	for i in 5:
-		if i > 0:
-			w.keepers.append({"id": "east_%d" % i, "type": ["trader", "shopkeeper", "woman", "man", "thobe"][i], "pos": [49.2 + i * 7.2, 0.02, -22.6], "yaw": 0, "from": 9, "to": 21, "title": "shopkeeper"})
-	w.keepers.append({"id": "cafe", "type": "woman", "pos": [50.6, 0.02, -22.8], "yaw": 0, "from": 7, "to": 23, "title": "owner of Cafe Yasmin"})
-	w.keepers.append({"id": "clinic", "type": "sister", "pos": [17.6, 0.02, -61.8], "yaw": 0, "from": 6, "to": 23, "title": "nurse"})

@@ -139,9 +139,23 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 - [x] Control mapping: every key can be changed in the settings.
 - [x] Content options that can be turned on and off, such as whether people can be killed and animals hit.
   Hurting children is not an option: a child is never hurt, whatever the settings (user, earlier: "Let children not be hurt").
-- [ ] Many more buildings can be entered and used: hospitals, police stations, a madrasa and different shops.
+- [x] Many more buildings can be entered and used: hospitals, police stations, a madrasa and different shops.
+  Every building has a way in. 91 of them share three insides (stairwell, courtyard house, tower lobby).
 - [ ] Gyms with equipment to train on, which builds muscle. A fighting ring for boxing and grappling as a side activity.
 - [ ] People talk with each other, and come up to the player to talk on their own.
+
+Reported in a later message on the same day. Bugs first, right after the buildings:
+
+- [ ] Bug: a vehicle in deep water floats and still drives. It should flood, stall and sink, and the player can drown in it.
+- [ ] Bug: planes shake too much.
+- [ ] Bug: buildings and people pop in and out. They should fade with distance, with a proper draw distance.
+- [ ] A big blast, such as a plane or a vehicle exploding close by, kills the player at once. The health system is too lenient.
+  (User. This replaces the earlier rule that the player never dies and only faints.)
+- [ ] Low fences and walls can be climbed, with a proper animation.
+- [ ] Rest or sleep in the shade of a tree or on a bench.
+- [ ] The edge of the map looks natural, for example open water that goes on, instead of a visible end.
+- [ ] The world is much bigger and more realistic. Planned together with the map edge and the draw distance.
+- [ ] The map and the minimap get a realistic design: drawn roads, water, parks and building shapes, not plain boxes.
 
 ## Phase 6B: shops, looks and real goods
 

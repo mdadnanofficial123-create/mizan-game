@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -156,6 +156,7 @@ func _initialize() -> void:
 		"objects": await objects()
 		"walk": await walk()
 		"city": await city()
+		"blocks": await blocks()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -2719,3 +2720,131 @@ func settings() -> void:
 	Options.set_flag("animals", true)
 	im._sweep(cat.global_position - Vector3(0, 0, 2.2), car, 9.0, 2.1, 0.86, g.rides.car)
 	check(not cat.fine, "or is hurt, if that is allowed")
+
+## Every closed building has a front door that can be reached, and the rooms with a purpose can be used.
+func blocks() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var b: Node = g.city.blocks
+	g.city.director.gap = 1e9
+	clock.hour = 11.0
+	g.hands.auto = 1.0
+	check(g.world.fronts.size() > 60, "%d closed buildings have a front door" % g.world.fronts.size())
+	var kinds := {}
+	var stuck := []
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	for f: Dictionary in g.world.fronts:
+		kinds[f["kind"]] = int(kinds.get(f["kind"], 0)) + 1
+		var q := PhysicsShapeQueryParameters3D.new()
+		var body := CapsuleShape3D.new()
+		body.radius = 0.28
+		body.height = 1.5
+		q.shape = body
+		q.exclude = [p.get_rid()]
+		q.transform.origin = f["at"] + Vector3(sin(f["yaw"]), 0, cos(f["yaw"])) * 1.2 + Vector3(0, 1.0, 0)
+		var hits := space.intersect_shape(q, 1)
+		if hits.size() > 0 and not hits[0]["collider"] is CharacterBody3D and not hits[0]["collider"] is RigidBody3D:
+			stuck.append("%s %s by %s" % [f["at"].snapped(Vector3.ONE * 0.1), f["kind"], hits[0]["collider"].get_parent().name])
+	check(kinds.size() == 3, "stairwells, courts and towers %s" % kinds)
+	check(stuck.is_empty(), "every door has room in front of it %s" % [stuck])
+	var shut: Array = g.world.blocks.filter(func(o: Dictionary) -> bool: return o["size"].y > 4.2 and minf(o["size"].x, o["size"].z) > 5.5 and not g.world.fronts.any(func(f: Dictionary) -> bool: return f["mid"] == o["at"]))
+	check(shut.is_empty(), "no large building is left closed %s" % [shut.map(func(o: Dictionary) -> Vector3: return o["at"])])
+	for kind: String in ["stair", "court", "tower"]:
+		var i := 0
+		while g.world.fronts[i]["kind"] != kind:
+			i += 1
+		var f: Dictionary = g.world.fronts[i]
+		var before: Vector3 = f["at"] + Vector3(sin(f["yaw"]), 0, cos(f["yaw"])) * 0.9
+		p.global_position = before + Vector3(0, 0.1, 0)
+		await wait(0.5)
+		check(p.focus_prompt != "", "%s: the door says '%s'" % [kind, p.focus_prompt])
+		await tap(KEY_E)
+		await wait(1.2)
+		check(p.global_position.x < -400.0 and b.now.get("hall", "") == kind and g.world.is_indoors(p.global_position), "%s: inside" % kind)
+		check(g.world.outside != null and g.world.outside.distance_to(f["at"]) < 0.5, "%s: the map still shows the building" % kind)
+		if kind != "tower":
+			g._guard(b.knock.bind(kind, 0))
+			for k in 40:
+				await wait(0.15)
+				if popup.visible and popup.count > 0:
+					popup.choose(0)
+				if not g.busy:
+					break
+			check(not g.busy, "%s: knocked at a flat" % kind)
+		g._guard(b.climb)
+		await wait(0.3)
+		if kind == "stair":
+			check(g.sheet.texts.size() >= 2, "the stairs offer %s" % [g.sheet.texts])
+			g.sheet.choose(0)
+			await wait(1.0)
+			check(int(b.now["floor"]) > 0, "stood on floor %d" % int(b.now["floor"]))
+			g._guard(b.climb)
+			await wait(0.3)
+		if kind == "tower":
+			g.sheet.choose(0)
+			await wait(1.0)
+			check(b.now["hall"] == "office", "the office floor")
+			g._guard(b.out_there.bind("office"))
+			await wait(1.0)
+			check(b.now["hall"] == "tower", "and down again")
+			g._guard(b.climb)
+			await wait(0.3)
+		if g.sheet.visible:
+			g.sheet.choose(g.sheet.texts.size() - 1)
+		await wait(1.5)
+		check(b.now.is_empty() and absf(p.global_position.y - float(f["high"])) < 0.6, "%s: on the roof at %.1f of %.1f" % [kind, p.global_position.y, float(f["high"])])
+		check(p.focus_prompt == "Go down into the house", "and a way down '%s'" % p.focus_prompt)
+		g._guard(b.enter)
+		await wait(1.2)
+		g._guard(b.out_there.bind(kind))
+		await wait(1.2)
+		check(p.global_position.distance_to(f["at"]) < 2.5 and p.global_position.y < 0.6, "%s: back in the street" % kind)
+	# Saved inside, and found inside again.
+	b.near = {"i": 0, "kind": g.world.fronts[0]["kind"], "at": g.world.fronts[0]["at"]}
+	g._guard(b.enter)
+	await wait(1.2)
+	g.city.save()
+	gs.load_game(true)
+	check(not b.now.is_empty(), "the building is remembered in the save")
+	g._guard(b.out_there.bind(b.now["hall"]))
+	await wait(1.0)
+	# Rooms: every service opens, and its first possible way can be done.
+	for id: String in g.city.places.data["places"]:
+		gs.coins = 100
+		if g.world.venues.has(id):
+			var h: Array = g.world.venues[id]["hours"]
+			clock.hour = clampf(11.0, float(h[0]) + 0.1, float(h[1]) - 1.0)
+			p.global_position = g.world.venues[id]["at"] + Vector3(0, 0.1, 0)
+		await wait(0.1)
+		g._guard(g.city.places.visit.bind(id))
+		await wait(0.25)
+		var free := -1
+		for k in g.sheet.offs.size():
+			if not g.sheet.offs[k] and free < 0:
+				free = k
+		var had: bool = g.sheet.visible and free >= 0
+		g.sheet.choose(free)
+		for k in 40:
+			await wait(0.1)
+			if g.sheet.visible:
+				g.sheet.choose(-1)
+			if popup.visible and popup.count > 0:
+				popup.choose(0)
+			if not g.busy:
+				break
+		check(had and not g.busy, "%s can be used" % id)
+	clock.hour = 11.0
+	# The hospital treats wounds.
+	g.city.body.health = 40.0
+	gs.coins = 50
+	g._guard(g.city.places.care.bind("hospital"))
+	await wait(0.2)
+	popup.choose(0)
+	await wait(1.6)
+	check(g.city.body.health > 95.0 and gs.coins == 44, "wounds are treated (health %d, coins %d)" % [int(g.city.body.health), gs.coins])
+	for id: String in g.city.trade.shops:
+		var s: Dictionary = g.city.trade.shops[id]
+		for k: String in s["sells"]:
+			if not g.city.bag.items.has(k):
+				check(false, "%s sells an unknown thing: %s" % [id, k])
+		check(not s.has("at") and (not s.has("venue") or g.world.rooms_mid.has(s["venue"])), "%s is a room" % id)

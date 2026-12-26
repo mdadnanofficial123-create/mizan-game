@@ -6,6 +6,8 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
+const Rooms := preload("res://scripts/world/rooms.gd")
+const House := preload("res://scripts/world/house.gd")
 
 static func build(w: Node3D) -> void:
 	for part: Callable in [_garden_street, _apartments, _clinic, _fuel, _school_plot, _east_side, _small_houses, _market, _big_park, _library, _river_flats, _riverside]:
@@ -28,6 +30,13 @@ static func _shopfront(w: Node3D, c: Vector3, yaw: float, width: float, text: St
 	top.rotation.x = 0.22
 	w.sign_board(c + n.basis * Vector3(0, 3.2, 0.12), yaw, text, Vector2(width - 0.3, 0.55), awning.darkened(0.25))
 
+## Shops side by side under one roof line, the first in the middle of `c`, going east.
+static func _row(w: Node3D, c: Vector3, wide: float, deep: float, side: int, high: float, color: String, list: Array) -> void:
+	for i in list.size():
+		var info: Dictionary = list[i]
+		info.merge({"color": color, "high": high})
+		Rooms.build(w, c + Vector3(i * wide, 0, 0), wide - 0.25, deep, side, info)
+
 static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34")) -> void:
 	var n := Node3D.new()
 	n.position = pos
@@ -36,6 +45,7 @@ static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34"))
 	Kit.box(n, Vector3(1.2, 2.2, 0.08), Vector3(0, 1.1, 0.05), Kit.mat(color))
 	Kit.box(n, Vector3(1.5, 0.1, 0.8), Vector3(0, 2.4, 0.4), Kit.mat(Color("cfc9bd")))
 	Kit.box(n, Vector3(1.6, 0.14, 0.6), Vector3(0, 0.07, 0.35), Kit.mat(Color("bdb7ab")))
+	w.fronts.append({"at": pos, "yaw": yaw})
 
 ## North-west: older flats round a shared yard, reached by alleys.
 static func _garden_street(w: Node3D) -> void:
@@ -58,9 +68,16 @@ static func _garden_street(w: Node3D) -> void:
 		Skyline.balcony(w, Vector3(-64, 4.2 + f * 3.1, -45.5), 0.0, f % 2 == 0)
 
 static func _apartments(w: Node3D) -> void:
-	for b: Array in [[Vector3(-28, 0, -75), Vector3(11, 17, 13), "bcc3c6"], [Vector3(-11.6, 0, -75), Vector3(11, 15, 13), "d3c7b4"], [Vector3(-19.7, 0, -52), Vector3(26, 11, 11), "cbb39a"]]:
+	for b: Array in [[Vector3(-28, 0, -75), Vector3(11, 17, 13), "bcc3c6"], [Vector3(-11.6, 0, -75), Vector3(11, 15, 13), "d3c7b4"]]:
 		Skyline.building(w, b[0], b[1], Color(b[2]))
-	for i in 3:
+	if w.wide:
+		_row(w, Vector3(-28.35, 0, -52), 8.65, 11.0, 0, 11.0, "cbb39a", [
+			{"id": "bakery", "name": "Noor Bakery", "kind": "cafe", "sign": "b5552e", "keeper": "trader", "who": "baker", "hours": [5, 18], "sells": ["bread", "pastry", "fresh_bread", "date_cake", "sandwich"]},
+			{"id": "home_barber", "name": "Corner Barber", "kind": "barber", "sign": "3f6f8c", "keeper": "man", "who": "barber", "hours": [8, 21]},
+			{"id": "tailor", "name": "Needle and Thread", "kind": "tailor", "sign": "6b7f4a", "keeper": "elder", "who": "tailor", "hours": [8, 20], "sells": ["cloth", "scarf"]}])
+	else:
+		Skyline.building(w, Vector3(-19.7, 0, -52), Vector3(26, 11, 11), Color("cbb39a"))
+	for i in 0 if w.wide else 3:
 		_shopfront(w, Vector3(-28 + i * 8.3, 0, -46.45), 0.0, 7.4, ["Bakery", "Barber", "Tailor"][i], [Color("b5552e"), Color("3f6f8c"), Color("6b7f4a")][i])
 	w._flat(Vector2(24, 5), Vector3(-19.7, 0, -63), Color("6f9150"), 0.02)
 	for x: float in [-29.0, -22.0, -16.0, -10.0]:
@@ -69,12 +86,16 @@ static func _apartments(w: Node3D) -> void:
 
 static func _clinic(w: Node3D) -> void:
 	var c := Vector3(19.7, 0, -70)
-	Skyline.building(w, c, Vector3(26, 9.4, 14), Color("e6e9e8"))
-	Kit.box(w, Vector3(26.2, 0.5, 14.2), c + Vector3(0, 3.4, 0), Kit.mat(Color("2f8f86")))
+	if w.wide:
+		Rooms.build(w, c, 26, 14, 0, {"id": "clinic", "name": "Rahma Clinic", "kind": "ward", "color": "e6e9e8", "sign": "2f8f86", "high": 9.4, "plain": true, "beds": 4, "floor": "c9d3d0", "keeper": "sister", "who": "nurse", "hours": [6, 23]})
+	else:
+		Skyline.building(w, c, Vector3(26, 9.4, 14), Color("e6e9e8"))
+	Kit.box(w, Vector3(26.2, 0.5, 14.2), c + Vector3(0, 3.95 if w.wide else 3.4, 0), Kit.mat(Color("2f8f86")))
 	Kit.box(w, Vector3(5.0, 0.2, 3.0), c + Vector3(0, 3.0, 8.4), Kit.mat(Color("cfd8d6")))
 	for x: float in [-2.3, 2.3]:
 		Kit.limb(w, c + Vector3(x, 0, 9.6), c + Vector3(x, 3.0, 9.6), 0.08, 0.08, Kit.mat(Color("9aa0a3")), 8)
-	Kit.box(w, Vector3(3.2, 2.4, 0.08), c + Vector3(0, 1.2, 7.05), Kit.night_mat("clinic_door", Color("6f8f98"), Color("e6f4ff"), 0.8))
+	if not w.wide:
+		Kit.box(w, Vector3(3.2, 2.4, 0.08), c + Vector3(0, 1.2, 7.05), Kit.night_mat("clinic_door", Color("6f8f98"), Color("e6f4ff"), 0.8))
 	w.sign_board(c + Vector3(0, 4.6, 7.12), 0.0, "Rahma Clinic", Vector2(5.0, 0.9), Color("2f8f86"))
 	Kit.crescent(w, c + Vector3(-4.6, 4.6, 7.2), 0.42, Kit.mat(Color("c23b2e")))
 	w._flat(Vector2(27, 14), Vector3(19.7, 0, -53), Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
@@ -98,9 +119,14 @@ static func _fuel(w: Node3D) -> void:
 		for z: float in [0.9, 3.1]:
 			Kit.box(w, Vector3(0.7, 1.6, 0.5), c + Vector3(x, 0.95, z), Kit.mat(Color("d9772f"), 0.4), true)
 			Kit.box(w, Vector3(0.72, 0.35, 0.3), c + Vector3(x, 1.4, z), Kit.mat(Color("1f262c"), 0.3))
-	Skyline.building(w, Vector3(63, 0, -75), Vector3(30, 7, 12), Color("d5cbb9"))
-	_shopfront(w, Vector3(55, 0, -68.95), 0.0, 9.0, "Station shop", Color("d9772f"))
-	_shopfront(w, Vector3(66, 0, -68.95), 0.0, 9.0, "Tyres and repairs", Color("3f6f8c"))
+	if w.wide:
+		_row(w, Vector3(55.5, 0, -75), 14.9, 12.0, 0, 7.0, "d5cbb9", [
+			{"id": "station", "name": "Station Shop", "kind": "shop", "sign": "d9772f", "keeper": "student", "who": "attendant", "hours": [5, 23], "sells": ["sandwich", "water_bottle", "juice", "coffee", "jerrycan", "tyre_kit", "torch", "first_aid", "umbrella"]},
+			{"id": "tyres", "name": "Tyres and Repairs", "kind": "garage", "sign": "3f6f8c", "keeper": "worker", "who": "tyre fitter", "hours": [7, 21]}])
+	else:
+		Skyline.building(w, Vector3(63, 0, -75), Vector3(30, 7, 12), Color("d5cbb9"))
+		_shopfront(w, Vector3(55, 0, -68.95), 0.0, 9.0, "Station shop", Color("d9772f"))
+		_shopfront(w, Vector3(66, 0, -68.95), 0.0, 9.0, "Tyres and repairs", Color("3f6f8c"))
 	Streets.parked(w, "car", Vector3(73, 0, -64), 0.3, Color("b98a3c"))
 	w._place("fuel", c + Vector3(-7.4, 0, 2), 2.2, 2.2)
 
@@ -118,24 +144,42 @@ static func _school_plot(w: Node3D) -> void:
 		for i in 10:
 			var a := TAU * i / 10.0
 			Kit.box(w, Vector3(0.12, 0.03, 0.04), hoop + Vector3(-s * 0.42 + cos(a) * 0.24, 2.75, sin(a) * 0.24), Kit.mat(Color("d9772f"))).rotation.y = -a + PI / 2
-	Skyline.building(w, Vector3(-55, 0, -26), Vector3(17, 7.2, 11), Color("d9c9a5"))
-	Kit.box(w, Vector3(17.2, 0.5, 11.2), Vector3(-55, 3.4, -26), Kit.mat(Color("7c2f3d")))
-	_door(w, Vector3(-55, 0, -20.45), 0.0, Color("3f6f8c"))
+	if w.wide:
+		Rooms.build(w, Vector3(-55, 0, -26), 17, 11, 0, {"id": "school", "name": "Noor Street School", "kind": "class", "color": "d9c9a5", "sign": "7c2f3d", "high": 7.2, "plain": true, "keeper": "woman", "who": "teacher", "hours": [7, 17]})
+	else:
+		Skyline.building(w, Vector3(-55, 0, -26), Vector3(17, 7.2, 11), Color("d9c9a5"))
+	Kit.box(w, Vector3(17.2, 0.5, 11.2), Vector3(-55, 3.95 if w.wide else 3.4, -26), Kit.mat(Color("7c2f3d")))
+	if not w.wide:
+		_door(w, Vector3(-55, 0, -20.45), 0.0, Color("3f6f8c"))
 	w.sign_board(Vector3(-55, 4.4, -20.4), 0.0, "Noor Street School", Vector2(6.4, 0.8), Color("7c2f3d"))
-	w.sign_board(Vector3(-49.5, 1.4, -8.6), 0.0, "Opens next term", Vector2(2.6, 0.6), Color("3f6f8c"))
+	w.sign_board(Vector3(-49.5, 1.4, -8.6), 0.0, "Visitors welcome" if w.wide else "Opens next term", Vector2(2.6, 0.6), Color("3f6f8c"))
 	Kit.limb(w, Vector3(-49.5, 0, -8.65), Vector3(-49.5, 1.4, -8.65), 0.05, 0.05, Kit.mat(Color("3b4046")), 6)
 	for x: float in [-60.0, -50.0]:
 		w._tree(Vector3(x, 0, -13), 3.2)
 
 ## East: the shopping street, opened in a later phase. Shutters are down for now.
 static func _east_side(w: Node3D) -> void:
-	for b: Array in [[Vector3(63.7, 0, -28.5), Vector3(36, 8.5, 9), "cfc3b0"], [Vector3(63.7, 0, -11), Vector3(36, 7, 8), "bcc3c4"]]:
-		Skyline.building(w, b[0], b[1], Color(b[2]))
+	if w.wide:
+		_row(w, Vector3(49.3, 0, -28.5), 7.2, 9.0, 0, 8.5, "cfc3b0", [
+			{"id": "cafe", "name": "Cafe Yasmin", "kind": "cafe", "sign": "8c5a3c", "keeper": "woman", "who": "owner of Cafe Yasmin", "hours": [7, 23], "sells": ["coffee", "sandwich", "pastry", "juice"]},
+			{"id": "phones", "name": "Phones", "kind": "shop", "sign": "3f6f8c", "keeper": "student", "who": "phone seller", "hours": [9, 21], "sells": ["headphones", "radio", "torch", "bulb"]},
+			{"id": "clothes", "name": "Clothes", "kind": "tailor", "sign": "7c2f3d", "keeper": "woman", "who": "dressmaker", "hours": [9, 21], "sells": ["scarf", "cloth", "umbrella", "sunglasses"]},
+			{"id": "shoes", "name": "Shoes", "kind": "shoes", "sign": "5d6b4c", "keeper": "man", "who": "shoe seller", "hours": [9, 21], "sells": ["shoes", "slippers"]},
+			{"id": "gifts", "name": "Toys and Gifts", "kind": "shop", "sign": "c98a2e", "keeper": "sister", "who": "toy seller", "hours": [9, 21], "sells": ["teddy", "toy_car", "football", "kite", "book"]}])
+		_row(w, Vector3(49.3, 0, -11), 7.2, 8.0, 2, 7.0, "bcc3c4", [
+			{"id": "east_books", "name": "Books", "kind": "books", "sign": "3f5d4c", "keeper": "elder", "who": "bookseller", "hours": [9, 21]},
+			{"id": "east_sweets", "name": "Sweets", "kind": "shop", "sign": "b5552e", "keeper": "trader", "who": "sweet seller", "hours": [9, 22], "sells": ["pastry", "date_cake", "honey", "dates", "ice_cream"]},
+			{"id": "glasses", "name": "Glasses", "kind": "shop", "sign": "4b5a78", "keeper": "thobe", "who": "optician", "hours": [9, 20], "sells": ["sunglasses"]},
+			{"id": "perfume", "name": "Perfume", "kind": "shop", "sign": "8a5a80", "keeper": "man", "who": "perfumer", "hours": [9, 21], "sells": ["perfume", "soap"]},
+			{"id": "flowers", "name": "Flowers", "kind": "flowers", "sign": "6b8f4a", "keeper": "sister", "who": "florist", "hours": [8, 20], "sells": ["flowers", "sapling", "seeds"]}])
+	else:
+		for b: Array in [[Vector3(63.7, 0, -28.5), Vector3(36, 8.5, 9), "cfc3b0"], [Vector3(63.7, 0, -11), Vector3(36, 7, 8), "bcc3c4"]]:
+			Skyline.building(w, b[0], b[1], Color(b[2]))
 	w._flat(Vector2(36, 8), Vector3(63.7, 0, -19.5), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.4))
-	for i in 5:
+	for i in 0 if w.wide else 5:
 		var x := 49.2 + i * 7.2
-		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], w.wide)
-		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], w.wide)
+		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
+		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], false)
 	for x: float in [50.0, 63.0, 76.0]:
 		w._tree(Vector3(x, 0, -19.5), 2.8)
 		w._bench(Vector3(x + 3.0, 0, -19.5), 0)
@@ -146,9 +190,12 @@ static func _small_houses(w: Node3D) -> void:
 		var x := -77.3 + (i % 3) * 12.4
 		var north := i < 3
 		var c := Vector3(x, 0, 12.0 if north else 27.5)
-		Skyline.building(w, c, Vector3(9.5, 6.4, 8.0), Color(tones[i]))
 		var front := -1.0 if north else 1.0
-		_door(w, c + Vector3(1.5, 0, front * 4.05), PI if north else 0.0, [Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")][i % 3])
+		if w.wide:
+			w.Outskirts._home(w, "small_%d" % i, c, 9.5, 8.0, 2 if north else 0, {"color": tones[i], "floors": 1.0})
+		else:
+			Skyline.building(w, c, Vector3(9.5, 6.4, 8.0), Color(tones[i]))
+			_door(w, c + Vector3(1.5, 0, front * 4.05), PI if north else 0.0, [Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")][i % 3])
 		w._flat(Vector2(3.0, 5.0), c + Vector3(6.3, 0, 0), Color("6f9150"), 0.02)
 		w._tree(c + Vector3(6.3, 0, 0.6), 2.6)
 	w._flat(Vector2(34, 2.0), Vector3(-63.7, 0, 19.7), Color("c9bda2"), 0.03)
@@ -178,10 +225,14 @@ static func _stall(w: Node3D, c: Vector3, yaw: float, cloth: Color, goods: Array
 
 static func _market(w: Node3D) -> void:
 	w._flat(Vector2(36, 27), Vector3(63.7, 0, 19.7), Color("c2a27e"), 0.02, Kit.ground_mat(Color("c2a27e"), 0.5))
-	Skyline.building(w, Vector3(75.5, 0, 28.5), Vector3(12, 9, 9), Color("d2bb9c"))
-	Skyline.building(w, Vector3(52, 0, 28.5), Vector3(12, 8, 9), Color("c6b8a6"))
-	_shopfront(w, Vector3(52, 0, 23.95), PI, 9.0, "Spices and tea", Color("b5552e"))
-	_shopfront(w, Vector3(75.5, 0, 23.95), PI, 9.0, "Household goods", Color("3f6f8c"))
+	if w.wide:
+		Rooms.build(w, Vector3(75.5, 0, 28.5), 12, 9, 2, {"id": "household", "name": "Household Goods", "kind": "shop", "color": "d2bb9c", "sign": "3f6f8c", "high": 9.0, "keeper": "shopkeeper", "who": "shopkeeper", "hours": [8, 20], "sells": ["pan", "toolbox", "screws", "tape", "bulb", "paint", "rope", "torch", "soap", "pots", "plates", "basket"]})
+		Rooms.build(w, Vector3(52, 0, 28.5), 12, 9, 2, {"id": "butcher", "name": "Hamza the Butcher", "kind": "butcher", "color": "c6b8a6", "sign": "9c3a30", "high": 8.0, "keeper": "trader", "who": "butcher", "hours": [8, 20], "sells": ["chicken", "lamb", "fish"]})
+	else:
+		Skyline.building(w, Vector3(75.5, 0, 28.5), Vector3(12, 9, 9), Color("d2bb9c"))
+		Skyline.building(w, Vector3(52, 0, 28.5), Vector3(12, 8, 9), Color("c6b8a6"))
+		_shopfront(w, Vector3(52, 0, 23.95), PI, 9.0, "Spices and tea", Color("b5552e"))
+		_shopfront(w, Vector3(75.5, 0, 23.95), PI, 9.0, "Household goods", Color("3f6f8c"))
 	var red := Color("c23b2e")
 	var green := Color("6f9a45")
 	var orange := Color("e08a2e")
@@ -252,13 +303,17 @@ static func _big_park(w: Node3D) -> void:
 
 static func _library(w: Node3D) -> void:
 	var c := Vector3(20, 0, 66)
-	Skyline.building(w, c, Vector3(24, 8.6, 16), Color("d8cdb8"))
+	if w.wide:
+		Rooms.build(w, c, 24, 16, 2, {"id": "library", "name": "City Library", "kind": "books", "color": "d8cdb8", "sign": "5a3a28", "high": 8.6, "plain": true, "keeper": "woman", "who": "librarian", "hours": [8, 20]})
+	else:
+		Skyline.building(w, c, Vector3(24, 8.6, 16), Color("d8cdb8"))
 	for i in 7:
 		Kit.limb(w, c + Vector3(-9 + i * 3, 0, -9.4), c + Vector3(-9 + i * 3, 4.6, -9.4), 0.24, 0.2, Kit.mat(Color("efe8da")), 10)
 		Kit.block(w, Vector3(0.45, 4, 0.45), c + Vector3(-9 + i * 3, 2, -9.4))
 	Kit.box(w, Vector3(22, 0.5, 3.0), c + Vector3(0, 4.8, -8.9), Kit.mat(Color("efe8da")))
 	Kit.box(w, Vector3(22, 0.16, 3.4), c + Vector3(0, 0.05, -9.2), Kit.mat(Color("cfc5b2")))
-	_door(w, c + Vector3(0, 0, -8.05), PI, Color("5a3a28"))
+	if not w.wide:
+		_door(w, c + Vector3(0, 0, -8.05), PI, Color("5a3a28"))
 	w.sign_board(c + Vector3(0, 5.6, -8.12), PI, "City Library", Vector2(5.4, 0.9), Color("5a3a28"))
 	w._flat(Vector2(26, 6), Vector3(20, 0, 49.5), Color("6f9150"), 0.02)
 	for x: float in [9.0, 15.0, 25.0, 31.0]:

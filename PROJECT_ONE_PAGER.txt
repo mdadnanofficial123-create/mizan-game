@@ -11,8 +11,10 @@ Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
-Next: more buildings to enter and use, gyms, a fighting ring, a madrasa, people who talk more; then breakable
-fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+Every building of the city can now be entered.
+Next, in this order: bugs from the last playtest (cars that float and drive on water, planes that shake, buildings
+and people that pop in and out), blasts that kill, using the gym and the ring, people who talk more, climbing fences,
+resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -59,7 +61,7 @@ WHAT WORKS TODAY
   prayer times, and every other app on the same screen.
 - The bag shows a picture of every thing in its own pocket. The journal is a book with three spreads: promises, prayers
   and news; what you did; how you are.
-- All 78 items have a model of their own. They are used for the pictures now, on shelves and in the hand later.
+- All 86 items have a model of their own, used for the pictures and on the shelves of the shops.
 - Click the big map, or use Navigate on the phone, and a blue line shows the way with the next turn. It keeps to roads.
 - Every kind of vehicle can be used. A small aeroplane and helicopters can be rented (with flying skill) or taken, the
   passenger plane only taken. They land, crash and burn, and E in the air jumps with a parachute. The train can be
@@ -81,7 +83,13 @@ WHAT WORKS TODAY
   Sticks, pipes, bats, pans and bottles can be held (B) and swung. Some angry people swing one as well.
 - Cars can be stolen, parked or with the driver in them. Umbrellas, sticks, bags and pockets by the wheel (Q), goods by
   the shop list. People resist, shops watch, fines follow. Nothing can be taken from a child.
-- 16 homes to visit or break into, a walk-in hospital, 16 shops. Eating, drinking and the phone are acted out.
+- Every building can be entered. Rooms of their own: hospital and clinic with beds and patients, police station with
+  cells, school, college, madrasa, library, a gym with a ring, 35 shops with their real goods on the shelves, 31 homes.
+  The other 91 buildings have a front door into a stairwell, an old courtyard house or a tower lobby, with doors to
+  knock at, a lift or stairs, and the way up to the roof. These three insides are shared, so they look alike.
+- In 18 places there is something to do (read, teach, mend books, a safe box, a haircut, the city map), wounds are
+  treated at the hospital, and statements are made at the police station. The texts are in data/places.json.
+- Eating, drinking and the phone are acted out.
 - A ring railway with seven stations, an airport with a flight over the city and flying lessons, two boats,
   and a scooter, quad bike, three-wheeler, truck and sports car.
 - Every minute or two something may happen: a flat tyre, a lost child, a thumb on the scale, a knock at the door, a
@@ -134,8 +142,9 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 32 test bots pass (644 checks), one of them playing every encounter through every way out. On a trip through the whole
-  open city at 1080p on the main computer: 128 to 233 frames per second, slowest 1% at 11.6 ms or better. Before
+- All 33 test bots pass (738 checks), one of them playing every encounter through every way out. On a trip through the whole
+  open city at 1080p on the main computer: about 115 to 171 frames per second, slowest 1% at 13.2 ms or better. That is about 10% less than before the
+  buildings were opened (112 to 193 in the same hour). Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
@@ -149,9 +158,13 @@ KNOWN GAPS
 - The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
 - Movement was checked in pictures only. How it feels in the hand is not known.
 - How often encounters come, and what each is worth, was set by estimate. The texts need review by a person of knowledge.
+- The words of the madrasa, the zakat lesson and the masjid questions need review by a person of knowledge.
 - The first second after the city opens can stutter once (about 60 ms).
 - The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
-- Some houses in the districts cannot be entered. There is no congregation in the other masjids.
+- Bugs reported by the user and not fixed yet: a vehicle in water floats and still drives, planes shake too much,
+  buildings and people pop in and out.
+- The gym equipment and the ring stand there but cannot be used yet. The barber only gives a line of text.
+- What is behind a knocked door is text and choices. There is no congregation in the other masjids.
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
 - The look can only be chosen at the start, not changed later in the same life.
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
@@ -204,6 +217,11 @@ DECISIONS MADE
   for as well was a switch for hurting children. It was left out: children are never hurt, whatever is chosen.
 - 26 Dec 2026: wanted are gyms with equipment that builds muscle, a ring for boxing and grappling, a madrasa, more
   hospitals, police stations and shops to enter and use, and people who talk to each other and to the player unasked.
+- 26 Dec 2026, later: a big blast, such as a plane or vehicle exploding close by, kills the player at once. This replaces
+  the rule that the player only faints.
+- 26 Dec 2026, later: wanted are a much bigger and more realistic world with a natural edge such as open water, a map and
+  minimap with a realistic design, vehicles that sink, climbing over fences, rest under trees and on benches, and
+  a smooth draw distance for buildings and people.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah

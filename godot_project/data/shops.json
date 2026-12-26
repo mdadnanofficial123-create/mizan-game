@@ -105,11 +105,6 @@
    5,
    18
   ],
-  "at": [
-   -30.0,
-   0,
-   -45.6
-  ],
   "sells": [
    "bread",
    "pastry",
@@ -117,7 +112,8 @@
    "sandwich",
    "coffee"
   ],
-  "buys": []
+  "buys": [],
+  "venue": "bakery"
  },
  "household": {
   "name": "Household goods",
@@ -125,11 +121,6 @@
   "hours": [
    8,
    20
-  ],
-  "at": [
-   73.4,
-   0,
-   23.0
   ],
   "sells": [
    "pan",
@@ -144,13 +135,16 @@
    "torch",
    "umbrella",
    "soap",
-   "pots"
+   "pots",
+   "plates",
+   "basket"
   ],
   "buys": [
    "goods",
    "tool"
   ],
-  "haggle": true
+  "haggle": true,
+  "venue": "household"
  },
  "butcher": {
   "name": "Meat and fish",
@@ -158,11 +152,6 @@
   "hours": [
    8,
    20
-  ],
-  "at": [
-   55.0,
-   0,
-   23.0
   ],
   "sells": [
    "chicken",
@@ -172,7 +161,8 @@
   "buys": [
    "food"
   ],
-  "haggle": true
+  "haggle": true,
+  "venue": "butcher"
  },
  "station": {
   "name": "Station shop",
@@ -180,11 +170,6 @@
   "hours": [
    5,
    23
-  ],
-  "at": [
-   57.2,
-   0,
-   -67.9
   ],
   "sells": [
    "sandwich",
@@ -197,7 +182,8 @@
    "first_aid",
    "umbrella"
   ],
-  "buys": []
+  "buys": [],
+  "venue": "station"
  },
  "outdoor": {
   "name": "Rods, kites and tents",
@@ -206,11 +192,6 @@
    8,
    20
   ],
-  "at": [
-   -13.4,
-   0,
-   -45.6
-  ],
   "sells": [
    "bat",
    "rod",
@@ -218,12 +199,15 @@
    "kite",
    "tent",
    "rope",
-   "torch"
+   "torch",
+   "football",
+   "shoes"
   ],
   "buys": [
    "tool"
   ],
-  "haggle": true
+  "haggle": true,
+  "venue": "outdoor"
  },
  "gifts": {
   "name": "Books and gifts",
@@ -232,20 +216,19 @@
    9,
    21
   ],
-  "at": [
-   -21.7,
-   0,
-   -45.6
-  ],
   "sells": [
+   "teddy",
+   "toy_car",
+   "football",
+   "kite",
    "book",
    "flowers",
    "perfume",
-   "toy_car",
    "scarf"
   ],
   "buys": [],
-  "haggle": true
+  "haggle": true,
+  "venue": "gifts"
  },
  "herbs": {
   "name": "Herbs and Honey",
@@ -595,6 +578,272 @@
    "scarf"
   ],
   "buys": [],
+  "haggle": true
+ },
+ "tailor": {
+  "name": "Needle and Thread",
+  "venue": "tailor",
+  "keeper": "The tailor",
+  "hours": [
+   8,
+   20
+  ],
+  "sells": [
+   "cloth",
+   "scarf"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "phones": {
+  "name": "Phones",
+  "venue": "phones",
+  "keeper": "Phone seller",
+  "hours": [
+   9,
+   21
+  ],
+  "sells": [
+   "headphones",
+   "radio",
+   "torch",
+   "bulb"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "clothes": {
+  "name": "Clothes",
+  "venue": "clothes",
+  "keeper": "Dressmaker",
+  "hours": [
+   9,
+   21
+  ],
+  "sells": [
+   "scarf",
+   "sunglasses",
+   "umbrella",
+   "cloth"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "shoes": {
+  "name": "Shoes",
+  "venue": "shoes",
+  "keeper": "Shoe seller",
+  "hours": [
+   9,
+   21
+  ],
+  "sells": [
+   "shoes",
+   "slippers"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "east_books": {
+  "name": "Books",
+  "venue": "east_books",
+  "keeper": "Bookseller",
+  "hours": [
+   9,
+   21
+  ],
+  "sells": [
+   "book"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "east_sweets": {
+  "name": "Sweets",
+  "venue": "east_sweets",
+  "keeper": "Sweet seller",
+  "hours": [
+   9,
+   22
+  ],
+  "sells": [
+   "pastry",
+   "honey",
+   "dates",
+   "ice_cream",
+   "juice"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "glasses": {
+  "name": "Glasses",
+  "venue": "glasses",
+  "keeper": "The optician",
+  "hours": [
+   9,
+   20
+  ],
+  "sells": [
+   "sunglasses"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "perfume": {
+  "name": "Perfume",
+  "venue": "perfume",
+  "keeper": "Perfumer",
+  "hours": [
+   9,
+   21
+  ],
+  "sells": [
+   "perfume",
+   "soap"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "flowers": {
+  "name": "Flowers",
+  "venue": "flowers",
+  "keeper": "Florist",
+  "hours": [
+   8,
+   20
+  ],
+  "sells": [
+   "flowers",
+   "sapling",
+   "seeds"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "silk": {
+  "name": "Silk and Thread",
+  "venue": "silk",
+  "keeper": "Silk seller",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "cloth",
+   "scarf"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "baskets": {
+  "name": "Baskets and Mats",
+  "venue": "baskets",
+  "keeper": "Basket weaver",
+  "hours": [
+   8,
+   20
+  ],
+  "sells": [
+   "basket",
+   "carpet"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "blades": {
+  "name": "Knives and Tools",
+  "venue": "blades",
+  "keeper": "Tool maker",
+  "hours": [
+   8,
+   20
+  ],
+  "sells": [
+   "pan",
+   "spade",
+   "toolbox",
+   "pots"
+  ],
+  "buys": [
+   "tool"
+  ],
+  "haggle": true
+ },
+ "slippers": {
+  "name": "Slippers",
+  "venue": "slippers",
+  "keeper": "Slipper maker",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "slippers",
+   "leather"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "tiles": {
+  "name": "Tiles and Plates",
+  "venue": "tiles",
+  "keeper": "Potter",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "plates",
+   "pots"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "cold_store": {
+  "name": "Harbour Fish and Ice",
+  "venue": "cold_store",
+  "keeper": "Fish seller",
+  "hours": [
+   4,
+   16
+  ],
+  "sells": [
+   "fish",
+   "water_bottle"
+  ],
+  "buys": [
+   "food"
+  ],
+  "haggle": true
+ },
+ "timber": {
+  "name": "Timber and Tools",
+  "venue": "timber",
+  "keeper": "Carpenter",
+  "hours": [
+   7,
+   19
+  ],
+  "sells": [
+   "plank",
+   "screws",
+   "paint",
+   "spade",
+   "rope",
+   "toolbox"
+  ],
+  "buys": [
+   "tool"
+  ],
   "haggle": true
  }
 }

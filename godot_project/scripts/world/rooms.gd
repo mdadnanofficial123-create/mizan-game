@@ -3,9 +3,13 @@ extends RefCounted
 ## of its kind, the light, and the person who works there. The door side is 0: +Z, 1: +X, 2: -Z, 3: -X.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Interiors := preload("res://scripts/world/interiors.gd")
 const H := 3.4
 
-## `info`: {id, name, kind, color, sign, floors, keeper (type), who, hours}
+static var shops: Dictionary = GameState.load_json("res://data/shops.json")
+static var selling := []  # What the shop being built has for sale.
+
+## `info`: {id, name, kind, color, sign, floors, high (whole height, instead of floors), plain (no sign or canopy), keeper (type), who, hours, sells}
 static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
 	var yaw := side * PI / 2.0
 	var turn := Basis(Vector3.UP, yaw)
@@ -15,12 +19,14 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	var hw := wide / 2.0
 	var hd := deep / 2.0
 	var gaps := [Vector2(hw - 1.1, 2.2)]
-	if wide >= 9.0:
-		gaps = [Vector2(hw - 1.1 - 3.0, 2.2), Vector2(hw - 1.1, 2.2), Vector2(hw + 1.1 + 0.8, 2.2)]
-		for x: float in [-3.0, 3.0]:
+	if wide >= 6.5:
+		var ww := 2.2 if wide >= 9.0 else hw - 1.95
+		var mid := 3.0 if wide >= 9.0 else 1.5 + ww / 2.0
+		gaps = [Vector2(hw - mid - ww / 2.0, ww), Vector2(hw - 1.1, 2.2), Vector2(hw + mid - ww / 2.0, ww)]
+		for x: float in [-mid, mid]:
 			var p: Vector3 = at.call(x, hd)
-			Kit.box(w, Vector3(2.2, 0.8, 0.25) if side % 2 == 0 else Vector3(0.25, 0.8, 2.2), p + Vector3(0, 0.4, 0), paint, true)
-			var pane := Kit.box(w, Vector3(2.2, 1.6, 0.04) if side % 2 == 0 else Vector3(0.04, 1.6, 2.2), p + Vector3(0, 1.6, 0), w.Fittings.glass(), true)
+			Kit.box(w, Vector3(ww, 0.8, 0.25) if side % 2 == 0 else Vector3(0.25, 0.8, ww), p + Vector3(0, 0.4, 0), paint, true)
+			var pane := Kit.box(w, Vector3(ww, 1.6, 0.04) if side % 2 == 0 else Vector3(0.04, 1.6, ww), p + Vector3(0, 1.6, 0), w.Fittings.glass(), true)
 			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w._wall(at.call(-hw, hd), at.call(hw, hd), H, paint, gaps, 0.25, 2.4)
 	w._wall(at.call(-hw, -hd), at.call(hw, -hd), H, paint)
@@ -29,13 +35,16 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	w._flat(size, c, Color(info.get("floor", "bfa98a")), 0.03)
 	Kit.box(w, Vector3(size.x + 0.3, 0.2, size.y + 0.3), c + Vector3(0, H + 0.1, 0), paint, true)
 	var floors: int = info.get("floors", 0)
-	var top := H + 0.2 + floors * 3.1
-	if floors > 0:
-		w._block(c + Vector3(0, H + 0.2, 0), Vector3(size.x, floors * 3.1, size.y), Color(info.get("color", "d8cdb8")))
+	var over: float = float(info["high"]) - H - 0.2 if info.has("high") else floors * 3.1
+	var top := H + 0.2 + over
+	if over > 0.0:
+		w._block(c + Vector3(0, H + 0.2, 0), Vector3(size.x, over, size.y), Color(info.get("color", "d8cdb8")))
 	w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
 	var tone := Color(info.get("sign", "2f7d6b"))
-	w.sign_board(at.call(0, hd + 0.2) + Vector3(0, 3.0, 0), yaw, info["name"], Vector2(minf(wide - 0.6, info["name"].length() * 0.42 + 0.8), 0.6), tone)
-	Kit.box(w, Vector3(3.0, 0.1, 1.2) if side % 2 == 0 else Vector3(1.2, 0.1, 3.0), at.call(0, hd + 0.6) + Vector3(0, 2.55, 0), Kit.mat(tone.darkened(0.2)))
+	if not info.get("plain", false):
+		w.sign_board(at.call(0, hd + 0.2) + Vector3(0, 3.0, 0), yaw, info["name"], Vector2(minf(wide - 0.6, info["name"].length() * 0.42 + 0.8), 0.6), tone)
+	if not info.get("plain", false):
+		Kit.box(w, Vector3(3.0, 0.1, 1.2) if side % 2 == 0 else Vector3(1.2, 0.1, 3.0), at.call(0, hd + 0.6) + Vector3(0, 2.55, 0), Kit.mat(tone.darkened(0.2)))
 	w._flat(Vector2(2.4, 1.4) if side % 2 == 0 else Vector2(1.4, 2.4), at.call(0, hd + 0.7), Color("8f8a81"), 0.034)
 	var l := OmniLight3D.new()
 	l.position = c + Vector3(0, 2.9, 0)
@@ -53,7 +62,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	n.rotation.y = yaw
 	w.add_child(n)
 	# A rug, a lamp, plants and a picture, so that no room is bare.
-	if info["kind"] not in ["masjid", "garage", "store"]:
+	if info["kind"] not in ["masjid", "garage", "store", "gym", "butcher", "station", "ward", "class", "madrasa"]:
 		Kit.box(n, Vector3(minf(hw * 1.1, 6.0), 0.012, minf(hd * 0.9, 4.0)), Vector3(0, 0.046, hd * 0.2), Kit.mat(tone.lerp(Color("d9c48f"), 0.35)))
 		Kit.box(n, Vector3(minf(hw * 1.1, 6.0) - 0.5, 0.014, minf(hd * 0.9, 4.0) - 0.5), Vector3(0, 0.048, hd * 0.2), Kit.mat(tone.lerp(Color("f1e6cc"), 0.6)))
 	for x: float in [-1.0, 1.0]:
@@ -61,17 +70,23 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		Kit.put(n, Kit.lathe([Vector2(0.16, 0), Vector2(0.22, 0.36), Vector2(0, 0.34)], 10), Kit.mat(Color("b5653f")), pot)
 		Kit.blob(n, pot + Vector3(0, 0.72, 0), Vector3(0.3, 0.46, 0.3), Kit.mat(Color("55803f")), 8, 0.16)
 	Kit.put(n, Kit.lathe([Vector2(0.55, 0), Vector2(0.5, 0.14), Vector2(0, 0.16)], 14), Kit.mat(Color("fff0cf"), 0.5, false, 1.4), Vector3(0, 3.2, 0))
-	for x: float in [-hw * 0.72, hw * 0.72]:
+	for x: float in [] if info["kind"] in ["tailor", "butcher", "gym", "station", "ward"] else [-hw * 0.72, hw * 0.72]:
 		Kit.box(n, Vector3(1.1, 0.8, 0.04), Vector3(x, 1.9, -hd + 0.16), Kit.mat(Color("5a3a28")))
 		Kit.box(n, Vector3(0.95, 0.65, 0.05), Vector3(x, 1.9, -hd + 0.17), Kit.mat(tone.lerp(Color("e9dcc6"), 0.4)))
 	var back := -hd + 2.0  # Where the counter stands, near the back wall.
-	_furnish(w, n, info["kind"], hw, hd, back, tone)
+	selling = info.get("sells", shops.get(info["id"], {}).get("sells", []))
+	if info["kind"] in Interiors.KINDS:
+		Interiors.furnish(w, n, info, hw, hd, back, tone)
+	else:
+		_furnish(w, n, info["kind"], hw, hd, back, tone)
+	if selling.size() > 0:
+		Interiors.goods(n, selling, hw, hd, back, info["kind"])
 	var spot: Vector3 = at.call(0, back + 1.3)
 	venue(w, info["id"], info["name"], spot, at.call(0, hd + 1.8), info)
 	if info.has("keeper"):
 		var h: Array = info.get("hours", [7, 21])
 		var p: Vector3 = at.call(0, back - 0.85)
-		w.keepers.append({"id": info["id"], "type": info["keeper"], "pos": [p.x, 0.03, p.z], "yaw": rad_to_deg(yaw), "from": h[0], "to": h[1], "title": info.get("who", "shopkeeper")})
+		w.keepers.append({"id": info["id"], "type": info["keeper"], "pos": [p.x, 0.03, p.z], "yaw": rad_to_deg(yaw), "from": h[0], "to": h[1], "title": info.get("who", "shopkeeper"), "near": 60})
 
 static func venue(w: Node3D, id: String, name_text: String, at: Vector3, door: Vector3, info := {}) -> void:
 	w.venues[id] = {"id": id, "name": name_text, "at": at, "door": door, "hours": info.get("hours", [0, 24]), "who": info.get("who", ""), "kind": info.get("kind", "")}
@@ -97,6 +112,9 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 	Kit.put(n, Kit.lathe([Vector2(0.05, 0), Vector2(0.06, 0.12), Vector2(0, 0.12)], 8), Kit.mat(Color("efe8da")), p + Vector3(0.15, 0.75, 0.1))
 
 static func _shelves(n: Node3D, p: Vector3, long: float, yaw: float, tones: Array, books := false) -> void:
+	if not books and selling.size() > 0:
+		Interiors.shelf(n, p, long, yaw, selling, int(absf(p.x) * 3.0 + p.x))
+		return
 	var s := Node3D.new()
 	s.position = p
 	s.rotation.y = yaw

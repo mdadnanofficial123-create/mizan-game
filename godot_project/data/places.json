@@ -1,0 +1,1233 @@
+{
+ "about": "What the player can do in places and at the doors of flats. Same form as data/encounters.json, plus note, days (how long until it can be done again) and special (a function in systems/places.gd). Ids are kept in saves: never change them.",
+ "places": {
+  "library": {
+   "line": "\"Whisper, please. The books are listening.\"",
+   "ways": [
+    {
+     "id": "read",
+     "text": "Read for an hour",
+     "ok": {
+      "say": "You look up, and the light on the table has moved. Something you did not know this morning is now yours.",
+      "hours": 1.0,
+      "stress": -8,
+      "energy": -3,
+      "skill": [
+       "knowledge",
+       4
+      ]
+     },
+     "note": "Knowledge"
+    },
+    {
+     "id": "shelve",
+     "text": "Put the returned books back in their places",
+     "ok": {
+      "say": "The trolley is empty. The librarian finds one book upside down, and turns it without a word.",
+      "deen": 3,
+      "hours": 0.5,
+      "trust": 4,
+      "skill": [
+       "knowledge",
+       1
+      ]
+     },
+     "days": 1,
+     "play": [
+      "order",
+      "Books in order",
+      "knowledge"
+     ],
+     "bad": {
+      "say": "Three books end up under the wrong letter. Someone will find them in a year and be glad.",
+      "deen": 1,
+      "hours": 0.5
+     }
+    },
+    {
+     "id": "aloud",
+     "text": "Read to the children in the corner",
+     "ok": {
+      "say": "One of them falls asleep on your arm. The others say \"again\".",
+      "deen": 4,
+      "hours": 0.7,
+      "stress": -10,
+      "trust": 5,
+      "news": "read to the children in the library"
+     },
+     "days": 1
+    }
+   ]
+  },
+  "college": {
+   "line": "\"There is always an empty chair at the back.\"",
+   "ways": [
+    {
+     "id": "lecture",
+     "text": "Sit in on a lecture",
+     "ok": {
+      "say": "The teacher weighs a stone in each hand and asks which one is honest. Nobody laughs. You write it down.",
+      "hours": 1.5,
+      "energy": -6,
+      "skill": [
+       "knowledge",
+       6
+      ]
+     },
+     "note": "Knowledge",
+     "days": 1
+    },
+    {
+     "id": "revise",
+     "text": "Help a student with the exam",
+     "ok": {
+      "say": "He explains it back to you, and hears himself understand it. \"Oh,\" he says. \"Oh!\"",
+      "deen": 4,
+      "hours": 1.0,
+      "trust": 5,
+      "skill": [
+       "knowledge",
+       2
+      ]
+     },
+     "days": 1
+    },
+    {
+     "id": "lab",
+     "text": "Try the workshop bench",
+     "ok": {
+      "say": "You take a small engine apart and put it together. There is one screw left over. It runs.",
+      "hours": 1.0,
+      "skill": [
+       "mechanics",
+       5
+      ]
+     },
+     "days": 1,
+     "play": [
+      "steady",
+      "Hold it steady",
+      "mechanics"
+     ],
+     "bad": {
+      "say": "There are four screws left over, and it does not run.",
+      "hours": 1.0,
+      "skill": [
+       "mechanics",
+       2
+      ]
+     }
+    }
+   ]
+  },
+  "school": {
+   "line": "\"Quiet, everyone. We have a guest. Sit up, Zayd, you are not a coat.\"",
+   "ways": [
+    {
+     "id": "class",
+     "text": "Teach an hour about your work",
+     "ok": {
+      "say": "They ask if you have ever seen a shark, how old you are, and if you are allowed to go home. It is the best hour of the week.",
+      "deen": 4,
+      "hours": 1.0,
+      "trust": 5,
+      "stress": -6,
+      "skill": [
+       "calm",
+       2
+      ]
+     },
+     "days": 1
+    },
+    {
+     "id": "paint",
+     "text": "Paint the fence with the caretaker",
+     "ok": {
+      "say": "Two coats. The caretaker tells you which children of thirty years ago are ministers now, and which are happy.",
+      "deen": 3,
+      "hours": 1.0,
+      "energy": -8,
+      "trust": 4
+     },
+     "days": 1,
+     "play": [
+      "steady",
+      "Even strokes",
+      "mechanics"
+     ],
+     "bad": {
+      "say": "It drips. The children say it looks like rain, and like it that way.",
+      "deen": 2,
+      "hours": 1.0
+     }
+    },
+    {
+     "id": "lunch",
+     "text": "Pay for a child's school lunches, 6 coins",
+     "ok": {
+      "say": "The teacher puts the coins in an envelope without a name. \"The child will never know,\" she says. \"That is the point.\"",
+      "deen": 7,
+      "barakah": 4,
+      "secret": true,
+      "axis": "intention"
+     },
+     "days": 3,
+     "need": {
+      "coins": 6
+     }
+    }
+   ]
+  },
+  "madrasa": {
+   "line": "\"Peace be upon you. Leave your shoes, and whatever else you are carrying.\"",
+   "ways": [
+    {
+     "id": "letters",
+     "text": "Learn how the letters are pronounced",
+     "ok": {
+      "say": "The teacher touches the throat, then the lips. \"This one lives here, and this one here.\" You sound like a kettle, then less like one.",
+      "hours": 0.7,
+      "skill": [
+       "knowledge",
+       5
+      ],
+      "deen": 2,
+      "axis": "intention"
+     },
+     "note": "Knowledge",
+     "days": 1,
+     "play": [
+      "order",
+      "From the throat, the tongue, the lips",
+      "knowledge"
+     ],
+     "bad": {
+      "say": "\"Slower,\" says the teacher. \"Whoever finds it hard and keeps on is not behind anybody.\"",
+      "hours": 0.7,
+      "skill": [
+       "knowledge",
+       3
+      ]
+     }
+    },
+    {
+     "id": "listen",
+     "text": "Sit and listen to the children read",
+     "ok": {
+      "say": "Seven voices, seven speeds. The smallest one stops, frowns, and finds the word alone.",
+      "hours": 0.5,
+      "stress": -14
+     },
+     "days": 1
+    },
+    {
+     "id": "help",
+     "text": "Help a pupil who is stuck",
+     "ok": {
+      "say": "You cover the line below with your hand. With less to see, she can read it.",
+      "deen": 4,
+      "hours": 0.4,
+      "trust": 5,
+      "stress": -4
+     },
+     "days": 1
+    },
+    {
+     "id": "books",
+     "text": "Mend the torn books",
+     "ok": {
+      "say": "Paste, paper, a heavy stone on top. By evening they will open flat again.",
+      "deen": 3,
+      "hours": 0.6,
+      "trust": 4
+     },
+     "days": 1,
+     "play": [
+      "steady",
+      "Paper and paste",
+      "knowledge"
+     ],
+     "bad": {
+      "say": "Two pages stick together. The teacher parts them with a hair and great patience.",
+      "deen": 1,
+      "hours": 0.6
+     }
+    },
+    {
+     "id": "fund",
+     "text": "Give 10 coins for lamps and books",
+     "ok": {
+      "say": "\"For lamps,\" the teacher repeats, and writes it down as if lamps were a person.",
+      "deen": 7,
+      "barakah": 4,
+      "axis": "intention"
+     },
+     "days": 2,
+     "need": {
+      "coins": 10
+     }
+    }
+   ]
+  },
+  "bank": {
+   "line": "\"Welcome to Harbour Bank. Do you want to put something away?\"",
+   "ways": [
+    {
+     "id": "deposit",
+     "text": "Put 20 coins in a safe box",
+     "ok": {
+      "say": ""
+     },
+     "note": "Kept for you. It does not grow, and nothing is taken for it",
+     "need": {
+      "coins": 20
+     },
+     "special": "deposit"
+    },
+    {
+     "id": "withdraw",
+     "text": "Take 20 coins out of the box",
+     "ok": {
+      "say": ""
+     },
+     "special": "withdraw"
+    },
+    {
+     "id": "help",
+     "text": "Help an old man fill in his form",
+     "ok": {
+      "say": "The form asks for his mother's name. He says it slowly, and then says it again, because he has not said it for a while.",
+      "deen": 3,
+      "hours": 0.3,
+      "trust": 3
+     },
+     "days": 1
+    }
+   ]
+  },
+  "trust_office": {
+   "line": "\"Amanah means a thing given into your care. Sit down. What are you caring for?\"",
+   "ways": [
+    {
+     "id": "zakat",
+     "text": "Learn how zakat is reckoned",
+     "ok": {
+      "say": "She draws two columns: what you have kept for a year, and what you owe. \"It was never yours,\" she says about the small part. \"You were only carrying it.\" For your own case, ask a scholar.",
+      "hours": 0.5,
+      "skill": [
+       "knowledge",
+       4
+      ]
+     },
+     "note": "Knowledge",
+     "days": 2
+    },
+    {
+     "id": "orphans",
+     "text": "Give 15 coins for orphans",
+     "ok": {
+      "say": "She shows you a drawing of a house with a very large sun. \"He draws one for everybody who gives. He does not know who they are.\"",
+      "deen": 9,
+      "barakah": 5,
+      "axis": "intention"
+     },
+     "days": 2,
+     "need": {
+      "coins": 15
+     }
+    },
+    {
+     "id": "borrow",
+     "text": "Ask about a loan without interest",
+     "ok": {
+      "say": "She writes your name on a list. \"When it is your turn, you pay back what you took. Not a coin more. That is the whole contract.\"",
+      "skill": [
+       "trade",
+       3
+      ]
+     },
+     "days": 5
+    }
+   ]
+  },
+  "hall": {
+   "line": "\"Take a number. There is nobody else, but take a number.\"",
+   "ways": [
+    {
+     "id": "map",
+     "text": "Ask for the map of the city, 5 coins",
+     "ok": {
+      "say": ""
+     },
+     "need": {
+      "coins": 5
+     },
+     "special": "map"
+    },
+    {
+     "id": "lamp",
+     "text": "Report a street lamp that is out",
+     "ok": {
+      "say": "The clerk stamps it three times. Two nights later the lamp is on, and nobody knows it was you.",
+      "deen": 3,
+      "hours": 0.2,
+      "axis": "intention",
+      "secret": true
+     },
+     "days": 2
+    },
+    {
+     "id": "garden",
+     "text": "Sign up for the tree planting",
+     "days": 5,
+     "ok": {
+      "say": "You are given a young tree, and a receipt for the tree.",
+      "item": "sapling",
+      "hours": 0.2
+     }
+    }
+   ]
+  },
+  "paper": {
+   "line": "\"Is it true, is it kind, and is it before six o'clock?\"",
+   "ways": [
+    {
+     "id": "read",
+     "text": "Read today's paper",
+     "ok": {
+      "say": ""
+     },
+     "special": "paper"
+    },
+    {
+     "id": "story",
+     "text": "Tell the editor about a good thing you saw",
+     "ok": {
+      "say": "She writes it on page three, under the weather. By noon people are cutting it out.",
+      "deen": 4,
+      "hours": 0.4,
+      "trust": 5,
+      "name": 1.0
+     },
+     "days": 2
+    },
+    {
+     "id": "rumour",
+     "text": "Sell a rumour about a neighbour",
+     "days": 2,
+     "ok": {
+      "say": "She pays you, and does not look up. By evening a family has stopped going to the market.",
+      "deen": -9,
+      "coins": 12,
+      "source": "wrong",
+      "barakah": -5,
+      "trust": -6
+     }
+    }
+   ]
+  },
+  "sports_hall": {
+   "line": "\"Shoes off the line. Everybody plays, nobody sulks.\"",
+   "ways": [
+    {
+     "id": "hoops",
+     "text": "Shoot at the basket",
+     "ok": {
+      "say": "Eight out of ten. The two that missed are the ones you will remember.",
+      "hours": 0.4,
+      "energy": -6,
+      "stress": -6,
+      "skill": [
+       "fitness",
+       5
+      ]
+     },
+     "note": "Fitness",
+     "play": [
+      "timing",
+      "Bend, push, let go",
+      "fitness"
+     ],
+     "bad": {
+      "say": "The ball has its own plans today.",
+      "hours": 0.4,
+      "energy": -6,
+      "skill": [
+       "fitness",
+       3
+      ]
+     }
+    },
+    {
+     "id": "laps",
+     "text": "Run laps around the hall",
+     "ok": {
+      "say": "Forty laps. After thirty you stop counting and start breathing.",
+      "hours": 0.5,
+      "energy": -12,
+      "stress": -8,
+      "skill": [
+       "fitness",
+       6
+      ]
+     },
+     "note": "Fitness",
+     "days": 1
+    },
+    {
+     "id": "teams",
+     "text": "Referee the small ones",
+     "ok": {
+      "say": "They argue about every ball, and share one bottle of water afterwards.",
+      "deen": 3,
+      "hours": 0.8,
+      "trust": 4,
+      "skill": [
+       "calm",
+       3
+      ]
+     },
+     "days": 1
+    }
+   ]
+  },
+  "courier": {
+   "line": "\"Boxes in, boxes out. If it ticks, call me.\"",
+   "ways": [
+    {
+     "id": "load",
+     "text": "Load a van before it leaves",
+     "note": "Half an hour of lifting for 5 coins",
+     "days": 1,
+     "play": [
+      "order",
+      "Heavy at the bottom",
+      "fitness"
+     ],
+     "ok": {
+      "say": "Heavy at the bottom, eggs on top. The driver knocks twice on the side and is gone.",
+      "coins": 5,
+      "hours": 0.5,
+      "energy": -10,
+      "skill": [
+       "fitness",
+       3
+      ]
+     },
+     "bad": {
+      "say": "The eggs were at the bottom. You are paid, but not looked at.",
+      "coins": 2,
+      "hours": 0.5,
+      "energy": -10
+     }
+    },
+    {
+     "id": "label",
+     "text": "Tell them about the box with the wrong address",
+     "days": 3,
+     "ok": {
+      "say": "It would have gone to the Hills. \"Somebody's medicine,\" says the dispatcher, and goes a little pale.",
+      "deen": 3,
+      "trust": 4
+     }
+    }
+   ]
+  },
+  "barber": {
+   "line": "\"Sit. You came just in time, any later and it would have needed a gardener.\"",
+   "ways": [
+    {
+     "id": "cut",
+     "text": "Hair and beard, 6 coins",
+     "ok": {
+      "say": "Hot towel, cold blade, and the news of the whole street. You leave a year younger.",
+      "hours": 0.5,
+      "stress": -14,
+      "name": 0.5
+     },
+     "days": 1,
+     "need": {
+      "coins": 6
+     }
+    },
+    {
+     "id": "wait",
+     "text": "Only sit and listen",
+     "ok": {
+      "say": "Everybody who waits here is a philosopher.",
+      "hours": 0.4,
+      "stress": -6
+     }
+    }
+   ]
+  },
+  "home_barber": {
+   "line": "\"Next! Not you, uncle, you were next yesterday.\"",
+   "ways": [
+    {
+     "id": "cut",
+     "text": "Hair and beard, 6 coins",
+     "ok": {
+      "say": "Hot towel, cold blade, and the news of the whole street. You leave a year younger.",
+      "hours": 0.5,
+      "stress": -14,
+      "name": 0.5
+     },
+     "days": 1,
+     "need": {
+      "coins": 6
+     }
+    },
+    {
+     "id": "wait",
+     "text": "Only sit and listen",
+     "ok": {
+      "say": "Everybody who waits here is a philosopher.",
+      "hours": 0.4,
+      "stress": -6
+     }
+    }
+   ]
+  },
+  "glasses": {
+   "line": "\"Cover one eye. No, the other one is also yours, cover that.\"",
+   "ways": [
+    {
+     "id": "test",
+     "text": "Have your eyes tested, 3 coins",
+     "ok": {
+      "say": "\"You see well,\" the optician says, \"when you look.\"",
+      "hours": 0.3,
+      "skill": [
+       "knowledge",
+       1
+      ]
+     },
+     "days": 10,
+     "need": {
+      "coins": 3
+     }
+    },
+    {
+     "id": "gift",
+     "text": "Pay for the glasses of someone who cannot, 12 coins",
+     "ok": {
+      "say": "A week later a message comes through him: \"Tell them I can see my grandchildren's faces from across the room.\"",
+      "deen": 8,
+      "barakah": 4,
+      "secret": true,
+      "axis": "intention"
+     },
+     "days": 5,
+     "need": {
+      "coins": 12
+     }
+    }
+   ]
+  },
+  "old_masjid": {
+   "line": "\"Peace be upon you. The door sticks. Push it like you mean it.\"",
+   "ways": [
+    {
+     "id": "sweep",
+     "text": "Sweep and straighten the carpets",
+     "ok": {
+      "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
+      "deen": 5,
+      "hours": 0.5,
+      "energy": -5,
+      "barakah": 3,
+      "axis": "intention"
+     },
+     "days": 1
+    },
+    {
+     "id": "ask",
+     "text": "Ask a question you have been carrying",
+     "ok": {
+      "say": "He listens to the end, which few people do. \"I will not answer that quickly,\" he says, and tells you which scholar to go to.",
+      "hours": 0.4,
+      "stress": -10,
+      "skill": [
+       "knowledge",
+       3
+      ]
+     },
+     "days": 2
+    },
+    {
+     "id": "box",
+     "text": "Put 3 coins in the box",
+     "ok": {
+      "say": "They fall on other coins. It is a good sound.",
+      "deen": 2,
+      "barakah": 1,
+      "axis": "intention",
+      "secret": true
+     },
+     "need": {
+      "coins": 3
+     }
+    }
+   ]
+  },
+  "west_masjid": {
+   "line": "\"Peace be upon you, and welcome home.\"",
+   "ways": [
+    {
+     "id": "sweep",
+     "text": "Sweep and straighten the carpets",
+     "ok": {
+      "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
+      "deen": 5,
+      "hours": 0.5,
+      "energy": -5,
+      "barakah": 3,
+      "axis": "intention"
+     },
+     "days": 1
+    },
+    {
+     "id": "ask",
+     "text": "Ask a question you have been carrying",
+     "ok": {
+      "say": "The imam thinks for a while. \"That one is above me,\" he says. \"I will ask, and you will hear from me.\"",
+      "hours": 0.4,
+      "stress": -10,
+      "skill": [
+       "knowledge",
+       3
+      ]
+     },
+     "days": 2
+    },
+    {
+     "id": "box",
+     "text": "Put 3 coins in the box",
+     "ok": {
+      "say": "They fall on other coins. It is a good sound.",
+      "deen": 2,
+      "barakah": 1,
+      "axis": "intention",
+      "secret": true
+     },
+     "need": {
+      "coins": 3
+     }
+    }
+   ]
+  },
+  "seamen": {
+   "line": "\"Peace. The tide waits for nobody, but we wait for the tide, and pray.\"",
+   "ways": [
+    {
+     "id": "sweep",
+     "text": "Sweep and straighten the carpets",
+     "ok": {
+      "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
+      "deen": 5,
+      "hours": 0.5,
+      "energy": -5,
+      "barakah": 3,
+      "axis": "intention"
+     },
+     "days": 1
+    },
+    {
+     "id": "ask",
+     "text": "Ask a question you have been carrying",
+     "ok": {
+      "say": "The old sailor has no answer, but he has a story, and the story has your question in it.",
+      "hours": 0.4,
+      "stress": -10,
+      "skill": [
+       "knowledge",
+       3
+      ]
+     },
+     "days": 2
+    },
+    {
+     "id": "box",
+     "text": "Put 3 coins in the box",
+     "ok": {
+      "say": "They fall on other coins. It is a good sound.",
+      "deen": 2,
+      "barakah": 1,
+      "axis": "intention",
+      "secret": true
+     },
+     "need": {
+      "coins": 3
+     }
+    }
+   ]
+  },
+  "dock_office": {
+   "line": "\"Mind the ropes. Mind the hooks. Mind me.\"",
+   "ways": [
+    {
+     "id": "nets",
+     "text": "Mend nets with the crew",
+     "ok": {
+      "say": "Your knots hold. An old sailor pulls at each one, and nods at most of them.",
+      "deen": 2,
+      "hours": 0.7,
+      "energy": -6,
+      "trust": 3,
+      "skill": [
+       "fishing",
+       4
+      ]
+     },
+     "days": 1,
+     "play": [
+      "order",
+      "Over, under, through",
+      "fishing"
+     ],
+     "bad": {
+      "say": "The fish will thank you. The crew does not.",
+      "hours": 0.7,
+      "energy": -5
+     }
+    },
+    {
+     "id": "ships",
+     "text": "Ask where the ships are going",
+     "ok": {
+      "say": "\"That one takes grain south. That one brings it back as bread, at four times the price.\"",
+      "hours": 0.2,
+      "skill": [
+       "trade",
+       3
+      ]
+     },
+     "days": 1
+    }
+   ]
+  },
+  "office": {
+   "line": "\"Can I help you? We are all in a meeting, except me.\"",
+   "ways": [
+    {
+     "id": "printer",
+     "text": "Help with the printer",
+     "ok": {
+      "say": "You open every door it has, and close them again in the right order. It prints everything since Tuesday.",
+      "deen": 2,
+      "hours": 0.3,
+      "trust": 3,
+      "skill": [
+       "mechanics",
+       2
+      ]
+     },
+     "days": 1,
+     "play": [
+      "order",
+      "Every door in order",
+      "mechanics"
+     ],
+     "bad": {
+      "say": "It now prints only in blue. Somebody says that is an improvement.",
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "listen",
+     "text": "Ask the one who sits alone at lunch how it is going",
+     "ok": {
+      "say": "\"Nobody has asked me that since I started.\" It takes him a while to begin, and longer to stop.",
+      "deen": 4,
+      "hours": 0.4,
+      "trust": 5,
+      "skill": [
+       "calm",
+       3
+      ]
+     },
+     "days": 1
+    }
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "bulb",
+   "text": "\"Is that the neighbour? The light on the landing has been out for a week, and I count the steps in the dark.\"",
+   "ways": [
+    {
+     "id": "fix",
+     "text": "Change the bulb",
+     "ok": {
+      "say": "Light falls down two floors. Behind three doors at once somebody says alhamdulillah.",
+      "deen": 5,
+      "trust": 6,
+      "barakah": 2
+     },
+     "need": {
+      "item": "bulb"
+     }
+    },
+    {
+     "id": "arm",
+     "text": "Give an arm down the stairs",
+     "ok": {
+      "say": "Twenty-two steps. You count them together.",
+      "deen": 3,
+      "trust": 5,
+      "hours": 0.1
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "shopping",
+   "text": "Behind the door a bag bursts. \"Oh no. Oh no, no. The onions!\"",
+   "ways": [
+    {
+     "id": "gather",
+     "text": "Kneel down and help gather them",
+     "ok": {
+      "say": "You find the last onion beside the lift. It is given to you, with honour.",
+      "deen": 3,
+      "trust": 5,
+      "item": "onion"
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "tea",
+   "text": "\"Who is it? A guest? Then the tea was not made for nothing.\" A tray comes out to the landing.",
+   "ways": [
+    {
+     "id": "drink",
+     "text": "Drink a glass, standing on the landing",
+     "ok": {
+      "say": "Too much sugar, exactly right. You hear about a cousin's wedding from start to finish.",
+      "stress": -8,
+      "hours": 0.3,
+      "trust": 4,
+      "food": 3
+     }
+    },
+    {
+     "id": "thank",
+     "text": "Thank them, you are in a hurry",
+     "ok": {
+      "say": "\"Next time,\" they say, and mean it.",
+      "trust": 1
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "quarrel",
+   "text": "Two voices, getting louder. Then the door opens a hand's width. \"What do you want?\"",
+   "ways": [
+    {
+     "id": "salam",
+     "text": "Say salam, and that you were only passing",
+     "ok": {
+      "say": "The door closes, more softly than it opened. Behind it the voices are lower now.",
+      "deen": 2,
+      "trust": 2,
+      "skill": [
+       "calm",
+       3
+      ]
+     }
+    },
+    {
+     "id": "loud",
+     "text": "Tell them the whole house can hear",
+     "ok": {
+      "say": "\"Then the whole house can mind its own,\" says the door, and slams.",
+      "stress": 5,
+      "trust": -4
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "medicine",
+   "text": "\"Are you going past the clinic? My knees do not go past anything any more.\"",
+   "ways": [
+    {
+     "id": "pay",
+     "text": "Buy the medicine and bring it back, 5 coins",
+     "ok": {
+      "say": "She holds the box to her forehead before she opens it.",
+      "hours": 0.6,
+      "deen": 7,
+      "trust": 9,
+      "barakah": 3
+     },
+     "need": {
+      "coins": 5
+     }
+    },
+    {
+     "id": "clinic",
+     "text": "Fetch what the nurse has put aside",
+     "ok": {
+      "say": "The nurse knew who it was for before you said it.",
+      "hours": 0.7,
+      "deen": 5,
+      "trust": 7
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "wrong",
+   "text": "\"At last! The plumber!\" You are not the plumber.",
+   "ways": [
+    {
+     "id": "try",
+     "text": "Have a look at the tap anyway",
+     "ok": {
+      "say": "You turn it off, clean it, turn it on. \"I knew it,\" they say. \"A plumber.\"",
+      "deen": 4,
+      "trust": 6,
+      "skill": [
+       "mechanics",
+       4
+      ]
+     },
+     "play": [
+      "fill",
+      "Not too tight",
+      "mechanics"
+     ],
+     "bad": {
+      "say": "It leaks from a new place now. You put a pot under it, and promise a real plumber.",
+      "deen": 2,
+      "trust": 2
+     }
+    },
+    {
+     "id": "say",
+     "text": "Say that you are only visiting",
+     "ok": {
+      "say": "\"Then visit,\" they say, and hand you a towel.",
+      "trust": 1
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "child",
+   "text": "A small voice: \"I am not allowed to open to strangers.\"",
+   "ways": [
+    {
+     "id": "praise",
+     "text": "Say that is exactly right, and go",
+     "ok": {
+      "say": "\"I know,\" says the voice, very pleased.",
+      "deen": 2,
+      "stress": -3
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "sleep",
+   "text": "A tired face. \"I have the night shift. I had slept eleven minutes.\"",
+   "ways": [
+    {
+     "id": "sorry",
+     "text": "Ask to be forgiven, and go quietly",
+     "ok": {
+      "say": "The door is closed before you finish, but not angrily.",
+      "trust": 1,
+      "skill": [
+       "calm",
+       1
+      ]
+     }
+    },
+    {
+     "id": "sign",
+     "text": "Offer to hang a note on the door",
+     "ok": {
+      "say": "\"Sleeping. Works at night. Please knock tomorrow.\" The whole house walks softly past it after that.",
+      "deen": 3,
+      "trust": 5
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "cat",
+   "text": "\"Have you seen a cat? Grey, rude, answers to nothing.\"",
+   "ways": [
+    {
+     "id": "look",
+     "text": "Look for it on the stairs",
+     "ok": {
+      "say": "It sits on the letter boxes like a judge. You are allowed to carry it, this once.",
+      "hours": 0.3,
+      "deen": 3,
+      "trust": 5,
+      "stress": -5
+     }
+    },
+    {
+     "id": "eyes",
+     "text": "Promise to keep your eyes open",
+     "ok": {
+      "say": "\"It will be the one ignoring you.\"",
+      "trust": 1
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "bread",
+   "text": "The smell reaches you before the door opens. \"I always bake one too many. Take it. Take it!\"",
+   "ways": [
+    {
+     "id": "take",
+     "text": "Take the bread and say jazakum Allahu khayran",
+     "ok": {
+      "say": "It is so hot that you carry it in your sleeve.",
+      "item": "bread",
+      "trust": 3,
+      "stress": -3
+     }
+    },
+    {
+     "id": "share",
+     "text": "Ask who in the house needs it more",
+     "ok": {
+      "say": "A finger points at the door across the landing. You knock there, put the bread down, and are gone before it opens.",
+      "deen": 5,
+      "barakah": 3,
+      "trust": 4,
+      "axis": "intention"
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "late_rent",
+   "text": "\"If you are from the landlord, he is not at home.\" A pause. \"I am he.\"",
+   "ways": [
+    {
+     "id": "sit",
+     "text": "Say who you are, and ask what is wrong",
+     "ok": {
+      "say": "It is two months. He has counted it many times, it is always two months.",
+      "hours": 0.3,
+      "trust": 5,
+      "deen": 3,
+      "skill": [
+       "calm",
+       2
+      ]
+     }
+    },
+    {
+     "id": "pay",
+     "text": "Slip 12 coins under the door",
+     "ok": {
+      "say": "You are at the stairs when the door opens. You do not turn round.",
+      "deen": 9,
+      "barakah": 5,
+      "secret": true,
+      "axis": "intention"
+     },
+     "need": {
+      "coins": 12
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "music",
+   "text": "A drum, a table, eleven cousins. \"Come in! No, wait. Come in!\"",
+   "ways": [
+    {
+     "id": "wish",
+     "text": "Wish them a blessed evening from the doorway",
+     "ok": {
+      "say": "A plate comes out through the crowd, passed over heads.",
+      "stress": -7,
+      "food": 6,
+      "trust": 3
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "move",
+   "text": "A sofa stands upright in the hall, with a person somewhere behind it. \"Is there somebody? Please say yes.\"",
+   "ways": [
+    {
+     "id": "lift",
+     "text": "Take the other end",
+     "ok": {
+      "say": "Tilt, turn, breathe in. The door frame loses a little paint. You are both very proud.",
+      "deen": 4,
+      "trust": 6,
+      "energy": -8,
+      "skill": [
+       "fitness",
+       2
+      ]
+     },
+     "play": [
+      "steady",
+      "Tilt, and turn",
+      "fitness"
+     ],
+     "bad": {
+      "say": "It is stuck now. It will live in the hall. People will sit on it.",
+      "trust": 3,
+      "deen": 2,
+      "energy": -8
+     }
+    },
+    {
+     "id": "luck",
+     "text": "Wish them luck",
+     "ok": {
+      "say": "\"Thank you,\" says the sofa.",
+      "trust": -1
+     }
+    }
+   ],
+   "cast": "any"
+  },
+  {
+   "id": "quiet",
+   "text": "Nobody opens. A radio plays recitation behind the door, very softly.",
+   "ways": [
+    {
+     "id": "go",
+     "text": "Go on",
+     "ok": {
+      "say": "You stay for one more verse, then go.",
+      "stress": -4
+     }
+    }
+   ],
+   "cast": "any"
+  }
+ ]
+}

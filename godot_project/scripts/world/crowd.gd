@@ -82,7 +82,9 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 		n.rotation.y = n.home_yaw
 		n.set_meta("key", "at_" + str(k["id"]))
 		n.set_meta("who", str(n.get_meta("who")).get_slice(",", 0) + ", " + str(k["title"]))
-		n.settle_down()
+		n.rest_clip = k.get("clip", "idle")
+		n.set_meta("prays", n.get_meta("prays") and not k.has("pose"))
+		n.settle_down(k.get("pose", ""))
 	w.traffic.player = p
 	# A door the player has used is no longer theirs to close.
 	for id: String in world.doors:
@@ -229,6 +231,12 @@ func _physics_process(delta: float) -> void:
 	var i := 0
 	for n: Node3D in everyone():
 		i += 1
+		# Somebody at a post whom nobody can see has nothing to do.
+		if not n.visible and not n.busy and n.has_meta("post"):
+			if n.anim.active:
+				n.anim.active = false
+				n.alive.active = false
+			continue
 		# People far away take one long step instead of four short ones.
 		if n.global_position.distance_squared_to(eye) > 3600.0:
 			owed[n] = float(owed.get(n, 0.0)) + delta

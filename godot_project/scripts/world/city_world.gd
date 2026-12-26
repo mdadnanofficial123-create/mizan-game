@@ -7,6 +7,7 @@ extends Node3D
 const Loading := preload("res://scripts/ui/loading.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Outskirts := preload("res://scripts/world/outskirts.gd")
+const Halls := preload("res://scripts/world/halls.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
@@ -33,6 +34,11 @@ var places := {}
 var litter: Array[Vector3] = [Vector3(-10.5, 0, 13), Vector3(-18.5, 0, 10), Vector3(-20.5, 0, 16.5), Vector3(-11.5, 0, 20), Vector3(-17, 0, 26)]
 var spawn := Vector3(-20.0, 0.1, -16.4)
 var rooms: Array[Rect2] = []
+var blocks := []  # Closed buildings: {at, size}. halls.gd gives each of them a way in.
+var fronts := []  # Their front doors: {at, yaw, high, kind}.
+var halls := {}  # The insides that they share, by kind.
+var insides := {}  # Named places inside rooms with a purpose, by room: {what: [{pos, yaw}]}.
+var outside: Variant = null  # Where the player stands on the map while inside one of them.
 var room_lights := {}
 var doors := {}
 var swings: Array[Node3D] = []
@@ -84,6 +90,9 @@ func build() -> void:
 	Loading.step(0.20, "Building the old quarter and the harbour")
 	if wide:
 		Outskirts.build(self)
+		var before := get_child_count()
+		Halls.build(self)
+		merge_since(before)
 	Loading.step(0.50, "Lighting the windows")
 	_windows()
 	_bounds()
@@ -274,6 +283,8 @@ func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	_panes(c, size)
 	if c.y == 0.0:
 		_map(c, Vector2(size.x, size.z), Color("8d8a84"))
+		if solid:
+			blocks.append({"at": c, "size": size})
 
 func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
 	var l := OmniLight3D.new()
