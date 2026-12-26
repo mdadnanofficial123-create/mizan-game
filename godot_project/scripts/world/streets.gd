@@ -74,6 +74,9 @@ static func parked(w: Node3D, kind: String, pos: Vector3, yaw: float, color: Col
 	car.position = pos
 	car.rotation.y = yaw
 	w.add_child(car)
+	if Roads.wide:  # It can be taken, so it stays a thing of its own.
+		car.set_meta("moves", true)
+		w.parked_cars.append({"node": car, "kind": kind, "color": color})
 	Kit.block(car, Vector3(1.8, 1.5, 4.2), Vector3(0, 0.75, 0))
 
 ## Lane marks, kerbs, crossings and lamps of one road.

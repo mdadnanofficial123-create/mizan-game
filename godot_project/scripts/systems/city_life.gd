@@ -4,13 +4,16 @@ extends Node
 
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
-const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats"}
+const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
 var game: Node3D
 var needs: Node
+var arms: Node
+var grapple: Node
+var theft: Node
 var bag: Node
 var trade: Node
 var kitchen: Node
@@ -110,6 +113,7 @@ func morning() -> void:
 	harm.morning()
 	homes.morning()
 	body.morning()
+	theft.morning()
 	if GameState.day % 7 == 0:
 		GameState.city["screen"] = 0.0
 	if GameState.day > 0:
@@ -213,8 +217,10 @@ func market_factor(item: String) -> float:
 		"hot": return 1.4 if item in ["water_bottle", "juice", "ice_cream"] else 1.0
 	return 1.0
 
-func extras(_shop: String) -> Array:
-	return [["Is there anything to deliver?", "A small errand on foot", game.errands.talk]] if _shop == "shop" else []
+func extras(shop: String) -> Array:
+	var out := [["Is there anything to deliver?", "A small errand on foot", game.errands.talk]] if shop == "shop" else []
+	out.append(["Slip something into your bag", "Without paying", theft.shoplift.bind(shop)])
+	return out
 
 ## Puts a wrong against a shop or office right: admit it, and give back what was taken.
 func make_right(key: String, who: String) -> bool:

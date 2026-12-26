@@ -132,6 +132,7 @@
    23.0
   ],
   "sells": [
+   "pan",
    "toolbox",
    "screws",
    "tape",
@@ -211,6 +212,7 @@
    -45.6
   ],
   "sells": [
+   "bat",
    "rod",
    "bait",
    "kite",

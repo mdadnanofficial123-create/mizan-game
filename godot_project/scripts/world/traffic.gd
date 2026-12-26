@@ -74,7 +74,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	body.add_child(cs)
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
-		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": RING if line == 5 else BUS_ROUTE, "line": line}
+		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": RING if line == 5 else BUS_ROUTE, "line": line, "color": color.to_html(false)}
 	c["next"] = _choose(c)
 	cars.append(c)
 	_put(c)
@@ -91,6 +91,14 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 func remove_car(c: Dictionary) -> void:
 	cars.erase(c)
 	c["node"].queue_free()
+
+## Another vehicle somewhere far from this place, for one that is gone.
+func refill(from: Vector3) -> void:
+	var paints := ["c9ccd0", "33506e", "e9e6de", "7a2f34", "23272c", "6f7a5c", "b98a3c", "4f7a8c"]
+	for e: Array in Roads.edges():
+		if cars.size() < 32 and Roads.open(e[0], e[1]) and Roads.lane(e[0], e[1], 10.0).distance_to(from) > 90.0 and room_at(e[0], e[1], 10.0, 14.0) and rng.randf() < 0.3:
+			add_car(["car", "car", "van", "pickup", "truck"][rng.randi() % 5], Color(paints[rng.randi() % paints.size()]), e[0], e[1], 10.0)
+			return
 
 ## True when no vehicle is within `gap` metres of this spot on a lane.
 func room_at(a: Vector2i, b: Vector2i, s: float, gap: float) -> bool:

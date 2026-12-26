@@ -54,6 +54,7 @@ var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "
 var panes: Array[Transform3D] = []
 var rng := RandomNumberGenerator.new()
 
+var parked_cars: Array[Dictionary] = []  # {node, kind, color}
 var wide := false  # The open city: every district. The story keeps to the neighbourhood.
 var venues := {}  # Places you can walk into, or that have somebody to talk to: {name, at, door, keeper, rect}.
 var rooms_mid := {}  # The middle of each room.

@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -173,6 +173,7 @@ func _initialize() -> void:
 		"motor": await motor()
 		"events": await events()
 		"street": await street()
+		"brawl": await brawl()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -771,6 +772,167 @@ func fights() -> void:
 	check(p.anim.current_animation == "push", "a child pushes instead of striking")
 	await wait(0.6)
 	check(g.fight.foe == null and gs.wrongs(g.actions.id_of(boy)).size() == 1, "and has to say sorry too")
+
+## Taking hold of people, things swung as weapons, and stealing.
+func brawl() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var h: Node = g.city.harm
+	var gr: Node = g.city.grapple
+	var f: Node = g.fight
+	g.city.director.gap = 1e9
+	# Take hold with the key, strike, drag and throw.
+	var man := await meet("man", LAWN)
+	var id: String = g.actions.id_of(man)
+	await tap(KEY_G)
+	await wait(0.5)
+	check(gr.held == man and p.frozen and man.busy, "G takes hold of somebody")
+	check(p.anim.current_animation in ["clinch", "choke"] and man.anim.current_animation in ["clinched", "choked"], "both are seen to struggle (%s, %s)" % [p.anim.current_animation, man.anim.current_animation])
+	var hp: float = h.health(man)
+	gr.how = "front"
+	gr.cool = 0.0
+	await wait(0.3)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.1)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.7)
+	check(h.health(man) < hp and gr.held == man, "a blow while holding (%.0f)" % h.health(man))
+	var was: Vector3 = p.global_position
+	key(KEY_S, true)
+	await wait(0.9)
+	key(KEY_S, false)
+	check(p.global_position.distance_to(was) > 0.4 and gr.held == man and man.global_position.distance_to(p.global_position) < 1.0, "they are dragged along (%.1f m)" % p.global_position.distance_to(was))
+	gr.cool = 0.0
+	was = man.global_position
+	await tap(KEY_G)
+	await wait(1.3)
+	check(gr.held == null and man.global_position.distance_to(was) > 0.8, "thrown (%.1f m)" % man.global_position.distance_to(was))
+	for i in 40:
+		await wait(0.2)
+		if not man.has_meta("down"):
+			break
+	check(not man.has_meta("down") and not p.frozen and gs.trust(id) < 0.0, "they get up, and remember it (down %s, frozen %s, trust %.0f, busy %s, dying %s, health %.0f, foe %s)" % [man.has_meta("down"), p.frozen, gs.trust(id), g.busy, man.has_meta("dying"), h.health(man), f.foe])
+	f.drop()
+	# Around the neck, and let go in time.
+	h.list.erase(id)
+	man = await meet("worker", LAWN)
+	id = g.actions.id_of(man)
+	gr.seize(man)
+	gr.how = "back"
+	await wait(0.4)
+	check(p.anim.current_animation == "choke" and man.anim.current_animation == "choked", "an arm around the neck")
+	for i in 40:
+		gr.grip = 1.0
+		g.city.body.stamina = 1.0
+		await wait(0.2)
+		if h.health(man) < 18.0:
+			break
+	await wait(0.2)
+	check(man.anim.current_animation == "limp" and not man.has_meta("dying"), "they go limp first")
+	gr.let_go()
+	await wait(0.5)
+	check(gr.held == null and man.has_meta("down") and not man.has_meta("dead") and not p.frozen, "let go in time, they live")
+	# They break free.
+	man = await meet("trader", LAWN + Vector3(7, 0, 0))
+	gr.seize(man)
+	gr.grip = 0.01
+	await wait(0.6)
+	check(gr.held == null and not p.frozen, "they can break free")
+	# And can take hold of you.
+	f._engage(man, true, 3)
+	p.global_position = man.global_position + Vector3(0, 0.05, 0.9)
+	p.down = false
+	await wait(0.1)
+	gr.caught_by(man)
+	await wait(0.2)
+	check(gr.holder == man and p.frozen, "somebody has you by the collar")
+	for i in 14:
+		await tap(KEY_SPACE)
+	await wait(0.2)
+	check(gr.holder == null and not p.frozen, "tapping Space breaks free")
+	f.drop()
+	# Children are out of reach.
+	var boy := await meet("boy", LAWN + Vector3(9, 0, 0))
+	gr.cool = 0.0
+	gr._reach()
+	check(gr.held == null, "a child cannot be held")
+	check(not g.actions.slots(boy).any(func(s: Dictionary) -> bool: return s["id"] == "steal"), "and nothing is taken from one")
+	# Weapons.
+	g.city.bag.add("pipe")
+	await tap(KEY_B)
+	await wait(0.3)
+	check(g.city.arms.hand == "pipe" and g.city.arms.shown != null and g.city.arms.shown.visible, "B takes the pipe in hand")
+	man = await meet("man", LAWN + Vector3(-7, 0, 0))
+	h.list.erase(g.actions.id_of(man))
+	hp = h.health(man)
+	f.cool = 0.0
+	f._hit("strike")
+	await wait(0.9)
+	check(hp - h.health(man) >= 15.0, "a pipe hurts more than a hand (%.0f)" % (hp - h.health(man)))
+	f.drop()
+	g.city.arms.put_away()
+	g.city.bag.add("bottle")
+	g.city.arms.take_up("bottle")
+	g.city.arms.used(p.global_position + Vector3(0, 1, 0))
+	check(not g.city.bag.has("bottle") and g.city.arms.hand == "", "a bottle breaks")
+	# Stealing from people.
+	g.city.law.last.clear()
+	man = await meet("man", LAWN + Vector3(-12, 0, 0))
+	man.shelter(true)
+	var deen: float = honor.honor_score
+	g._guard(g.city.theft.from.bind(man))
+	await pick("Snatch the umbrella")
+	await wait(1.2)
+	check(g.city.bag.has("umbrella") and man.brolly == null and honor.honor_score < deen, "an umbrella is snatched, and it costs you")
+	await calm_down()
+	f.drop()
+	# A car at the kerb.
+	var th: Node = g.city.theft
+	var w: Dictionary = g.world.parked_cars[0]
+	p.global_position = th.door(w) + w["node"].global_basis.x * 0.6 + Vector3(0, 0.1, 0)
+	await wait(0.6)
+	check(p.focus_prompt.begins_with("Break into"), "a parked car offers itself (%s)" % p.focus_prompt)
+	var fleet: int = g.rides.fleet.size()
+	th.near = {"parked": w, "node": w["node"], "kind": w["kind"]}
+	g.hands.auto = 1.0
+	await g._guard(th.take_vehicle)
+	await wait(0.5)
+	check(g.rides.mode == "drive" and g.rides.fleet.size() == fleet + 1 and not w["node"].visible and g.rides.car.state["stolen"], "it is driven away")
+	key(KEY_W, true)
+	await wait(1.5)
+	key(KEY_W, false)
+	check(g.rides.car.speed > 1.0, "and it moves")
+	g.rides.car.speed = 0.0
+	g.rides._stop_driving()
+	await wait(0.4)
+	# A car with somebody in it.
+	var c: Dictionary = {}
+	for k: Dictionary in g.world.traffic.cars:
+		if k["kind"] == "car":
+			c = k
+			break
+	var many: int = g.world.traffic.cars.size()
+	c["dwell"] = 20.0
+	c["v"] = 0.0
+	p.global_position = th.door({"node": c["node"]}) + c["node"].global_basis.x * 0.5 + Vector3(0, 0.1, 0)
+	await wait(0.4)
+	c["v"] = 0.0
+	th.near = {"car": c, "node": c["node"], "kind": "car"}
+	await g._guard(th.take_vehicle)
+	await wait(0.5)
+	check(g.rides.mode == "drive" and not c in g.world.traffic.cars and g.world.traffic.cars.size() >= many - 1, "the driver is dragged out")
+	check(g.city.law.heat() >= 5.0, "and the police hear of it (%.0f)" % g.city.law.heat())
+	g.rides.car.speed = 0.0
+	g.rides._stop_driving()
+	await calm_down()
+	th.morning()
+	check(w["node"].visible, "the next morning the street is as it was")
+	# From a shelf.
+	seed(3)
+	var got := 0
+	for i in 200:
+		got += 1 if randf() < th.chance("bread", "shop") else 0
+	check(got > 90 and got < 195 and th.chance("toolbox", "household") < th.chance("bread", "shop"), "dear things are harder to slip away (%d of 200)" % got)
 
 ## Health, blood, and what follows when somebody dies.
 func harms() -> void:

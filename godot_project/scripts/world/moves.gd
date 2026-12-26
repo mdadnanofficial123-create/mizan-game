@@ -3,6 +3,7 @@ extends RefCounted
 ## Walking and running plant the feet: a foot on the ground moves back exactly as fast as the body moves on.
 
 const Rig := preload("res://scripts/world/rig.gd")
+const Brawl := preload("res://scripts/world/brawl.gd")
 const Strokes := preload("res://scripts/world/strokes.gd")
 
 ## Every gait, as measured on people: metres per second for a person of 1.76 m, seconds for two steps, the share of
@@ -73,7 +74,7 @@ static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 		lib.add_animation(gait, _clip(sk, path, _stride_frames(sk, gait, old, body == "elder_m"), true))
 	var clips := _clips(old, body.ends_with("_f"), (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["foot.L"]] as Transform3D).origin.y / float(Rig.info(sk)["H"]))
 	for id: String in clips:
-		lib.add_animation(id, _clip(sk, path, clips[id], id in LOOPS))
+		lib.add_animation(id, _clip(sk, path, clips[id], id in LOOPS or id in Brawl.LOOPS))
 	var H := float(Rig.info(sk)["H"])
 	var hips := (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["hips"]] as Transform3D).origin.y
 	for id: String in Strokes.IDS:
@@ -525,4 +526,5 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 				if not p.has("dip"):
 					p["dip"] = easy["dip"]
 				f[1] = p
+	out.merge(Brawl.frames(guard, stand))
 	return out

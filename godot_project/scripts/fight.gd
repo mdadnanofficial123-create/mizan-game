@@ -32,6 +32,8 @@ var bruise := 0.0  # Blows since the last time the other one lost heart.
 var opening := 0.0  # The other one is off balance.
 var sparring := false  # Training with somebody who agreed to it.
 var panel: Control
+var foe_arm := ""  # What the other one swings, and the thing in their hand.
+var foe_thing: Node3D
 const CHAIN := [["jab", 0.12, 0.30, "reel_r"], ["strike", 0.22, 0.40, "reel_l"], ["hook", 0.20, 0.42, "reel_r"], ["front_kick", 0.27, 0.62, "reel_low"]]
 
 signal bout_over(won: bool)
@@ -65,7 +67,9 @@ func against(n: Node3D) -> bool:
 
 ## What the panel shows: the keys that work now.
 func keys() -> Array:
-	return [["LMB", "Strike"], ["RMB", "Block"], ["Space", "Step aside"], ["X", "Push"], ["V", "Hold back"], ["E", "Calm"]]
+	if GameState.explore and game.city.grapple.active():
+		return game.city.grapple.keys()
+	return [["LMB", "Strike"], ["RMB", "Block"], ["Space", "Step aside"], ["X", "Push"], ["G", "Grab"], ["V", "Hold back"], ["E", "Calm"]]
 
 func young() -> bool:
 	return game.actions.is_child(game.player)
@@ -77,7 +81,7 @@ func _ready_to_act() -> bool:
 # --- The player --------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_echo() or cool > 0.0:
+	if event.is_echo() or cool > 0.0 or (GameState.explore and game.city.grapple.active()):
 		return
 	for kind: String in ["strike", "push", "hold_back"]:
 		if InputMap.has_action(kind) and event.is_action_pressed(kind) and _ready_to_act():
@@ -91,7 +95,9 @@ func _hit(kind: String) -> void:
 	var p: CharacterBody3D = game.player
 	if kind == "strike" and young():
 		kind = "push"
-	var n: Node3D = game.actions.facing(1.9, true)
+	var arm: Array = game.city.arms.now() if GameState.explore and not sparring and not young() else []
+	var longer: float = arm[1] if arm else 0.0
+	var n: Node3D = game.actions.facing(1.9 + longer, true)
 	if foe and n == null and foe.global_position.distance_to(p.global_position) < 2.1:
 		n = foe
 	cool = 0.6
@@ -112,6 +118,10 @@ func _hit(kind: String) -> void:
 		reach = c[1]
 		cool = float(c[2]) * (1.6 if tired else 1.0)
 		reel = c[3]
+		if arm:
+			clip = "swing_a" if chain % 2 == 0 else "swing_b"
+			reach = 0.27
+			cool = 0.62 * (1.5 if tired else 1.0)
 		chain += 1
 		chain_time = cool + 0.55
 	p.act(clip)
@@ -122,7 +132,7 @@ func _hit(kind: String) -> void:
 	if n and n.global_position.distance_to(p.global_position) > 1.15:
 		p.shove = (n.global_position - p.global_position).normalized() * 1.7
 	await game.actions.wait(reach)
-	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 2.0:
+	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 2.0 + longer:
 		_landed(n, kind, reel, clip)
 	elif clip != "push":
 		game.sound.play("cloth", null, -6.0)
@@ -196,10 +206,14 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 func _damage(n: Node3D, clip: String, kind: String) -> bool:
 	var strong := 1.0 + 0.08 * GameState.skill("defence")
 	var amount: float = {"jab": 5.0, "strike": 8.0, "hook": 10.0, "front_kick": 13.0}.get(clip, 1.5) * strong
+	var arm: Array = game.city.arms.now() if clip.begins_with("swing") else []
+	if arm:
+		amount = float(arm[0]) * strong
+		game.city.arms.used(n.global_position + Vector3(0, n.tall * 0.85, 0))
 	var place: String = "chest" if kind == "push" else ("belly" if clip == "front_kick" else ["brow_l", "cheek_l", "nose", "lip", "cheek_r"].pick_random())
 	if sparring:
 		amount = minf(amount * 0.25, maxf(0.0, game.city.harm.health(n) - 45.0))
-	var bleeds: bool = not sparring and clip != "front_kick" and kind == "strike" and randf() < 0.5
+	var bleeds: bool = not sparring and clip != "front_kick" and kind == "strike" and randf() < (float(arm[2]) if arm else 0.5)
 	return game.city.harm.hurt(n, amount, place, (0.25 + amount * 0.035) if bleeds else -0.2 - amount * 0.03)
 
 func _hold() -> void:
@@ -211,7 +225,10 @@ func _hold() -> void:
 		return
 	cool = 0.6
 	if not upset(n) or n.has_meta("down") or (not trouble.is_empty() and n == trouble["weak"]):
-		_wrong(n, "grab")
+		if GameState.explore:
+			game.city.grapple._reach()
+		else:
+			_wrong(n, "grab")
 		return
 	game._guard(_holding.bind(n))
 
@@ -342,6 +359,10 @@ func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
 	acting = 0.0
 	n.busy = true
 	n.rest_pose = ""
+	disarm()
+	if GameState.explore and not sparring and not young() and not game.actions.female(n) and randf() < (0.28 if they_began else 0.12):
+		foe_arm = ["bottle", "pipe", "stick", "plank"].pick_random()
+		foe_thing = game.city.arms.hold(n.model, foe_arm)
 	game.player.stance = "guard"
 	game.player.lock = n
 	if GameState.steps.get("knows_defence", 0) == 0:
@@ -369,9 +390,13 @@ func _physics_process(delta: float) -> void:
 
 func _foe(delta: float) -> void:
 	var p: CharacterBody3D = game.player
-	if game.busy or p.down:
+	if game.busy or p.down or (GameState.explore and game.city.grapple.active()):
 		return
 	var n := foe
+	if n.has_meta("down"):
+		next = maxf(next, 0.8)
+		away = 0.0
+		return
 	var to := p.global_position - n.global_position
 	to.y = 0.0
 	var d := to.length()
@@ -399,9 +424,14 @@ func _foe(delta: float) -> void:
 		n.anim.speed_scale = (absf(speed) / game.crowd.Walker.Moves.natural_speed(n.tall, clip) if clip == "guard_walk" else gait[1]) * signf(speed)
 	elif next <= 0.0:
 		next = randf_range(1.5, 2.5) if randf() < 0.65 else 0.9
+		if GameState.explore and not sparring and not young() and foe_arm == "" and not p.blocking and randf() < 0.16:
+			game.city.grapple.caught_by(n)
+			return
 		theirs = "push" if young() else ["jab", "strike", "strike", "hook", "front_kick"].pick_random()
-		var pace: float = {"jab": 0.42, "strike": 0.58, "hook": 0.55, "front_kick": 0.62, "push": 0.58}[theirs]
-		lands = {"jab": 0.12, "strike": 0.245, "hook": 0.22, "front_kick": 0.27, "push": 0.245}[theirs] / pace
+		if foe_arm != "":
+			theirs = ["swing_a", "swing_b"].pick_random()
+		var pace: float = {"jab": 0.42, "strike": 0.58, "hook": 0.55, "front_kick": 0.62, "push": 0.58, "swing_a": 0.6, "swing_b": 0.6}[theirs]
+		lands = {"jab": 0.12, "strike": 0.245, "hook": 0.22, "front_kick": 0.27, "push": 0.245, "swing_a": 0.29, "swing_b": 0.27}[theirs] / pace
 		acting = lands + 0.5
 		n.anim.play(theirs, 0.12, pace)
 		n.anim.speed_scale = 1.0
@@ -413,7 +443,7 @@ func _foe(delta: float) -> void:
 func _lands(d: float) -> void:
 	var p: CharacterBody3D = game.player
 	var at := p.global_position + Vector3(0, p.tall * 0.8, 0) + (foe.global_position - p.global_position).normalized() * 0.25
-	if d > (2.0 if theirs == "front_kick" else 1.75) or p.dodging > 0.0 or p.blocking:
+	if d > (2.0 if theirs == "front_kick" or foe_arm != "" else 1.75) or p.dodging > 0.0 or p.blocking:
 		if p.blocking and d <= 2.0:
 			_contact(at, 0.1, true)
 			if guard_since < 0.28:
@@ -436,7 +466,7 @@ func _lands(d: float) -> void:
 	p.act({"jab": "reel_r", "strike": "reel_l", "hook": "reel_r", "front_kick": "reel_low"}.get(theirs, "hurt"))
 	p.shove = (p.global_position - foe.global_position).normalized() * (3.2 if theirs == "front_kick" else 2.0)
 	chain = 0
-	game.city.body.hurt({"jab": 4.0, "strike": 7.0, "hook": 8.0, "front_kick": 10.0}.get(theirs, 2.0) * (0.4 if sparring else 1.0), "a blow")
+	game.city.body.hurt({"jab": 4.0, "strike": 7.0, "hook": 8.0, "front_kick": 10.0, "swing_a": 13.0, "swing_b": 11.0}.get(theirs, 2.0) * (0.4 if sparring else 1.0), "a blow")
 	if breath <= 0:
 		_player_falls()
 
@@ -472,6 +502,7 @@ func tumble(end := "") -> void:
 
 func _end(how: String) -> void:
 	var n := foe
+	disarm()
 	foe = null
 	game.player.stance = ""
 	game.player.lock = null
@@ -632,10 +663,18 @@ func _over(how: String) -> void:
 	if how == "fetched":
 		game.hud.show_toast("A neighbour comes with you, and it stops at once.", 4.5)
 
+## Whatever the other one was swinging falls away.
+func disarm() -> void:
+	foe_arm = ""
+	if foe_thing and is_instance_valid(foe_thing):
+		foe_thing.queue_free()
+	foe_thing = null
+
 ## Before sleep, a journey or a new day.
 func drop() -> void:
 	if not trouble.is_empty():
 		_over("")
+	disarm()
 	if foe:
 		var n := foe
 		foe = null

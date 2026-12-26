@@ -1,0 +1,295 @@
+extends Node
+## Taking what is not yours: cars with or without a driver, things out of people's hands and pockets, goods from a
+## shelf. It can work. People remember, shops watch, owners report it, and what was gained that way carries no blessing.
+
+const Tumble := preload("res://scripts/world/tumble.gd")
+const Roads := preload("res://scripts/world/roads.gd")
+const MODELS := {"car": "hatch", "van": "van", "pickup": "pickup", "truck": "truck", "tuktuk": "tuktuk", "sport": "sport"}
+
+var game: Node3D
+var spot: Area3D
+var near := {}  # {car} from the traffic or {parked} at the kerb.
+var tick := 0.0
+var alarm := 0.0
+var alarm_at := Vector3.ZERO
+var beep := 0.0
+
+func start() -> void:
+	spot = game.place("carjack", Vector3(0, -60, 0), 2.3, func() -> String:
+		if near.is_empty() or game.rides.mode != "" or game.fight.foe:
+			return ""
+		return "Drag the driver out" if near.has("car") else "Break into this vehicle", func() -> void: await take_vehicle())
+
+func _physics_process(delta: float) -> void:
+	if not GameState.explore:
+		return
+	if alarm > 0.0:
+		alarm -= delta
+		beep -= delta
+		if beep <= 0.0:
+			beep = 0.7
+			game.sound.play("horn", alarm_at, -4.0, 1.25)
+	tick -= delta
+	if tick > 0.0 or game.busy:
+		return
+	tick = 0.15
+	near = {}
+	var at: Vector3 = game.player.global_position
+	var best := 3.6
+	if game.rides.mode == "" and not game.actions.is_child(game.player):
+		for c: Dictionary in game.world.traffic.cars:
+			var d: float = c["node"].global_position.distance_to(at)
+			if d < best + float(c["half"]) - 2.0 and float(c["v"]) < 1.2 and MODELS.has(c["kind"]) and not c["rider"]:
+				best = d
+				near = {"car": c, "node": c["node"], "kind": c["kind"]}
+		for w: Dictionary in game.world.parked_cars:
+			if w["node"].visible:
+				var d: float = w["node"].global_position.distance_to(at)
+				if d < best:
+					best = d
+					near = {"parked": w, "node": w["node"], "kind": w["kind"]}
+	# Never in the way of one's own car.
+	if game.rides.car.global_position.distance_to(at) < best:
+		near = {}
+	spot.global_position = door(near) if not near.is_empty() else Vector3(0, -60, 0)
+	for c: CharacterBody3D in game.rides.fleet.duplicate():
+		if c.state.get("stolen", false) and c != game.rides.car and c.global_position.distance_to(at) > 130.0:
+			_forget(c)
+
+## The driver sits on the left.
+func door(what: Dictionary) -> Vector3:
+	var n: Node3D = what["node"]
+	return n.global_position + n.global_basis.x.normalized() * 1.25 + n.global_basis.z.normalized() * 0.35
+
+func _forget(c: CharacterBody3D) -> void:
+	game.rides.fleet.erase(c)
+	game.city.wreck.known.erase(c)
+	c.queue_free()
+
+func take_vehicle() -> void:
+	var what := near
+	if what.is_empty():
+		return
+	var p: CharacterBody3D = game.player
+	var n: Node3D = what["node"]
+	p.set_frozen(true)
+	var at := door(what)
+	p.face(n.global_position)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(p, "global_position", Vector3(at.x, p.global_position.y, at.z) + n.global_basis.x.normalized() * 0.25, 0.3)
+	if what.has("car"):
+		what["car"]["dwell"] = 8.0
+		what["car"]["v"] = 0.0
+	await t.finished
+	p.act("interact")
+	p.touch(at + Vector3(0, 0.95, 0), 0.3)
+	if what.has("parked"):
+		var how: float = await game.hands.play("order", "Wires under the wheel", GameState.skill("mechanics"))
+		GameState.practise("sleight", 4.0)
+		if how < 0.45:
+			alarm = 14.0
+			alarm_at = n.global_position
+			p.set_frozen(false)
+			GameState.deed("people", "car_try", "Tried to break into somebody's car", -5.0, {"choice": "tried"})
+			game.hud.show_toast("The alarm goes off, and every window in the street turns to you.", 4.0)
+			report("car_theft", 0.6)
+			return
+	else:
+		await game.actions.wait(0.35)
+		game.sound.play("car_door_open", at)
+		await _drag_out(what, at)
+	var paint: String = what["parked"]["color"].to_html(false) if what.has("parked") else str(what["car"].get("color", "4f7a8c"))
+	var state: Dictionary = game.city.garage.new_state(MODELS[what["kind"]], paint, true)
+	state["stolen"] = true
+	state["fuel"] = maxf(12.0, float(state["fuel"]))
+	state["dents"] = 0.0
+	var c: CharacterBody3D = game.rides.new_car(state)
+	c.global_position = n.global_position + Vector3(0, 0.02, 0)
+	c.rotation.y = n.global_rotation.y
+	c.reset_physics_interpolation()
+	if what.has("car"):
+		game.world.traffic.remove_car(what["car"])
+		game.world.traffic.refill(p.global_position)
+	else:
+		n.visible = false
+		for b in n.find_children("*", "StaticBody3D", true, false):
+			(b.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
+	near = {}
+	p.set_frozen(false)
+	game.rides.car = c
+	game.rides._drive()
+	GameState.deed("people", "car_theft", "Stole a vehicle", -14.0, {"choice": "stole", "barakah": -10.0})
+	report("car_theft", 1.0 if what.has("car") else 0.35)
+
+## Somebody was sitting there. They land in the road, and get up angry or afraid.
+func _drag_out(what: Dictionary, at: Vector3) -> void:
+	var p: CharacterBody3D = game.player
+	var n: Node3D = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
+	p.anim.play("clinch", 0.1)
+	if n == null:
+		await game.actions.wait(0.5)
+		return
+	var side: Vector3 = what["node"].global_basis.x.normalized()
+	n.busy = true
+	n.route = []
+	n.global_position = Vector3(at.x, p.global_position.y, at.z) - side * 0.3
+	n.rotation.y = atan2(side.x, side.z)
+	n.set_meta("down", true)
+	n.reset_physics_interpolation()
+	p.act("heave")
+	await game.actions.wait(0.25)
+	var fall := Tumble.fling(n, side * 3.2 + Vector3(0, 1.3, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
+	game.city.harm.hurt(n, 9.0, "palm_l", 0.3, true, "thrown")
+	GameState.change_trust(game.actions.id_of(n), -60.0)
+	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)
+	fall.up.connect(func() -> void:
+		if n.has_meta("dead") or n.has_meta("dying"):
+			return
+		n.remove_meta("down")
+		game.fight._resume(n)
+		n.pace = maxf(n.pace, 1.9))
+	await game.actions.wait(0.7)
+
+## Whether anybody saw it. `sure` is the chance that it is reported even when nobody stands there.
+func report(what: String, sure := 0.0) -> bool:
+	var seen := 0
+	for o: Node3D in game.crowd.around(game.player.global_position):
+		if o.visible and not o.has_meta("down") and o.global_position.distance_to(game.player.global_position) < 18.0:
+			seen += 1
+	if randf() < maxf(sure, 1.0 - pow(0.78, seen)):
+		game.city.law.offence(what, true)
+		return true
+	return false
+
+# --- People ------------------------------------------------------------------
+
+## What can be taken from this person now.
+func options(n: Node3D) -> Array:
+	var out := []
+	var asleep := n.has_meta("down")
+	if n.brolly and n.brolly.visible:
+		out.append(["Snatch the umbrella", "umbrella"])
+	if str(n.model.get_meta("kind")) == "elder" and not game.actions.female(n) and not n.get_meta("no_stick", false):
+		out.append(["Take the walking stick", "stick"])
+	if (n.model.get_meta("look") as Dictionary).get("bag", "") is String and str((n.model.get_meta("look") as Dictionary).get("bag", "")) != "":
+		out.append(["Pull the bag away", "bag"])
+	out.append(["Go through the pockets" if asleep else "Pick the pocket", "pocket"])
+	return out
+
+func from(n: Node3D) -> void:
+	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	if game.actions.is_child(n):
+		game.hud.show_toast("You take nothing from a child.")
+		return
+	var all := options(n)
+	var i: int = await game.popup.ask(who, "%s has not noticed you yet." % who if not n.has_meta("down") else "%s cannot stop you." % who, all.map(func(o: Array) -> String: return o[0]) + ["Leave it"])
+	if i < 0 or i >= all.size():
+		return
+	var what: String = all[i][1]
+	var p: CharacterBody3D = game.player
+	var down := n.has_meta("down")
+	n.busy = true
+	p.set_frozen(true)
+	p.face(n.global_position)
+	p.act("pick_up" if down else "interact")
+	p.touch(n.global_position + Vector3(0, 0.3 if down else n.tall * (0.62 if what == "umbrella" else 0.5), 0), 0.25)
+	await game.actions.wait(0.55)
+	p.set_frozen(false)
+	var id: String = game.actions.id_of(n)
+	var quiet: bool = what == "pocket" and (down or randf() < 0.38 + 0.12 * GameState.skill("sleight") + (0.15 if n.global_basis.z.dot(p.global_position - n.global_position) < 0.0 else 0.0))
+	GameState.practise("sleight", 4.0 if quiet else 2.0)
+	var got := ""
+	match what:
+		"umbrella":
+			n.shelter(false)
+			n.brolly.queue_free()
+			n.brolly = null
+			n.set_meta("no_brolly", true)
+			game.city.bag.add("umbrella")
+			got = "The umbrella is yours, and the rain is theirs."
+		"stick":
+			n.set_meta("no_stick", true)
+			game.actions.Look.show_stick(n.model, false)
+			game.city.bag.add("stick")
+			got = "The stick is worn smooth where a hand has held it for thirty years."
+		"bag":
+			var look: Dictionary = (n.model.get_meta("look") as Dictionary).duplicate()
+			look["bag"] = ""
+			game.actions.Look.apply(n.model, n.model.get_meta("kind"), look)
+			var coins := randi_range(6, 24)
+			GameState.earn(coins, "wrong")
+			game.city.bag.add("book")
+			got = "%d coins, a book, and a photograph of somebody's mother." % coins
+		"pocket":
+			if quiet or down:
+				var coins := randi_range(2, 14)
+				GameState.earn(coins, "wrong")
+				got = "%d coins. Nobody noticed." % coins if not down else "%d coins, from somebody who could not lift a hand." % coins
+			else:
+				got = "A hand closes around your wrist."
+	GameState.deed("people", "theft", "Stole from %s" % who, -9.0 if not down else -12.0, {"choice": what, "barakah": -6.0, "harmed": id, "who": [id]})
+	game.hud.show_toast(got, 4.5)
+	if quiet:
+		game.fight._resume(n) if not down else null
+		return
+	GameState.change_trust(id, -35.0)
+	if down:
+		return
+	var weak: bool = str(n.model.get_meta("kind")) == "elder" or game.actions.female(n)
+	report("theft", 0.4)
+	if weak or randf() < 0.4:
+		n.anim.play("calm", 0.1)
+		await game.actions.wait(1.0)
+		game.fight._resume(n)
+		game.hud.show_toast("%s: \"Thief! Stop!\"" % who, 3.0)
+	else:
+		game.fight._engage(n, false, 3)
+
+# --- Shops -------------------------------------------------------------------
+
+## Something slipped into the bag while the keeper looks away.
+func shoplift(id: String) -> void:
+	var s: Dictionary = game.city.trade.shops[id]
+	var i: int = await game.sheet.open(s["name"], "%s is busy with the shelf behind. Dear things are watched more closely." % s["keeper"], s["sells"].map(func(k: String) -> Dictionary: return {"text": game.city.bag.name_of(k), "note": "Chance to go unseen: %d%%" % roundi(chance(k, id) * 100.0)}))
+	if i < 0:
+		return
+	var item: String = s["sells"][i]
+	var luck := chance(item, id)
+	GameState.practise("sleight", 4.0)
+	GameState.deed("people", "shoplift", "Took %s without paying" % game.city.bag.name_of(item).to_lower(), -7.0, {"choice": item, "barakah": -5.0, "harmed": "shop_" + id, "who": ["shop_" + id]})
+	GameState.city.get_or_add("lifted", {})[id] = GameState.day
+	if randf() < luck:
+		game.city.bag.add(item)
+		game.sound.play("cloth", null, -6.0)
+		game.hud.show_toast("It is in your bag, and nobody has said a word. The door seems a long way off.", 4.5)
+		return
+	GameState.change_trust("shop_" + id, -40.0)
+	var k: int = await game.popup.ask(s["keeper"], "\"Open the bag, please.\" The whole shop has gone quiet.", ["Put it back and say that you are sorry", "Pay double and leave", "Run"])
+	var cost: int = game.city.trade.price(item, id) * 2
+	if k == 1 and GameState.spend(cost):
+		game.hud.show_toast("The coins are counted without a word.")
+	elif k == 2:
+		game.city.bag.add(item)
+		game.city.law.offence("theft", true)
+		game.hud.show_toast("\"Thief!\" You are out of the door before the bell stops ringing.", 4.0)
+	else:
+		GameState.change_trust("shop_" + id, 12.0)
+		game.city.needs.add("stress", 12.0)
+		game.hud.show_toast("\"If you are hungry, ask me,\" the keeper says quietly. That is worse than shouting.", 5.0)
+
+func chance(item: String, id: String) -> float:
+	var again: bool = int(GameState.city.get("lifted", {}).get(id, -9)) == GameState.day
+	return clampf(0.72 + 0.07 * GameState.skill("sleight") - float(game.city.bag.items[item]["price"]) * 0.02 - (0.3 if again else 0.0) + clampf(GameState.trust("shop_" + id) * 0.002, -0.1, 0.1), 0.05, 0.93)
+
+func morning() -> void:
+	alarm = 0.0
+	for w: Dictionary in game.world.parked_cars:
+		if not w["node"].visible:
+			w["node"].visible = true
+			for b in w["node"].find_children("*", "StaticBody3D", true, false):
+				(b.get_child(0) as CollisionShape3D).set_deferred("disabled", false)
+	for c: CharacterBody3D in game.rides.fleet.duplicate():
+		if c.state.get("stolen", false) and game.rides.mode != "drive":
+			if c == game.rides.car:
+				game.rides.car = game.rides.fleet[0]
+			_forget(c)

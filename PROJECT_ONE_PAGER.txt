@@ -10,7 +10,8 @@ Phase 4 (bigger map and vehicles) is built: 8 of 8 steps. Tested by bots, not pl
 Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a person.
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
-Next: phase 6A (crime, police and justice), 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
+Next: loading bar, date on the HUD, new phone, bag and journal, then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -43,9 +44,9 @@ Phases 8 and later are explained and approved before they start. Every finished 
 (phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
 
 PHASE 6A STEPS
-[ ] 1. Stealing cars, umbrellas, food and other things
-[ ] 2. Grappling: hold, punch, throw, choke, break free
-[ ] 3. Things as weapons: stick, umbrella, bat and others
+[x] 1. Stealing cars, umbrellas, food and other things
+[x] 2. Grappling: hold, punch, throw, choke, break free
+[x] 3. Things as weapons: stick, umbrella, bat and others
 [ ] 4. Police on foot and in cars, raised hands
 [ ] 5. Chases, giving up, hand cuffs
 [ ] 6. Court as an acted scene, and prison time to live through
@@ -56,6 +57,10 @@ WHAT WORKS TODAY
 - Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
 - Bruises and blood that can be washed off. Adults can die; children can never be hurt.
 - Fighting, a training corner, falls, slipping when you run in rain. Vehicles hit people, dent, smoke and burn.
+- G takes hold of somebody: strike, drag, throw, choke from behind, or let go. They struggle free, and may grab you.
+  Sticks, pipes, bats, pans and bottles can be held (B) and swung. Some angry people swing one as well.
+- Cars can be stolen, parked or with the driver in them. Umbrellas, sticks, bags and pockets by the wheel (Q), goods by
+  the shop list. People resist, shops watch, fines follow. Nothing can be taken from a child.
 - 16 homes to visit or break into, a walk-in hospital, 16 shops. Eating, drinking and the phone are acted out.
 - A ring railway with seven stations, an airport with a flight over the city and flying lessons, two boats,
   and a scooter, quad bike, three-wheeler, truck and sports car.
@@ -109,7 +114,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 27 test bots pass (over 540 checks), one of them playing every encounter through every way out. On a trip through the whole
+- All 28 test bots pass (over 540 checks), one of them playing every encounter through every way out. On a trip through the whole
   open city at 1080p on the main computer: 128 to 233 frames per second, slowest 1% at 11.6 ms or better. Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
@@ -170,6 +175,8 @@ DECISIONS MADE
   of its own for every item, and fast swimming.
 - 26 Dec 2026: every finished feature or fix is pushed on its own, after its tests pass, with a short note.
 - 26 Dec 2026: no part of the screen may cover another. Checked by tests/hud.gd in six situations.
+- 26 Dec 2026: wanted before the police work: a loading progress bar after the main menu (it looks stuck now), the
+  date from the start also on the HUD, a phone that looks like a phone, and a bag and journal with their own look.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
@@ -179,7 +186,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, C cap or scarf, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), H horn or bell, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, G grab, B weapon, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), H horn or bell, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT

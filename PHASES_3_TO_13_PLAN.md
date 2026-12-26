@@ -111,6 +111,9 @@ replaced by somebody new after three days. The trains and planes run only in the
 
 ## Phase 6A: crime, police and justice
 
+Status: steps 1 to 3 are built and tested by the `brawl` bot. Steps 4 to 8 are not started. Food is taken from a shop's
+list, not yet picked off the stall by hand, and the driver's fall was tested but not looked at in pictures.
+
 **Goal:** a wrong has a full answer that you see and play, and does not end in a line of text.
 
 1. Stealing: cars from the street (with or without a driver), umbrellas, food and other things from stalls and people.

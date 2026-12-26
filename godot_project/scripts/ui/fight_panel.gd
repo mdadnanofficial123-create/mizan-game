@@ -13,7 +13,7 @@ func _ready() -> void:
 	visible = false
 
 func _process(delta: float) -> void:
-	visible = fight.foe != null and not fight.game.busy
+	visible = fight.foe != null and is_instance_valid(fight.foe) and not fight.game.busy
 	if not visible:
 		shown = 1.0
 		trace = 1.0

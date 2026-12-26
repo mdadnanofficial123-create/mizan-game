@@ -62,6 +62,8 @@ func slots(n: Node3D) -> Array:
 		elif a["id"] == "hug" and n and n.rest_pose != "":
 			off = "They are sitting"
 		out.append({"id": a["id"], "name": a["name"], "off": off})
+	if GameState.explore and n and not is_child(n) and not is_child(game.player) and not id_of(n) in FAMILY and not n.has_meta("dead"):
+		out.append({"id": "steal", "name": "Steal", "off": "They are watching you" if n == game.fight.foe else ""})
 	if game.fight.upset(n):
 		out.append({"id": "calm", "name": "Calm down", "off": ""})
 	elif n and not GameState.wrongs(id_of(n)).is_empty():
@@ -142,6 +144,8 @@ func perform(id: String, n: Node3D) -> void:
 			await game.fight.calm()
 		"sorry":
 			await game.fight.sorry(n)
+		"steal":
+			await game.city.theft.from(n)
 		"wave":
 			game.player.stand_up()
 			await _solo("wave", 1.5)

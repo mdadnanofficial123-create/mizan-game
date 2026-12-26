@@ -540,6 +540,101 @@ func travel() -> void:
 		await frames(5)
 	save("travel", 5)
 
+## Taking hold of somebody, and things swung as weapons.
+func brawl() -> void:
+	size = 300
+	p.global_position = Vector3(1, 0.1, 30)
+	p.yaw = PI
+	p.model.rotation.y = 0.0
+	var n: Node3D = g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.get_meta("type") == "man" and not o.has_meta("post"))[0]
+	var place := func(back := false) -> void:
+		n.busy = true
+		n.route = []
+		n.visible = true
+		n.global_position = p.global_position + Vector3(0, 0, 0.8)
+		n.rotation.y = 0.0 if back else PI
+		n.reset_physics_interpolation()
+	var look := func(side := 1.0) -> void:
+		var mid: Vector3 = (p.global_position + n.global_position) / 2.0 + Vector3(0, 1.0, 0)
+		await snap(mid + Vector3(3.0 * side, 0.5, 0.5), mid)
+	var gr: Node = g.city.grapple
+	place.call()
+	await frames(6)
+	gr.seize(n)
+	gr.how = "front"
+	await frames(22)
+	await look.call()
+	await look.call(-1.0)
+	gr.blow()
+	for i in 4:
+		await frames(3)
+		await look.call()
+	gr.grip = 1.0
+	gr.cool = 0.0
+	await frames(20)
+	gr.throw()
+	for i in 6:
+		await frames(4)
+		await look.call()
+	g.fight.drop()
+	await frames(120)
+	place.call(true)
+	await frames(6)
+	gr.seize(n)
+	gr.how = "back"
+	await frames(24)
+	await look.call()
+	await look.call(-1.0)
+	g.city.harm.list[g.actions.id_of(n)]["hp"] = 14.0
+	gr.warned = true
+	await frames(24)
+	await look.call()
+	gr._drop(true)
+	g.fight.drop()
+	g.city.harm.list.clear()
+	p.global_position = Vector3(1, 0.1, 34)
+	for id: String in ["pipe", "stick", "bat", "pan", "umbrella", "spade"]:
+		g.city.bag.add(id)
+		g.city.arms.take_up(id)
+		await frames(16)
+		await snap(p.global_position + Vector3(-1.7, 1.3, 1.4), p.global_position + Vector3(0, 0.95, 0))
+	g.city.arms.take_up("pipe")
+	place.call()
+	g.fight._engage(n, true, 3)
+	p.act("swing_a")
+	for i in 5:
+		await frames(3)
+		await look.call(-1.0)
+	await frames(20)
+	p.act("swing_b")
+	for i in 4:
+		await frames(3)
+		await look.call(-1.0)
+	g.fight.drop()
+	p.set_frozen(true)
+	for k: String in ["swing_a", "swing_b"]:
+		p.anim.play(k, 0.0)
+		p.anim.seek(0.3, true)
+		p.anim.speed_scale = 0.0
+		await frames(4)
+		var tip: Vector3 = p.model.global_basis.inverse() * g.city.arms.shown.get_child(0).global_basis.y
+		print("FACT ", k, " the thing points ", tip.snapped(Vector3.ONE * 0.01))
+		await snap(p.global_position + Vector3(-2.6, 1.5, 0.6), p.global_position + Vector3(0, 1.1, 0.3))
+	p.anim.speed_scale = 1.0
+	g.city.arms.put_away()
+	for k: String in ["hands_up", "cuffed"]:
+		p.anim.play(k, 0.1)
+		await frames(20)
+		await snap(p.global_position + Vector3(1.2, 1.4, 2.6), p.global_position + Vector3(0, 0.95, 0))
+		await snap(p.global_position + Vector3(-1.4, 1.4, -2.4), p.global_position + Vector3(0, 0.95, 0))
+	place.call(true)
+	n.global_position = p.global_position + Vector3(0, 0, 0.62)
+	n.anim.play("cuffed", 0.1)
+	p.anim.play("cuffing", 0.1)
+	await frames(24)
+	await look.call(-1.0)
+	save("brawl", 6)
+
 ## Up a ladder and over its top, down again, and over a low wall.
 func climbing() -> void:
 	size = 300
