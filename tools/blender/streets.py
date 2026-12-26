@@ -386,7 +386,7 @@ def pole(far, box=False):
 
 # --- Kerbs -------------------------------------------------------------------
 # Along x, 0 is the middle line of the kerb, the road lies towards +z and the pavement towards -z.
-KERB, EDGE, GUTTER, BUFF = hexa("b7b3a8"), hexa("a49f94"), hexa("8f8d87"), hexa("c0a366")
+KERB, EDGE, GUTTER, BUFF = hexa("b7b3a8"), hexa("a49f94"), hexa("8f8d87"), hexa("b3a07c")
 def course(s, path, prof, gap=.004, kind="stone", tint=None, vary=.0, seed=1):
     """Stones along a path of [(x, z, height)]. Every stretch of the path is a stone. `prof(height)` gives its outline as
     [(towards the road, up)]."""

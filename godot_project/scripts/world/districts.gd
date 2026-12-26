@@ -187,6 +187,8 @@ static func _east_side(w: Node3D) -> void:
 		for b: Array in [[Vector3(63.7, 0, -28.5), Vector3(36, 8.5, 9), "cfc3b0"], [Vector3(63.7, 0, -11), Vector3(36, 7, 8), "bcc3c4"]]:
 			Skyline.building(w, b[0], b[1], Color(b[2]))
 	w._flat(Vector2(36, 8), Vector3(63.7, 0, -19.5), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.4))
+	for x: float in [46.0, 81.4]:  # No cars in the shopping street.
+		Streets.StreetGround.bollards(w, Vector3(x, 0, -22.7), Vector3(x, 0, -16.3), 5)
 	for i in 0 if w.wide else 5:
 		var x := 49.2 + i * 7.2
 		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
