@@ -9,6 +9,7 @@ signal fell(speed: float)
 signal stepped
 signal jumped
 
+const Options := preload("res://scripts/options.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Controls := preload("res://scripts/controls.gd")
@@ -133,8 +134,8 @@ func set_frozen(value: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * mouse_sensitivity
-		pitch = clampf(pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-70), deg_to_rad(15))
+		yaw -= event.relative.x * mouse_sensitivity * Options.value("look")
+		pitch = clampf(pitch - event.relative.y * mouse_sensitivity * Options.value("look") * (-1.0 if Options.on("invert") else 1.0), deg_to_rad(-70), deg_to_rad(15))
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom = maxf(1.8, zoom - 0.3)

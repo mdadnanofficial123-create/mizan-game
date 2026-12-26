@@ -131,10 +131,17 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 
 - [x] The phone looks like a phone, the bag like a bag and the journal like a book.
 - [x] The arrow for the player on the map points the right way, also inside vehicles. Route guidance like a GPS.
-- [ ] Every vehicle can be used, planes included.
+- [x] Every vehicle can be used, planes included.
 - [x] Meters for tiredness and the other needs on the screen, and they change how the game plays. A line of text is not enough.
 - [x] Fat and muscle change with food, water and exercise, and the body shows it.
 - [ ] Fences, steel fences, poles and traffic signs can be broken.
+- [x] Esc opens a short pause menu, and all settings move to a settings menu of their own.
+- [x] Control mapping: every key can be changed in the settings.
+- [x] Content options that can be turned on and off, such as whether people can be killed and animals hit.
+  Hurting children is not an option: a child is never hurt, whatever the settings (user, earlier: "Let children not be hurt").
+- [ ] Many more buildings can be entered and used: hospitals, police stations, a madrasa and different shops.
+- [ ] Gyms with equipment to train on, which builds muscle. A fighting ring for boxing and grappling as a side activity.
+- [ ] People talk with each other, and come up to the player to talk on their own.
 
 ## Phase 6B: shops, looks and real goods
 

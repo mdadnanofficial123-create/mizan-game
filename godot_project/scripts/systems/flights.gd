@@ -27,6 +27,8 @@ var time_up := 0.0
 var told := 0.0
 var landings := 0
 var tour_at := 0
+var standing := false  # The passenger plane is on its stand with the engines off.
+var taken := false  # Somebody else flies it now.
 
 func start() -> void:
 	jet = Airport.plane("jet", Color("2f6f7a"))
@@ -76,7 +78,13 @@ func _park() -> void:
 func _line() -> void:
 	var x := Airport.RUNWAY
 	while is_inside_tree():
-		await _pause(55.0)
+		standing = true
+		await _pause(110.0)
+		while taken:
+			await get_tree().physics_frame
+		standing = false
+		jet.position = Airport.STAND
+		jet.rotation = Vector3(0, -PI / 2.0, 0)
 		jet_hum.play()
 		await _pause(5.0)
 		await _taxi([Vector3(-297, 0, 214), Vector3(-303, 0, 200), Vector3(-303, 0, 186), Vector3(-312, 0, 180), Vector3(x, 0, 172), Vector3(x, 0, 186)], 6.0)

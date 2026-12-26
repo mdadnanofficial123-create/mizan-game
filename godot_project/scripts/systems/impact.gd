@@ -2,6 +2,7 @@ extends Node
 ## What happens when wheels meet people. A driver can hit somebody, and a careless step can put you under a car.
 ## Children always jump clear and nobody dies, but the one who was hit is hurt, and what you do next is remembered.
 
+const Options := preload("res://scripts/options.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 
 var game: Node3D
@@ -34,6 +35,16 @@ func _physics_process(delta: float) -> void:
 ## Everybody in the way of a moving vehicle steps aside if there is time, and is thrown if there is not.
 func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, car: CharacterBody3D) -> void:
 	var way := basis.z * signf(speed)
+	for cat: Node3D in get_tree().get_nodes_in_group("animals"):
+		var to: Vector3 = cat.global_position - at
+		if absf(to.y) < 1.5 and cat.fine and absf(to.dot(basis.x)) < wide + 0.25 and to.dot(way) > -half and to.dot(way) < half + maxf(0.4, absf(speed) * 0.35):
+			if Options.on("animals") and to.dot(way) < half + 0.4 and absf(speed) > 3.0:
+				cat.struck(way * absf(speed))
+				game.sound.play("thud", cat.global_position, -4.0, 1.5)
+				GameState.deed("people", "hit_animal", "Ran over a cat", -6.0, {"choice": "hit", "barakah": -3.0})
+				game.hud.show_toast("A small thing under the wheels. It limps off to a corner, and you know what you did.", 5.0)
+			elif not cat.scared:
+				cat.dash(basis.x * (signf(to.dot(basis.x)) if absf(to.dot(basis.x)) > 0.05 else 1.0) * (wide + 1.6))
 	for n: Node3D in game.crowd.around(at) + game.crowd.around(at + way * 6.0):
 		if not n.visible or n.has_meta("dead") or time - float(recent.get(n, -9.0)) < 1.6:
 			continue
@@ -45,10 +56,10 @@ func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, c
 		if absf(side) > wide + 0.42 or ahead > maxf(1.0, absf(speed) * 0.75) or to.dot(way) < -half:
 			continue
 		if n.has_meta("down"):
-			if car and ahead < -0.6 and not game.actions.is_child(n):
+			if car and Options.on("run_over") and ahead < -0.6 and not game.actions.is_child(n):
 				_run_over(n, absf(speed), car)
 			continue
-		var child: bool = game.actions.is_child(n)
+		var child: bool = game.actions.is_child(n) or not Options.on("run_over")
 		if ahead < 0.35 and not child:
 			recent[n] = time
 			struck(n, way, absf(speed), side, car)
@@ -125,7 +136,7 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 	if not game.actions.is_child(n):
 		# About 60 km/h kills. Slower than that, a life can still be saved.
 		var amount := speed * (2.2 if bike else 6.2)
-		var ends: bool = not bike and harm.health(n) - amount <= 0.0 and speed > 12.0
+		var ends: bool = not bike and harm.health(n) - amount <= 0.0 and speed > 12.0 and Options.on("deaths")
 		if ends and not "id" in n and not n.has_meta("scene"):
 			fall.rest = -1.0
 			harm.hurt(n, amount * 0.3, "brow_l", 1.0, true, "road")
@@ -169,7 +180,7 @@ func _leave_case() -> void:
 	GameState.deed("people", "hit_and_run", "Left somebody hurt in the road", -22.0, {"choice": "fled", "barakah": -10.0, "harmed": id, "who": [id]})
 	GameState.change_trust(id, -30.0)
 	game.city.law.offence("hit_run", true)
-	if game.city.harm.health(c["n"]) < 45.0 and not "id" in c["n"] and randf() < 0.4:
+	if game.city.harm.health(c["n"]) < 45.0 and not "id" in c["n"] and randf() < 0.4 and Options.on("deaths"):
 		game.city.harm.die(c["n"], "road", true)
 		return
 	game.hud.show_toast("Others stop where you did not. An ambulance is coming, and so are questions.", 6.0)

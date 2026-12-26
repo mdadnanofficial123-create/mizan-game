@@ -3,6 +3,7 @@ extends Node
 ## Defending yourself or someone weaker is no sin while it is needed. Calming down and walking away always work.
 ## Children only push. Nobody bleeds, nobody dies, and nobody can hit a child.
 
+const Options := preload("res://scripts/options.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Style := preload("res://scripts/ui/style.gd")
@@ -103,6 +104,9 @@ func _hit(kind: String) -> void:
 	cool = 0.6
 	if n and kind == "strike" and game.actions.is_child(n):
 		game.hud.show_toast("You stop your hand. A child is never hit.")
+		return
+	if n and not Options.on("fights") and not sparring and n != foe and trouble.is_empty():
+		game.hud.show_toast("You stop your hand. (Hitting people is off in the settings.)")
 		return
 	if n:
 		p.face(n.global_position)

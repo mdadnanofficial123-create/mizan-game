@@ -48,10 +48,13 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.ssao_enabled = true
-	sun.shadow_enabled = true
+	sun.add_to_group("sun")
+	sun.shadow_enabled = load("res://scripts/options.gd").on("shadows")
 	sun.directional_shadow_max_distance = 60.0
 	sun.light_angular_distance = 0.6
 	apply(PrayerClock.hour)
+
+var fog := 0.003
 
 func _process(_delta: float) -> void:
 	# The sun moves in steps too small to see. Rain clouds and lightning count at once.
@@ -59,6 +62,12 @@ func _process(_delta: float) -> void:
 	if sun and (absf(now.x - shown.x) > 0.004 or absf(now.y - shown.y) + absf(now.z - shown.z) > 0.002 or now.w != shown.w):
 		shown = now
 		apply(PrayerClock.hour)
+	# High up the air is thin, and the city lies clear below, with its shadows.
+	var cam := get_viewport().get_camera_3d()
+	var high := clampf((cam.global_position.y - 15.0) / 60.0, 0.0, 1.0) if cam else 0.0
+	env.fog_density = fog * lerpf(1.0, 0.35, high)
+	if sun and absf(sun.directional_shadow_max_distance - lerpf(60.0, 260.0, high)) > 4.0:
+		sun.directional_shadow_max_distance = lerpf(60.0, 260.0, high)
 
 func apply(h: float) -> void:
 	var i := 0
@@ -98,7 +107,7 @@ func apply(h: float) -> void:
 		env.ambient_light_color = env.ambient_light_color.lerp(grey, gloom * 0.6)
 		env.fog_light_color = hor.lerp(grey, maxf(gloom, mist) * 0.8)
 	sky.set_shader_parameter("gloom", gloom)
-	env.fog_density = 0.003 + 0.004 * gloom + 0.028 * mist
+	fog = 0.003 + 0.004 * gloom + 0.028 * mist
 	env.ambient_light_energy += flash * 1.6
 	var lit := smoothstep(0.1, 0.6, night)
 	if is_equal_approx(lit, lit_shown):

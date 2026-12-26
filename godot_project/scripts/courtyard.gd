@@ -33,6 +33,7 @@ const Soundscape := preload("res://scripts/soundscape.gd")
 @onready var player: CharacterBody3D = $Player
 @onready var hud: Control = $UI/HUD
 @onready var popup: Control = $UI/EncounterPopup
+var settings: Control
 
 var world: Node3D
 var missions: Node
@@ -79,6 +80,8 @@ func _ready() -> void:
 	salah = Salah.new()
 	salah.game = self
 	add_child(salah)
+	settings = load("res://scripts/ui/settings.gd").new()
+	$UI.add_child(settings)
 	sound = Soundscape.new()
 	add_child(sound)
 	sound.player = player
@@ -685,37 +688,23 @@ func _on_prayer_missed(p: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not busy:
 		_guard(_pause)
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C and not busy and not player.frozen and rides.mode == "":
+	elif event is InputEventKey and event.pressed and not event.echo and event.is_action("head") and not busy and not player.frozen and rides.mode == "":
 		clothes.toggle_head()
 
 func _pause() -> void:
-	var options := ["Continue"]
+	var options := ["Continue", "Settings"]
 	if not GameState.profile["ironman"] and not GameState.explore:
 		options.append("Start this day again")
-	var views := ["Prayers: every rak'ah shown. Change to the shorter view", "Prayers: shorter view. Change to every rak'ah"]
-	options.append(views[1 if GameState.steps.get("short_salah", false) else 0])
-	var ease_names := ["Hunger and tiredness: normal. Change to gentle", "Hunger and tiredness: gentle. Turn them off", "Hunger and tiredness: off. Turn them on"]
-	if city.on:
-		options.append(ease_names[int(GameState.city.get("ease", 0))])
 	options.append("Save and leave the city" if GameState.explore else "Save this morning and quit to the menu")
-	options.insert(1, "Sound settings")
-	var blood_text := "Blood: shown. Change to hidden" if load("res://scripts/world/wounds.gd").blood else "Blood: hidden. Change to shown"
-	if city.on:
-		options.insert(2, blood_text)
-	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals." + (" I bag, P phone, J notes." if city.on else "") + "\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	var about := "Your life is saved each morning when you wake." if not GameState.explore else ""
+	if GameState.profile["ironman"]:
+		about += " This is a single life: days cannot be replayed."
+	var pick: int = await popup.menu("Paused", about.strip_edges(), options)
 	if pick == 0:
 		return
-	if options[pick] == "Sound settings":
-		await popup.menu("Sound", "Changes are heard at once and kept on this computer.", ["Done"], Soundscape.Options.panel(func(t: String) -> Label: return Style.label(t, 14)))
-		return
-	if city.on and options[pick] == blood_text:
-		city.harm.toggle_blood()
-		return
-	if city.on and pick == options.size() - 2:
-		GameState.city["ease"] = (int(GameState.city.get("ease", 0)) + 1) % 3
-		return
-	if pick == options.size() - (3 if city.on else 2):
-		GameState.steps["short_salah"] = not GameState.steps.get("short_salah", false)
+	if pick == 1:
+		await settings.open(self)
+		await _pause()
 		return
 	if pick == options.size() - 1:
 		if city.on:

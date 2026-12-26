@@ -11,6 +11,8 @@ const CityMap := preload("res://scripts/ui/city_map.gd")
 const PrayerDots := preload("res://scripts/ui/prayer_dots.gd")
 const SHORT_LIST := 3
 
+const Controls := preload("res://scripts/controls.gd")
+
 var who: Label
 var deen_text: Label
 var deen_low: ProgressBar
@@ -26,6 +28,8 @@ var tasks: VBoxContainer
 var bottom: VBoxContainer
 var prompt_box: HBoxContainer
 var prompt_label: Label
+var key_cap: Label
+var strip := ""
 var toast_box: Label
 var banner: VBoxContainer
 var banner_ar: Label
@@ -198,7 +202,8 @@ func _build_bottom() -> void:
 	cap.content_margin_left = 7
 	cap.content_margin_right = 7
 	key.add_theme_stylebox_override("panel", cap)
-	key.add_child(Style.label("E", 13, Style.INK))
+	key_cap = Style.label("E", 13, Style.INK)
+	key.add_child(key_cap)
 	prompt_box.add_child(key)
 	prompt_label = _text("", 14)
 	prompt_box.add_child(prompt_label)
@@ -217,8 +222,10 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    " + ("I bag    P phone    J notes    " if GameState.explore else "") + "Tab goals    M map    Esc pause", 11, Style.SOFT)
+	strip = "WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    " + ("I bag    P phone    J notes    " if GameState.explore else "") + "Tab goals    M map    Esc pause"
+	keys = _text("", 11, Style.SOFT)
 	add_child(keys)
+	name_keys()
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.position -= Vector2(20, 14)
@@ -323,10 +330,10 @@ func _right(l: Label) -> Label:
 	return l
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	if event.is_action_pressed("goals"):
 		show_all = not show_all
 		refresh_tasks()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M and city.world:
+	elif event.is_action_pressed("map") and city.world:
 		city.visible = not city.visible
 
 var slow := 0.0
@@ -379,6 +386,11 @@ func _show_signs() -> void:
 		chip.add_child(Style.label(s[0], 11, Style.ROSE if s[1] else Style.BRASS))
 		signs.add_child(chip)
 
+## After the player has chosen other keys.
+func name_keys() -> void:
+	key_cap.text = Controls.named("interact")
+	keys.text = Controls.words(strip)
+
 func show_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_box.visible = text != ""
@@ -399,7 +411,7 @@ func hide_prompt() -> void:
 	prompt_box.visible = false
 
 func show_toast(text: String, seconds := 4.0) -> void:
-	toast_box.text = text
+	toast_box.text = Controls.words(text)
 	toast_box.visible = true
 	toast_box.modulate.a = 1.0
 	if toast_tween:
@@ -438,7 +450,7 @@ func show_lines(ar: String, tr_text: String, en: String) -> void:
 	banner_ar.text = ar
 	banner_ar.visible = ar != ""
 	banner_tr.text = tr_text
-	banner_en.text = en
+	banner_en.text = Controls.words(en)
 	banner_en.visible = en != ""
 	banner.visible = true
 

@@ -233,7 +233,7 @@ func _get_out(at: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		mouse_rest = 1.5
-	if mode == "bike" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+	if mode == "bike" and event.is_action_pressed("horn") and not event.is_echo():
 		game.sound.play("bell")
 	if not event.is_action_pressed("interact") or event.is_echo():
 		return

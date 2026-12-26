@@ -1,16 +1,73 @@
 extends RefCounted
-## Volumes the player has chosen. They belong to this computer, not to a life, so they have their own file.
+## What the player has chosen in the settings. It belongs to this computer, not to a life, so it has its own file.
 
-const FILE := "user://options.cfg"
+static var file := "user://options.cfg"  # Tests use one of their own.
 const BUSES := {"Master": "Everything", "World": "Actions and objects", "Steps": "Footsteps", "Ambience": "City, weather and nature", "Interface": "Menus and signals"}
+## Switches: id: [section, name, note, on at first]
+const FLAGS := {
+	"fullscreen": ["picture", "Full screen", "", false], "vsync": ["picture", "Smooth picture (V-Sync)", "Turn it off if the mouse feels slow", true],
+	"shadows": ["picture", "Shadows", "Turning them off helps a slow computer", true], "shake": ["picture", "The view shakes", "After a blow or a crash", true],
+	"invert": ["mouse", "Mouse up looks down", "", false],
+	"deaths": ["content", "People can die", "Off: people who are badly hurt still live", true],
+	"run_over": ["content", "Vehicles hit people", "Off: everybody jumps clear in time", true],
+	"fights": ["content", "You can hit and grab people", "Off: your hand stops before it lands. Others can still start trouble", true],
+	"animals": ["content", "Animals can be hurt", "Off: cats always get away from your wheels", true],
+	"blood": ["view", "Blood", "Off: only bruises are shown", true]}
+const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "fov": ["picture", "Width of the view", 55.0, 95.0, 75.0]}
 
 static var volumes := {}
+static var flags := {}
+static var values := {}
 
 static func load_all() -> void:
 	var f := ConfigFile.new()
-	f.load(FILE)
+	f.load(file)
 	for bus: String in BUSES:
 		set_volume(bus, float(f.get_value("sound", bus, 0.8)), false)
+	for id: String in FLAGS:
+		flags[id] = bool(f.get_value(FLAGS[id][0], id, FLAGS[id][3]))
+	for id: String in SLIDERS:
+		values[id] = clampf(float(f.get_value(SLIDERS[id][0], id, SLIDERS[id][4])), SLIDERS[id][2], SLIDERS[id][3])
+
+static func on(id: String) -> bool:
+	if flags.is_empty():
+		load_all()
+	return flags[id]
+
+static func value(id: String) -> float:
+	if values.is_empty():
+		load_all()
+	return values[id]
+
+static func set_flag(id: String, yes: bool) -> void:
+	on(id)
+	flags[id] = yes
+	_keep(FLAGS[id][0], id, yes)
+
+static func set_value(id: String, v: float) -> void:
+	value(id)
+	values[id] = clampf(v, SLIDERS[id][2], SLIDERS[id][3])
+	_keep(SLIDERS[id][0], id, values[id])
+
+static func _keep(section: String, id: String, v: Variant) -> void:
+	var f := ConfigFile.new()
+	f.load(file)
+	f.set_value(section, id, v)
+	f.save(file)
+
+## Window and view. `at` is any node of the running scene.
+static func apply(at: Node) -> void:
+	if DisplayServer.get_name() != "headless":
+		var full := on("fullscreen")
+		var now := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		if full != now:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if on("vsync") else DisplayServer.VSYNC_DISABLED)
+	for l: Node in at.get_tree().get_nodes_in_group("sun"):
+		(l as DirectionalLight3D).shadow_enabled = on("shadows")
+	var p := at.get_tree().get_first_node_in_group("player")
+	if p:
+		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")
 
 static func set_volume(bus: String, v: float, keep := true) -> void:
 	volumes[bus] = clampf(v, 0.0, 1.0)
@@ -20,27 +77,4 @@ static func set_volume(bus: String, v: float, keep := true) -> void:
 		# 80 percent is the level the sounds were made for.
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.01) / 0.8) * 1.4)
 	if keep:
-		var f := ConfigFile.new()
-		f.load(FILE)
-		f.set_value("sound", bus, volumes[bus])
-		f.save(FILE)
-
-## One slider for each kind of sound.
-static func panel(theme_text: Callable) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	for bus: String in BUSES:
-		var row := HBoxContainer.new()
-		var l: Label = theme_text.call(BUSES[bus])
-		l.custom_minimum_size.x = 210
-		row.add_child(l)
-		var s := HSlider.new()
-		s.max_value = 1.0
-		s.step = 0.05
-		s.value = volumes.get(bus, 0.8)
-		s.custom_minimum_size = Vector2(200, 24)
-		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		s.value_changed.connect(func(x: float) -> void: set_volume(bus, x))
-		row.add_child(s)
-		v.add_child(row)
-	return v
+		_keep("sound", bus, volumes[bus])

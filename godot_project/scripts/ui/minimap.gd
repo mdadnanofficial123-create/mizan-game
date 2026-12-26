@@ -14,6 +14,7 @@ var plate: Control  # A round window. The ground below it is drawn once and then
 var ground: Node2D
 var way: Node2D  # The line of the guide.
 var guide: Node
+var flying := false
 var marks: Control
 var drawn_at := Vector2.INF
 
@@ -40,7 +41,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if player and is_visible_in_tree():
-		reach = lerpf(reach, 11.0 if player.indoors else (30.0 if guide == null or player.get_parent().rides.mode in ["", "bike"] else 44.0), minf(1.0, delta * 5.0))
+		var how: String = player.get_parent().rides.mode if player.get_parent().rides else ""
+		if (how in ["fly", "pilot", "chute"]) != flying:
+			flying = not flying
+			drawn_at = Vector2.INF
+		reach = lerpf(reach, 11.0 if player.indoors else (90.0 if flying else (30.0 if how in ["", "bike"] else 44.0)), minf(1.0, delta * 5.0))
 		var here := Vector2(player.global_position.x, player.global_position.z)
 		if here.distance_to(drawn_at) > 12.0:
 			drawn_at = here
@@ -63,7 +68,7 @@ func _draw_ground() -> void:
 		return
 	for s: Dictionary in world.map_shapes:
 		var box := Rect2(s["at"] - s["size"] / 2.0, s["size"])
-		if box.grow(46.0).has_point(drawn_at):
+		if box.grow(110.0 if flying else 64.0).has_point(drawn_at):
 			ground.draw_rect(box, s["color"])
 
 func _draw_way() -> void:

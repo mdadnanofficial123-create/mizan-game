@@ -142,7 +142,7 @@ func used(at: Vector3) -> void:
 	game.hud.show_toast("The %s breaks." % game.city.bag.name_of(what).to_lower(), 2.5)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not GameState.explore or not event is InputEventKey or not event.pressed or event.echo or event.keycode != KEY_B or game.busy or game.player.frozen:
+	if not GameState.explore or not event.is_action_pressed("weapon") or event.is_echo() or game.busy or game.player.frozen:
 		return
 	get_viewport().set_input_as_handled()
 	if hand != "":

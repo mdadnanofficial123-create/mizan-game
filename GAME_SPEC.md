@@ -95,6 +95,8 @@ All paths are inside `godot_project/`.
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
 | Tired eyes, thirst and stress in the view | `scripts/ui/strain.gd` |
+| Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
+| Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |
@@ -104,7 +106,7 @@ All paths are inside `godot_project/`.
 | People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
 | Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
-| Seats, extra keys | `scripts/seats.gd`, `scripts/controls.gd` |
+| Seats | `scripts/seats.gd` |
 
 ## How missions are written
 
@@ -162,11 +164,12 @@ All paths are inside `godot_project/`.
 - **Phone, bag, journal and map pages:** `--resolution 1280x720 -s tests/screens.gd` opens each page and checks that it fits.
 - **Item pictures:** `--resolution 1280x960 -s tests/goods.gd` draws all items and checks that each has a model.
 - **Body shapes:** `--resolution 1280x720 -s tests/figures.gd` draws thin, full and strong bodies side by side.
+- **Aircraft:** `--resolution 1280x720 --fixed-fps 30 -s tests/aircraft.gd` takes pictures of all of them, the parachute and the cab.
 - **Loading screen:** `--resolution 1280x720 -s tests/loading.gd` prints how long every part of the start takes.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `settings` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

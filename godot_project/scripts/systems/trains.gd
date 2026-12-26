@@ -14,6 +14,7 @@ var game: Node3D
 var trains: Array[Dictionary] = []
 var riding := {}
 var skip := false
+var cab := false  # The player holds the handle.
 var closed := 0.0  # How far the poles of the crossing are down.
 var bell := 0.0
 var hit_wait := 0.0
@@ -90,9 +91,11 @@ func _physics_process(delta: float) -> void:
 	if not riding.is_empty():
 		var c: Node3D = riding["cars"][1]
 		var p: CharacterBody3D = game.player
-		p.global_position = c.global_transform * SEAT
+		if cab:
+			c = riding["cars"][0]
+		p.global_position = c.global_transform * (SEAT if not cab else Vector3(0.0, 0.75, 6.75))
 		p.model.rotation.y = c.rotation.y
-		game.rides._follow_behind(c.rotation.y + 0.9, delta)
+		game.rides._follow_behind(c.rotation.y + (0.9 if not cab else 0.0), delta)
 
 func _run(t: Dictionary, delta: float) -> void:
 	var stops: Array = game.world.rail
@@ -112,6 +115,9 @@ func _run(t: Dictionary, delta: float) -> void:
 			else:
 				t["stop"] = (int(t["stop"]) + 1) % stops.size()
 				game.sound.play("bell", t["cars"][1].position, -2.0, 0.8)
+	elif cab and is_same(t, riding):
+		_drive(t, delta)
+		_strike(t)
 	else:
 		var left := fposmod(float(stops[t["stop"]]["d"]) - float(t["d"]), Rail.total())
 		if left > Rail.total() - 2.0:
@@ -128,6 +134,37 @@ func _run(t: Dictionary, delta: float) -> void:
 	var hum: AudioStreamPlayer3D = t["hum"]
 	hum.volume_db = lerpf(-26.0, -5.0, float(t["v"]) / TOP)
 	hum.pitch_scale = 0.45 + 0.5 * float(t["v"]) / TOP
+
+## The player at the handle. W gives power, S brakes. Standing still at a platform opens the doors.
+func _drive(t: Dictionary, delta: float) -> void:
+	var stops: Array = game.world.rail
+	var pedal := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	var v := float(t["v"])
+	v = move_toward(v, 26.0 if pedal > 0.0 else 0.0, delta * (1.5 * pedal if pedal > 0.0 else (-2.6 * pedal + 0.12)))
+	# A signal keeps two trains apart, whoever drives.
+	var other: Dictionary = trains[1] if is_same(t, trains[0]) else trains[0]
+	var gap := fposmod(float(other["d"]) - float(t["d"]), Rail.total()) - 60.0
+	if v * v > maxf(gap, 0.0) * 5.0:
+		v = move_toward(v, 0.0, delta * 3.4)
+		if v > 1.0:
+			game.hud.show_toast("Red signal. The brakes come on by themselves.", 2.0)
+	t["v"] = v
+	t["d"] = fposmod(float(t["d"]) + v * delta, Rail.total())
+	var total := Rail.total()
+	var to_go := fposmod(float(stops[t["stop"]]["d"]) - float(t["d"]) + 30.0, total) - 30.0
+	if to_go > total - 60.0:
+		to_go -= total
+	game.hud.meter("%d km/h    %s in %d m" % [int(v * 3.6), stops[t["stop"]]["name"], int(to_go)], v / 26.0)
+	if v < 0.05 and absf(to_go) < 6.0:
+		t["v"] = 0.0
+		t["dwell"] = WAIT
+		var good := absf(to_go) < 1.5
+		GameState.practise("driving", 4.0 if good else 2.0)
+		game.hud.show_toast("The doors stop at the marks. \"MashaAllah,\" says the driver, \"like you were born here.\"" if good else "A little off the mark, but everybody gets out.", 4.0)
+	elif to_go < -14.0:
+		t["stop"] = (int(t["stop"]) + 1) % stops.size()
+		game.city.needs.add("stress", 6.0)
+		game.hud.show_toast("Faces fly past on the platform. \"That was a stop,\" says the driver quietly.", 4.0)
 
 ## Whoever stands on the track, and any car left there.
 func _strike(t: Dictionary) -> void:
@@ -189,8 +226,14 @@ func travel(from: Dictionary) -> void:
 	for i in range(1, list.size()):
 		to_list.append(list[(first + i) % list.size()])
 	var rows := to_list.map(func(s: Dictionary) -> Dictionary: return {"text": s["name"], "note": "%d stops" % (to_list.find(s) + 1) if to_list.find(s) > 0 else "The next stop", "right": FARE})
+	rows.append({"text": "Ask to drive it", "note": "The driver shows you the handle and stays beside you", "off": "" if not here(from).is_empty() else "Wait until a train stands here"})
 	var i: int = await game.sheet.open(from["name"], "The ring line. A ride costs %d coins. You have %d." % [FARE, GameState.coins], rows)
 	if i < 0:
+		return
+	if i == to_list.size():
+		var mine := here(from)
+		if not mine.is_empty():
+			_take_cab(mine)
 		return
 	var to: Dictionary = to_list[i]
 	var paid := true
@@ -259,6 +302,21 @@ func _board(t: Dictionary) -> void:
 	p.yaw = t["cars"][1].rotation.y + PI + 0.9
 	game.sound.play("cloth")
 
+func _take_cab(t: Dictionary) -> void:
+	_board(t)
+	cab = true
+	game.player.model.visible = false
+	game.player.spring_arm.spring_length = 0.0
+	game.player.pitch = -0.06
+	t["dwell"] = minf(float(t["dwell"]), 5.0)
+	game.hud.show_toast("W gives power, S brakes. Stop at the marks of each platform. E gets out while the doors are open.", 8.0)
+
+func _leave_cab() -> void:
+	cab = false
+	game.player.model.visible = true
+	game.hud.meter("", 0.0)
+	await _alight(game.world.rail[riding["stop"]])
+
 func _alight(s: Dictionary) -> void:
 	await game.hud.fade_to(1.0)
 	var p: CharacterBody3D = game.player
@@ -287,4 +345,10 @@ func _inspector() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not riding.is_empty() and event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
+		if cab:
+			if float(riding["dwell"]) > 0.0:
+				_leave_cab()
+			else:
+				game.hud.show_toast("Not while it moves. Stop at a platform first.", 3.0)
+			return
 		skip = true

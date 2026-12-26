@@ -5,7 +5,7 @@ extends Node
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -16,6 +16,7 @@ var grapple: Node
 var theft: Node
 var guide: Node
 var physique: Node
+var pilot: Node
 var bag: Node
 var trade: Node
 var kitchen: Node
@@ -69,9 +70,12 @@ func start() -> void:
 		atlas.set_mark(Vector2(m[0], m[1]), GameState.city.get("mark_name", ""))
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not on or game.busy or game.player.frozen or not event is InputEventKey or not event.pressed or event.echo:
+	if not on or game.busy or game.player.frozen or event.is_echo():
 		return
-	var what: Variant = {KEY_I: bag.open, KEY_P: phone.open, KEY_J: phone.notes}.get(event.keycode)
+	var what: Variant = null
+	for pair: Array in [["bag", bag.open], ["phone", phone.open], ["notes", phone.notes]]:
+		if event.is_action_pressed(pair[0]):
+			what = pair[1]
 	if what != null and game.rides.mode in ["", "bike"]:
 		get_viewport().set_input_as_handled()
 		game._guard(what)
@@ -116,6 +120,7 @@ func morning() -> void:
 	homes.morning()
 	body.morning()
 	physique.morning()
+	pilot.morning()
 	theft.morning()
 	if GameState.day % 7 == 0:
 		GameState.city["screen"] = 0.0

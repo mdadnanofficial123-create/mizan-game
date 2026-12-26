@@ -1,0 +1,507 @@
+extends Node
+## Flying on your own: a small aeroplane, the passenger jet and helicopters. They can be rented, or taken without
+## asking. They crash into what is really there. E in the air means jumping out, and the parachute opens by itself.
+
+const Airport := preload("res://scripts/world/airport.gd")
+const Kit := preload("res://scripts/world/kit.gd")
+const Soundscape := preload("res://scripts/soundscape.gd")
+
+## lift: speed that carries the wings. push: metres a second faster every second. body: boxes that hit things.
+const KINDS := {
+	"small": {"name": "small aeroplane", "lift": 20.0, "cruise": 36.0, "top": 50.0, "push": 6.5, "climb": 0.45, "roll": 0.8, "turn": 9.8, "zoom": 11.0, "eye": 1.6, "door": 1.7, "rent": 25, "skill": 1, "body": [Vector3(1.2, 1.5, 6.0), Vector3(10.2, 0.4, 1.4)], "mid": [1.3, 2.2]},
+	"jet": {"name": "passenger plane", "lift": 38.0, "cruise": 78.0, "top": 105.0, "push": 7.0, "climb": 0.32, "roll": 0.55, "turn": 14.0, "zoom": 30.0, "eye": 3.6, "door": 3.2, "rent": 0, "skill": 0, "body": [Vector3(2.8, 2.8, 22.0), Vector3(24.0, 0.6, 4.0)], "mid": [2.7, 2.2]},
+	"heli": {"name": "helicopter", "lift": 0.0, "cruise": 38.0, "top": 38.0, "push": 9.0, "climb": 0.0, "roll": 0.35, "turn": 0.0, "zoom": 11.0, "eye": 1.7, "door": 1.7, "rent": 40, "skill": 2, "body": [Vector3(1.6, 1.9, 7.4), Vector3(4.6, 0.3, 4.6)], "mid": [1.35, 2.95]}}
+const ROOM := 1000.0  # Farther out than this, the tower calls you back.
+
+var game: Node3D
+var crafts: Array[Dictionary] = []
+var mine := {}  # What the player flies now.
+var chute := {}  # {sail, v} while hanging under the parachute.
+var walls: Array[RID] = []  # The edge of the city holds people, not aeroplanes.
+var said := 0.0
+var sweep := 0.0
+
+func start() -> void:
+	for b: Node in game.world.get_children():
+		if b is StaticBody3D and b.get_child_count() == 1 and b.get_child(0) is CollisionShape3D and (b.get_child(0).shape as BoxShape3D) != null and b.get_child(0).shape.size.y >= 19.9 and maxf(b.get_child(0).shape.size.x, b.get_child(0).shape.size.z) > 100.0:
+			walls.append(b.get_rid())
+	_add("small", Airport.plane("small", Color("2f6fa0")), Airport.SMALL + Vector3(0, 0, -14), -PI / 2.0)
+	_add("heli", Airport.heli(Color("e0a52e")), Vector3(-286, 0, 190), -PI / 2.0)
+	_add("heli", Airport.heli(Color("c23b2e")), _flat_place(game.world.venues["dock_office"]["door"]), PI)
+	_add("jet", game.city.flights.jet, Airport.STAND, -PI / 2.0)
+
+## An open square of ground near a place, for a helicopter.
+func _flat_place(by: Vector3) -> Vector3:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(9.5, 3.0, 9.5)
+	q.shape = box
+	for r in range(8, 60, 3):
+		for i in 16:
+			var at := by + Vector3(r, 0, 0).rotated(Vector3.UP, i * TAU / 16.0)
+			q.transform.origin = Vector3(at.x, 1.75, at.z)
+			if absf(at.x) < 215.0 and game.world.water_at(at).is_empty() and game.city.guide.road_far(at) > 9.5 and game.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				return Vector3(at.x, 0, at.z)
+	return by + Vector3(0, 0, 14)
+
+func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
+	var c := {"kind": kind, "node": n, "home": at, "yaw": yaw, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "aloft": false, "v": Vector3.ZERO, "spin": 0.0, "wreck": false, "away": false, "health": 100.0}
+	if kind != "jet":
+		game.world.add_child(n)
+		n.position = at
+		n.rotation.y = yaw
+		var body := AnimatableBody3D.new()
+		body.sync_to_physics = false
+		for i in 2:
+			var cs := CollisionShape3D.new()
+			cs.shape = BoxShape3D.new()
+			(cs.shape as BoxShape3D).size = KINDS[kind]["body"][i]
+			cs.position.y = KINDS[kind]["mid"][i]
+			body.add_child(cs)
+		n.add_child(body)
+		var a := AudioStreamPlayer3D.new()
+		a.name = "Hum"
+		a.stream = Soundscape.looped("engine")
+		a.unit_size = 10.0
+		a.max_distance = 200.0
+		n.add_child(a)
+		c["hum"] = a
+	else:
+		c["hum"] = game.city.flights.jet_hum
+	c["body"] = n.find_children("*", "AnimatableBody3D", true, false)[0]
+	crafts.append(c)
+	c["spot"] = game.place("craft_%d" % crafts.size(), at, float(KINDS[kind]["door"]) + 1.5, func() -> String: return _prompt(c), func() -> void: await climb_in(c))
+
+func _prompt(c: Dictionary) -> String:
+	if game.rides.mode != "" or c["wreck"] or not c["node"].visible or (c["kind"] == "jet" and not (game.city.flights.standing or c["away"])):
+		return ""
+	return "Climb into the " + str(KINDS[c["kind"]]["name"])
+
+func heading() -> float:
+	return mine["node"].global_rotation.y if not mine.is_empty() else (game.player.model.global_rotation.y)
+
+# --- Getting in --------------------------------------------------------------
+
+func climb_in(c: Dictionary) -> void:
+	var k: Dictionary = KINDS[c["kind"]]
+	if not c["away"]:
+		var rows := []
+		if int(k["rent"]) > 0:
+			var why := "" if GameState.skill("flying") >= int(k["skill"]) else "They ask for flying skill %d. Lessons are given over there" % int(k["skill"])
+			if GameState.coins < int(k["rent"]):
+				why = "Not enough coins"
+			rows.append({"text": "Rent it for today", "note": "Paid at the tower, with the papers in order", "right": k["rent"], "off": why})
+		rows.append({"text": "Take it without asking", "note": "It is not yours, and the whole airport will see you go"})
+		rows.append({"text": "Leave it"})
+		var i: int = await game.sheet.open("The " + str(k["name"]), "The key hangs inside, as if nobody could think of such a thing.", rows)
+		if i < 0 or i == rows.size() - 1:
+			return
+		if rows[i]["text"].begins_with("Rent"):
+			GameState.spend(int(k["rent"]))
+		else:
+			GameState.deed("people", "plane_theft", "Took a %s that belongs to others" % k["name"], -18.0, {"choice": "stole", "barakah": -12.0})
+			game.city.law.offence("plane_theft", true)
+	take_off(c)
+
+func take_off(c: Dictionary) -> void:
+	var p: CharacterBody3D = game.player
+	var k: Dictionary = KINDS[c["kind"]]
+	mine = c
+	c["away"] = true
+	if c["kind"] == "jet":
+		game.city.flights.taken = true
+	game.rides.mode = "pilot"
+	p.set_frozen(true)
+	p.model.visible = false
+	p.get_node("CollisionShape3D").set_deferred("disabled", true)
+	p.spring_arm.add_excluded_object(c["body"].get_rid())
+	p.spring_arm.spring_length = k["zoom"]
+	p.pitch = -0.2
+	p.yaw = c["node"].rotation.y + PI
+	c["hum"].play()
+	game.sound.play("car_door_close")
+	game.hud.show_toast("W forward, S back, A and D turn. Space goes up, Ctrl goes down. E gets out on the ground." if c["kind"] == "heli" else "W rolls. When it is fast enough, S lifts the nose. In the air: W down, S up, A and D lean, Shift full power, Space power off. E jumps out.", 9.0)
+
+func leave() -> void:
+	var c := mine
+	var p: CharacterBody3D = game.player
+	var n: Node3D = c["node"]
+	mine = {}
+	c["speed"] = 0.0
+	c["v"] = Vector3.ZERO
+	c["hum"].stop()
+	_on_foot(n.global_transform * Vector3(KINDS[c["kind"]]["door"], 0.2, 1.0))
+	p.set_frozen(false)
+	c["spot"].global_position = n.global_position
+
+func _on_foot(at: Vector3) -> void:
+	var p: CharacterBody3D = game.player
+	game.rides.mode = ""
+	game.hud.meter("", 0.0)
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+	p.model.visible = true
+	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
+	p.get_node("CollisionShape3D").set_deferred("disabled", false)
+	p.spring_arm.spring_length = p.zoom
+
+# --- Flying ------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	said = maxf(0.0, said - delta)
+	for c in crafts:
+		var on: bool = is_same(c, mine)
+		c["spin"] = move_toward(float(c["spin"]), 1.0 if on else 0.0, delta * 0.45)
+		_blades(c, delta)
+		if on:
+			var stick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+			if c["kind"] == "heli":
+				_hover(c, delta, stick, Input.get_action_strength("jump") - Input.get_action_strength("crouch"))
+			else:
+				_wing(c, delta, stick, Input.is_action_pressed("jump"), Input.is_action_pressed("run"))
+		elif c["aloft"]:  # Nobody holds the stick.
+			c["pitch"] = move_toward(float(c["pitch"]), -0.6, delta * 0.12)
+			if c["kind"] == "heli":
+				c["v"] = (c["v"] as Vector3) + Vector3(0, -6.0 * delta, 0)
+				c["node"].rotation.y += delta * 2.0
+				_go(c, c["node"].position + (c["v"] as Vector3) * delta)
+			else:
+				_wing(c, delta, Vector2(0.2, -0.6), true, false)
+	if not mine.is_empty():
+		_ride(delta)
+	if not chute.is_empty():
+		_hang(delta)
+
+func _blades(c: Dictionary, delta: float) -> void:
+	var s := float(c["spin"])
+	if s <= 0.0 or c["wreck"]:
+		return
+	var n: Node3D = c["node"]
+	if n.has_node("Prop"):
+		(n.get_node("Prop") as Node3D).rotate_z(delta * s * (14.0 + float(c["speed"]) * 0.8))
+	if n.has_node("Rotor"):
+		(n.get_node("Rotor") as Node3D).rotate_y(delta * s * 26.0)
+		(n.get_node("Tail") as Node3D).rotate_x(delta * s * 34.0)
+
+func _ride(delta: float) -> void:
+	var c := mine
+	var n: Node3D = c["node"]
+	var p: CharacterBody3D = game.player
+	p.global_position = n.position + Vector3(0, KINDS[c["kind"]]["eye"], 0)
+	c["spot"].global_position = n.position
+	game.rides._follow_behind(n.rotation.y, delta * 1.3)
+	c["hum"].pitch_scale = (0.8 + float(c["speed"]) * 0.018) if c["kind"] != "jet" else 1.3 + float(c["speed"]) * 0.014
+	var high := n.position.y - ground(n.position)
+	game.hud.meter("%d km/h    Height %d m%s" % [int(absf(float(c["speed"])) * 3.6), int(high), "    Damage %d%%" % int(100.0 - float(c["health"])) if c["health"] < 99.0 else ""], clampf(absf(float(c["speed"])) / float(KINDS[c["kind"]]["top"]), 0.0, 1.0))
+	if c["aloft"] and high > 5.0:
+		GameState.practise("flying", delta * 0.08)
+	if float(c["health"]) < 45.0 and Engine.get_physics_frames() % 6 == 0:
+		game.city.wreck._puff(n.global_position + Vector3(0, 1.4, 0), Color(0.12, 0.11, 0.11, 0.7), 5, 1.6, 1.0, 0.9)
+
+func say(text: String) -> void:
+	if said <= 0.0 and not mine.is_empty():
+		said = 6.0
+		game.hud.show_toast(text, 4.0)
+
+## What lies below: a roof, a hill, a street, or water.
+func ground(at: Vector3) -> float:
+	var skip: Array[RID] = walls.duplicate()
+	for c in crafts:
+		skip.append(c["body"].get_rid())
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.2, 0), at - Vector3(0, 500, 0), 1, skip))
+	return float(hit["position"].y) if not hit.is_empty() else 0.0
+
+## `stick`: x leans to the right, y pulls the nose up.
+func _wing(c: Dictionary, delta: float, stick: Vector2, idle: bool, full: bool) -> void:
+	var k: Dictionary = KINDS[c["kind"]]
+	var n: Node3D = c["node"]
+	var v := float(c["speed"])
+	var lift := float(k["lift"])
+	var at := n.position
+	if not c["aloft"]:
+		var push := float(k["push"]) if (stick.y < -0.1 or (stick.y > 0.1 and v > lift * 0.7)) and not idle else (-8.0 if idle else (-1.6 if v > 0.0 else 0.0))
+		if stick.y > 0.1 and v < lift * 0.5:
+			push = -8.0 if v > 0.2 else -2.0  # Brakes, then slowly backwards.
+		v = clampf(v + push * delta, -2.5, float(k["top"]) * 0.8)
+		if absf(push) < 2.0 and push < 0.0 and v < 0.0:
+			v = 0.0
+		n.rotation.y -= stick.x * delta * clampf(v / 5.0, -1.0, 1.0) * lerpf(0.9, 0.2, clampf(v / lift, 0.0, 1.0))
+		c["bank"] = move_toward(float(c["bank"]), 0.0, delta)
+		c["pitch"] = move_toward(float(c["pitch"]), 0.15 if stick.y > 0.1 and v > lift * 0.9 else 0.0, delta * 0.4)
+		c["speed"] = v
+		if stick.y > 0.1 and v > lift and float(c["pitch"]) > 0.08:
+			c["aloft"] = true
+		at += Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * v * delta
+		var floor_y := ground(at)
+		if floor_y < at.y - 1.5:
+			c["aloft"] = true  # Over an edge.
+		else:
+			at.y = floor_y
+	else:
+		var pitch := float(c["pitch"])
+		var goal := (lift * 0.9 if idle else float(k["top"] if full else k["cruise"])) - sin(pitch) * float(k["cruise"]) * 0.45
+		v = move_toward(v, goal, delta * float(k["push"]) * 0.7)
+		pitch = move_toward(pitch, clampf(stick.y * float(k["climb"]), -0.6, 0.6) if absf(stick.y) > 0.05 else 0.0, delta * (0.6 if absf(stick.y) > 0.1 else 0.3))
+		if v < lift:  # The wings let go and the nose drops.
+			pitch = move_toward(pitch, -0.35, delta * 0.7)
+			say("Too slow! Nose down, power on.")
+		c["bank"] = move_toward(float(c["bank"]), stick.x * float(k["roll"]), delta * (1.2 if absf(stick.x) > 0.1 else 0.8))
+		n.rotation.y -= tan(float(c["bank"])) * float(k["turn"]) / maxf(v, 12.0) * delta
+		var sink := maxf(0.0, lift + 2.0 - v) * 0.8 * clampf((n.position.y - ground(n.position)) / 5.0, 0.35, 1.0)  # Close to the ground the air carries.
+		var fall := sin(pitch) * v - sink
+		at += (Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * cos(pitch) * v + Vector3(0, fall, 0)) * delta
+		at.y = minf(at.y, 600.0)
+		c["pitch"] = pitch
+		c["speed"] = v
+		_turn_back(n, at, delta)
+		var low := ground(at)
+		if at.y <= low + 0.02:
+			if fall < -7.0 or absf(float(c["bank"])) > 0.45 or pitch < -0.25 or not game.world.water_at(at).is_empty():
+				n.position = Vector3(at.x, low, at.z)
+				crash(c, maxf(absf(fall) * 3.0, v))
+				return
+			at.y = low
+			c["aloft"] = false
+			c["pitch"] = maxf(pitch, 0.0)
+			game.sound.play("skid", at, -4.0, 1.4)
+			if fall < -4.0:
+				c["health"] = float(c["health"]) + fall * 4.0
+				say("A hard landing. Something bent.")
+			elif is_same(c, mine):
+				GameState.practise("flying", 4.0)
+				say("Down, and in one piece. Alhamdulillah.")
+	_go(c, at)
+	if c["wreck"]:
+		return
+	n.rotation = Vector3(-float(c["pitch"]), n.rotation.y, 0)
+	n.rotate_object_local(Vector3.BACK, float(c["bank"]))
+
+func _hover(c: Dictionary, delta: float, stick: Vector2, lift: float) -> void:
+	var k: Dictionary = KINDS["heli"]
+	var n: Node3D = c["node"]
+	var v: Vector3 = c["v"]
+	if float(c["spin"]) < 0.9:
+		say("The blades need a few seconds to come up to speed.")
+		lift = minf(lift, 0.0)
+	var head := Vector3(sin(n.rotation.y), 0, cos(n.rotation.y))
+	var want := head * -stick.y * float(k["top"]) * (1.0 if stick.y < 0.0 else 0.35) if c["aloft"] else Vector3.ZERO
+	want.y = lift * (9.0 if lift > 0.0 else 7.0)
+	if want.y < 0.0:  # The air under the blades carries it for the last metres.
+		want.y = maxf(want.y, -1.5 - maxf(0.0, n.position.y - ground(n.position)) * 0.45)
+	v = v.lerp(want, minf(1.0, delta * 0.75)) if c["aloft"] else Vector3(0, maxf(want.y, 0.0) * 0.4, 0)
+	v.y = lerpf(v.y, want.y, minf(1.0, delta * 1.4))
+	if absf(stick.x) > 0.05 and c["aloft"]:
+		n.rotation.y -= stick.x * delta * 1.1
+	var at := n.position + v * delta
+	at.y = minf(at.y, 500.0)
+	_turn_back(n, at, delta)
+	var low := ground(at)
+	if at.y <= low + 0.02:
+		if c["aloft"] and (v.y < -6.5 or Vector2(v.x, v.z).length() > 9.0 or not game.world.water_at(at).is_empty()):
+			n.position = Vector3(at.x, low, at.z)
+			crash(c, v.length() * 2.0)
+			return
+		at.y = low
+		v = Vector3(0, maxf(v.y, 0.0), 0)
+		c["aloft"] = lift > 0.0
+	else:
+		c["aloft"] = true
+	c["v"] = v
+	c["speed"] = Vector2(v.x, v.z).length()
+	_go(c, at)
+	if c["wreck"]:
+		return
+	c["pitch"] = lerpf(float(c["pitch"]), v.dot(head) / float(k["top"]) * 0.32 + (0.12 * -stick.y if c["aloft"] else 0.0), minf(1.0, delta * 2.5))
+	c["bank"] = lerpf(float(c["bank"]), stick.x * 0.25 * clampf(float(c["speed"]) / 12.0, 0.0, 1.0), minf(1.0, delta * 2.5))
+	n.rotation = Vector3(float(c["pitch"]), n.rotation.y, 0)
+	n.rotate_object_local(Vector3.BACK, float(c["bank"]))
+
+func _turn_back(n: Node3D, at: Vector3, delta: float) -> void:
+	var mid := Vector3(-100, 0, 100)
+	if Vector2(at.x - mid.x, at.z - mid.z).length() > ROOM:
+		n.rotation.y = rotate_toward(n.rotation.y, atan2(mid.x - at.x, mid.z - at.z), delta * 0.8)
+		say("The tower: \"You are leaving our airspace. Turn back.\"")
+
+## Moves it, unless something stands there.
+func _go(c: Dictionary, at: Vector3) -> void:
+	var k: Dictionary = KINDS[c["kind"]]
+	var n: Node3D = c["node"]
+	var fast := maxf(absf(float(c["speed"])), (c["v"] as Vector3).length())
+	var skip: Array[RID] = walls.duplicate()
+	skip.append(c["body"].get_rid())
+	skip.append(game.player.get_rid())
+	var was := n.position
+	n.position = at
+	for i in 2:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = k["body"][i] * Vector3(0.94, 0.8, 0.94)
+		q.shape = box
+		q.exclude = skip
+		q.collision_mask = 1
+		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(k["mid"][i]) + 0.15, 0))
+		for hit: Dictionary in game.get_world_3d().direct_space_state.intersect_shape(q, 4):
+			if hit["collider"] is CharacterBody3D and hit["collider"] in game.crowd.everyone():
+				continue
+			if fast > 9.0:
+				crash(c, fast)
+			else:
+				n.position = was
+				if fast > 2.5:
+					c["health"] = float(c["health"]) - fast * 2.0
+					game.sound.play("bump", at)
+				c["speed"] = 0.0
+				c["v"] = Vector3.ZERO
+			return
+	sweep -= get_physics_process_delta_time()
+	if fast > 3.0 and at.y < 3.0 and sweep <= 0.0:
+		sweep = 0.1
+		_sweep(c, fast)
+
+## People on the ground in front of it.
+func _sweep(c: Dictionary, fast: float) -> void:
+	var n: Node3D = c["node"]
+	var k: Dictionary = KINDS[c["kind"]]
+	for o: Node3D in game.crowd.around(n.global_position):
+		var q := n.to_local(o.global_position)
+		if not o.visible or o.has_meta("down") or o.has_meta("dead") or absf(q.x) > float(k["body"][0].x) * 0.5 + 0.5 or absf(q.z) > float(k["body"][0].z) * 0.5 + 0.8 + fast * 0.1 or absf(q.y) > 2.0:
+			continue
+		if game.actions.is_child(o):
+			game.city.impact._jump_clear(o, n.basis.x * signf(q.x + 0.01) * 3.0)
+			continue
+		game.city.wreck.fling(o, (n.basis.z * fast * 0.6 + Vector3(0, 3.0, 0)), minf(fast * 6.0, 95.0), "road")
+
+## The end of an aircraft. Whoever sits inside is thrown clear, badly hurt.
+func crash(c: Dictionary, force: float) -> void:
+	if c["wreck"]:
+		return
+	c["wreck"] = true
+	c["aloft"] = false
+	c["speed"] = 0.0
+	c["v"] = Vector3.ZERO
+	c["hum"].stop()
+	var n: Node3D = c["node"]
+	var inside := is_same(c, mine)
+	var at := n.global_position
+	var wet: bool = not game.world.water_at(at).is_empty() and at.y < 1.0
+	if inside:
+		mine = {}
+		_on_foot(at + Vector3(0, 1.0, 0) + n.global_basis.x * 3.0)
+		game.player.set_frozen(false)
+	if wet:
+		game.sound.play("splash", at, 6.0, 0.6)
+		game.city.wreck._puff(at + Vector3(0, 0.5, 0), Color(0.85, 0.95, 1.0, 0.8), 60, 1.6, 7.0, 1.4)
+		if inside:
+			game.city.body.hurt(minf(20.0 + force * 0.5, 60.0), "the fall into the water")
+	else:
+		game.city.wreck.blast(at + Vector3(0, 1.0, 0), 16.0 if c["kind"] == "jet" else 9.0, inside)
+	n.rotation.z = 0.35
+	n.position.y -= 0.3 if not wet else 1.6
+	_black(n)
+	GameState.deed("people", "plane_crash", "Crashed a %s" % KINDS[c["kind"]]["name"], -6.0 if inside else -12.0, {"choice": "crashed", "barakah": -4.0})
+	game.city.law.offence("crash", true)
+	game.hud.show_toast("The %s is gone. By morning they will have cleared it away." % KINDS[c["kind"]]["name"], 6.0)
+
+func _black(n: Node3D) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		m.material_overlay = Kit.mat(Color(0.05, 0.05, 0.05, 1.0), 0.95)
+
+## Overnight everything goes back to where it belongs.
+func morning() -> void:
+	for c in crafts:
+		if not c["away"] or is_same(c, mine):
+			continue
+		var n: Node3D = c["node"]
+		c.merge({"wreck": false, "away": false, "health": 100.0, "aloft": false, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "v": Vector3.ZERO}, true)
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			m.material_overlay = null
+		n.position = c["home"]
+		n.rotation = Vector3(0, c["yaw"], 0)
+		c["spot"].global_position = c["home"]
+		if c["kind"] == "jet":
+			game.city.flights.taken = false
+
+## Whoever faints up there wakes up in the hospital, and the aircraft falls.
+func let_go() -> void:
+	mine = {}
+	if not chute.is_empty():
+		(chute["sail"] as Node3D).queue_free()
+		chute = {}
+	_on_foot(game.player.global_position)
+
+# --- The parachute -----------------------------------------------------------
+
+func jump() -> void:
+	var n: Node3D = mine["node"]
+	var p: CharacterBody3D = game.player
+	mine = {}
+	_on_foot(n.global_position + n.global_basis.x * 3.0 + Vector3(0, 1.0, 0))
+	p.get_node("CollisionShape3D").set_deferred("disabled", true)
+	game.rides.mode = "chute"
+	p.set_frozen(true)
+	p.spring_arm.spring_length = 7.0
+	p.anim.play("hands_up", 0.2)
+	var sail := Node3D.new()
+	p.add_child(sail)
+	var cloth := [Color("d8412f"), Color("f4efe4")]
+	for i in 8:  # Eight strips of cloth, bent over like a wing.
+		var a := lerpf(-0.95, 0.95, i / 7.0)
+		var strip := Kit.box(sail, Vector3(0.78, 0.12, 2.0), Vector3(sin(a) * 2.9, 3.0 + cos(a) * 1.7, 0), Kit.mat(cloth[i % 2], 0.8))
+		strip.rotation.z = -a
+		if i % 2 == 1:
+			for s: float in [-0.8, 0.8]:
+				Kit.limb(sail, Vector3(0.22 * signf(a), 1.75, 0), Vector3(sin(a) * 2.9, 2.95 + cos(a) * 1.7, s), 0.008, 0.008, Kit.mat(Color("e9e6de")), 4)
+	sail.scale = Vector3(0.1, 0.4, 0.1)
+	create_tween().tween_property(sail, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	chute = {"sail": sail, "v": Vector3(0, -9.0, 0), "yaw": n.rotation.y}
+	game.sound.play("cloth", null, 2.0, 0.7)
+	game.hud.show_toast("The parachute opens. A and D turn, W dives, S floats. Behind you nobody is flying the aircraft.", 6.0)
+
+func _hang(delta: float) -> void:
+	var p: CharacterBody3D = game.player
+	var turn := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+	var dive := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	chute["yaw"] = float(chute["yaw"]) + turn * delta * 0.9
+	var yaw := float(chute["yaw"])
+	var want := Vector3(sin(yaw), 0, cos(yaw)) * (6.0 + dive * 3.0) + Vector3(0, -3.6 - dive * 2.0, 0)
+	chute["v"] = (chute["v"] as Vector3).lerp(want, minf(1.0, delta * 1.6))
+	var at := p.global_position + (chute["v"] as Vector3) * delta
+	var skip: Array[RID] = walls.duplicate()
+	skip.append(p.get_rid())
+	var way := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 1, 0), at + Vector3(0, 1, 0) + Vector3(sin(yaw), 0, cos(yaw)) * 0.6, 1, skip)
+	if not game.get_world_3d().direct_space_state.intersect_ray(way).is_empty():  # A wall: slide down along it.
+		at = p.global_position + Vector3(0, (chute["v"] as Vector3).y * delta, 0)
+	p.global_position = at
+	p.model.rotation = Vector3(0, lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), turn * -0.2)
+	(chute["sail"] as Node3D).rotation = Vector3(0, yaw, turn * -0.3)
+	game.rides._follow_behind(yaw, delta)
+	var low := ground(at)
+	game.hud.meter("Height %d m" % int(at.y - low), clampf((at.y - low) / 120.0, 0.0, 1.0))
+	if at.y <= low + 0.05:
+		var sail: Node3D = chute["sail"]
+		var speed := (chute["v"] as Vector3).length()
+		chute = {}
+		sail.reparent(game.world)
+		create_tween().tween_property(sail, "scale", Vector3(1.0, 0.05, 1.0), 1.2)
+		get_tree().create_timer(20.0).timeout.connect(sail.queue_free)
+		_on_foot(Vector3(at.x, low + 0.05, at.z))
+		p.set_frozen(false)
+		p.anim.play("idle", 0.3)
+		if speed > 8.5 and game.world.water_at(at).is_empty():
+			game.city.body.throw(Vector3(sin(yaw), 0.2, cos(yaw)) * 3.0, 1.0)
+			game.city.body.hurt(8.0, "a hard landing")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mine.is_empty() or not event.is_action_pressed("interact") or event.is_echo():
+		return
+	get_viewport().set_input_as_handled()
+	var c := mine
+	if not c["aloft"]:
+		if absf(float(c["speed"])) < 3.0:
+			leave()
+		else:
+			say("Brake first. Space takes the power off.")
+	elif c["node"].position.y - ground(c["node"].position) > 28.0:
+		jump()
+	else:
+		say("Too low for a parachute. Land it, or climb.")

@@ -15,6 +15,7 @@ var name_edit: LineEdit
 var rules_text: Label
 var custom_box: VBoxContainer
 var note: Label
+var settings: Control
 var checks := {}
 var looks: Dictionary = GameState.load_json("res://data/looks.json")
 var looks_page: VBoxContainer
@@ -45,6 +46,11 @@ func _ready() -> void:
 	_form_page(ui)
 	_explore_page(ui)
 	looks_page = _page(ui, "look", 430)
+	settings = load("res://scripts/ui/settings.gd").new()
+	$UI.add_child(settings)
+	load("res://scripts/controls.gd").add()
+	load("res://scripts/options.gd").load_all()
+	load("res://scripts/options.gd").apply(self)
 	_show("home")
 
 func _process(delta: float) -> void:
@@ -190,6 +196,9 @@ func _home_page(ui: Control) -> void:
 				note.visible = true
 				note.text = "That save could not be read.")
 	_button(v, "Open city" if not GameState.has_city() else "A new life in the open city", _show.bind("explore"))
+	_button(v, "Settings", func() -> void:
+		await settings.open()
+		_show("home"))
 	_button(v, "Quit", func() -> void: get_tree().quit())
 	note = Style.label("", 15, Style.ROSE, true)
 	note.visible = false

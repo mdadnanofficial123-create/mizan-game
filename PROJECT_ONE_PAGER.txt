@@ -11,8 +11,8 @@ Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
-Next: every vehicle and
-plane usable; breakable fences, poles and signs (asked for on 26 December). Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+Next: more buildings to enter and use, gyms, a fighting ring, a madrasa, people who talk more; then breakable
+fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -61,6 +61,12 @@ WHAT WORKS TODAY
   and news; what you did; how you are.
 - All 78 items have a model of their own. They are used for the pictures now, on shelves and in the hand later.
 - Click the big map, or use Navigate on the phone, and a blue line shows the way with the next turn. It keeps to roads.
+- Every kind of vehicle can be used. A small aeroplane and helicopters can be rented (with flying skill) or taken, the
+  passenger plane only taken. They land, crash and burn, and E in the air jumps with a parachute. The train can be
+  driven from its cab. A bus, truck, motorbike, scooters and quads stand about and can be taken.
+- Esc opens a short pause menu. Settings have pages of their own: sound, picture, keys, game and content. Every key can
+  be changed, and the texts on the screen follow. Content switches: people can die, vehicles hit people, hitting and
+  grabbing, animals hurt, blood. The settings are also on the title screen.
 - Six meters under the small map: health, breath, food, water, energy, calm. Tired people have less breath, their eyes
   fall shut, and at the wheel that is dangerous. Thirst, hunger and stress show at the edges of the view.
 - Fat and muscle change over days with food, water and movement. The body shows it, and speed, breath and force follow.
@@ -90,7 +96,7 @@ WHAT WORKS TODAY
 - Movement: poses flow into each other, heads turn to what matters, hands reach door handles and things, bodies
   lean into speed, both hands meet in a handshake. Sitting down is a turn, a step back and then down.
 - Sound: recordings for steps on six kinds of ground, doors, water, cloth, coins, city, birds, rain, wind, market
-  and engine, heard from where they happen and softer indoors. Volumes are under Esc, Sound settings.
+  and engine, heard from where they happen and softer indoors. Volumes are under Esc, Settings, Sound.
 - Open city (menu): an adult life with its own save, kept apart from the story. It saves at any moment.
   Energy, food, water and stress show as short words only when they matter, and can be made gentle or off.
 - I bag, P phone, J notebook. Eleven shops, 65 items, ten recipes, ten repair jobs, promises with a deadline,
@@ -128,7 +134,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 28 test bots pass (over 540 checks), one of them playing every encounter through every way out. On a trip through the whole
+- All 32 test bots pass (644 checks), one of them playing every encounter through every way out. On a trip through the whole
   open city at 1080p on the main computer: 128 to 233 frames per second, slowest 1% at 11.6 ms or better. Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
@@ -136,6 +142,8 @@ WHAT WORKS TODAY
 KNOWN GAPS
 - Court and prison are still text and choices only. People do not yet raise their hands. Phase 6A changes this.
 - Vehicles are simple outside and have no view from inside yet. Nobody else can be seen riding the trains.
+- Flying was tested by a bot and seen in pictures. How the stick feels is not known. Only one helicopter and one small
+  plane can be rented at the airport; a second helicopter stands at the docks.
 - The new trains, planes, boats and falls were tested by bots and seen in pictures, not played.
 - How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
 - The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
@@ -191,6 +199,11 @@ DECISIONS MADE
 - 26 Dec 2026: no part of the screen may cover another. Checked by tests/hud.gd in six situations.
 - 26 Dec 2026: wanted before the police work: a loading progress bar after the main menu (it looks stuck now), the
   date from the start also on the HUD, a phone that looks like a phone, and a bag and journal with their own look.
+
+- 26 Dec 2026: settings in a menu of their own, with control mapping and switches for death, hitting and animals. Asked
+  for as well was a switch for hurting children. It was left out: children are never hurt, whatever is chosen.
+- 26 Dec 2026: wanted are gyms with equipment that builds muscle, a ring for boxing and grappling, a madrasa, more
+  hospitals, police stations and shops to enter and use, and people who talk to each other and to the player unasked.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah

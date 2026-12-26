@@ -39,8 +39,10 @@ func facing() -> float:
 		"bus", "lift":
 			if not r.seat.is_empty():
 				return r.seat["node"].global_rotation.y
-		"fly", "pilot":
+		"fly":
 			return game.city.flights.heading()
+		"pilot":
+			return game.city.pilot.heading()
 	return game.player.model.global_rotation.y
 
 func _physics_process(delta: float) -> void:
@@ -63,6 +65,11 @@ func _on_road(p: Vector2) -> Array:
 		if far < best[0]:
 			best = [far, q, e]
 	return best
+
+func road_far(at: Vector3) -> float:
+	if links.is_empty():
+		links = Roads.edges()
+	return float(_on_road(flat(at))[0])
 
 func find() -> void:
 	var here := flat(game.player.global_position)

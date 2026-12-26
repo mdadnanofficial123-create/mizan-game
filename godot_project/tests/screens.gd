@@ -1,6 +1,6 @@
 extends SceneTree
 ## Opens the phone, the bag and the journal and takes a picture of each page, with real contents.
-## godot --path godot_project --resolution 1280x720 -s tests/screens.gd    Env: SHOT_DIR, ONLY (phone, bag, book)
+## godot --path godot_project --resolution 1280x720 -s tests/screens.gd    Env: SHOT_DIR, ONLY (phone, map, bag, book, settings)
 
 var g: Node
 
@@ -103,5 +103,12 @@ func _initialize() -> void:
 		await choose("How you are")
 		await shot("book_3")
 		await close()
+	if only in ["", "settings"]:
+		for page: String in g.settings.PAGES:
+			g.settings.open(g, page)
+			await create_timer(0.3).timeout
+			root.get_texture().get_image().save_png(OS.get_environment("SHOT_DIR") + "/screen_settings_%s.png" % page)
+			g.settings.close()
+			await process_frame
 	gs.clear_city()
 	quit()

@@ -8,6 +8,7 @@ var cm: Node
 var honor: Node
 var fails := 0
 var plan := OS.get_environment("PLAN")
+var own := [load("res://scripts/controls.gd"), load("res://scripts/options.gd")]  # Their settings are kept apart from the player's.
 
 func check(ok: bool, what: String) -> void:
 	if not ok:
@@ -132,19 +133,22 @@ func pray() -> void:
 func _initialize() -> void:
 	await process_frame
 	gs = root.get_node("GameState")
+	for o: GDScript in own:
+		o.file = "user://test_options_%s.cfg" % plan
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_options_%s.cfg" % plan))
 	clock = root.get_node("PrayerClock")
 	cm = root.get_node("ChapterManager")
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -176,6 +180,8 @@ func _initialize() -> void:
 		"brawl": await brawl()
 		"guide": await guide()
 		"physique": await physique()
+		"pilot": await pilot()
+		"settings": await settings()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -1172,8 +1178,8 @@ func travels() -> void:
 	# Every kind of vehicle can be driven.
 	for k: String in g.city.garage.kinds:
 		var c: CharacterBody3D = g.rides.new_car(g.city.garage.new_state(k, "2f7d6b"))
-		c.global_position = Vector3(1.75, 0.02, 30)
-		c.rotation.y = PI
+		c.global_position = Vector3(-306, 0.02, 235)  # The apron: no traffic in the way.
+		c.rotation.y = 0.0
 		g.rides.car = c
 		g.rides._drive()
 		key(KEY_W, true)
@@ -2435,3 +2441,281 @@ func physique() -> void:
 	gs.save_game()
 	gs.load_game()
 	check(is_equal_approx(float(gs.city["fat"]), 90.0), "the body is saved")
+
+## Aircraft that are flown alone, the parachute, the train's handle, and vehicles that stand about.
+func pilot() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var a: Node = g.city.pilot
+	g.city.director.gap = 1e9
+	gs.earn(200)
+	check(a.crafts.size() == 4 and a.walls.size() == 6, "four aircraft, and the walls of the city do not stop them (%d, %d)" % [a.crafts.size(), a.walls.size()])
+	var small: Dictionary = a.crafts[0]
+	var heli: Dictionary = a.crafts[1]
+	var jet: Dictionary = a.crafts[3]
+	# None of them stands inside something.
+	for c: Dictionary in a.crafts:
+		var n: Node3D = c["node"]
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = a.KINDS[c["kind"]]["body"][0]
+		q.shape = box
+		q.exclude = [c["body"].get_rid()]
+		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(a.KINDS[c["kind"]]["mid"][0]) + 0.3, 0))
+		check(p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(), "the %s stands free at %s" % [c["kind"], n.global_position])
+	# Renting needs skill.
+	p.global_position = small["node"].global_transform * Vector3(2.4, 0.1, 0)
+	await wait(0.6)
+	check(p.focus_prompt == "Climb into the small aeroplane", "the door can be opened (%s)" % p.focus_prompt)
+	g._guard(a.climb_in.bind(small))
+	await wait(0.4)
+	check(g.sheet.offs[0], "nobody rents it to a beginner")
+	gs.city["skills"]["flying"] = 100.0
+	g.sheet.choose(g.sheet.offs.size() - 1)
+	await wait(0.4)
+	g._guard(a.climb_in.bind(small))
+	await wait(0.4)
+	var coins: int = gs.coins
+	g.sheet.choose(0)
+	await wait(0.6)
+	check(g.rides.mode == "pilot" and gs.coins == coins - 25 and not gs.city.has("wanted"), "rented, and nobody is after you")
+	var n: Node3D = small["node"]
+	# From the runway.
+	n.position = Vector3(-318, 0, 190)
+	n.rotation = Vector3.ZERO
+	key(KEY_W, true)
+	await wait(4.5)
+	key(KEY_W, false)
+	key(KEY_S, true)
+	await wait(4.0)
+	key(KEY_S, false)
+	check(small["aloft"] and n.position.y > 8.0, "it flies (%.0f m high, %.0f m/s)" % [n.position.y, small["speed"]])
+	var was := n.rotation.y
+	key(KEY_A, true)
+	await wait(3.0)
+	key(KEY_A, false)
+	check(angle_difference(was, n.rotation.y) > 0.4, "it turns left (%.2f)" % angle_difference(was, n.rotation.y))
+	check(absf(angle_difference(g.city.guide.facing(), n.rotation.y)) < 0.05, "the map shows where the nose points")
+	await wait(3.0)
+	# Down again.
+	n.position = Vector3(-318, 6.0, 300)
+	n.rotation = Vector3.ZERO
+	small["pitch"] = -0.08
+	small["bank"] = 0.0
+	small["speed"] = 24.0
+	key(KEY_SPACE, true)
+	for i in 700:
+		await physics_frame
+		if not small["aloft"] and small["speed"] < 1.0:
+			break
+	key(KEY_SPACE, false)
+	check(not small["aloft"] and not small["wreck"] and small["speed"] < 1.0, "and lands in one piece (%.0f)" % small["health"])
+	await tap(KEY_E)
+	await wait(0.5)
+	check(g.rides.mode == "" and not p.frozen and p.model.visible, "you climb out where you landed")
+	# Out of the air under a parachute.
+	a.take_off(small)
+	await wait(0.2)
+	n.position = Vector3(-60, 130, 40)
+	small.merge({"aloft": true, "speed": 36.0, "pitch": 0.0, "bank": 0.0}, true)
+	await wait(0.4)
+	await tap(KEY_E)
+	await wait(1.0)
+	check(g.rides.mode == "chute" and not a.chute.is_empty(), "you jump, and the parachute opens")
+	var health: float = g.city.body.health
+	for i in 3600:
+		await physics_frame
+		if g.rides.mode == "":
+			break
+	check(g.rides.mode == "" and not p.frozen and g.city.body.health > health - 15.0 and g.world.water_at(p.global_position).is_empty(), "it sets you down alive at %s" % p.global_position)
+	for i in 1200:
+		if small["wreck"]:
+			break
+		await physics_frame
+	check(small["wreck"], "the empty aeroplane comes down somewhere")
+	# The helicopter.
+	gs.city["health"] = 100.0
+	p.global_position = heli["node"].global_transform * Vector3(2.0, 0.1, 0)
+	a.take_off(heli)
+	n = heli["node"]
+	await wait(2.5)
+	key(KEY_SPACE, true)
+	await wait(4.0)
+	key(KEY_SPACE, false)
+	var up := n.position.y
+	check(up > 15.0, "the helicopter goes straight up (%.0f m)" % up)
+	var from := n.position
+	key(KEY_W, true)
+	await wait(3.0)
+	key(KEY_W, false)
+	check(n.position.distance_to(from) > 25.0 and absf(n.position.y - up) < 12.0, "and forward (%.0f m)" % n.position.distance_to(from))
+	n.position = Vector3(-318, 10, 250)
+	heli["v"] = Vector3.ZERO
+	key(KEY_CTRL, true)
+	for i in 400:
+		await physics_frame
+		if not heli["aloft"]:
+			break
+	key(KEY_CTRL, false)
+	check(not heli["aloft"] and not heli["wreck"], "and sits down softly")
+	await tap(KEY_E)
+	await wait(0.4)
+	check(g.rides.mode == "", "and lets you out")
+	a.morning()
+	# Taking the passenger plane.
+	for i in 600:
+		if g.city.flights.standing:
+			break
+		await physics_frame
+	check(g.city.flights.standing, "the passenger plane stands at the building")
+	g._guard(a.climb_in.bind(jet))
+	await wait(0.4)
+	g.sheet.choose(0)
+	await wait(0.6)
+
+	check(g.rides.mode == "pilot" and g.city.law.heat() >= 8.0, "taking it makes you wanted")
+	n = jet["node"]
+	n.position = Vector3(-318, 0, 172)
+	n.rotation = Vector3.ZERO
+	key(KEY_W, true)
+	await wait(6.5)
+	key(KEY_W, false)
+	key(KEY_S, true)
+	await wait(4.0)
+	key(KEY_S, false)
+	check(jet["aloft"] and n.position.y > 8.0, "the big one flies as well (%.0f m, %.0f m/s)" % [n.position.y, jet["speed"]])
+	# Into a tower: the end of the plane, and nearly yours.
+	gs.city["health"] = 100.0
+	n.position = Vector3(19.7, 9.0, -60)
+	n.rotation = Vector3(0, PI, 0)
+	jet.merge({"aloft": true, "speed": 60.0, "pitch": 0.0, "bank": 0.0}, true)
+	await wait(1.6)
+	check(jet["wreck"] and g.rides.mode != "pilot" and g.city.body.health < 80.0, "a building ends the flight (%.0f health)" % g.city.body.health)
+	gs.city.erase("wanted")
+	await wait(12.0)
+	gs.city["health"] = 100.0
+	a.morning()
+	check(not jet["wreck"] and not small["wreck"] and small["node"].position.distance_to(small["home"]) < 0.1 and not g.city.flights.taken, "in the morning they stand in their places")
+	# The train.
+	var t: Node = g.city.trains
+	t._bring(g.world.rail[1])
+	await wait(0.4)
+	t._take_cab(t.here(g.world.rail[1]))
+	check(t.cab and g.rides.mode == "train", "you stand at the handle of the train")
+	var r: Dictionary = t.riding
+	r["dwell"] = 0.05
+	t.trains[1 if is_same(r, t.trains[0]) else 0].merge({"d": float(g.world.rail[5]["d"]), "stop": 5, "dwell": 500.0, "v": 0.0}, true)
+	await wait(0.3)
+	key(KEY_W, true)
+	await wait(6.0)
+	key(KEY_W, false)
+	check(float(r["v"]) > 6.0, "it obeys (%.0f m/s)" % float(r["v"]))
+	r["d"] = float(g.world.rail[r["stop"]]["d"]) - 9.0
+	r["v"] = 6.0
+	key(KEY_S, true)
+	for i in 400:
+		await physics_frame
+		if float(r["dwell"]) > 0.0:
+			break
+	key(KEY_S, false)
+	check(float(r["dwell"]) > 0.0, "and stops at the platform")
+	await tap(KEY_E)
+	await wait(3.0)
+	check(g.rides.mode == "" and not t.cab and not p.frozen, "and you get off")
+	# What stands about in the city.
+	var kinds := {}
+	for w: Dictionary in g.world.parked_cars:
+		kinds[w["kind"]] = w
+	check(g.city.theft.ABOUT.all(func(x: Array) -> bool: return kinds.has(x[0])), "motorbikes, scooters, a bus and more stand about (%s)" % [kinds.keys()])
+	var bus: Dictionary = kinds["bus"]
+	p.global_position = g.city.theft.door({"node": bus["node"]}) + bus["node"].global_basis.x * 0.6
+	await wait(0.6)
+	check(p.focus_prompt == "Break into this vehicle", "even the bus can be taken (%s)" % p.focus_prompt)
+
+## The settings: pages, keys that move, and the switches for what may happen.
+func settings() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var Controls: GDScript = load("res://scripts/controls.gd")
+	var Options: GDScript = load("res://scripts/options.gd")
+	g.city.director.gap = 1e9
+	Controls.reset()
+	await tap(KEY_ESCAPE)
+	await process_frame
+	check(popup.visible and popup.texts == ["Continue", "Settings", "Save and leave the city"], "the pause menu is short (%s)" % [popup.texts])
+	popup.choose(1)
+	await process_frame
+	await process_frame
+	var s: Control = g.settings
+	check(s.visible and paused, "the settings open, and the game waits")
+	for page: String in s.PAGES:
+		s.show_page(page)
+		await process_frame
+		check(s.body.get_child_count() > 1, "page %s has something on it" % page)
+	# Another key for using things.
+	s.show_page("Keys")
+	s._ask_key("interact")
+	await tap(KEY_F)
+	check(Controls.named("interact") == "F" and g.hud.key_cap.text == "F" and "F use" in g.hud.keys.text, "E becomes F, also on the screen")
+	s._ask_key("grab")
+	await tap(KEY_F)
+	check(Controls.named("grab") == "F" and Controls.named("interact") == "G", "two actions trade keys when they want the same one")
+	s._ask_key("push")
+	await tap(KEY_ESCAPE)
+	check(Controls.named("push") == "X" and s.visible, "Esc leaves a key as it was")
+	Controls.reset()
+	s._ask_key("move_forward")
+	await tap(KEY_T)
+	check(Controls.words("WASD to ride, A and D turn, E to get off. A boat.") == "T A S D to ride, A and D turn, E to get off. A boat.", "texts name the chosen keys (%s)" % Controls.words("WASD to ride, A and D turn, E to get off. A boat."))
+	Controls.add()
+	check(Controls.named("move_forward") == "T", "the choice is kept on this computer")
+	await tap(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	check(not s.visible and popup.visible, "Esc goes back to the pause menu")
+	popup.choose(0)
+	await wait(0.3)
+	check(not paused and not g.busy, "and on with the game")
+	p.global_position = LAWN
+	await wait(0.4)
+	var at := p.global_position
+	key(KEY_T, true)
+	await wait(1.0)
+	key(KEY_T, false)
+	check(p.global_position.distance_to(at) > 1.0, "the new key walks")
+	at = p.global_position
+	key(KEY_W, true)
+	await wait(0.6)
+	key(KEY_W, false)
+	check(p.global_position.distance_to(at) < 0.3, "the old key does not")
+	Controls.reset()
+	# What may happen.
+	Options.set_flag("deaths", false)
+	var n: Node3D = await meet("man", LAWN + Vector3(0, 0, 3))
+	g.city.harm.hurt(n, 500.0, "", 0.5, true, "fight")
+	check(g.city.harm.health(n) > 0.0 and not n.has_meta("dying"), "with deaths off nobody dies")
+	Options.set_flag("deaths", true)
+	Options.set_flag("fights", false)
+	var health: float = g.city.harm.health(n)
+	p.global_position = n.global_position + Vector3(0, 0, 1.0)
+	p.model.rotation.y = PI
+	g.fight._hit("strike")
+	await wait(0.8)
+	check(g.city.harm.health(n) == health, "with fights off your hand stops")
+	Options.set_flag("fights", true)
+	var im: Node = g.city.impact
+	Options.set_flag("run_over", false)
+	var car := Basis.IDENTITY
+	im.recent.clear()
+	im._sweep(n.global_position - Vector3(0, 0, 2.3), car, 12.0, 2.1, 0.86, g.rides.car)
+	await wait(0.8)
+	check(not n.has_meta("down"), "with it off, vehicles hit nobody")
+	Options.set_flag("run_over", true)
+	var cat: Node3D = get_nodes_in_group("animals")[0]
+	Options.set_flag("animals", false)
+	im._sweep(cat.global_position - Vector3(0, 0, 2.2), car, 9.0, 2.1, 0.86, g.rides.car)
+	await wait(0.6)
+	check(cat.fine, "a cat gets away")
+	Options.set_flag("animals", true)
+	im._sweep(cat.global_position - Vector3(0, 0, 2.2), car, 9.0, 2.1, 0.86, g.rides.car)
+	check(not cat.fine, "or is hurt, if that is allowed")

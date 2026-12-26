@@ -4,6 +4,7 @@ extends Node
 ## police, the family, the court and your own record. Children cannot be hurt at all. Your family can be hurt
 ## badly, but they live. People who are in the middle of an encounter live as well.
 
+const Options := preload("res://scripts/options.gd")
 const Wounds := preload("res://scripts/world/wounds.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -28,9 +29,7 @@ var mine: Array:
 	get: return GameState.city.get_or_add("marks", [])
 
 func start() -> void:
-	var f := ConfigFile.new()
-	f.load("user://options.cfg")
-	Wounds.blood = f.get_value("view", "blood", true)
+	Wounds.blood = Options.on("blood")
 	spot = game.place("dying", Vector3(0, -60, 0), 2.4, func() -> String: return "" if dying.is_empty() or game.rides.mode != "" else "Save %s" % _who(dying["n"]), save_them)
 	bars = load("res://scripts/ui/harm_bars.gd").new()
 	bars.harm = self
@@ -42,14 +41,6 @@ func start() -> void:
 		var id: String = game.actions.id_of(n)
 		if dead.has(id):
 			_empty(n, id)
-	_heal()
-
-func toggle_blood() -> void:
-	Wounds.blood = not Wounds.blood
-	var f := ConfigFile.new()
-	f.load("user://options.cfg")
-	f.set_value("view", "blood", Wounds.blood)
-	f.save("user://options.cfg")
 	_heal()
 
 func _who(n: Node3D) -> String:
@@ -73,7 +64,7 @@ func hurt(n: Node3D, amount: float, place := "", blood := -0.5, by_you := true, 
 	if id == "":
 		return false
 	var r: Dictionary = list.get_or_add(id, {"hp": 100.0, "marks": [], "t": _now()})
-	var least := 6.0 if id in game.actions.FAMILY or "id" in n or n.has_meta("scene") else 0.0
+	var least := 6.0 if id in game.actions.FAMILY or "id" in n or n.has_meta("scene") or not Options.on("deaths") else 0.0
 	r["hp"] = maxf(least, float(r["hp"]) - amount)
 	if place == "":
 		place = (Wounds.FACE + Wounds.LIMBS).pick_random()
@@ -258,7 +249,7 @@ func scare(at: Vector3, far: float) -> int:
 # --- The police and the court ------------------------------------------------
 
 func _chase(delta: float) -> void:
-	if not GameState.city.has("wanted") or chase < 0.0 or game.busy or game.player.down or game.city.body.fainting or game.rides.mode in ["bus", "lift", "train"]:
+	if not GameState.city.has("wanted") or chase < 0.0 or game.busy or game.player.down or game.city.body.fainting or game.rides.mode in ["bus", "lift", "train", "fly", "pilot", "chute"]:
 		return
 	chase -= delta
 	if chase < 0.0:

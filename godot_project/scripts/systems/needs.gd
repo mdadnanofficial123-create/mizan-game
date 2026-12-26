@@ -56,7 +56,7 @@ func signs() -> Array:
 	return out
 
 func sheltered() -> bool:
-	return game.city.bag.has("umbrella") or game.rides.mode in ["bus", "lift", "drive"]
+	return game.city.bag.has("umbrella") or game.rides.mode in ["bus", "lift", "drive", "train", "fly", "pilot"]
 
 func _process(delta: float) -> void:
 	if not GameState.explore or not PrayerClock.running:

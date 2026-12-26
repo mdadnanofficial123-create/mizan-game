@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 	if not now.is_empty():
 		_stand(delta)
 		return
-	if game.rides.mode in ["bus", "lift"] or game.fight.foe or not game.fight.trouble.is_empty() or game.actions.fallen:
+	if game.rides.mode in ["bus", "lift", "train", "fly", "pilot", "chute"] or game.fight.foe or not game.fight.trouble.is_empty() or game.actions.fallen:
 		return
 	quiet += delta
 	if quiet > gap:

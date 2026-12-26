@@ -13,9 +13,12 @@ var tail: Node3D
 var body: Node3D
 var time := 0.0
 var strokes := 0
+var fine := true  # Not lying hurt.
+var scared := false
 
 func setup(at: Vector3, fur: Color, patch: Color) -> void:
 	place_id = "cat"
+	add_to_group("animals")
 	radius = 1.1
 	minor = true
 	prompt_text = "Stroke the cat"
@@ -52,8 +55,35 @@ func stroke(hud: Control) -> void:
 	hud.show_toast(LINES[strokes % LINES.size()])
 	strokes += 1
 
+## Away from the wheels in one bound.
+func dash(by: Vector3) -> void:
+	scared = true
+	goal = global_position + by
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	rotation.y = atan2(by.x, by.z)
+	t.tween_property(self, "position", goal, 0.28).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(body, "position:y", 0.3, 0.14)
+	t.tween_property(body, "position:y", 0.0, 0.1)
+	t.tween_callback(func() -> void: scared = false)
+
+## Thrown aside. It lies a while and then limps back to its corner.
+func struck(push: Vector3) -> void:
+	fine = false
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(self, "position", position + Vector3(push.x, 0, push.z).limit_length(9.0) * 0.3, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(body, "rotation:z", PI / 2.0, 0.25)
+	t.parallel().tween_property(body, "position:y", 0.07, 0.4)
+	t.tween_interval(14.0)
+	t.tween_property(body, "rotation:z", 0.0, 0.9)
+	t.parallel().tween_property(body, "position:y", 0.0, 0.9)
+	t.tween_callback(func() -> void:
+		fine = true
+		goal = centre)
+
 func _physics_process(delta: float) -> void:
 	time += delta
+	if not fine or scared:
+		return
 	tail.rotation.z = sin(time * 1.7) * 0.3
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var far := player.global_position.distance_to(global_position) if player else 99.0

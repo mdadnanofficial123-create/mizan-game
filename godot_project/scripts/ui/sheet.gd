@@ -150,6 +150,6 @@ func choose(i: int) -> void:
 		picked.emit.call_deferred(i)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and (event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_I, KEY_P, KEY_J])):
+	if visible and (event.is_action_pressed("ui_cancel") or (not event.is_echo() and ["bag", "phone", "notes"].any(func(a: String) -> bool: return event.is_action_pressed(a)))):
 		get_viewport().set_input_as_handled()
 		choose(-1)

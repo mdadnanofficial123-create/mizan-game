@@ -3,6 +3,7 @@ extends Node
 ## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. The player never dies in the street.
 ## Running on wet ground can end on your back.
 
+const Options := preload("res://scripts/options.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 
 signal hurt_by(amount: float, why: String)
@@ -55,6 +56,8 @@ func heal(amount: float) -> void:
 
 ## Shakes the view for a moment.
 func shake(force: float) -> void:
+	if not Options.on("shake"):
+		return
 	var cam: Camera3D = game.player.spring_arm.get_child(0)
 	var t := create_tween()
 	for i in 6:
@@ -160,6 +163,8 @@ func _faint() -> void:
 	if game.rides.mode == "drive":
 		game.rides.car.speed = 0.0
 		game.rides._stop_driving()
+	elif game.rides.mode in ["pilot", "chute"]:
+		game.city.pilot.let_go()
 	p.down = false
 	game.fight.drop()
 	p.Postures.release(p.model)

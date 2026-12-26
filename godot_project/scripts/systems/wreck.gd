@@ -316,6 +316,37 @@ func _put_out() -> void:
 		GameState.practise("aid", 3.0)
 		game.hud.show_toast("White foam, a hiss, and it is over. The engine is not what it was.", 5.0)
 
+## A great fire at one place, for what is not a car.
+func blast(at: Vector3, reach: float, inside := false) -> void:
+	_puff(at, Color(1.0, 0.6, 0.15, 0.95), 80, 0.9, reach * 0.8, reach * 0.24)
+	_puff(at, Color(0.1, 0.09, 0.09, 0.8), 80, 4.0, reach * 0.45, reach * 0.3)
+	game.sound.play("crash", null, 5.0, 0.6)
+	game.sound.play("thunder", null, -3.0, 1.3)
+	_push(at, reach, inside)
+
+func _push(at: Vector3, reach: float, inside: bool) -> void:
+	var far: float = game.player.global_position.distance_to(at)
+	if far < reach:
+		var away: Vector3 = game.player.global_position - at
+		away.y = 0.0
+		game.city.body.throw(away.normalized() * (8.0 - 7.0 * far / reach) + Vector3(0, 3.4, 0), 1.8)
+		game.city.body.hurt((60.0 if inside else 38.0) * (1.0 - far / (reach * 1.2)), "the blast")
+	for n: Node3D in game.crowd.around(at):
+		if n.visible and not n.has_meta("down") and not n.busy and n.global_position.distance_to(at) < reach * 0.8:
+			fling(n, (n.global_position - at).normalized() * 4.0 + Vector3(0, 2.6, 0), 95.0 - 68.0 / reach * n.global_position.distance_to(at), "blast")
+
+## Throws somebody, who gets up again if they can.
+func fling(n: Node3D, push: Vector3, amount: float, how: String) -> void:
+	n.busy = true
+	n.set_meta("down", true)
+	if game.city.harm.hurt(n, amount, "chest", 0.8, true, how):
+		return
+	game.city.impact.Tumble.fling(n, push, 2.5).up.connect(func() -> void:
+		if n.has_meta("dying") or n.has_meta("dead"):
+			return
+		n.remove_meta("down")
+		game.fight._resume(n))
+
 ## The tank goes. People near it are thrown back.
 func _burst(c: CharacterBody3D, k: Dictionary) -> void:
 	var at := c.global_position + Vector3(0, 0.9, 0)
@@ -327,24 +358,7 @@ func _burst(c: CharacterBody3D, k: Dictionary) -> void:
 	if inside:
 		c.speed = 0.0
 		game.rides._stop_driving()
-	var far: float = game.player.global_position.distance_to(c.global_position)
-	if far < 7.5:
-		var away: Vector3 = (game.player.global_position - c.global_position)
-		away.y = 0.0
-		game.city.body.throw(away.normalized() * (8.0 - far) + Vector3(0, 3.4, 0), 1.8)
-		game.city.body.hurt((55.0 if inside else 38.0) * (1.0 - far / 9.0), "the blast")
-	for n: Node3D in game.crowd.around(c.global_position):
-		if n.visible and not n.has_meta("down") and not n.busy and n.global_position.distance_to(c.global_position) < 6.0:
-			n.busy = true
-			n.set_meta("down", true)
-			var push: Vector3 = (n.global_position - c.global_position).normalized() * 4.0 + Vector3(0, 2.6, 0)
-			if game.city.harm.hurt(n, 95.0 - 9.0 * n.global_position.distance_to(c.global_position), "chest", 0.8, true, "blast"):
-				continue
-			game.city.impact.Tumble.fling(n, push, 2.5).up.connect(func() -> void:
-				if n.has_meta("dying") or n.has_meta("dead"):
-					return
-				n.remove_meta("down")
-				game.fight._resume(n))
+	_push(c.global_position, 7.5, inside)
 	c.state["burnt"] = true
 	c.state["dents"] = 100.0
 	c.state["engine"] = 10.0

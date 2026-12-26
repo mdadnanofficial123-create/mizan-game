@@ -2,7 +2,7 @@ extends Node
 ## Traffic rules, police and fines. Cameras and patrols see some things. Fines come as bills on the phone.
 
 const Roads := preload("res://scripts/world/roads.gd")
-const KINDS := {"red_light": ["Driving through a red light", 18, 2], "speeding": ["Driving too fast", 14, 2], "parking": ["Bad parking", 8, 0], "noise": ["Horn near a masjid at prayer time", 10, 1], "crash": ["Hitting something and driving on", 25, 3], "hit_run": ["Leaving somebody you hurt in the road", 120, 6], "no_ticket": ["Riding the train without a ticket", 20, 1], "break_in": ["Forcing the door of a home", 80, 5], "theft": ["Theft", 40, 3], "car_theft": ["Taking somebody's vehicle", 90, 5], "assault": ["Attacking somebody", 60, 4], "fled": ["Not stopping for the police", 60, 5]}
+const KINDS := {"red_light": ["Driving through a red light", 18, 2], "speeding": ["Driving too fast", 14, 2], "parking": ["Bad parking", 8, 0], "noise": ["Horn near a masjid at prayer time", 10, 1], "crash": ["Hitting something and driving on", 25, 3], "hit_run": ["Leaving somebody you hurt in the road", 120, 6], "no_ticket": ["Riding the train without a ticket", 20, 1], "break_in": ["Forcing the door of a home", 80, 5], "theft": ["Theft", 40, 3], "car_theft": ["Taking somebody's vehicle", 90, 5], "plane_theft": ["Taking an aircraft", 300, 8], "assault": ["Attacking somebody", 60, 4], "fled": ["Not stopping for the police", 60, 5]}
 const LIMIT := 15.5  # Metres a second in town, about 56 km/h.
 const QUIET := 9.0  # Near a masjid or the school.
 
@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		GameState.practise("driving", delta * 0.03)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.explore and game.rides.mode == "drive" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+	if GameState.explore and game.rides.mode == "drive" and event.is_action_pressed("horn") and not event.is_echo():
 		game.sound.play("horn")
 		for n: Node3D in game.crowd.strangers:
 			if n.visible and n.crossing != null and n.global_position.distance_to(game.player.global_position) < 14.0:

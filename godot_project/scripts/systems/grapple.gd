@@ -3,6 +3,7 @@ extends Node
 ## button, it is an arm around the neck. They struggle, and your grip gives way. An angry person can take hold of
 ## you as well. Children cannot be held at all.
 
+const Options := preload("res://scripts/options.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const GAP := {"front": 0.335, "back": 0.165}  # Shares of the body height between two people.
 
@@ -36,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			free += 0.13 + 0.02 * GameState.skill("defence")
 			game.city.body.shake(0.12)
 		return
-	var g: bool = event is InputEventKey and event.pressed and event.keycode == KEY_G
+	var g: bool = event.is_action_pressed("grab")
 	if held == null:
 		if g and game.fight._ready_to_act() and cool <= 0.0:
 			get_viewport().set_input_as_handled()
@@ -64,6 +65,9 @@ func _reach() -> void:
 		game.hud.show_toast("You keep your hands to yourself. A child is never handled like that.")
 		return
 	if n.has_meta("down") or n.has_meta("dead"):
+		return
+	if not Options.on("fights") and n != game.fight.foe and game.fight.trouble.is_empty():
+		game.hud.show_toast("You stop your hand. (Grabbing people is off in the settings.)")
 		return
 	var needed: bool = (n == game.fight.foe and game.fight.began) or (not game.fight.trouble.is_empty() and n == game.fight.trouble["bad"])
 	if not needed and not (game.fight.sparring and n == game.fight.foe):

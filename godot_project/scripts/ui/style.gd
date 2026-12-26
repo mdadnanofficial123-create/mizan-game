@@ -122,7 +122,7 @@ static func shade() -> TextureRect:
 static func corner(right: bool) -> TextureRect:
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color(INK, 0.62))
+	g.gradient.set_color(0, Color(INK, 0.34))
 	g.gradient.set_color(1, Color(INK, 0.0))
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(1 if right else 0, 0)

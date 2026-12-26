@@ -4,7 +4,9 @@ extends Node
 
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Roads := preload("res://scripts/world/roads.gd")
-const MODELS := {"car": "hatch", "van": "van", "pickup": "pickup", "truck": "truck", "tuktuk": "tuktuk", "sport": "sport"}
+const MODELS := {"car": "hatch", "van": "van", "pickup": "pickup", "truck": "truck", "tuktuk": "tuktuk", "sport": "sport", "bus": "bus", "motorbike": "motorbike", "scooter": "scooter", "quad": "quad"}
+## Vehicles that stand about in the open city, each near a place: [kind, place, colour].
+const ABOUT := [["quad", "farm", "6f7a5c"], ["motorbike", "warehouse", "23272c"], ["scooter", "cafe", "c98a2e"], ["sport", "mall", "c23b2e"], ["truck", "dock_office", "33506e"], ["tuktuk", "carpets", "2f7d6b"], ["scooter", "college", "4f7a8c"], ["bus", "stable", "b5552e"], ["quad", "lake", "7a2f34"], ["pickup", "airport", "d8c9a4"]]
 
 var game: Node3D
 var spot: Area3D
@@ -15,10 +17,39 @@ var alarm_at := Vector3.ZERO
 var beep := 0.0
 
 func start() -> void:
+	_stand_about()
 	spot = game.place("carjack", Vector3(0, -60, 0), 2.3, func() -> String:
 		if near.is_empty() or game.rides.mode != "" or game.fight.foe:
 			return ""
 		return "Drag the driver out" if near.has("car") else "Break into this vehicle", func() -> void: await take_vehicle())
+
+## Finds room near each place, off the road, and parks something there.
+func _stand_about() -> void:
+	var Streets: GDScript = game.world.Streets
+	for a: Array in ABOUT:
+		var half: float = game.city.garage.kinds[MODELS[a[0]]]["half"]
+		var spot_at := _room_near(game.world.venues[a[1]]["door"], half)
+		if spot_at.is_empty():
+			push_warning("No room for a %s near %s" % [a[0], a[1]])
+			continue
+		Streets.parked(game.world, a[0], spot_at[0], spot_at[1], Color(a[2]))
+
+func _room_near(by: Vector3, half: float) -> Array:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.4, 1.6, half * 2.0 + 4.0)
+	q.shape = box
+	for r in range(5, 40, 2):
+		for i in 20:
+			var at := by + Vector3(r, 0, 0).rotated(Vector3.UP, i * TAU / 20.0)
+			at.y = 0.0
+			if absf(at.x) > 215.0 and by.x > -220.0 or not game.world.water_at(at).is_empty() or game.world.is_indoors(at) or game.city.guide.road_far(at) < 5.0 + half * 0.4:
+				continue
+			for yaw: float in [0.0, PI / 2.0]:
+				q.transform = Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, 1.1, 0))
+				if game.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+					return [at, yaw]
+	return []
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:

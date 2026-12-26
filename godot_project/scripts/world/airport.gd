@@ -109,6 +109,47 @@ static func plane(kind: String, color: Color) -> Node3D:
 	Kit.blob(prop, Vector3.ZERO, Vector3(0.14, 0.14, 0.2), paint, 8)
 	return n
 
+## A helicopter that looks to +Z. "Rotor" and "Tail" turn.
+static func heli(color: Color) -> Node3D:
+	var n := Node3D.new()
+	var paint := Kit.mat(color, 0.3)
+	var white := Kit.mat(Color("eef0ee"), 0.35)
+	var dark := Kit.mat(Color("22262b"), 0.4)
+	var glass := Kit.mat(Color("27333d"), 0.08)
+	var hull := Kit.put(n, Kit.lathe([Vector2(0, -1.5), Vector2(0.45, -1.35), Vector2(0.82, -0.7), Vector2(0.92, 0.2), Vector2(0.84, 1.0), Vector2(0.55, 1.6), Vector2(0, 1.85)], 18), paint, Vector3(0, 1.35, 0.3))
+	hull.rotation.x = PI / 2.0
+	var nose := Kit.put(n, Kit.lathe([Vector2(0.945, 0.1), Vector2(0.87, 1.0), Vector2(0.58, 1.6), Vector2(0, 1.88)], 18), glass, Vector3(0, 1.42, 0.3))
+	nose.rotation.x = PI / 2.0
+	Kit.box(n, Vector3(1.88, 0.16, 2.3), Vector3(0, 1.0, 0.2), white)
+	for s: float in [-1.0, 1.0]:
+		Kit.box(n, Vector3(0.04, 0.6, 0.8), Vector3(s * 0.90, 1.55, 0.05), glass)
+		Kit.limb(n, Vector3(s * 0.95, 0.09, -1.3), Vector3(s * 0.95, 0.09, 1.5), 0.05, 0.05, dark, 7)
+		Kit.limb(n, Vector3(s * 0.95, 0.09, 1.5), Vector3(s * 0.95, 0.28, 1.85), 0.05, 0.04, dark, 7)
+		for z: float in [-0.6, 0.9]:
+			Kit.limb(n, Vector3(s * 0.95, 0.1, z), Vector3(s * 0.55, 0.72, z), 0.035, 0.035, dark, 6)
+	Kit.limb(n, Vector3(0, 1.6, -0.9), Vector3(0, 1.95, -4.9), 0.34, 0.13, paint, 12)
+	Kit.box(n, Vector3(0.7, 0.42, 1.5), Vector3(0, 2.3, -0.1), white)
+	var fin := Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-5.2, 1.7), Vector2(-5.6, 3.0), Vector2(-5.1, 3.0), Vector2(-4.4, 1.95)]), 0.09), white)
+	fin.rotation.y = -PI / 2.0
+	Kit.box(n, Vector3(1.7, 0.05, 0.4), Vector3(0, 1.95, -4.3), white)
+	Kit.limb(n, Vector3(0, 2.4, 0), Vector3(0, 2.92, 0), 0.07, 0.07, dark, 8)
+	var rotor := Node3D.new()
+	rotor.name = "Rotor"
+	rotor.position = Vector3(0, 2.95, 0)
+	n.add_child(rotor)
+	Kit.blob(rotor, Vector3.ZERO, Vector3(0.2, 0.09, 0.2), dark, 10)
+	for i in 4:
+		var blade := Kit.box(rotor, Vector3(0.24, 0.03, 4.0), Vector3(0, 0, 2.05).rotated(Vector3.UP, i * PI / 2.0), dark)
+		blade.rotation.y = i * PI / 2.0
+	var tail := Node3D.new()
+	tail.name = "Tail"
+	tail.position = Vector3(0.14, 2.2, -5.0)
+	n.add_child(tail)
+	for i in 2:
+		Kit.box(tail, Vector3(0.03, 1.2 if i == 0 else 0.12, 0.12 if i == 0 else 1.2), Vector3.ZERO, dark)
+	Kit.blob(n, Vector3(0, 0.6, 0.9), Vector3.ONE * 0.09, Kit.night_mat("mast", Color("8a2a24"), Color("ff3a2a"), 3.0), 6)
+	return n
+
 static func _wheel(n: Node3D, at: Vector3, r: float, m: Material) -> void:
 	Kit.put(n, Kit.lathe([Vector2(0, -0.1), Vector2(r, -0.1), Vector2(r, 0.1), Vector2(0, 0.1)], 12), m, at).rotation.z = PI / 2.0
 
