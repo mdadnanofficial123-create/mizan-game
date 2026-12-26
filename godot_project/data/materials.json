@@ -1,7 +1,7 @@
 {
  "surfaces": {
-  "asphalt": {"grip": 1.0, "wet": 0.74, "drag": 0.0, "bumps": 0.004, "dust": "", "dirt": 0.004, "colors": ["55585d", "6a6d71", "4a4d52"]},
-  "paving": {"grip": 0.96, "wet": 0.70, "drag": 0.0, "bumps": 0.008, "dust": "", "dirt": 0.006, "colors": []},
+  "asphalt": {"grip": 1.0, "wet": 0.79, "drag": 0.0, "bumps": 0.004, "dust": "", "dirt": 0.004, "colors": ["55585d", "6a6d71", "4a4d52"]},
+  "paving": {"grip": 0.96, "wet": 0.76, "drag": 0.0, "bumps": 0.008, "dust": "", "dirt": 0.006, "colors": []},
   "gravel": {"grip": 0.74, "wet": 0.66, "drag": 0.25, "bumps": 0.020, "dust": "c9bda2", "dirt": 0.03, "colors": ["c9bda2", "4e4a45"]},
   "grass": {"grip": 0.80, "wet": 0.52, "drag": 0.2, "bumps": 0.018, "dust": "", "dirt": 0.05, "colors": ["6f9150", "8f9a62", "7d9a52", "7f9a52", "5f8f45", "8a9a4e"]},
   "sand": {"grip": 0.62, "wet": 0.68, "drag": 1.3, "bumps": 0.012, "dust": "d2bd94", "dirt": 0.03, "colors": ["a08c66"]},

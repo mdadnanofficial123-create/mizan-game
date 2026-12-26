@@ -278,10 +278,7 @@ func caught() -> void:
 
 ## The family has the right here. The judge asks them, not you.
 func court(w: Dictionary) -> void:
-	if game.rides.mode == "drive":
-		game.rides._stop_driving()
-	elif game.rides.mode == "bike":
-		game.rides.leave_bike()
+	game.rides.let_go()
 	GameState.city.erase("wanted")
 	chase = -1.0
 	await game.hud.fade_to(1.0, 0.8)

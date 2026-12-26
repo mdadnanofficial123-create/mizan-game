@@ -217,6 +217,19 @@ WHAT WORKS TODAY
 - Built 27 December (bot-tested and seen in pictures, not played): vehicles have gears, weight on the springs, grip by surface (asphalt, gravel, grass, mud,
   sand, wet) and parts that suffer in a crash: steering, gearbox, lamps. The garage mends them. Cars no longer hover on slopes. Shop and house windows,
   bus shelters and the windows of your car break; a hard, heavy throw is enough, and the owner minds. State of all pieces: PHYSICS_PLAN.md.
+- Fixed 27 December (bot-tested, not played), reported by the user: after buying a train ticket and choosing to stand and watch, nothing in the city
+  could be used until the train came. The ticket now stays in your pocket, good at any station until used, and can be given back. Rain no longer
+  throws the car about: wet asphalt holds better, the nose runs wide first, and a slide has an end. A crash now dents, pushes and smokes the other
+  vehicle too, parked or in traffic. Found on the way: a faint during a ride or a talk never ended, fainting in a boat or train cab, being taken to
+  court while the car door was blocked, a fall during the race, and a missing bus could all leave the player stuck. A safety net frees whoever still is.
+- Built 27 December 2026: Blender models of the passenger plane, small plane, helicopter and train, inside and out. Looked at in pictures.
+- Bigger world (user, 27 December 2026): today's city looks like a small, half-built town. The new map is far bigger, with kinds of places that differ:
+  a dense centre with towers and neon, other quarters, and wild parts such as forest and desert, with realistic roads and buildings, inspired by
+  big modern games. A session of its own designs it (BIGGER_WORLD_PLAN.md); the user approves the layout before it is built.
+- Way of working (user, 27 December 2026): faster, with work side by side in sessions of their own; merged cleanly and pushed after every few tasks,
+  only when all bots pass on the merged game, so the main game can be tested at any time.
+- User, 27 December 2026: The goal is a full-size game close to a top
+  modern one, a little leniency allowed but not much. In every area where we lag, quick things first, finished fast. List: CATCH_UP_PLAN.md.
 - Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:

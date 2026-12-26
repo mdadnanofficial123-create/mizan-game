@@ -189,6 +189,10 @@ func take_bus(id: String) -> void:
 		if c["bus"] and int(c["line"]) == line:
 			bus = c
 			break
+	if bus.is_empty():  # No bus of this line on the road: the trip is told instead of shown.
+		await quick_trip(Streets.stop_place(to), 14.0)
+		game.hud.show_toast("%s. You thank the driver." % to["name"])
+		return
 	_stop_at(bus, from, 2.5)
 	_board(bus, "bus")
 	await game.hud.fade_to(0.0)
@@ -374,6 +378,17 @@ func _stop_driving() -> void:
 			release(at)
 			return
 	game.hud.show_toast("There is no room to open the door here.")
+
+## Out of whatever carries the player, at once and without conditions: for a faint, an arrest or the end of a life.
+func let_go() -> void:
+	match mode:
+		"drive":
+			car.speed = 0.0
+			release(player.global_position)
+		"bike": leave_bike()
+		"boat": game.city.boats.let_go()
+		"train": game.city.trains.let_go()
+		"pilot", "chute": game.city.pilot.let_go()
 
 ## Lets go of the wheel and puts the driver at this place.
 func release(at: Vector3) -> void:

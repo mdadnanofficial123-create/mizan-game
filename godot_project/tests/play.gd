@@ -1242,6 +1242,57 @@ func travels() -> void:
 	await tap(KEY_E)
 	await wait(3.0)
 	check(g.rides.mode == "" and p.global_position.distance_to(rail[2]["out"]) < 3.0 and not p.frozen, "and you step out at the airport")
+	# A ticket while no train stands there: the city stays open, and the ticket stays good.
+	from = rail[0]
+	t.trains[0].merge({"d": float(rail[3]["d"]), "stop": 3, "dwell": 60.0, "v": 0.0}, true)
+	t.trains[1].merge({"d": float(rail[5]["d"]), "stop": 5, "dwell": 60.0, "v": 0.0}, true)
+	p.global_position = from["out"]
+	await wait(0.4)
+	coins = gs.coins
+	g._guard(t.travel.bind(from))
+	await wait(0.3)
+	g.sheet.choose(1)
+	await pick("Stand and watch it come in")
+	await wait(0.4)
+	check(not g.busy and not p.frozen and gs.coins == coins - 2, "with a ticket in the pocket you are free to go")
+	check(p.focus_prompt.begins_with("Wait for the train to " + str(rail[2]["name"])), "the platform knows the ticket (%s)" % p.focus_prompt)
+	var own_car: CharacterBody3D = g.rides.car
+	p.global_position = own_car.global_position + own_car.basis.x * 1.7 + Vector3(0, 0.15, 0)
+	await wait(0.5)
+	await tap(KEY_E)
+	await wait(0.5)
+	check(g.rides.mode == "drive", "and any vehicle can still be driven (%s)" % g.rides.mode)
+	g.rides._stop_driving()
+	await wait(0.3)
+	p.global_position = from["out"]
+	t._bring(from)
+	await wait(0.6)
+	check(p.focus_prompt == "Board the train to " + str(rail[2]["name"]), "the ticket is still good (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(2.0)
+	check(g.rides.mode == "train" and gs.coins == coins - 2 and t.ticket().is_empty(), "it is used once and not paid twice")
+	# A blow that ends in a faint, while something else still holds the player.
+	g.city.body.health = 1.0
+	g.city.body.hurt(5.0, "a test")
+	await wait(0.5)
+	check(g.rides.mode == "train", "a faint waits for the ride to end")
+	await tap(KEY_E)
+	await wait(9.0)
+	check(g.rides.mode == "" and not p.frozen and not g.busy and not g.city.body.fainting and p.global_position.distance_to(g.world.venues["hospital"]["door"]) < 4.0, "and then you wake up in the hospital")
+	for how: String in ["boat", "cab", "bike"]:
+		match how:
+			"boat": g.city.boats._board(g.city.boats.boats[0])
+			"cab": t._take_cab(t._bring(rail[1]))
+			"bike": g.rides.ride_bike()
+		await wait(0.3)
+		var on: String = g.rides.mode
+		g.city.body.health = 1.0
+		g.city.body.hurt(5.0, "a test")
+		await wait(4.5)
+		check(on != "" and g.rides.mode == "" and not p.frozen and not g.busy and p.model.visible and p.global_position.distance_to(g.world.venues["hospital"]["door"]) < 4.0, "fainting ends the %s" % how)
+	gs.city["health"] = 100.0
+	p.global_position = Vector3(1, 0.1, 60)
+	await wait(0.3)
 	# Over the crossing on foot, unless a train comes.
 	t.trains[0].merge({"d": float(rail[4]["d"]), "stop": 4, "dwell": 60.0, "v": 0.0}, true)
 	t.trains[1].merge({"d": float(rail[6]["d"]), "stop": 6, "dwell": 60.0, "v": 0.0}, true)
@@ -1316,6 +1367,66 @@ func travels() -> void:
 		g.rides.car = g.rides.fleet[0]
 		c.queue_free()
 		await wait(0.1)
+
+## A crash hurts both vehicles: one in traffic, one that is parked, and another one of your own.
+func both_hurt(g: Node) -> void:
+	var w: Node = g.city.wreck
+	var car: CharacterBody3D = g.rides.car
+	var shape_of := func(n: Node3D) -> Array:
+		return n.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> int: return m.mesh.get_instance_id() if m.mesh else 0)
+	var ram := func(at: Vector3) -> void:
+		car.global_position = at + Vector3(0, 0.02, 9.0)
+		car.rotation.y = PI
+		car.slip = 0.0
+		car.hull.rotation = Vector3.ZERO
+		if g.rides.mode != "drive":
+			g.rides._drive()
+		car.speed = 12.0
+		car.state["dents"] = 0.0
+		car.reset_physics_interpolation()
+		for i in 70:
+			await physics_frame
+		car.speed = 0.0
+	var a := Vector2i(0, 1)
+	var b := Vector2i(0, 0)
+	var t: Dictionary = g.world.traffic.add_car("car", Color("33506e"), a, b, 20.0)
+	t["dwell"] = 60.0
+	await wait(0.2)
+	var stood: Vector3 = t["node"].global_position
+	var before: Array = shape_of.call(t["node"])
+	await ram.call(stood)
+	check(w.others.has(t["node"]) and float(w.others[t["node"]]["dents"]) > 15.0 and shape_of.call(t["node"]) != before, "the other car is dented too (%s)" % str(w.others.get(t["node"], {}).get("dents", 0)))
+	check(float(car.state["dents"]) > 5.0 and t["node"].global_position.distance_to(stood) > 0.25, "it is pushed out of its place (%.2f m), and yours is hurt as well" % t["node"].global_position.distance_to(stood))
+	await ram.call(t["node"].global_position)
+	check(w.others[t["node"]]["smoke"] != null, "a second hard blow makes it smoke")
+	t["dwell"] = 0.0
+	car.global_position = Vector3(60, 0.02, 200)
+	await wait(4.0)
+	check(not is_instance_valid(t["node"]) or float(t["v"]) > 0.5 and (t["knock"][0] as Vector3).length() < 0.5, "then it drives on in its lane")
+	var spot: Dictionary = g.world.parked_cars[0]
+	(spot["node"] as Node3D).global_position = Vector3(1.75, 0, 80)
+	before = shape_of.call(spot["node"])
+	await wait(0.1)
+	await ram.call(Vector3(1.75, 0, 80))
+	check(shape_of.call(spot["node"]) != before and w.others.has(spot["node"]), "a parked car is dented as well")
+	var taken: Dictionary = g.city.garage.new_state("hatch", "33506e", true)
+	w.inherit(spot["node"], taken)
+	check(float(taken["dents"]) > 5.0 and taken["marks"].size() > 0, "and keeps its marks for whoever takes it")
+	(spot["node"] as Node3D).global_position = Vector3(1.75, 0, 40)
+	var second: CharacterBody3D = g.rides.new_car(g.city.garage.new_state("hatch", "2f7d6b"))
+	second.global_position = Vector3(1.75, 0.02, 80)
+	await wait(0.2)
+	await ram.call(Vector3(1.75, 0, 80))
+	check(float(second.state["dents"]) > 5.0, "your second car is hurt by your first (%.0f)" % float(second.state["dents"]))
+	g.rides.fleet.erase(second)
+	second.queue_free()
+	car.state.merge({"dents": 0.0, "engine": 100.0, "steering": 100.0, "gearbox": 100.0, "lamps": 100.0, "glass": 100.0, "marks": []}, true)  # Mended, or the drives that follow test a bent car.
+	car.state.erase("pulls")
+	gs.city["health"] = 100.0
+	gs.city["heat"] = 0.0  # Four crashes in a row bring the police, who would stop the drives that follow.
+	gs.city["fines"].clear()
+	g.city.law.last.clear()
+	g.rides._stop_driving()
 
 ## Wheels meet people and walls.
 func wheels() -> void:
@@ -2562,6 +2673,7 @@ func motor() -> void:
 	for n: Node3D in g.crowd.strangers:
 		n.busy = true
 		n.global_position = Vector3(0, -20, 0)
+	await both_hurt(g)
 	car.global_position = Vector3(1.75, 0.02, 38)
 	car.rotation.y = PI
 	g.rides._drive()
@@ -2576,7 +2688,7 @@ func motor() -> void:
 		g.nature.wet = wet
 		car.global_position = Vector3(1.75, 0.02, 200)
 		car.rotation.y = PI
-		car.speed = 15.0
+		car.speed = 19.0
 		car.slip = 0.0
 		var most := 0.0
 		key(KEY_A, true)
@@ -2587,7 +2699,29 @@ func motor() -> void:
 		key(KEY_A, false)
 		slides.append(most)
 	check(slides[1] > slides[0] + 0.1, "wet roads are slippery (%.2f, %.2f)" % slides)
+	# But a driver keeps the car: a quick swerve to both sides in the rain, also on worn tyres.
+	for tyres: float in [100.0, 40.0]:
+		car.state["tyres"] = tyres
+		car.global_position = Vector3(1.75, 0.02, 200)
+		car.rotation.y = PI
+		car.speed = 14.0
+		car.slip = 0.0
+		var most := 0.0
+		for leg: Array in [[KEY_A, 24], [KEY_D, 44], [KEY_A, 20], [KEY_W, 0]]:
+			key(leg[0], leg[1] > 0)
+			for i: int in leg[1]:
+				await physics_frame
+				g.nature.wet = 1.0
+				most = maxf(most, absf(car.slip))
+			key(leg[0], false)
+		var calm := 0
+		while absf(car.slip) > 0.3 and calm < 200:
+			await physics_frame
+			calm += 1
+		check(most < 2.2 and calm < 36, "a swerve in the rain stays in hand, tyres %d (slides %.2f m/s, calm after %.1f s)" % [int(tyres), most, calm / 60.0])
+	car.state["tyres"] = 100.0
 	g.nature.wet = 0.0
+	key(KEY_W, true)
 	# Up the hill.
 	car.global_position = Vector3(0, 0.1, 222)
 	car.global_position.y = g.world.Outskirts.height(0, 222) + 0.1

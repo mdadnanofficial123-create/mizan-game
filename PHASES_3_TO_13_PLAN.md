@@ -155,6 +155,8 @@ Reported in a later message on the same day. Bugs first, right after the buildin
 - [ ] Rest or sleep in the shade of a tree or on a bench.
 - [ ] The edge of the map looks natural, for example open water that goes on, instead of a visible end.
 - [ ] The world is much bigger and more realistic. Planned together with the map edge and the draw distance.
+  User, 27 December 2026: a blend of places that differ, from a centre with skyscrapers and neon lights to forest and desert, with curved
+  roads. Details in `BIGGER_WORLD_PLAN.md` once the layout is approved.
 - [ ] The map and the minimap get a realistic design: drawn roads, water, parks and building shapes, not plain boxes.
 
 Added in the next message, to be done right after the draw distance:
