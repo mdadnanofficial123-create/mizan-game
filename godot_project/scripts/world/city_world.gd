@@ -5,16 +5,17 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
+const Streets := preload("res://scripts/world/streets.gd")
+const Skyline := preload("res://scripts/world/skyline.gd")
+const Traffic := preload("res://scripts/world/traffic.gd")
+const Soundscape := preload("res://scripts/soundscape.gd")
 const Bench := preload("res://assets/ready/custom/park_bench.glb")
 const Bin := preload("res://assets/ready/custom/dustbin.glb")
 
 const EDGE := 34.0  # The player can walk this far from the centre.
 const WALL := Color("e4ddd0")
 const CONCRETE := Color("b9bcbd")
-const ASPHALT := Color("4b4f55")
-const PAVING := Color("a9a69e")
-const PAINT := Color("ecebe4")
-const GLASS := Color("5d7f94")
+const PAINT := Streets.PAINT
 const GRASS := Color("6f9150")
 const WOOD := Color("8a6748")
 const TILE := Color("1f7a78")
@@ -28,6 +29,7 @@ var room_lights := {}
 var doors := {}
 var swings: Array[Node3D] = []
 var props := {}
+var traffic: Node3D
 ## What the minimap draws: {at, size, color}, in walking order from the ground up.
 var map_shapes: Array[Dictionary] = []
 var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop": Vector2(13, 12), "water": Vector2(23, 8.6)}
@@ -36,7 +38,7 @@ var rng := RandomNumberGenerator.new()
 
 func build() -> void:
 	rng.seed = 7
-	_streets()
+	Streets.build(self)
 	_home()
 	_masjid(Vector3(19, 0, -17))
 	_wudu_area(Vector3(9.4, 0, -15))
@@ -44,8 +46,10 @@ func build() -> void:
 	_water_station(Vector3(23, 0, 8.6))
 	_park(Vector3(-19.5, 0, 20))
 	_road_works(Vector3(31, 0, 0))
-	_neighbours()
-	_skyline()
+	Skyline.build(self)
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.setup(Streets.OUTER, Soundscape.engine())
 	_windows()
 	_bounds()
 	Fittings.build(self)
@@ -60,8 +64,8 @@ func _place(id: String, pos: Vector3, radius := 1.8, height := 2.0) -> void:
 
 # --- Building blocks ---------------------------------------------------------
 
-func _flat(size: Vector2, pos: Vector3, color: Color, lift: float) -> void:
-	Kit.box(self, Vector3(size.x, 0.02, size.y), pos + Vector3(0, lift - 0.01, 0), Kit.mat(color, 0.95))
+func _flat(size: Vector2, pos: Vector3, color: Color, lift: float, m: Material = null) -> void:
+	Kit.box(self, Vector3(size.x, 0.02, size.y), pos + Vector3(0, lift - 0.01, 0), m if m else Kit.mat(color, 0.95))
 	if minf(size.x, size.y) > 1.0 and size.x < 200.0 and color != PAINT:
 		_map(pos, size, Color(color, 0.95))
 
@@ -105,13 +109,15 @@ func _windows() -> void:
 	mesh.size = Vector3(1.4, 1.5, 0.05)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	mm.instance_count = panes.size()
 	for i in panes.size():
 		mm.set_instance_transform(i, panes[i])
+		mm.set_instance_custom_data(i, Color(rng.randf(), 0, 0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = Kit.mat(GLASS, 0.25)
+	node.material_override = Kit.window_mat()
 	add_child(node)
 
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
@@ -140,26 +146,6 @@ func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 	add_child(l)
 	room_lights.get_or_add(id, []).append(l)
 
-func _street_lamp(pos: Vector3, over: Vector3) -> void:
-	var metal := Kit.mat(Color("3b4046"), 0.5)
-	Kit.limb(self, pos, pos + Vector3(0, 5.0, 0), 0.08, 0.05, metal, 8)
-	Kit.limb(self, pos + Vector3(0, 5.0, 0), pos + over + Vector3(0, 5.15, 0), 0.05, 0.04, metal, 6)
-	Kit.box(self, Vector3(0.5, 0.08, 0.5), pos + over + Vector3(0, 5.1, 0), Kit.mat(Color("ffe8bf"), 0.5, false, 0.8))
-	Kit.block(self, Vector3(0.25, 3, 0.25), pos + Vector3(0, 1.5, 0))
-	_lamp(pos + over + Vector3(0, 4.7, 0), 2.2, 11.0)
-
-func _car(pos: Vector3, yaw: float, color: Color) -> void:
-	var car := Node3D.new()
-	car.position = pos
-	car.rotation.y = yaw
-	add_child(car)
-	Kit.box(car, Vector3(1.75, 0.6, 4.1), Vector3(0, 0.62, 0), Kit.mat(color, 0.35))
-	Kit.box(car, Vector3(1.5, 0.55, 2.1), Vector3(0, 1.18, -0.15), Kit.mat(Color("2c3a45"), 0.2))
-	Kit.block(car, Vector3(1.8, 1.5, 4.2), Vector3(0, 0.75, 0))
-	for x: float in [-0.8, 0.8]:
-		for z: float in [-1.3, 1.3]:
-			Kit.box(car, Vector3(0.22, 0.6, 0.6), Vector3(x, 0.31, z), Kit.mat(Color("1d1f22")))
-
 func _tree(pos: Vector3, h := 3.4) -> void:
 	Kit.limb(self, pos, pos + Vector3(0, h, 0), 0.16, 0.1, Kit.mat(Color("6d5138")), 7)
 	for i in 3:
@@ -174,29 +160,6 @@ func _bench(pos: Vector3, yaw: float) -> void:
 	Kit.block(b, Vector3(1.8, 0.85, 0.6), Vector3(0, 0.42, 0))
 
 # --- Streets -----------------------------------------------------------------
-
-func _streets() -> void:
-	_flat(Vector2(240, 240), Vector3.ZERO, PAVING, 0.0)
-	_flat(Vector2(180, 7), Vector3.ZERO, ASPHALT, 0.012)
-	_flat(Vector2(7, 180), Vector3.ZERO, ASPHALT, 0.016)
-	for i in range(-11, 12):
-		if absi(i) > 1:
-			_flat(Vector2(1.5, 0.14), Vector3(i * 3.0, 0, 0), PAINT, 0.024)
-			_flat(Vector2(0.14, 1.5), Vector3(0, 0, i * 3.0), PAINT, 0.024)
-	for s: float in [-1.0, 1.0]:
-		for i in 6:
-			var k := -2.75 + i * 1.1
-			_flat(Vector2(1.6, 0.55), Vector3(s * 4.8, 0, k), PAINT, 0.026)
-			_flat(Vector2(0.55, 1.6), Vector3(k, 0, s * 4.8), PAINT, 0.026)
-	for x: float in [-27.0, -12.0, 10.0, 24.0]:
-		_street_lamp(Vector3(x, 0, -4.3), Vector3(0, 0, 1.2))
-	for z: float in [-28.0, -14.0, 13.0, 27.0]:
-		_street_lamp(Vector3(4.3, 0, z), Vector3(-1.2, 0, 0))
-	_car(Vector3(-20, 0, 2.4), PI / 2, Color("c9ccd0"))
-	_car(Vector3(-27, 0, 2.4), PI / 2, Color("7a2f34"))
-	_car(Vector3(18, 0, -2.4), PI / 2, Color("33506e"))
-	_car(Vector3(-2.4, 0, 22), 0, Color("dcd6c8"))
-	_car(Vector3(2.4, 0, -24), 0, Color("4a5a4c"))
 
 func _road_works(c: Vector3) -> void:
 	for z: float in [-2.8, 0.0, 2.8]:
@@ -366,27 +329,6 @@ func _park(c: Vector3) -> void:
 	_place("toy", Vector3(-18.4, 0, 21.5), 1.6, 1.0)
 
 # --- Surroundings ------------------------------------------------------------
-
-func _neighbours() -> void:
-	_block(Vector3(-30.5, 0, -14.5), Vector3(8, 9.5, 11), Color("cdb8a4"))
-	_block(Vector3(-24, 0, -29), Vector3(19, 13, 9), Color("d7d2c8"))
-	_block(Vector3(-9, 0, -29), Vector3(8, 10, 9), Color("b8c0c2"))
-	_block(Vector3(18, 0, -30), Vector3(22, 12, 8), Color("d3c4ae"))
-	_block(Vector3(28.5, 0, 18), Vector3(11, 13, 12), Color("c6cacb"))
-	_block(Vector3(13, 0, 25.5), Vector3(14, 10, 12), Color("d9c7b2"))
-
-## Blocks beyond the walkable area. Plots west and east are where the school (west) and the
-## shopping street (east) will open in phase 5, so nothing is built on them.
-func _skyline() -> void:
-	var tones := [Color("bfc3c6"), Color("cfc6b8"), Color("aeb6bc"), Color("d6cfc4"), Color("b9ab9b")]
-	for ring: Vector3 in [Vector3(54, 22, 9), Vector3(78, 28, 16), Vector3(105, 34, 24)]:
-		for i in int(ring.y):
-			var a := TAU * i / ring.y + rng.randf() * 0.08
-			var p := Vector3(cos(a), 0, sin(a)) * ring.x * rng.randf_range(0.95, 1.08)
-			if minf(absf(p.x), absf(p.z)) < 10.0:
-				continue
-			var size := Vector3(rng.randf_range(9, 14), ring.z * rng.randf_range(0.8, 1.6), rng.randf_range(9, 14))
-			_block(p, size, tones[rng.randi() % tones.size()], false)
 
 func _bounds() -> void:
 	for s: float in [-1.0, 1.0]:

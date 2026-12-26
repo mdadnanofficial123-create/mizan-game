@@ -114,7 +114,7 @@ func _objects() -> void:
 		p.prompt_source = func() -> String: return "" if busy else props.prompt(p)
 		p.used.connect(func(_s: Area3D) -> void: _guard(props.use.bind(p)))
 	for id: String in world.doors:
-		world.doors[id].moved.connect(sound.play.bind("step"))
+		world.doors[id].moved.connect(sound.play.bind("door"))
 
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:
@@ -127,6 +127,7 @@ func goals() -> Array:
 
 func _process(_delta: float) -> void:
 	player.indoors = world.is_indoors(player.global_position)
+	sound.indoors = player.indoors
 	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
 	var active := goals()
 	for id: String in markers:

@@ -250,6 +250,7 @@ func objects() -> void:
 	clock.running = false
 	clock.hour = 9.0
 	await dialogue()
+	await city()
 	for id: String in g.world.doors:
 		var d: Node3D = g.world.doors[id]
 		if d.automatic:
@@ -316,6 +317,37 @@ func dialogue() -> void:
 	await tap(KEY_2)
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
+
+## Traffic moves, never overlaps and never enters the walkable area. The city lights up at night.
+func city() -> void:
+	var t: Node3D = current_scene.world.traffic
+	var before: Vector3 = t.cars[0]["node"].position
+	var nearest := 999.0
+	var closest := 999.0
+	for i in 60:
+		await wait(1.0)
+		for a: Dictionary in t.cars:
+			var p: Vector3 = a["node"].position
+			nearest = minf(nearest, maxf(absf(p.x), absf(p.z)))
+			for b: Dictionary in t.cars:
+				if a["node"] != b["node"] and a["lane"] == b["lane"]:
+					closest = minf(closest, p.distance_to(b["node"].position))
+	check(t.cars[0]["node"].position != before, "traffic moves")
+	check(nearest > 36.0, "traffic stays on the outer road (%.1f m out)" % nearest)
+	check(closest > 7.5, "cars in a lane keep apart (%.1f m)" % closest)
+	for loop: AudioStreamWAV in [current_scene.sound.players["city"].stream, current_scene.world.Soundscape.engine()]:
+		var last := loop.data.size() / 2 - 1
+		var peak := 0
+		for i in last + 1:
+			peak = maxi(peak, absi(loop.data.decode_s16(i * 2)))
+		var jump := absi(loop.data.decode_s16(0) - loop.data.decode_s16(last * 2))
+		check(peak > 1500 and jump < peak * 0.15, "sound loop is audible and joins smoothly (peak %d, jump %d)" % [peak, jump])
+	var windows: ShaderMaterial = current_scene.Kit.window_mat()
+	check(windows.get_shader_parameter("night") == 0.0, "windows are dark by day")
+	clock.hour = 21.0
+	await wait(0.3)
+	check(windows.get_shader_parameter("night") > 0.9, "windows light up at night")
+	clock.hour = 9.0
 
 func reach(spot: Node3D, off: Vector3) -> bool:
 	var p: CharacterBody3D = current_scene.player

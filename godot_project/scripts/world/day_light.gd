@@ -1,19 +1,21 @@
 extends Node
-## Moves the sun, tints the sky and fog, and lights the lanterns from PrayerClock.hour.
+## Moves the sun, tints the sky and fog, and lights the city from PrayerClock.hour.
+
+const Kit := preload("res://scripts/world/kit.gd")
 
 # hour, sky top, horizon, sun colour, sun energy, ambient energy, night amount
 const KEYS := [
-	[0.0, "070d24", "1b2446", "8ea6e0", 0.28, 0.42, 1.0],
-	[4.8, "0c1735", "3b3a5e", "8ea6e0", 0.28, 0.45, 0.95],
-	[5.7, "2c4374", "d98c6b", "ffb27a", 0.35, 0.55, 0.35],
-	[6.6, "4a7fb8", "f0c59a", "ffcf98", 1.0, 0.7, 0.0],
-	[9.0, "2f6fb5", "e2cfae", "fff0d6", 1.0, 0.68, 0.0],
-	[15.0, "2f6fb5", "e2cfae", "fff0d6", 1.05, 0.68, 0.0],
-	[17.3, "3f6da6", "f2bd80", "ffc37d", 0.95, 0.62, 0.0],
-	[18.3, "35416f", "ea7f4f", "ff8c4a", 0.55, 0.55, 0.15],
-	[19.2, "131b41", "5e3f5f", "8ea6e0", 0.22, 0.45, 0.8],
-	[20.2, "070d24", "1b2446", "8ea6e0", 0.28, 0.42, 1.0],
-	[24.0, "070d24", "1b2446", "8ea6e0", 0.28, 0.42, 1.0],
+	[0.0, "0a1024", "2a2c40", "8ea6e0", 0.2, 0.42, 1.0],
+	[4.8, "0f1a36", "3f3d56", "8ea6e0", 0.2, 0.45, 0.95],
+	[5.7, "30476f", "c99683", "ffb890", 0.3, 0.55, 0.45],
+	[6.6, "4f80b4", "e3c8b0", "ffd6a8", 0.9, 0.62, 0.0],
+	[9.0, "3a76b4", "c8d5dc", "fff1dc", 1.0, 0.6, 0.0],
+	[15.0, "3a76b4", "c8d5dc", "fff1dc", 1.05, 0.6, 0.0],
+	[17.3, "456f9f", "e6c3a0", "ffcb90", 0.95, 0.58, 0.0],
+	[18.3, "3b4468", "dd8a66", "ff9458", 0.5, 0.52, 0.3],
+	[19.2, "161d3c", "5c4458", "8ea6e0", 0.16, 0.45, 0.85],
+	[20.2, "0a1024", "2a2c40", "8ea6e0", 0.2, 0.42, 1.0],
+	[24.0, "0a1024", "2a2c40", "8ea6e0", 0.2, 0.42, 1.0],
 ]
 
 var sun: DirectionalLight3D
@@ -24,7 +26,8 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	sun = light
 	env = world_env.environment
 	sky = ShaderMaterial.new()
-	sky.shader = load("res://assets/shaders/desert_sky.gdshader")
+	sky.shader = load("res://assets/shaders/city_sky.gdshader")
+	sky.set_shader_parameter("cloud", Kit._noise(0.006))
 	var s := Sky.new()
 	s.sky_material = sky
 	s.radiance_size = Sky.RADIANCE_SIZE_128
@@ -34,7 +37,7 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_density = 0.0045
+	env.fog_density = 0.003
 	env.fog_sky_affect = 0.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
@@ -76,5 +79,6 @@ func apply(h: float) -> void:
 	env.ambient_light_energy = lerpf(a[5], b[5], k)
 	env.fog_light_color = hor
 	var lit := smoothstep(0.1, 0.6, night)
+	Kit.set_night(lit)
 	for l: Node in get_tree().get_nodes_in_group("lantern"):
 		(l as OmniLight3D).light_energy = lit * float(l.get_meta("power", 1.6))

@@ -131,7 +131,7 @@ func _initialize() -> void:
 	var sets := {
 		"map": {"overview": [Vector3(0, 66, 30), Vector3(0, 0, 1)], "from_south": [Vector3(3, 13, 33), Vector3(0, 1, -8)]},
 		"street": {"masjid": [Vector3(3, 2.6, 3.5), Vector3(18, 3.6, -14)], "home": [Vector3(-6, 2.6, 4), Vector3(-17, 3.6, -10)],
-			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
+			"shops": [Vector3(5, 2.6, -4), Vector3(18, 2.4, 9)], "cars": [Vector3(-23.5, 1.7, -1.5), Vector3(-19.5, 0.8, 3)], "traffic": [Vector3(31, 2.2, 31), Vector3(39.5, 1.0, 22)], "west_end": [Vector3(-20, 1.7, 0.5), Vector3(-40, 2.5, -1)], "park": [Vector3(-6.4, 3.4, 10), Vector3(-20, 0.6, 20)], "roadworks": [Vector3(23, 2.2, 3), Vector3(30, 1.0, 0)]},
 		"inside": {"living_room": [Vector3(-11.6, 2.3, -9.6), Vector3(-20, 0.6, -13)], "shop_inside": [Vector3(17.2, 2.4, 8.2), Vector3(10.5, 0.8, 13)],
 			"hall": [Vector3(19, 2.4, -11.8), Vector3(19, 1.2, -21)], "wudu": [Vector3(5.6, 1.9, -10.4), Vector3(10.4, 0.9, -15.6)]}}
 	var views: Dictionary = sets[group]
@@ -147,6 +147,13 @@ func _initialize() -> void:
 		look(Vector3(-5, 3.2, 8), Vector3(12, 3.6, -14))
 		await wait(0.5)
 		await snap("night")
+		look(Vector3(0, 1.7, 12), Vector3(-3, 6, -30))
+		await wait(0.3)
+		await snap("night_street")
+		clock.hour = 18.2
+		look(Vector3(2, 2.4, 18), Vector3(8, 5, -14))
+		await wait(0.3)
+		await snap("dusk")
 	quit()
 
 func label_places(g: Node) -> void:

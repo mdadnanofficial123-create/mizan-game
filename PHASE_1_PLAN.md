@@ -1,6 +1,6 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 and 2 of 9 are built. Step 2 is waiting for your check. The plan was changed on 26 December 2026 to add a modern
+Status: steps 1 to 3 of 9 are built. Step 3 is waiting for your check. The plan was changed on 26 December 2026 to add a modern
 HUD, a minimap, and doors and objects to use. The four rewritten missions from step 7 were done early.
 
 ## Roadmap
@@ -98,7 +98,7 @@ Each step leaves the game playable and gets its own git commit.
    mission places. **Check with you:** screenshots of the layout before any detail is added.
 2. **Screens, minimap, doors and objects. Built.** Everything in the two sections above, with plain shapes for the objects.
    **Check with you:** screenshots of the new screens.
-3. **Streets and sky.** Roads, pavements, lights, cars, skyline, city haze and city sound.
+3. **Streets and sky. Built.** Roads, pavements, lights, cars, skyline, city haze and city sound.
 4. **Masjid and wudu area**, with real doors, shelves and shoe racks.
 5. **Home interior**, using the free Kenney furniture already in the project, recoloured to match, with more to use.
 6. **Shop, water station and park**, with cats, a road worker and passers-by.
@@ -153,3 +153,8 @@ Each step leaves the game playable and gets its own git commit.
 - **Step 2, 26 December 2026.** Built: subtitle dialogue, smaller text, minimap, 4 doors and 17 usable objects.
   All six bots pass. 328 to 404 frames per second at 1080p. Changes from the plan: a choice starts with no answer
   selected, so a second press of E cannot pick by accident. The title menu keeps its old style until step 8.
+  The user approved it by asking for step 3.
+- **Step 3, 26 December 2026.** Built: paving and asphalt, kerbs, signs, bus stop, new cars, 14 moving vehicles,
+  skyline, lit windows, city sky and city sound. All six bots pass. 311 to 425 frames per second at 1080p, slowest
+  1% at 230 or more. Traffic stays on the outer road, behind a rail, so no car can reach the player. The sound has
+  not been listened to by a person yet.

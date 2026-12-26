@@ -45,6 +45,9 @@ All paths are inside `godot_project/`.
 | Prayer times | `autoload/prayer_clock.gd` |
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
+| Streets, cars, traffic, skyline | `scripts/world/streets.gd`, `car.gd`, `traffic.gd`, `skyline.gd` (same folder) |
+| Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
+| City sound | `scripts/soundscape.gd` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/encounter_popup.gd` |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |

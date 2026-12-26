@@ -3,9 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 and 2 of 9 finished.
-Next: step 3, streets, sky, traffic and city sound.
-Waiting for: your OK on the new screens, minimap, doors and objects.
+Phase 1 of 8 (modern world), steps 1 to 3 of 9 finished.
+Next: step 4, masjid and wudu area.
+Waiting for: your OK on the streets, sky, traffic and city sound.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -27,7 +27,7 @@ Each phase is explained and approved before it starts, and played before the nex
 PHASE 1 STEPS
 [x] 1. Groundwork and rough layout
 [x] 2. Modern HUD, subtitle dialogue, minimap, doors and usable objects
-[ ] 3. Streets, sky, traffic and city sound
+[x] 3. Streets, sky, traffic and city sound
 [ ] 4. Masjid and wudu area
 [ ] 5. Home interior
 [ ] 6. Shop, water station and park, with cats and passers-by
@@ -38,20 +38,25 @@ PHASE 1 STEPS
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
   prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
-- A rough city: home, masjid and shop you can walk into, wudu taps, water station, park,
-  road works. Plain shapes for now.
+- A city with paved streets, signs, a bus stop, parked cars, moving traffic on the outer
+  road, a skyline that lights up at night, and a sky that follows the hour.
+- Home, masjid and shop you can walk into, wudu taps, water station, park and road works.
+  These are still plain shapes.
+- City hum, birds, passing cars and door sounds, all made in code.
 - Life stages come from data, saves have a version, and every choice is remembered with
   who it affected. Saves from the desert version still open.
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 4 working doors and 17 objects to use at home, in the shop, masjid and park.
-- All six test bots pass. 328 to 404 frames per second at 1080p on the main computer.
+- All six test bots pass. 311 to 425 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
 KNOWN GAPS
-- Still desert: birth room (step 8), sky and wind sound (step 3), old world script (step 9).
+- Still desert: birth room (step 8), old world script and old sky (step 9).
 - The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 8).
 - The road worker stands there all night (step 6).
+- City sounds were checked by numbers only. Nobody has listened to them yet.
+- Traffic only circles the outer road. The streets you walk on have parked cars only.
 - Objects are plain shapes. The title menu still has the old boxed style (step 8).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
@@ -95,3 +100,4 @@ HISTORY
 26 Dec 2026     Project put on GitHub (private). New eight-phase plan.
 26 Dec 2026     Phase 1 step 1: rough modern city replaces the desert.
 26 Dec 2026     Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and objects.
+26 Dec 2026     Phase 1 step 3: streets, traffic, city sky, skyline and city sound.

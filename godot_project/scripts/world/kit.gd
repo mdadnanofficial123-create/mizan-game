@@ -25,6 +25,46 @@ static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> St
 	_mats[key] = m
 	return m
 
+## A material that glows only after dark. Shared by name.
+static func night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
+	var key := "night_" + id
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = day
+		m.roughness = 0.4
+		m.emission_enabled = true
+		m.emission = glow
+		m.emission_energy_multiplier = 0.0
+		m.set_meta("power", power)
+		_mats[key] = m
+	return _mats[key]
+
+static func window_mat() -> ShaderMaterial:
+	if not _mats.has("window"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/window.gdshader")
+		_mats["window"] = m
+	return _mats["window"]
+
+## Turns the lights of the city up or down. `amount` is 0 by day and 1 at night.
+static func set_night(amount: float) -> void:
+	window_mat().set_shader_parameter("night", amount)
+	for key: String in _mats:
+		if key.begins_with("night_"):
+			_mats[key].emission_energy_multiplier = amount * float(_mats[key].get_meta("power"))
+
+## Asphalt, or paving when `slab` gives the size of the stones in metres.
+static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
+	var key := "ground%s%s" % [color.to_html(), slab]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/ground.gdshader")
+		m.set_shader_parameter("tint", color)
+		m.set_shader_parameter("grain", _noise(0.012))
+		m.set_shader_parameter("slab", slab)
+		_mats[key] = m
+	return _mats[key]
+
 static func _noise(freq: float, as_normal := false) -> NoiseTexture2D:
 	var n := FastNoiseLite.new()
 	n.frequency = freq

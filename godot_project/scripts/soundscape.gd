@@ -1,18 +1,25 @@
 extends Node
-## Wind, water and soft footsteps, generated in code. No instruments are used.
-## Plays a real adhan if one of the files in ADHAN_FILES exists.
+## City hum, birds, water, doors and soft footsteps, generated in code. No instruments are used.
+## Plays a real adhan if one of the files in ADHAN_FILES exists; the city grows quiet for it.
 
 const RATE := 22050
 const ADHAN_FILES := ["res://assets/audio/adhan.ogg", "res://assets/audio/adhan.mp3", "res://assets/audio/adhan.wav"]
+const CITY_DB := -19.0
 
 var players := {}
 var adhan_player: AudioStreamPlayer
+var indoors := true
+var hush := 0.0
+var next_bird := 2.0
 
 func _ready() -> void:
-	_add("wind", _noise(6.0, 0.012, 0.5), -20.0, true)
+	_add("city", _seamless(_noise(7.0, 0.02, 0.35)), CITY_DB, true)
 	_add("water", _noise(3.6, 0.35, 0.3), -17.0)
 	_add("step", _noise(0.18, 0.2, 0.0), -18.0)
-	players["wind"].play()
+	_add("door", _noise(0.3, 0.05, 0.0), -10.0)
+	for i in 3:
+		_add("bird%d" % i, _bird(i), -27.0)
+	players["city"].play()
 	for path: String in ADHAN_FILES:
 		if ResourceLoader.exists(path):
 			adhan_player = AudioStreamPlayer.new()
@@ -20,8 +27,21 @@ func _ready() -> void:
 			add_child(adhan_player)
 			break
 
+func _process(delta: float) -> void:
+	hush = maxf(hush - delta, 0.0)
+	var night := PrayerClock.hour > 21.0 or PrayerClock.hour < 5.5
+	var goal := CITY_DB - (11.0 if indoors else 0.0) - (6.0 if night else 0.0) - (10.0 if hush > 0.0 else 0.0)
+	players["city"].volume_db = lerpf(players["city"].volume_db, goal, minf(1.0, delta * 2.5))
+	next_bird -= delta
+	if next_bird <= 0.0:
+		next_bird = randf_range(3.0, 11.0)
+		if not indoors and hush <= 0.0 and PrayerClock.hour > 4.8 and PrayerClock.hour < 18.6:
+			players["bird%d" % (randi() % 3)].play()
+
 func adhan() -> void:
+	hush = 40.0
 	if adhan_player:
+		hush = maxf(hush, adhan_player.stream.get_length())
 		adhan_player.play()
 
 func play(id: String) -> void:
@@ -40,16 +60,72 @@ func _add(id: String, stream: AudioStreamWAV, db: float, loop := false) -> void:
 ## Low-passed noise. `cut` sets brightness, `swell` how much the loudness breathes.
 func _noise(seconds: float, cut: float, swell: float) -> AudioStreamWAV:
 	var n := int(seconds * RATE)
-	var data := PackedByteArray()
-	data.resize(n * 2)
+	var out := PackedFloat32Array()
+	out.resize(n)
 	var low := 0.0
 	var gain := 0.55 / sqrt(cut)
 	for i in n:
 		low += (randf_range(-1.0, 1.0) - low) * cut
 		var t := i / float(n)
 		var env := 1.0 - swell + swell * (0.5 - 0.5 * cos(t * TAU * 2.0))
-		env *= minf(1.0, minf(t, 1.0 - t) * 25.0)
-		data.encode_s16(i * 2, int(clampf(low * gain * env, -1.0, 1.0) * 20000.0))
+		out[i] = low * gain * env * minf(1.0, minf(t, 1.0 - t) * 25.0)
+	return _wav(out)
+
+## Folds the last second over the start, so a looping sound has no gap or click.
+func _seamless(w: AudioStreamWAV) -> AudioStreamWAV:
+	var total := w.data.size() / 2
+	var n := total - RATE
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = w.data.decode_s16(i * 2) / 20000.0
+		if i < RATE:
+			var k := i / float(RATE)
+			out[i] = out[i] * sqrt(k) + w.data.decode_s16((n + i) * 2) / 20000.0 * sqrt(1.0 - k)
+	return _wav(out)
+
+## A few short rising or falling notes.
+func _bird(kind: int) -> AudioStreamWAV:
+	var notes: int = [3, 5, 2][kind]
+	var each: float = [0.13, 0.08, 0.2][kind]
+	var n := int(each * RATE)
+	var out := PackedFloat32Array()
+	for k in notes:
+		var from: float = [3100.0, 4200.0, 2600.0][kind] + k * 130.0
+		var to: float = from + [700.0, -900.0, 500.0][kind]
+		var phase := 0.0
+		for i in n:
+			var t := i / float(n)
+			phase += TAU * lerpf(from, to, t) / RATE
+			out.append(sin(phase) * pow(sin(minf(t * 1.4, 1.0) * PI), 2.0) * 0.6)
+	return _wav(out)
+
+## A soft engine and tyre sound that loops, for passing cars.
+static func engine() -> AudioStreamWAV:
+	var n := RATE * 2
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		low += (randf_range(-1.0, 1.0) - low) * 0.09
+		var t := i / float(RATE)
+		# Whole numbers of cycles in two seconds, so the loop has no click.
+		var hum := sin(TAU * 62.0 * t) * 0.22 + sin(TAU * 93.0 * t) * 0.1
+		out[i] = hum + low * 1.1 * (0.85 + 0.15 * cos(TAU * t))
+	var blend := 800
+	for i in blend:
+		var k := i / float(blend)
+		out[n - blend + i] = lerpf(out[n - blend + i], out[0], k * k)
+	var w := _wav(out)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = n
+	return w
+
+static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(samples.size() * 2)
+	for i in samples.size():
+		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 20000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = RATE
