@@ -3,9 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 4, 6 and 7 of 13 finished. The plan grew on 26 December 2026:
+Phase 1 of 8 (modern world), steps 1 to 9 of 13 finished. The plan grew on 26 December 2026:
 a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
-Next: step 8. Bicycle, bus and car to use, and Explore mode
+Next: step 10. Masjid and wudu area
 Waiting for: nothing. The user approved doing as many steps as possible in one go.
 
 THE GAME
@@ -33,8 +33,8 @@ PHASE 1 STEPS
 [x] 5. Walking people with different looks
 [x] 6. Bigger map with districts
 [x] 7. Traffic on every main road
-[ ] 8. Bicycle, bus and car to use, and Explore mode
-[ ] 9. Clothes and wardrobe
+[x] 8. Bicycle, bus and car to use, and Explore mode
+[x] 9. Clothes and wardrobe
 [ ] 10. Masjid and wudu area
 [ ] 11. Shop, water station, park and market
 [ ] 12. Story text, menu and birth scene
@@ -47,6 +47,9 @@ WHAT WORKS TODAY
   every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
 - 47 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
   family has a daily routine.
+- A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
+  the city, in the menu, is a free walk as an adult without missions or saving.
+- Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
 - Home, masjid and shop you can walk into, wudu taps, water station, park and road works.
   These are still plain shapes.
 - City hum, birds, passing cars and door sounds, all made in code.
@@ -55,7 +58,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 22 objects to use at home, in the shop, masjid and park.
-- All nine test bots pass. 206 to 261 frames per second at 1080p on the main computer.
+- All twelve test bots pass. 206 to 261 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
 KNOWN GAPS
@@ -63,8 +66,7 @@ KNOWN GAPS
 - The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 12).
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - The new districts are outsides only. You cannot enter the clinic, library or shops there.
-- Buses stop at the bus stops but cannot be boarded yet (step 8).
-- Character models are very simple, and cannot change clothes (step 9, then phase 2).
+- Character models are very simple (phase 2).
 - The title menu still has the old boxed style (step 12).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
@@ -93,7 +95,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -115,3 +117,5 @@ HISTORY
 26 Dec 2026     Phase 1 step 6: city about eight times larger, with districts and a full map on M.
 26 Dec 2026     Phase 1 step 7: 24 vehicles on every open road, with lights, turns and bus stops.
 26 Dec 2026     Phase 1 step 5: 28 walkers and 19 people at work or resting, family on daily routines, prayer after the adhan.
+26 Dec 2026     Phase 1 step 8: bicycle, bus, lifts from Father, a car for adults, and Explore mode.
+26 Dec 2026     Phase 1 step 9: clothes: cap and scarf on C, four outfits each, remarks from people.

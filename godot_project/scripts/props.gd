@@ -35,6 +35,10 @@ func use(p: Area3D) -> void:
 				p.glow.visible = p.on
 			if p.on:
 				_say(p)
+		"wardrobe":
+			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle, 0.4).set_trans(Tween.TRANS_SINE)
+			await game.clothes.change()
+			p.create_tween().tween_property(p.lid, "rotation:y", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
 		"look":
 			_say(p)
 		"swing":

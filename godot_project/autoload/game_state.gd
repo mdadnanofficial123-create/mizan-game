@@ -5,7 +5,7 @@ extends Node
 signal stats_changed
 signal deed_recorded(entry: Dictionary)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 var stages: Dictionary = load_json("res://data/life_stages.json")
 var fiqh: Dictionary = load_json("res://data/fiqh_rules.json")
@@ -26,6 +26,9 @@ var ledger: Array = []
 var steps: Dictionary = {}
 ## Every choice of this life by fixed id: what, when, and who it touched. Later phases read this.
 var memory: Array = []
+var outfit := "everyday"
+var head_on := true  # Cap or scarf.
+var explore := false  # Walking and driving through the city as an adult: no missions, nothing saved.
 
 func _ready() -> void:
 	new_life({})
@@ -51,6 +54,9 @@ func new_life(choice: Dictionary) -> void:
 	ledger = []
 	steps = {}
 	memory = []
+	outfit = "everyday"
+	head_on = true
+	explore = false
 	stage_id = "childhood"
 	HonorManager.honor_score = 0.0
 	MizanState.good_deeds = 0
@@ -138,6 +144,13 @@ func next_day() -> void:
 	_set_age()
 	stats_changed.emit()
 
+## Starts a walk through the city as an adult. The saved life is not touched.
+func start_exploring(gender: String) -> void:
+	new_life({"gender": gender, "name": "Musa" if gender == "boy" else "Maryam"})
+	explore = true
+	wudu_learned = true
+	coins = 20
+
 func _set_age() -> void:
 	ChapterManager.set_chapter(int(stage()["chapter"]))
 	ChapterManager.set_age(age())
@@ -150,11 +163,13 @@ func clear_save() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 func save_game() -> void:
+	if explore:
+		return
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
 		push_error("Could not write the save file")
 		return
-	f.store_string(JSON.stringify({"version": SAVE_VERSION, "stage": stage_id, "memory": memory, "profile": profile, "day": day, "barakah": barakah, "coins": coins,
+	f.store_string(JSON.stringify({"version": SAVE_VERSION, "stage": stage_id, "memory": memory, "outfit": outfit, "head_on": head_on, "profile": profile, "day": day, "barakah": barakah, "coins": coins,
 		"deen": HonorManager.honor_score, "wudu_learned": wudu_learned, "prayer_total": prayer_total,
 		"streak": streak, "ledger": ledger, "steps": steps, "done": ChapterManager.completed_ids()}))
 
@@ -167,6 +182,8 @@ func load_game() -> bool:
 	new_life(d["profile"])
 	stage_id = d["stage"]
 	memory = d["memory"]
+	outfit = d["outfit"]
+	head_on = bool(d["head_on"])
 	ChapterManager.set_chapter(int(stage()["chapter"]))
 	day = int(d["day"])
 	barakah = float(d["barakah"])
@@ -196,5 +213,8 @@ func _upgrade(d: Dictionary) -> bool:
 		var held := str(d["steps"].get("carrying", ""))
 		if renamed.has(held):
 			d["steps"]["carrying"] = renamed[held]
+	if version < 3:
+		d["outfit"] = "everyday"
+		d["head_on"] = true
 	d["version"] = SAVE_VERSION
 	return stages["stages"].has(d["stage"])

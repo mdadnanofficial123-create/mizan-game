@@ -148,7 +148,7 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    E use    Tab all goals    M map    Esc pause", 11, Style.SOFT)
+	keys = _text("WASD move    Shift run    E use    C cap or scarf    Tab all goals    M map    Esc pause", 11, Style.SOFT)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -198,7 +198,7 @@ func title_card(heading: String, text: String, seconds := 2.4) -> void:
 	card_text.text = ""
 
 func refresh() -> void:
-	who.text = "%s, %d" % [GameState.profile["name"], GameState.age()]
+	who.text = str(GameState.profile["name"]) if GameState.explore else "%s, %d" % [GameState.profile["name"], GameState.age()]
 	var d := HonorManager.honor_score
 	deen_text.text = "Deen %+d" % int(d)
 	deen_low.value = maxf(-d, 0.0)
@@ -220,7 +220,9 @@ func refresh_tasks() -> void:
 	for t: Dictionary in ChapterManager.open_missions():
 		if not t["completed"]:
 			list.append([t["title"], missions.call("hint", t) if missions else str(t.get("hint", "")), false])
-	if list.is_empty():
+	if list.is_empty() and GameState.explore:
+		list.append(["Explore the city", "Walk, ride, drive or take the bus", false])
+	elif list.is_empty():
 		list.append(["All done for today", "Rest on the bench, pray, then sleep", false])
 	for i in list.size():
 		if i < SHORT_LIST or show_all:

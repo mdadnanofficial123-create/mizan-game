@@ -5,6 +5,8 @@ extends Node3D
 const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Npc := preload("res://scripts/npc.gd")
+const Rides := preload("res://scripts/rides.gd")
+const Clothes := preload("res://scripts/clothes.gd")
 const Crowd := preload("res://scripts/world/crowd.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Props := preload("res://scripts/props.gd")
@@ -27,6 +29,8 @@ var props: Node
 var sound: Node
 var people := {}
 var crowd: Node3D
+var rides: Node3D
+var clothes: Node
 var markers := {}
 var spots := {}
 var carried: Node3D
@@ -60,7 +64,13 @@ func _ready() -> void:
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
 	hud.setup_map(world, player, people, goals)
-	player.dress(GameState.stage()["player_model"], GameState.stage()["look"][GameState.profile["gender"]])
+	clothes = Clothes.new()
+	clothes.game = self
+	add_child(clothes)
+	clothes.wear()
+	rides = Rides.new()
+	add_child(rides)
+	rides.setup(self)
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
 	PrayerClock.prayer_missed.connect(_on_prayer_missed)
@@ -90,7 +100,7 @@ func _spots() -> void:
 		add_child(m)
 		markers[id] = m
 	for i: int in world.litter.size():
-		if i < int(GameState.steps.get("litter_count", 0)) or ChapterManager.find_task("s1_clean_courtyard")["completed"]:
+		if GameState.explore or i < int(GameState.steps.get("litter_count", 0)) or ChapterManager.find_task("s1_clean_courtyard")["completed"]:
 			continue
 		var s := _spot("litter", world.litter[i], 1.4)
 		var paper := Kit.blob(s, Vector3(0, 0.09, 0), Vector3(0.13, 0.09, 0.11), Kit.mat(Color("f7f3ea")), 7, 0.35)
@@ -128,7 +138,9 @@ func _objects() -> void:
 
 ## Everyone the traffic must stop for: [position, radius].
 func _road_users() -> Array:
-	return [[player.global_position, 0.4]] + crowd.on_road()
+	if rides.mode in ["bus", "lift"]:
+		return crowd.on_road()
+	return [[player.global_position, 2.2 if rides.mode == "drive" else 0.4]] + crowd.on_road()
 
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:
@@ -155,7 +167,7 @@ func _process(_delta: float) -> void:
 		m.position.y = world.places[id]["pos"].y + world.places[id]["height"] + 0.25 + bob
 		m.rotation.y += 0.02
 	var t := ChapterManager.find_task("m1_honest_lost_item")
-	toy.visible = not t["completed"] and GameState.age() >= int(t["age"]) and int(GameState.steps.get(t["id"], 0)) == 0
+	toy.visible = not GameState.explore and not t["completed"] and GameState.age() >= int(t["age"]) and int(GameState.steps.get(t["id"], 0)) == 0
 	if not busy and not player.frozen and PrayerClock.running:
 		var found := ChapterManager.encounters_now(PrayerClock.hour)
 		if found.size() > 0 and player.is_on_floor():
@@ -192,6 +204,8 @@ func _prompt_for(id: String) -> String:
 		if not people[id].visible:
 			return ""
 		return "Talk to " + str(people[id].data["name"])
+	if id.begins_with("stop_"):
+		return "Take the bus" if rides.mode == "" else ""
 	match id:
 		"wudu_area": return "" if GameState.wudu or not GameState.wudu_learned else "Make wudu"
 		"bench": return "Rest until the next prayer" if not PrayerClock.upcoming().is_empty() else ""
@@ -227,6 +241,8 @@ func _use(id: String, spot: Area3D) -> void:
 		await _talk(id)
 	elif id == "wudu_area" and GameState.wudu_learned and not GameState.wudu:
 		await _wudu()
+	elif id.begins_with("stop_"):
+		await rides.take_bus(id)
 	elif id == "bench":
 		await _rest()
 
@@ -266,7 +282,9 @@ func _speak(id: String, n: Node3D) -> void:
 			GameState.remember("tawbah", "told_the_truth", true, ["mother"])
 			hud.show_toast("You make tawbah, say sorry and repair what you can. Much of what was lost returns, and the lesson stays with you.", 6.0)
 		return
-	var step := n.next_line() as String
+	var step: String = clothes.remark(id)
+	if step == "":
+		step = n.next_line()
 	await popup.ask(n.data["name"], "\"" + step + "\"", ["As-salamu alaykum"])
 
 func _wudu() -> void:
@@ -284,6 +302,7 @@ func _wudu() -> void:
 
 func _pray(id: String, prayer: Dictionary) -> void:
 	hud.hide_lines()
+	clothes.cover()
 	PrayerClock.running = false
 	player.set_frozen(true)
 	hud.hide_prompt()
@@ -374,6 +393,12 @@ func _sleep() -> void:
 	if GameState.prayed.size() == 5:
 		GameState.record("Prayed all five prayers", 5.0, 3.0)
 	await hud.fade_to(1.0)
+	if GameState.explore:
+		GameState.prayed = []
+		GameState.wudu = false
+		player.set_frozen(false)
+		await begin_day()
+		return
 	if GameState.is_last_day():
 		await _review()
 		return
@@ -387,6 +412,7 @@ func _sleep() -> void:
 func begin_day() -> void:
 	hud.fade.modulate.a = 1.0
 	GameState.save_game()
+	rides.park_all()
 	player.global_position = world.spawn
 	player.model.rotation.y = 0.6
 	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))
@@ -395,6 +421,10 @@ func begin_day() -> void:
 	PrayerClock.start_day()
 	hud.refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if GameState.explore:
+		await hud.title_card("Explore the city", "No missions, and nothing is saved.")
+		hud.show_toast("The car is by the front door and the bicycle is beside it. Buses run on every main road. M opens the map.", 9.0)
+		return
 	var words: Array = GameState.stage()["title_cards"][str(GameState.age())]
 	await hud.title_card(words[0], words[1])
 	if GameState.day == 0:
@@ -435,6 +465,8 @@ func _on_prayer_started(p: Dictionary) -> void:
 	hud.adhan(p["id"])
 
 func _on_prayer_missed(p: Dictionary) -> void:
+	if GameState.explore:
+		return
 	GameState.remember("prayer_missed", p["id"], false)
 	var cost := GameState.rule("missed_salah_at_ten") if GameState.age() >= 10 else 0.0
 	if cost < 0.0:
@@ -445,13 +477,15 @@ func _on_prayer_missed(p: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not busy:
 		_guard(_pause)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C and not busy and not player.frozen and rides.mode == "":
+		clothes.toggle_head()
 
 func _pause() -> void:
 	var options := ["Continue"]
-	if not GameState.profile["ironman"]:
+	if not GameState.profile["ironman"] and not GameState.explore:
 		options.append("Start this day again")
-	options.append("Save this morning and quit to the menu")
-	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, E use, Tab all goals.\nYour life is saved each morning when you wake." + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	options.append("Leave the city" if GameState.explore else "Save this morning and quit to the menu")
+	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, E use, C cap or scarf, M map, Tab all goals." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
 		return
 	if pick == options.size() - 1:

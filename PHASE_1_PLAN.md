@@ -1,6 +1,6 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 to 4, 6 and 7 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
+Status: steps 1 to 9 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
 people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
 were approved the same day, to be built in one go.
 
@@ -137,8 +137,8 @@ Each step leaves the game playable and gets its own git commit.
 5. **Walking people** Built. with different looks, and the family's daily routine. **Check with you.**
 6. **Bigger map** Built. with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
 7. **Traffic on every main road,** Built. with lights, crossings and safe braking.
-8. **Vehicles you can use,** and Explore mode. **Check with you.**
-9. **Clothes and wardrobe.**
+8. **Vehicles you can use,** Built. and Explore mode. **Check with you.**
+9. **Clothes and wardrobe.** Built.
 10. **Masjid and wudu area:** mihrab, minbar, women's area, shoe racks, and a detailed place for wudu.
 11. **Shop, water station, park and market,** with cats, football and small errands that pay coins.
 12. **Story, menu and birth scene** in the new setting and screen style.
@@ -221,3 +221,9 @@ Each step leaves the game playable and gets its own git commit.
   near the masjid walk there after the adhan and pray together. Mother, Father, Grandfather, Yusuf and the road worker
   follow a day, and stay put while a mission needs them. New bots: people and paths. Faces and bodies still come from
   the four simple models until phase 2.
+- **Step 8, 26 December 2026.** Built: rides.gd and drive_car.gd. The bicycle stays outside buildings and is home
+  again each morning. The bus and lifts drive through real traffic, and E skips the ride. The car brakes by itself for
+  people, so nobody can be run over. Children cannot drive. Tested by the bots rides and drive.
+- **Step 9, 26 December 2026.** Built: data/outfits.json, clothes.gd. Clothes are saved, so saves are now version 3,
+  and version 1 and 2 saves still open. A girl can take her scarf off at home only, and it goes on by itself at the
+  door and for prayer. Tested by the bot clothes.

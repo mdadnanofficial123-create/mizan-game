@@ -33,6 +33,7 @@ func _ready() -> void:
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_home_page(ui)
 	_form_page(ui)
+	_explore_page(ui)
 	_show("home")
 
 func _process(_delta: float) -> void:
@@ -85,6 +86,7 @@ func _home_page(ui: Control) -> void:
 	if GameState.has_save():
 		_button(v, "Continue your life", _continue).grab_focus()
 	_button(v, "Begin a new life", _show.bind("form"))
+	_button(v, "Explore the city", _show.bind("explore"))
 	_button(v, "Quit", func() -> void: get_tree().quit())
 	note = Style.label("", 15, Style.ROSE, true)
 	note.visible = false
@@ -137,6 +139,18 @@ func _form_page(ui: Control) -> void:
 	_button(v, "Be born", begin)
 	_button(v, "Back", _show.bind("home"))
 	_pick_rules("strict")
+
+func _explore_page(ui: Control) -> void:
+	var v := _page(ui, "explore", 380)
+	v.add_child(Style.title("Explore the city", 34))
+	v.add_child(Style.label("Walk, cycle, drive or take the bus as an adult. There are no missions, and your saved life stays as it is.", 16, Style.SOFT, true))
+	_button(v, "As a man", explore.bind("boy"))
+	_button(v, "As a woman", explore.bind("girl"))
+	_button(v, "Back", _show.bind("home"))
+
+func explore(gender: String) -> void:
+	GameState.start_exploring(gender)
+	get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
 
 func _pick_gender(g: String) -> void:
 	choice["gender"] = g

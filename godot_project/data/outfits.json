@@ -1,0 +1,32 @@
+{
+  "boy": [
+    {"id": "everyday", "name": "Everyday clothes", "look": {"kufi": "#f4efe4"}, "line": "Soft from many washes. Nothing to be careful about."},
+    {"id": "thobe", "name": "White thobe", "look": {"thobe": "#f1ece0", "head": "kufi", "head_color": "#f4efe4"}, "line": "It reaches just above your ankles. You stand a little straighter.",
+      "remarks": {"father": "A clean thobe for the masjid. May Allah make the inside as clean as the outside.", "grandfather": "Ma sha Allah. I had one just like it. Smaller, of course."}},
+    {"id": "sport", "name": "Football shirt", "look": {"top": "#c2453c", "trim": "#f1eee6", "pants": "#2f3a4a", "head": "cap", "head_color": "#33506e"}, "line": "Number seven on the back, ironed on by Mother.",
+      "remarks": {"yusuf": "You are on my team. Decided.", "mother": "If that shirt comes back green, you are washing it."}},
+    {"id": "eid", "name": "Eid clothes", "look": {"thobe": "#8fb0a6", "head": "turban", "head_color": "#f4efe4"}, "line": "They still smell of oud from last Eid.",
+      "remarks": {"mother": "Eid clothes on a school day? Wear them gently, then.", "yusuf": "Is it Eid? Did I miss Eid?"}}
+  ],
+  "girl": [
+    {"id": "everyday", "name": "Rose dress", "look": {"female": true, "top": "#b5476a", "scarf": "#f2e3cf"}, "line": "Your favourite, and it knows it."},
+    {"id": "blue", "name": "Blue abaya", "look": {"female": true, "top": "#33506e", "scarf": "#cfe0e6"}, "line": "Light, long, and with a pocket big enough for a book.",
+      "remarks": {"mother": "That blue suits you. Is that my book in the pocket?", "grandfather": "Like the evening sky, ma sha Allah."}},
+    {"id": "green", "name": "Green dress and brown scarf", "look": {"female": true, "top": "#4f7a55", "scarf": "#a9835f"}, "line": "Good for the park. Grass does not show.",
+      "remarks": {"yusuf": "You look like a tree. A nice one!"}},
+    {"id": "eid", "name": "Eid clothes", "look": {"female": true, "top": "#7a5a96", "scarf": "#f4e6b8"}, "line": "They still smell of oud from last Eid.",
+      "remarks": {"mother": "Eid clothes on a school day? Wear them gently, then.", "father": "Ma sha Allah. Who is this young lady?"}}
+  ],
+  "man": [
+    {"id": "everyday", "name": "Shirt and trousers", "look": {"top": "#3f5d7a", "trim": "#e9dcc6", "pants": "#2f3640", "beard": "short", "head": "kufi", "head_color": "#f4efe4"}, "line": "Clean and simple."},
+    {"id": "thobe", "name": "Grey thobe", "look": {"thobe": "#8f9aa3", "beard": "short", "head": "kufi", "head_color": "#f4efe4"}, "line": "Pressed last night."},
+    {"id": "work", "name": "Work clothes", "look": {"top": "#6b7f4a", "trim": "#33373d", "pants": "#3d3630", "beard": "short", "head": "cap", "head_color": "#33373d"}, "line": "Pockets for everything."},
+    {"id": "eid", "name": "Eid clothes", "look": {"thobe": "#f1ece0", "beard": "short", "head": "turban", "head_color": "#d9c08a"}, "line": "They still smell of oud from last Eid."}
+  ],
+  "woman": [
+    {"id": "everyday", "name": "Navy abaya", "look": {"female": true, "top": "#33425c", "scarf": "#d9c4ae"}, "line": "Clean and simple."},
+    {"id": "green", "name": "Green abaya", "look": {"female": true, "top": "#2f4a45", "scarf": "#e9dcc6"}, "line": "Pressed last night."},
+    {"id": "work", "name": "Grey coat and satchel", "look": {"female": true, "top": "#6b7078", "scarf": "#3f4a58", "bag": "#6f4d34"}, "line": "Room for a whole day in that bag."},
+    {"id": "eid", "name": "Eid clothes", "look": {"female": true, "top": "#6e3b56", "scarf": "#f4e6b8"}, "line": "They still smell of oud from last Eid."}
+  ]
+}

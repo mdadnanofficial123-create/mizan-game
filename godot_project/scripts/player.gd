@@ -3,7 +3,9 @@ extends CharacterBody3D
 ## Controls: WASD/arrows move, Shift run, Space jump, mouse look, wheel zoom, E interact.
 
 signal focus_changed(spot: Node)
+signal got_off
 
+const Postures := preload("res://scripts/world/postures.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
 @export var walk_speed := 3.5
@@ -27,6 +29,10 @@ var focus: Node
 var focus_prompt := ""
 var zoom := 3.5
 var indoors := false
+var kind := "child"
+var ride: Node3D  # The bicycle, while riding.
+var ride_speed := 0.0
+var pedal := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -35,8 +41,11 @@ func _ready() -> void:
 	_use_model(model)
 
 ## Gives the player the body and clothes of the current life stage.
-func dress(kind: String, look: Dictionary) -> void:
-	if kind != "child":
+func dress(body_kind: String, look: Dictionary) -> void:
+	if body_kind == kind:
+		Look.clear(model)
+	else:
+		kind = body_kind
 		var turn := model.rotation.y
 		model.queue_free()
 		var body := (load("res://assets/ready/characters/%s.glb" % kind) as PackedScene).instantiate() as Node3D
@@ -82,9 +91,11 @@ func face(point: Vector3) -> void:
 func set_frozen(value: bool) -> void:
 	frozen = value
 	velocity = Vector3.ZERO
+	ride_speed = 0.0
 	if value:
 		_set_focus(null, "")
-		_play("idle")
+		if ride == null:
+			_play("idle")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -95,6 +106,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom = maxf(1.8, zoom - 0.3)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom = minf(6.5, zoom + 0.3)
+	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and ride:
+		get_viewport().set_input_as_handled()
+		got_off.emit()
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and focus:
 		get_viewport().set_input_as_handled()
 		face((focus as Node3D).global_position)
@@ -105,6 +119,9 @@ func _physics_process(delta: float) -> void:
 	if frozen:
 		return
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, minf(zoom, 2.4) if indoors else zoom, minf(1.0, delta * 6.0))
+	if ride:
+		_cycle(delta)
+		return
 	action_time = maxf(action_time - delta, 0.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -141,6 +158,57 @@ func _physics_process(delta: float) -> void:
 		_play("run" if running else "walk")
 	elif landing <= 0.0:
 		_play("idle")
+
+# --- Bicycle -----------------------------------------------------------------
+
+func bike_size() -> float:
+	var sk := Look.skeleton_of(model)
+	return sk.get_bone_global_rest(sk.find_bone("hips")).origin.y / 0.56
+
+func mount(bike: Node3D) -> void:
+	ride = bike
+	ride.scale = Vector3.ONE * bike_size()
+	ride_speed = 0.0
+	_set_focus(null, "")
+	Postures.apply(model, "cycle", 0.25)
+
+func dismount() -> void:
+	ride = null
+	velocity = Vector3.ZERO
+	Postures.release(model)
+	model.rotation.z = 0.0
+	_play("idle")
+
+func _cycle(delta: float) -> void:
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var want := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)
+	var top := 9.0 if Input.is_action_pressed("run") else 6.0
+	var pushing := want.length() > 0.1
+	ride_speed = move_toward(ride_speed, top if pushing else 0.0, delta * (4.0 if pushing else 5.0))
+	var lean := 0.0
+	if pushing:
+		var turn := angle_difference(model.rotation.y, atan2(want.x, want.z))
+		var step := clampf(turn, -2.8 * delta, 2.8 * delta)
+		model.rotation.y += step
+		if absf(turn) > 1.6:
+			ride_speed = minf(ride_speed, 2.5)
+		lean = -clampf(step / delta * ride_speed * 0.018, -0.25, 0.25)
+	model.rotation.z = lerpf(model.rotation.z, lean, delta * 6.0)
+	var ahead := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+	velocity = Vector3(ahead.x * ride_speed, velocity.y - gravity * delta if not is_on_floor() else 0.0, ahead.z * ride_speed)
+	move_and_slide()
+	ride_speed = minf(ride_speed, Vector2(velocity.x, velocity.z).length() + 0.3)
+	pedal += ride_speed * delta * (2.2 if pushing else 0.0)
+	var roll := ride_speed * delta / (0.24 * ride.scale.x)
+	ride.get_node("Back").rotate_x(roll)
+	ride.get_node("Front").rotate_x(roll)
+	ride.get_node("Pedals").rotation.x = pedal
+	var sk := Look.skeleton_of(model)
+	for side: String in ["L", "R"]:
+		var a := pedal + (0.0 if side == "L" else PI)
+		var x := 0.12 if side == "L" else -0.12
+		Postures.aim(sk, "thigh." + side, Vector3(x, -0.62 - 0.28 * cos(a), 0.75 + 0.12 * sin(a)))
+		Postures.aim(sk, "shin." + side, Vector3(0, -1, -0.38 + 0.25 * sin(a)))
 
 func _find_focus() -> void:
 	var best: Node = null

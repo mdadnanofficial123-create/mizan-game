@@ -124,6 +124,44 @@ func _initialize() -> void:
 		quit()
 		return
 	g.hud.visible = false
+	if group == "rides":
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.hud.toast_box.hide()
+		g.rides.ride_bike()
+		g.player.global_position = Vector3(-8, 0.1, -5)
+		g.player.model.rotation.y = -PI / 2
+		g.player.yaw = 0.7
+		g.player.pitch = -0.15
+		g.player.zoom = 2.6
+		g.player.ride_speed = 5.0
+		for i in 40:
+			g.player.ride_speed = 5.0
+			await physics_frame
+		await snap("r_bike")
+		g.rides.leave_bike()
+		g.player.zoom = 2.2
+		g.player.pitch = -0.1
+		for o: String in ["everyday", "thobe", "sport", "eid"]:
+			gs.outfit = o
+			g.clothes.wear()
+			g.player.model.rotation.y = 0.5
+			g.player.yaw = 0.2
+			await wait(0.7)
+			await snap("r_" + o)
+		gs.head_on = false
+		g.clothes.wear()
+		await wait(0.6)
+		await snap("r_bare")
+		g.player.global_position = g.world.Streets.stop_place(g.rides.at_stop("stop_home")) + Vector3(0, 0.1, 0)
+		g._guard(g.rides.take_bus.bind("stop_home"))
+		await wait(0.5)
+		await snap("r_ask")
+		g.popup.choose(0)
+		await wait(6.0)
+		await snap("r_bus")
+		quit()
+		return
 	if group == "people":
 		g.hud.visible = false
 		var line: Array = g.crowd.strangers.filter(func(n: Node3D) -> bool: return not n.has_meta("post"))

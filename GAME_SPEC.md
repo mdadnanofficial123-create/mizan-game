@@ -48,6 +48,8 @@ All paths are inside `godot_project/`.
 | Home and furniture | `scripts/world/home.gd`, `furnish.gd`, `tv_screen.gd`, `wall_clock.gd` (same folder) |
 | Road grid, streets, traffic | `scripts/world/roads.gd`, `streets.gd`, `traffic.gd`, `car.gd` (same folder) |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
+| Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
+| Clothes | `data/outfits.json`, `scripts/clothes.gd`, `scripts/world/character_look.gd` |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
@@ -68,13 +70,14 @@ All paths are inside `godot_project/`.
 - `popup.ask()` is for conversations: subtitle area, world alive, player and clock waiting. `popup.menu()` is for panels.
 - A choice between answers never starts with one selected.
 - An object needs an entry in `data/props.json` and a shape in `fittings.gd`. Its `kind` is one of `look`, `open`,
-  `light`, `switch`, `rest`, `daily`, `buy`, `swing` or `wudu`.
+  `light`, `switch`, `rest`, `daily`, `buy`, `swing`, `wudu` or `wardrobe`.
 - People, missions and doors win over objects when several are in reach.
 
 ## Saves
 
 - Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
-- `tests/fixtures/save_v1.json` is a real save from the desert version. Keep it, and add one for each new version.
+- `tests/fixtures/save_v1.json` (desert version) and `save_v2.json` (before clothes) are real saves. Keep them, and
+  add one for each new version. The game now writes version 3.
 
 ## Conventions
 
@@ -85,7 +88,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people` or `paths`, then run Godot with
+  `people`, `paths`, `rides`, `drive` or `clothes`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

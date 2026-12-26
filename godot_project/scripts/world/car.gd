@@ -38,6 +38,7 @@ static func build(kind: String, color: Color) -> Node3D:
 			Kit.put(body, _shape("bus", [Vector2(-4.6, 0.4), Vector2(-4.6, 2.75), Vector2(-4.4, 2.9), Vector2(4.35, 2.9), Vector2(4.6, 2.6), Vector2(4.6, 0.4)], 2.3), paint)
 			Kit.put(body, _shape("bus_side", [Vector2(-4.2, 1.45), Vector2(-4.2, 2.4), Vector2(4.2, 2.4), Vector2(4.2, 1.45)], 2.32), glass)
 			_pane(body, Vector2(4.62, 1.2), Vector2(4.6, 2.55), 2.1, glass)
+			_pane(body, Vector2(-4.62, 1.5), Vector2(-4.6, 2.5), 1.9, glass)
 			half = 4.6
 			wide = 2.3
 			axle = 2.9

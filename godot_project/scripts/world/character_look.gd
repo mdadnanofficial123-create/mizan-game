@@ -10,6 +10,7 @@ static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
 	if skeleton == null:
 		return
 	var female: bool = look.get("female", false)
+	var bare: bool = look.get("bare", false)
 	var tint := {}
 	for key: String in ["top", "trim", "pants", "skin", "hair"]:
 		if look.has(key):
@@ -28,7 +29,7 @@ static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
 			continue
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name
-			if female and n == "hair":
+			if female and n == "hair" and not bare:
 				mi.set_surface_override_material(i, _hidden())
 			elif tint.has(n):
 				mi.set_surface_override_material(i, Kit.mat(tint[n]))
@@ -36,7 +37,10 @@ static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
 				mi.set_surface_override_material(i, _hidden())
 	var r: float = HEAD_RADIUS[kind]
 	if female:
-		_hijab(skeleton, r, Color(str(look.get("scarf", "#e9dcc6"))))
+		if bare:
+			_bun(skeleton, r, tint.get("hair", Color("2c1f18")))
+		else:
+			_hijab(skeleton, r, Color(str(look.get("scarf", "#e9dcc6"))))
 		_dress(skeleton, kind, tint.get("top", Color("3f5d7a")))
 		if look.get("glasses", false):
 			_glasses(skeleton, r)
@@ -65,7 +69,7 @@ static func _headwear(sk: Skeleton3D, model: Node3D, r: float, kind: String, col
 		Kit.put(n, Kit.lathe([Vector2(r * 0.72, -r * 0.02), Vector2(r * 0.72, r * 0.05), Vector2(0, r * 0.07)], 14), Kit.mat(color.darkened(0.2)), Vector3(0, -r * 0.1, r * 1.02)).scale = Vector3(1, 1, 0.9)
 	else:
 		for i in 3:
-			var wrap := Kit.put(n, Kit.lathe([Vector2(r * 0.6, -r * 0.18), Vector2(r * (1.14 - i * 0.07), -r * 0.1), Vector2(r * (1.18 - i * 0.07), r * 0.1), Vector2(r * 0.6, r * 0.24)], 16), Kit.mat(color.darkened(i * 0.05)), Vector3(0, i * r * 0.24, 0))
+			var wrap := Kit.put(n, Kit.lathe([Vector2(r * 0.8, -r * 0.18), Vector2(r * (1.14 - i * 0.07), -r * 0.1), Vector2(r * (1.18 - i * 0.07), r * 0.1), Vector2(r * 0.7, r * 0.26), Vector2(0, r * 0.28)], 16), Kit.mat(color.darkened(i * 0.05)), Vector3(0, i * r * 0.24, 0))
 			wrap.rotation = Vector3(0.12 - i * 0.05, 0, 0.13 * (1 if i % 2 == 0 else -1))
 		Kit.put(n, Kit.lathe([Vector2(r * 0.8, 0), Vector2(r * 0.6, r * 0.3), Vector2(0, r * 0.4)], 14), Kit.mat(color.darkened(0.12)), Vector3(0, r * 0.45, 0))
 
@@ -78,6 +82,23 @@ static func _beard(sk: Skeleton3D, r: float, kind: String, color: Color) -> void
 	for s: float in [-1.0, 1.0]:
 		Kit.blob(n, Vector3(s * r * 0.6, -r * 0.5, r * 0.5), Vector3(r * 0.16, r * 0.3, r * 0.18), m, 9)
 		Kit.blob(n, Vector3(s * r * 0.17, -r * 0.3, r * 0.93), Vector3(r * 0.2, r * 0.06, r * 0.08), m, 7)
+
+static func _bun(sk: Skeleton3D, r: float, color: Color) -> void:
+	var n := _attach(sk, "head", sk.get_bone_global_rest(sk.find_bone("head")).origin + Vector3(0, r, 0))
+	Kit.blob(n, Vector3(0, r * 0.35, -r * 1.05), Vector3.ONE * r * 0.42, Kit.mat(color), 10)
+	Kit.blob(n, Vector3(0, -r * 0.1, -r * 0.55), Vector3(r * 0.85, r * 0.75, r * 0.55), Kit.mat(color), 10)
+
+## Takes off everything apply() put on, so that new clothes can be worn.
+static func clear(model: Node3D) -> void:
+	var sk := skeleton_of(model)
+	for c in sk.get_children():
+		if c is BoneAttachment3D and c.has_meta("clothes"):
+			sk.remove_child(c)
+			c.queue_free()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, null)
 
 static func _glasses(sk: Skeleton3D, r: float) -> void:
 	var n := _attach(sk, "head", sk.get_bone_global_rest(sk.find_bone("head")).origin + Vector3(0, r * 1.05, r * 1.02))
@@ -135,6 +156,7 @@ static func _head_top(sk: Skeleton3D, model: Node3D) -> float:
 static func _attach(sk: Skeleton3D, bone: String, model_pos: Vector3) -> Node3D:
 	var at := BoneAttachment3D.new()
 	at.bone_name = bone
+	at.set_meta("clothes", true)
 	sk.add_child(at)
 	var holder := Node3D.new()
 	holder.transform = sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse() * Transform3D(Basis.IDENTITY, model_pos)
@@ -169,7 +191,7 @@ static func _dress(sk: Skeleton3D, kind: String, color: Color) -> void:
 	var hem := 0.09
 	var top_r := 0.13 if kind == "child" else 0.165
 	var hem_r := 0.24 if kind == "child" else 0.33
-	var dress := Kit.lathe([Vector2(top_r, 0.12), Vector2(top_r * 1.25, -0.02), Vector2(hem_r, hem - hips.y), Vector2(hem_r * 0.96, hem - hips.y - 0.02)], 16)
+	var dress := Kit.lathe([Vector2(top_r * 0.6, 0.17), Vector2(top_r, 0.13), Vector2(top_r * 1.25, -0.02), Vector2(hem_r, hem - hips.y), Vector2(hem_r * 0.96, hem - hips.y - 0.02)], 16)
 	var mi := Kit.put(_attach(sk, "hips", hips), dress, Kit.mat(color))
 	mi.scale = Vector3(1, 1, 0.92)
 	mi.name = "Dress"

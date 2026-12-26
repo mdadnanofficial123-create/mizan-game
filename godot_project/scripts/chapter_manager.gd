@@ -40,6 +40,8 @@ func get_current_chapter() -> Dictionary:
 ## Missions already introduced at this age. Encounters are listed separately.
 func open_missions() -> Array:
 	var out: Array = []
+	if GameState.explore:
+		return out
 	for cat: String in CATEGORIES.slice(0, 3):
 		for t: Dictionary in get_current_chapter().get(cat, []):
 			if int(t.get("age", 0)) <= current_age:
@@ -47,6 +49,8 @@ func open_missions() -> Array:
 	return out
 
 func encounters_now(hour: float) -> Array:
+	if GameState.explore:
+		return []
 	return get_current_chapter().get("random_encounters", []).filter(func(t: Dictionary) -> bool:
 		return not t["completed"] and int(t.get("age", 0)) <= current_age and hour >= float(t.get("hour", 0)))
 

@@ -15,6 +15,8 @@ const TABLE := {
 		"upper": Vector3(0.12, -0.95, 0.3), "fore": Vector3(-0.08, -0.42, 0.9)},
 	"bench": {"hip": "bench", "thigh": Vector3(0.1, -0.05, 1), "shin": Vector3(0, -1, 0.05), "foot": Vector3(0, -0.35, 1),
 		"upper": Vector3(0.12, -0.95, 0.3), "fore": Vector3(-0.12, -0.3, 0.95)},
+	"cycle": {"hip": "saddle", "thigh": Vector3(0.1, -0.5, 0.8), "shin": Vector3(0, -1, -0.1), "foot": Vector3(0, -0.4, 1),
+		"upper": Vector3(0.18, -0.75, 0.6), "fore": Vector3(0.0, -0.1, 1), "torso": 14.0, "head": 4.0},
 	"salam_right": {"base": "sit", "turn": -62.0},
 	"salam_left": {"base": "sit", "turn": 62.0},
 	"dua": {"base": "sit", "head": 14.0, "upper": Vector3(0.12, -0.9, 0.4), "fore": Vector3(-0.22, 0.45, 0.85)},
@@ -65,10 +67,19 @@ static func apply(model: Node3D, pose_name: String, seconds := 0.7) -> void:
 	var goal := rest_pos
 	match spec.get("hip", ""):
 		"kneel": goal.y += (height - knee + 0.05) - height
+		"saddle": goal.y += height * 0.08
 		"bench": goal.y += knee + 0.06 - height
 		"sit": goal.y += 0.17 - height
 	var start := sk.get_bone_pose_position(hips)
 	tween.tween_method(func(k: float) -> void: sk.set_bone_pose_position(hips, start.lerp(goal, k)), 0.0, 1.0, seconds)
+
+## Points one limb along a direction in model space, at once. Used for pedalling.
+static func aim(sk: Skeleton3D, bone: String, dir: Vector3) -> void:
+	var i := sk.find_bone(bone)
+	var rest := sk.get_bone_global_rest(i).basis.orthonormalized()
+	var want := Basis(Quaternion(rest.y.normalized(), dir.normalized())) * rest
+	var up := sk.get_bone_global_pose(sk.get_bone_parent(i)).basis.orthonormalized()
+	sk.set_bone_pose_rotation(i, (up.inverse() * want).get_rotation_quaternion())
 
 static func release(model: Node3D) -> void:
 	Look.skeleton_of(model).reset_bone_poses()

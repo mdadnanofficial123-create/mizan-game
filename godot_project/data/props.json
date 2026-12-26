@@ -164,18 +164,14 @@
   ]
  },
  "wardrobe": {
-  "kind": "open",
+  "kind": "wardrobe",
   "pos": [
    -18.5,
    0,
    -18.8
   ],
   "radius": 1.2,
-  "prompt": "Open the wardrobe",
-  "prompt_on": "Close the wardrobe",
-  "lines": [
-   "Your Eid clothes hang at the back, pressed and waiting."
-  ]
+  "prompt": "Change your clothes"
  },
  "desk": {
   "kind": "look",

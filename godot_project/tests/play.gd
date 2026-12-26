@@ -132,13 +132,15 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people"] else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive"] else 16.0
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
+	if plan == "drive":
+		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
 	match plan:
@@ -147,6 +149,9 @@ func _initialize() -> void:
 		"city": await city()
 		"people": await strangers()
 		"paths": await paths()
+		"rides": await rides()
+		"drive": await drive()
+		"clothes": await clothes()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -297,6 +302,7 @@ func objects() -> void:
 			"rest": worked = clock.hour > hour
 			"buy": worked = gs.coins == coins - 1
 			"swing": worked = true
+			"wardrobe": worked = g.hud.toast_box.visible
 		check(worked, "%s (%s) works" % [id, kind])
 		if kind == "light":
 			check(p.lamps.size() > 0 and p.lamps.all(func(l: Node3D) -> bool: return not l.visible), id + " turns its lamps off")
@@ -320,6 +326,171 @@ func dialogue() -> void:
 	await tap(KEY_2)
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
+
+func quiet() -> Node:
+	var g := current_scene
+	await settle()
+	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
+	clock.running = false
+	clock.hour = 6.9
+	return g
+
+## Presses E until the choice opens, then picks the answer with this text.
+func pick(text: String) -> void:
+	for i in 60:
+		await process_frame
+		if popup.visible:
+			break
+	popup.choose(popup.texts.find(text))
+	await process_frame
+
+## Bicycle, bus and a lift from Father.
+func rides() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	p.global_position = g.rides.BIKE_HOME + Vector3(0, 0.1, 0.9)
+	await wait(0.3)
+	check(p.focus == g.rides.bike_spot, "the bicycle can be reached")
+	await tap(KEY_E)
+	check(g.rides.mode == "bike", "E gets on the bicycle")
+	p.global_position = Vector3(-8, 0.1, -5)
+	p.model.rotation.y = -PI / 2
+	p.yaw = PI / 2
+	key(KEY_W, true)
+	key(KEY_SHIFT, true)
+	await wait(3.0)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	check(p.global_position.x < -22.0 and absf(p.global_position.z + 5.0) < 1.0, "it rides ahead (%s)" % p.global_position)
+	await wait(1.5)
+	await tap(KEY_E)
+	check(g.rides.mode == "" and g.rides.bike.global_position.distance_to(p.global_position) < 1.2, "E gets off and leaves it there")
+	g.rides.ride_bike()
+	p.global_position = Vector3(-14, 0.1, -11)
+	await wait(0.2)
+	check(g.rides.mode == "", "the bicycle stays outside")
+	# The bus, ridden all the way, then skipped.
+	await _bus(g, "stop_home", "School Road", false)
+	await _bus(g, "stop_school", "Market", true)
+	# Father.
+	clock.hour = 6.9
+	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
+	await wait(0.3)
+	check(p.focus == g.rides.car_spot, "the car can be reached")
+	await tap(KEY_E)
+	await pick("Clinic")
+	await wait(1.5)
+	check(g.rides.mode == "lift" and not p.visible and not g.rides.car.visible, "Father drives")
+	var time := 0
+	while g.rides.mode != "" and time < 9000:
+		await physics_frame
+		time += 1
+	await wait(1.0)
+	var at: Vector3 = g.world.Streets.stop_place(g.rides.at_stop("stop_clinic"))
+	check(time < 9000 and p.visible and p.global_position.distance_to(at) < 1.0, "the lift ends at the clinic (%.0f s)" % (time / 60.0))
+	for i in 3600:
+		if g.rides.car.visible:
+			break
+		await physics_frame
+	check(g.rides.car.visible, "the car is home again")
+
+func _bus(g: Node, from: String, to: String, skip: bool) -> void:
+	var p: CharacterBody3D = g.player
+	p.global_position = g.world.Streets.stop_place(g.rides.at_stop(from)) + Vector3(0, 0.1, 0)
+	await wait(0.3)
+	check(p.focus != null and p.focus.place_id == from, from + " can be reached")
+	await tap(KEY_E)
+	await pick(to)
+	await wait(1.6)
+	check(g.rides.mode == "bus", "on the bus to " + to)
+	if skip:
+		await tap(KEY_E)
+	var time := 0
+	while g.rides.mode != "" and time < 12000:
+		await physics_frame
+		time += 1
+	await wait(1.0)
+	var near: String = p.focus.place_id if p.focus else "none"
+	check(time < 12000 and p.visible and not p.frozen and near.begins_with("stop_") and g.rides.at_stop(near)["name"] == to, "gets off at %s after %.0f s" % [to, time / 60.0])
+
+## Explore mode: drives the car, which stops for people and walls.
+func drive() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	check(gs.explore and not gs.has_save() and g.missions.active_places().is_empty() and p.kind == "adult", "explore mode: adult, no missions, no save")
+	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
+	await wait(0.3)
+	await tap(KEY_E)
+	await wait(0.2)
+	check(g.rides.mode == "drive", "E starts the car")
+	var car: CharacterBody3D = g.rides.car
+	car.global_position = Vector3(1.75, 0.02, 30)
+	car.rotation.y = PI
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	key(KEY_W, true)
+	await wait(2.5)
+	check(car.global_position.z < 22.0 and car.speed > 8.0, "W drives ahead (%.1f m/s)" % car.speed)
+	key(KEY_A, true)
+	await wait(0.4)
+	key(KEY_A, false)
+	check(car.rotation.y > PI + 0.1 or car.rotation.y < 0.0, "A steers left")
+	# Someone stands in the way.
+	var who: Node3D = g.crowd.strangers[0]
+	who.busy = true
+	who.visible = true
+	car.global_position = Vector3(1.75, 0.02, 34)
+	car.rotation.y = PI
+	car.speed = 13.0
+	who.global_position = Vector3(1.75, 0, 12)
+	var least := 99.0
+	for i in 300:
+		await physics_frame
+		least = minf(least, car.global_position.z - who.global_position.z - 2.1)
+	check(least > 0.3 and absf(car.speed) < 0.1, "the car stops for a person (%.1f m away)" % least)
+	who.global_position = Vector3(60, 0, 60)
+	car.global_position = Vector3(-16, 0.02, 0)
+	car.rotation.y = PI
+	await wait(2.5)
+	check(car.global_position.z > -9.2, "walls stop the car (%.1f)" % car.global_position.z)
+	key(KEY_W, false)
+	await wait(1.5)
+	await tap(KEY_E)
+	await wait(0.2)
+	check(g.rides.mode == "" and p.visible and not p.frozen, "E gets out")
+
+## Cap, scarf, outfits and what is saved.
+func clothes() -> void:
+	var g := await quiet()
+	var hat := func() -> bool: return g.Look.skeleton_of(g.player.model).get_children().any(func(n: Node) -> bool: return n is BoneAttachment3D and not n.is_queued_for_deletion() and n.bone_name == "head")
+	check(hat.call(), "starts with a cap")
+	await tap(KEY_C)
+	await wait(1.0)
+	check(not hat.call() and not gs.head_on, "C takes the cap off")
+	await tap(KEY_C)
+	await wait(1.0)
+	check(hat.call(), "C puts it on again")
+	g.clothes.change()
+	await pick("White thobe")
+	await wait(1.5)
+	check(gs.outfit == "thobe" and g.Look.skeleton_of(g.player.model).find_children("Dress*", "", true, false).size() == 1, "the thobe is worn")
+	check(g.clothes.remark("father") != "" and g.clothes.remark("father") == "", "Father remarks on it once")
+	gs.save_game()
+	gs.outfit = "everyday"
+	check(gs.load_game() and gs.outfit == "thobe", "clothes are saved")
+	gs.new_life({"gender": "girl"})
+	gs.outfit = "everyday"
+	g.clothes.wear()
+	g.player.global_position = Vector3(-18, 0.1, -11)
+	await wait(0.3)
+	await tap(KEY_C)
+	check(not gs.head_on, "the scarf comes off at home")
+	g.player.global_position = Vector3(0, 0.1, -6)
+	await wait(0.5)
+	check(gs.head_on, "it goes on at the door")
+	await wait(1.0)
+	await tap(KEY_C)
+	check(gs.head_on, "and stays on outside")
 
 ## No wall, tree or post stands where people walk.
 func paths() -> void:
@@ -539,6 +710,10 @@ func old_save() -> void:
 	check(gs.load_game() and gs.age() == 9 and gs.profile["name"] == "Maryam" and gs.ledger.size() == 3, "old save opens")
 	check(gs.steps["carrying"] == "cat_food" and gs.memory.is_empty() and gs.stage_id == "childhood", "old save is converted")
 	check(cm.find_task("m1_learn_wudu")["completed"], "old save keeps finished missions")
+	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v2.json"))
+	check(gs.load_game() and gs.day == 2 and gs.memory.size() == 2 and gs.outfit == "everyday" and gs.head_on, "a save from before the wardrobe opens")
+	write.call(from)
+	gs.load_game()
 	reload_current_scene()
 	await wait(5.0)
 	await settle()
