@@ -1,7 +1,9 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** proved with files the scripts wrote themselves. No recording from a library has been downloaded or tried.
+**State:** 15 clips from the CMU library, chosen from 90 files that the user allowed on 27 December 2026.
+The 90 files (77 MB) come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
+`third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
 ## Use
 
@@ -39,9 +41,11 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | Key | Means |
 |---|---|
 | `from`, `to` | Seconds of the recording to use. Without them `once` finds the movement by itself |
+| `fps` | Pictures a second, where the file is wrong about it (subject 143 of CMU says 120 and is 60) |
+| `stretch` | Longer steps for a gait, 1.2 is a fifth more. For a run slower than ours |
 | `mirror` | Swap left and right |
 | `least`, `most` | Length of a loop in seconds |
-| `planted` | Both feet stay where they are. Usual for loops |
+| `planted` | `false` lets the feet move in a loop. Usually only a stretch is taken in which both feet stay (`still`: how far they may stray, 0.08 of a leg) |
 | `face` | `first`, `last` or `mean`: when the person faces forward |
 | `arms` | `carry` or `fists` take the arms of the game, `free` keeps the stick of an old man away |
 | `time`: `own` | Keep the length of the recording. Otherwise `once` gets the length of the clip it stands in for |
@@ -75,9 +79,31 @@ that covers the whole list. ACCAD is the best addition for turns and walking wit
 
 FBX and glTF are not read: neither CMU, ACCAD nor 100STYLE needs it.
 
+## What came out of the 90 files
+
+| Clip | Taken from | Why |
+|---|---|---|
+| `walk` | 35_28 | 1.2 m/s, comes round best of all walks |
+| `stroll`, `brisk`, `jog` | 104_02, 07_12, 35_17 | Speed and rhythm closest to our gaits |
+| `run` | 09_01 | No run in the 90 files is as fast as ours (5.4 m/s). This one has 3.7, one step is mirrored, and its steps are made a fifth longer |
+| `carry_walk`, `carry` | 113_26, 113_21 | Legs and trunk recorded, arms from the game, so that they hold what is carried |
+| `idle` | 113_21 | Longest quiet standing with both feet in place |
+| `talk` | 18_08 | Explaining with the hands, 8 seconds |
+| `sit_down`, `stand_up` | 113_15, 111_09 | Chair of usual height |
+| `pick_up`, `wave`, `fall`, `rise` | 115_06, 113_27, 90_18, 140_08 | |
+
+The markers of the head were on askew by 5 to 66 degrees. The fitting takes the usual way the head points over a recording
+as straight ahead, and `build.py` prints how much it put right.
+
+**Tested on 27 December 2026** with these clips on: bots `moves`, `walk`, `acts`, `fight`, `salah` and `tests/check.gd`, no failures.
+**Not yet:** the other bots, and `tests/recorded.gd` and its pictures with the final clips. An earlier round of clips failed
+many of its measurements; clips and limits have been changed since
+
+Not taken: `sneak` (the recorded ones do not go low, ours does), `shake` and `hug` (two hands must meet at a fixed place),
+old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
+
 ## Open
 
-- Recipes are written from the published list of the CMU recordings. Which take is best, and `from`/`to`, can only be settled with the files.
-- Turning on the spot: the game turns the body by itself and plays no clip for it. That needs a small addition to `player.gd` once there is a recording.
+- Turning on the spot: the game turns the body by itself and plays no clip for it. That needs an addition to `player.gd`; 69_16 to 69_19 are recordings of it.
 - Falling after a crash or a blow uses poses in `tumble.gd`, not the clip `fall`.
 - Fingers are not recorded in these libraries and stay softly bent.

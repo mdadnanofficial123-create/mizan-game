@@ -165,12 +165,12 @@ static func _fit(sk: Skeleton3D, path: String, id: String, data: Dictionary, mad
 		seconds = made.length  # What happens at a moment of the clip still happens at that moment.
 	var a: Animation = Moves._clip(sk, path, frames(sk, data, seconds), loop)
 	if not loop and made and data.get("ends", "") != "own":
-		_lead(a, made)
+		_lead(a, made, float(data.get("lead", 0.2)))
 	return a
 
 ## A single action begins and ends in the pose of the clip it stands in for, because the next clip goes on from there.
-static func _lead(a: Animation, made: Animation) -> void:
-	var soft := minf(0.22, a.length * 0.2)
+static func _lead(a: Animation, made: Animation, share: float) -> void:
+	var soft := minf(0.22, a.length * share)
 	for t in a.get_track_count():
 		var m := made.find_track(a.track_get_path(t), a.track_get_type(t))
 		if m < 0:
@@ -240,7 +240,7 @@ static func frames(sk: Skeleton3D, data: Dictionary, seconds: float) -> Array:
 			var knee := _vec(rows, c + 7)
 			var down: float = rows[c + 10]
 			var front := foot.z
-			var flat := Basis(Vector3.UP, atan2(front.x, front.z) if absf(front.y) < 0.97 else atan2(-foot.y.x * signf(front.y), -foot.y.z * signf(front.y)))
+			var flat := Basis(Vector3.UP, atan2(-foot.x.z, foot.x.x))  # Told by the axis across the foot, as in fit.py.
 			# Toes up: it stands on the heel. Toes down: on the ball.
 			var hold := ball if front.y < 0.0 else heel
 			var goal := stand + flat * hold + foot * (high - hold)

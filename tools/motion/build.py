@@ -49,7 +49,8 @@ def make(clips, raw, out, tpose, credit):
         save(out, name, clip, r.get("credit", credit))
         done[name] = (clip, facts)
         print("%-14s %5.2f s  feet slid up to %4.1f %% of a leg, now %.1f%s%s" % (name, facts["seconds"], 100 * facts["slid_before"], 100 * facts["slid_after"],
-              "  steps %.2f legs" % facts["trip"] if "trip" in facts else "", "  seam %.2f" % facts["seam"] if "seam" in facts else ""))
+              "  steps %.2f legs" % facts["trip"] if "trip" in facts else "", "  seam %.2f" % facts["seam"] if "seam" in facts else ""),
+              " head %.0f, feet %.0f degrees askew" % (facts.get("askew", 0), facts.get("crooked", 0)))
     return done, failed
 
 
@@ -99,6 +100,10 @@ def main(args):
         if len(here) < len(clips):
             print("No recording yet for: " + ", ".join(sorted(set(clips) - set(here))))
         done, failed = make(here, RAW, GAME, book["tpose"], book["credit"])
+        for f in os.listdir(GAME) if os.path.isdir(GAME) else []:
+            if f.endswith(".json") and f[:-5] not in book["clips"]:
+                os.remove(os.path.join(GAME, f))
+                print("taken out, no longer in recipes.json: " + f)
     for text in failed:
         print("FAILED " + text)
     print("%d clips made, %d failed" % (len(done), len(failed)))

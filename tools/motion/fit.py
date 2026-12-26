@@ -43,7 +43,14 @@ def body(m, tpose):
     b = {"fps": m.fps, "leg": leg}
     b["hips"] = (at[:, ix["hip.L"]] + at[:, ix["hip.R"]]) / 2
     pelvis, chest, head = turned(ix["hips"]), turned(ix["chest"]), turned(ix["head"])
-    neck = turned(ix["neck"]) if "neck" in ix else between(chest, head, 0.4)
+    # The markers of the head are often put on askew. Over a whole recording people look ahead, so that is taken as straight.
+    upright = chest[:, 1, 1] > 0.85
+    if upright.sum() > 0.5 * m.fps:
+        q = quat(np.swapaxes(chest[upright], 1, 2) @ head[upright])
+        askew = mat(np.median(q * np.sign(q[:, 3:]), 0))
+        b["askew"] = float(np.degrees(np.arccos(np.clip((np.trace(askew) - 1) / 2, -1, 1))))
+        head = head @ askew.T
+    neck = between(chest, head, 0.4)
     b.update(pelvis=pelvis, spine=between(pelvis, chest, 0.5), chest=chest, neck=neck, head=head)
     for s in SIDES:
         side = 1.0 if s == "L" else -1.0
@@ -96,6 +103,8 @@ def mirror(b):
         to = k[:-1] + other[k[-1]] if k[-2:] in (".L", ".R") else k
         if not isinstance(v, np.ndarray) or k.startswith("shape"):
             out[to] = v
+        elif v.ndim == 1:
+            out[to] = v
         elif v.ndim == 3:
             out[to] = flip @ v @ flip
         else:
@@ -117,11 +126,12 @@ def calm(b, seconds):
 # --- Feet ---------------------------------------------------------------------------------------------------------
 
 def foot_parts(turn):
-    """The way a foot points, as an angle, and how far its toes are down (above 0) or up."""
-    front = turn[:, :, 2]
-    flat = np.hypot(front[:, 0], front[:, 2])
-    yaw = np.where(flat > 0.25, yaw_of(front), yaw_of(turn[:, :, 1] * np.sign(-front[:, 1])[:, None]))
-    return np.unwrap(yaw), np.arctan2(-front[:, 1], flat)
+    """The way a foot points, as an angle, and how far its toes are down (above 0) or up.
+    Told by the axis across the foot: a runner's foot points straight down and further, where its front says nothing."""
+    across, front = turn[:, :, 0], turn[:, :, 2]
+    yaw = np.arctan2(-across[:, 2], across[:, 0])
+    ahead = front[:, 0] * np.sin(yaw) + front[:, 2] * np.cos(yaw)
+    return np.unwrap(yaw), np.arctan2(-front[:, 1], ahead)
 
 
 def pivot(turn, shape):
@@ -152,7 +162,7 @@ def stands(place, fps, quick, high):
     return on
 
 
-def feet(b, planted, r):
+def feet(b, r):
     """Finds the ground and the steps, levels the feet, and holds every foot that is down on one spot."""
     fps = b["fps"]
     pace = np.linalg.norm(np.gradient(soft(b["hips"], 0.1 * fps), axis=0)[:, [0, 2]], axis=-1).mean() * fps
@@ -177,15 +187,15 @@ def feet(b, planted, r):
                 yaw, _ = foot_parts(turn)
                 level = np.swapaxes(yaw_turn(yaw), 1, 2) @ turn
                 usual = mat(np.median(quat(level[still]) * np.sign(quat(level[still])[:, 3:]), 0))
-                if np.degrees(np.arccos(np.clip((np.trace(usual) - 1) / 2, -1, 1))) < 30:
+                off = np.degrees(np.arccos(np.clip((np.trace(usual) - 1) / 2, -1, 1)))
+                b["crooked"] = max(b.get("crooked", 0.0), float(off))
+                if off < 30:
                     b["foot." + s] = turn @ usual.T
     slid = []
     for s in SIDES:
         key = "stand." + s
         place, turn, down = b[key], b["foot." + s], b["down." + s]
         yaw, _ = foot_parts(turn)
-        if planted:
-            down = b["down." + s] = np.ones(len(down), bool)
         move, twist = np.zeros_like(place), np.zeros(len(place))
         spans = runs(down)
         for i, j in spans:
@@ -206,8 +216,6 @@ def feet(b, planted, r):
         b[key] = place + move
         b[key][:, 1] = np.maximum(b[key][:, 1], 0.0)
         b["foot." + s] = yaw_turn(twist) @ turn
-        if planted:
-            b["foot." + s] = yaw_turn(np.full(len(turn), np.median(yaw)))
     return float(max(slid)) if slid else 0.0
 
 
@@ -233,18 +241,56 @@ def shape_of(b, step=1):
     return np.concatenate(rows + [b["hips"][::step, 1:2] * 4], 1)
 
 
-def close(b, ramps):
-    """Makes the last frame the same as the first, a little in every frame. ramps: for each foot, when it may move."""
+def close(b, ramps, goal=None):
+    """Makes the last frame the same as the first (or as the first of `goal`), a little in every frame.
+    ramps: for each foot, when it may move."""
     n = frames(b)
+    goal = goal or b
     line = np.linspace(0, 1, n)
     for k in turns_in(b):
         w = ramps[k[-1]] if k.startswith("foot") else line
-        b[k] = b[k] @ part(np.tile(b[k][-1].T @ b[k][0], (n, 1, 1)), w)
+        b[k] = b[k] @ part(np.tile(b[k][-1].T @ goal[k][0], (n, 1, 1)), w)
     for k in arrows_in(b):
-        b[k] = unit(b[k] + np.outer(line, b[k][0] - b[k][-1]))
-    b["hips"] = b["hips"] + np.outer(line, b["hips"][0] - b["hips"][-1])
+        b[k] = unit(b[k] + np.outer(line, goal[k][0] - b[k][-1]))
+    b["hips"] = b["hips"] + np.outer(line, goal["hips"][0] - b["hips"][-1])
     for s in SIDES:
-        b["stand." + s] = b["stand." + s] + np.outer(ramps[s], b["stand." + s][0] - b["stand." + s][-1])
+        b["stand." + s] = b["stand." + s] + np.outer(ramps[s], goal["stand." + s][0] - b["stand." + s][-1])
+
+
+def when_free(b, t):
+    """For each foot a ramp from 0 to 1 that rises only while the foot is in the air."""
+    out = {}
+    for s in SIDES:
+        free = np.concatenate([[0.0], np.cumsum(~b["down." + s][1:])])
+        out[s] = free / free[-1] if free[-1] > 0 else t
+    return out
+
+
+def join(a, b):
+    """b after a. The first frame of b is the last of a."""
+    return {k: (np.concatenate([v, b[k][1:]]) if isinstance(v, np.ndarray) and not k.startswith("shape") else v) for k, v in a.items()}
+
+
+def one_step(b):
+    """For a recording so short that no foot lands twice: one step, and the same step mirrored after it."""
+    left, right = ([i for i, _ in runs(b["down." + s]) if i > 0] for s in SIDES)
+    ways = [(i, j, False) for i in left for j in right if 0.17 * b["fps"] < j - i < 1.1 * b["fps"]]
+    ways += [(i, j, True) for i in right for j in left if 0.17 * b["fps"] < j - i < 1.1 * b["fps"]]
+    if not ways:
+        raise ValueError("no two landings were found")
+    i, j, other = min(ways, key=lambda w: w[1] - w[0])
+    if other:
+        b = mirror(b)
+    b = cut(dict(b), i, j + 1)
+    turn_all(b, -yaw_of(b["hips"][-1] - b["hips"][0]))
+    shift(b, np.array([(b["hips"][0][0] + b["hips"][-1][0]) / 2, 0, 0]))
+    far = np.array([0, 0, b["stand.R"][-1][2] - b["stand.L"][0][2]])
+    ahead = mirror(b)
+    shift(ahead, -far)
+    close(b, when_free(b, np.linspace(0, 1, frames(b))), ahead)
+    second = mirror(b)
+    shift(second, -far)
+    return join(b, second)
 
 
 def gait(b):
@@ -252,7 +298,12 @@ def gait(b):
     fps = b["fps"]
     lands = [i for i, _ in runs(b["down.L"]) if i > 0]
     if len(lands) < 2:
-        raise ValueError("no two landings of the left foot were found")
+        others = [i for i, _ in runs(b["down.R"]) if i > 0]
+        if len(others) > 1:
+            b, lands = mirror(b), others
+        else:
+            b = one_step(b)
+            lands = [0, frames(b) - 1]
     look = shape_of(b)
     v = np.gradient(look, axis=0) * fps * 0.1
     look = np.concatenate([look, v], 1)
@@ -268,10 +319,7 @@ def gait(b):
     trip[1] = 0.0
     for k in ("hips", "stand.L", "stand.R"):
         c[k] = c[k] - np.outer(t, trip)
-    ramps = {}
-    for s in SIDES:
-        free = np.concatenate([[0.0], np.cumsum(~c["down." + s][1:])])
-        ramps[s] = free / free[-1] if free[-1] > 0 else t
+    ramps = when_free(c, t)
     turn_all(c, -yaw_of(trip))
     close(c, ramps)
     middle = np.array([np.mean([np.mean(c["stand." + s][c["down." + s]][:, 0]) for s in SIDES]), 0, c["hips"][:, 2].mean()])
@@ -279,7 +327,7 @@ def gait(b):
     return c, {"trip": float(np.linalg.norm(trip)), "seconds": (j - i) / fps, "seam": float(seam)}
 
 
-def loop(b, least, most):
+def loop(b, least, most, still):
     """A stretch whose end looks like its beginning, faded into it."""
     fps = b["fps"]
     step = max(1, int(fps / 15))
@@ -289,14 +337,26 @@ def loop(b, least, most):
     look = np.concatenate([look, v], 1)
     a, z = int(least * fps / step), int(most * fps / step)
     best = (1e9, 0, 0)
-    for i in range(int(np.ceil(fade / step)), len(look) - a):
-        d = np.linalg.norm(look[i + a:i + z] - look[i], axis=1) - 0.0005 * np.arange(len(look[i + a:i + z]))
+    back = int(np.ceil(fade / step))
+    spots = np.concatenate([b["stand.L"], b["stand.R"]], 1)[::step]
+    for i in range(back, len(look) - a):
+        if still:
+            # Only as far as both feet stay where they are.
+            off = np.abs(spots[i - back:i + z] - spots[i - back]).max(1) > still
+            z_now = min(z, (int(np.argmax(off)) if off.any() else len(off)) - back)
+            if z_now <= a:
+                continue
+        else:
+            z_now = z
+        d = np.linalg.norm(look[i + a:i + z_now] - look[i], axis=1) - 0.0005 * np.arange(len(look[i + a:i + z_now]))
+        if not len(d):
+            continue
         k = int(np.argmin(d))
         if d[k] < best[0]:
             best = (d[k], i * step, (i + a + k) * step)
     seam, i, j = best
     if j == 0:
-        raise ValueError("the recording is too short for a loop of %.1f s" % least)
+        raise ValueError("no stretch of %.1f s for a loop" % least)
     c, before = cut(b, i, j + 1), cut(b, i - fade, i + 1)
     k = smooth(np.linspace(0, 1, fade + 1))
     for key in turns_in(b):
@@ -305,6 +365,11 @@ def loop(b, least, most):
         c[key][-fade - 1:] = unit(c[key][-fade - 1:] * (1 - k)[:, None] + before[key] * k[:, None])
     for key in ("hips", "stand.L", "stand.R"):
         c[key][-fade - 1:] = c[key][-fade - 1:] * (1 - k)[:, None] + before[key] * k[:, None]
+    if still:
+        for s in SIDES:
+            c["stand." + s] = np.tile(np.median(c["stand." + s], 0) * [1, 0, 1], (frames(c), 1))
+            c["foot." + s] = yaw_turn(np.full(frames(c), np.median(foot_parts(c["foot." + s])[0])))
+            c["down." + s] = np.ones(frames(c), bool)
     return c, {"seconds": (j - i) / fps, "seam": float(seam)}
 
 
@@ -332,7 +397,7 @@ def settle(b, where):
 def clip(m, r, tpose):
     """One clip. r is its recipe: kind "gait", "loop" or "once", and what README.md lists."""
     b = body(m, tpose)
-    fps = b["fps"]
+    fps = b["fps"] = r.get("fps", b["fps"])
     if "from" in r or "to" in r:
         b = cut(b, int(r.get("from", 0) * fps), int(r["to"] * fps) if "to" in r else frames(b))
     if r.get("mirror"):
@@ -342,16 +407,22 @@ def clip(m, r, tpose):
     if kind == "once" and "from" not in r and "to" not in r:
         b = cut(b, *busy(b))
     facts = {}
-    slid = feet(b, r.get("planted", kind == "loop"), r)
+    slid = feet(b, r)
     if kind == "gait":
         b, facts = gait(b)
+        # Whoever goes faster takes longer steps too, so a slower run can stand in for a fast one.
+        long = r.get("stretch", 1.0)
+        facts["trip"] *= long
+        for s in SIDES:
+            b["stand." + s] = b["stand." + s] * [1, 1, long]
     elif kind == "loop":
-        b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0))
+        b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0), 0.0 if r.get("planted") is False else r.get("still", 0.08))
         settle(b, "mean")
     else:
         facts = {"seconds": (frames(b) - 1) / fps}
         settle(b, r.get("face", "first"))
     facts["slid_before"] = slid
+    facts.update({k: b[k] for k in ("askew", "crooked") if k in b})
     # Measured again on what comes out, against ground that moves back evenly.
     back = np.outer(np.linspace(0, 1, frames(b)), [0, 0, facts.get("trip", 0.0)])
     facts["slid_after"] = max([float(np.linalg.norm(np.ptp((b["stand." + s] + back)[i:j, ::2], 0)))
@@ -385,7 +456,7 @@ def pack(b, r, facts):
         out["trip"] = round(facts["trip"], 4)
     # The ankles over the ground when the foot is flat, as the hips are measured from there.
     out["ankle"] = round(float(np.mean([b["shape." + s][0] for s in SIDES])), 4)
-    for q in ("arms", "time", "curl", "ends"):
+    for q in ("arms", "time", "curl", "ends", "lead"):
         if q in r:
             out[q] = r[q]
     out["rows"] = [round(float(v), 4) + 0.0 for v in rows.ravel()]

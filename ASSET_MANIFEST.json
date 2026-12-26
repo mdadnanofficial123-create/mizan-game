@@ -427,5 +427,16 @@
       4.2
     ],
     "notes": "11 vehicles. Made with tools/blender/vehicles.py. Own work"
+  },
+  {
+    "id": "recorded_motion",
+    "blender_name": "none",
+    "export_path": "godot_project/assets/ready/motion/*.json",
+    "dimensions_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "notes": "15 movements recorded from people. CMU Graphics Lab Motion Capture Database (free for all uses, may be in sold products, the motion data itself may not be sold), fitted with tools/motion/build.py. Credits in CREDITS.md beside them"
   }
 ]

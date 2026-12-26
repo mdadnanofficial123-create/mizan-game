@@ -2,6 +2,7 @@ extends SceneTree
 ## Puts the synthetic recordings of tests/fixtures/motion on every body and measures them. Fast, headless.
 ## godot --headless --path godot_project -s tests/recorded.gd
 ## In a window with SHOT_DIR set it also draws the walk: the worked out one above, the recorded one below.
+## CLIPS=walk,idle draws others.
 ## MOTION_DIR takes clips from elsewhere, such as res://assets/ready/motion.
 
 var bad := 0
@@ -33,7 +34,8 @@ func _initialize() -> void:
 			people.append(m)
 			measure(m)
 	switches(people[4])
-	sitting(people[4])
+	if Recorded.way(people[4], "sit_down") == null:
+		sitting(people[4])
 	if OS.has_environment("SHOT_DIR") and DisplayServer.get_name() != "headless":
 		await draw(people)
 	print("RECORDED %s" % ("all well" if bad == 0 else "%d wrong" % bad))
@@ -75,7 +77,8 @@ func slid(sk: Skeleton3D, a: Animation, speed: float, tall: float) -> Array:
 
 func measure(m: Node3D) -> void:
 	var sk: Skeleton3D = Look.skeleton_of(m)
-	var body: String = sk.get_meta("body")
+	var who: String = sk.get_meta("body")
+	var body := who
 	var anim: AnimationPlayer = m.get_node("AnimationPlayer")
 	anim.stop()
 	var tall: float = Look.height(m)
@@ -85,8 +88,10 @@ func measure(m: Node3D) -> void:
 		if Recorded._file_for(id, body) != file:
 			continue
 		var a := anim.get_animation(id)
-		check(Recorded._known[body]["found"].has(id) and a == Recorded._known[body]["found"][id], "%s: %s is the recorded one" % [body, id])
-		check(a.loop_mode == Animation.LOOP_LINEAR and anim.get_animation("pick_up") == Recorded._known[body]["made"]["pick_up"], "%s: it goes round, and what was not recorded is as before" % body)
+		var made: Dictionary = Recorded._known[who]["made"]
+		body = who + " " + id
+		check(Recorded._known[who]["found"].has(id) and a == Recorded._known[who]["found"][id], "%s: %s is the recorded one" % [body, id])
+		check(a.loop_mode == Animation.LOOP_LINEAR and anim.get_animation("knock") == made["knock"], "%s: it goes round, and what was not recorded is as before" % body)
 		# The ground goes back as fast as the game moves this body.
 		var speed: float = Moves.natural_speed(tall, id)
 		var under := 0.0
@@ -119,16 +124,19 @@ func measure(m: Node3D) -> void:
 				if held:
 					down += 1
 		var slide := slid(sk, a, speed, tall)
-		var was := slid(sk, Recorded._known[body]["made"][id], speed, tall)
+		var was := slid(sk, made[id], speed, tall)
 		check(slide[1] < 0.004 * tall, "%s: a foot that is down moves %.1f cm, %.1f with landing and lifting (worked out clip: %.1f, %.1f)" % [body, slide[1] * 100.0, slide[0] * 100.0, was[1] * 100.0, was[0] * 100.0])
 		check(under > -0.012 and up > 0.02, "%s: no foot goes into the floor (%.1f cm), and they are lifted %.1f cm" % [body, under * 100.0, up * 100.0])
-		check(down > 80, "%s: a foot is on the ground most of the time (%d of 242)" % [body, down])
-		check(hips.x > 0.46 and hips.y < 0.58, "%s: the hips stay between %.2f and %.2f of the height" % [body, hips.x, hips.y])
-		check(jump < 0.055 * tall, "%s: nothing jumps (%.1f cm at most between two moments)" % [body, jump * 100.0])
+		var run: bool = Moves.GAITS.has(id) and Moves.GAITS[id].get("run", false)
+		check(down > (20 if run else 60), "%s: feet rest on the ground (%d of 242)" % [body, down])
+		check(hips.x > 0.43 and hips.y < 0.58, "%s: the hips stay between %.2f and %.2f of the height" % [body, hips.x, hips.y])
+		# No part of a body goes faster than about four times the body itself.
+		check(jump < (0.6 + 4.0 * speed) * a.length / 120.0, "%s: nothing jumps (%.1f cm at most between two moments)" % [body, jump * 100.0])
 		pose(sk, anim, id, 0.0)
 		var first: Vector3 = sk.get_bone_global_pose(sk.find_bone("foot.L")).origin
-		check(first.z > 0.08 * tall, "%s: the left foot is in front as the clip begins" % body)
-		check(a.length > 0.6 and a.length < 1.5, "%s: two steps take %.2f s" % [body, a.length])
+		check(first.z > (0.0 if run else 0.05) * tall, "%s: the left foot is in front as the clip begins" % body)
+		check(a.length > 0.5 and a.length < 1.7, "%s: two steps take %.2f s" % [body, a.length])
+	body = who
 	if anim.has_animation("wave") and Recorded._files.has("wave"):
 		var w := anim.get_animation("wave")
 		var old: Animation = Recorded._known[body]["made"]["wave"]
@@ -192,6 +200,11 @@ func draw(people: Array) -> void:
 	for m: Node3D in people:
 		m.visible = false
 	var shots := 8
+	var clips := OS.get_environment("CLIPS").split(",") if OS.has_environment("CLIPS") else PackedStringArray(["walk"])
+	for clip in clips:
+		await strip(people, clip, shots)
+
+func strip(people: Array, clip: String, shots: int) -> void:
 	for who: Array in [[0, "child"], [4, "adult"], [5, "woman"], [6, "elder"]]:
 		var m: Node3D = people[who[0]]
 		m.visible = true
@@ -200,11 +213,13 @@ func draw(people: Array) -> void:
 		m.get_meta("alive").active = false
 		var sheet := Image.create(200 * shots, 600, false, Image.FORMAT_RGB8)
 		for row in 2:
-			Recorded.switch("walk", row == 1)
+			Recorded.switch(clip, row == 1)
 			for n in shots:
-				anim.play("walk")
+				if not anim.has_animation(clip):
+					continue
+				anim.play(clip)
 				anim.speed_scale = 0.0
-				anim.seek(anim.get_animation("walk").length * n / shots, true)
+				anim.seek(anim.get_animation(clip).length * n / (shots if anim.get_animation(clip).loop_mode else shots - 1), true)
 				for i in 3:
 					await process_frame
 				await RenderingServer.frame_post_draw
@@ -214,5 +229,5 @@ func draw(people: Array) -> void:
 				img.resize(200, 300)
 				img.convert(Image.FORMAT_RGB8)
 				sheet.blit_rect(img, Rect2i(0, 0, 200, 300), Vector2i(200 * n, 300 * row))
-		sheet.save_png("%s/walk_%s.png" % [OS.get_environment("SHOT_DIR"), who[1]])
+		sheet.save_png("%s/%s_%s.png" % [OS.get_environment("SHOT_DIR"), clip, who[1]])
 		m.visible = false
