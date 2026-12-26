@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the rooms, the shared insides and the new front doors.
-## godot --path godot_project --resolution 1280x720 -s tests/places.gd    Env: SHOT_DIR, ONLY (names, comma separated)
+## godot --path godot_project --resolution 1280x720 -s tests/places.gd    Env: SHOT_DIR, ONLY (names, comma separated), TWICE=1 (builds the city a second time first)
 
 var g: Node
 var cam := Camera3D.new()
@@ -29,6 +29,11 @@ func _initialize() -> void:
 	var from := Time.get_ticks_msec()
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await create_timer(4.0).timeout
+	if OS.has_environment("TWICE"):  # As after the main menu, or after going back to it: the city is built again.
+		change_scene_to_file("res://scenes/main_menu.tscn")
+		await create_timer(3.0).timeout
+		change_scene_to_file("res://scenes/courtyard.tscn")
+		await create_timer(4.0).timeout
 	g = current_scene
 	print("LOADED in ", Time.get_ticks_msec() - from, " ms, people ", g.crowd.strangers.size(), ", fronts ", g.world.fronts.size())
 	g.city.director.gap = 1e9

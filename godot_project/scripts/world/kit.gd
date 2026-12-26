@@ -344,7 +344,10 @@ static func finish() -> void:
 		var mesh: ArrayMesh = _drafts.pop_back()
 		if mesh.get_reference_count() > (2 if mesh.has_meta("cached") else 1):
 			real(mesh)
-			mesh.remove_meta("plain")  # The graphics card has it now. A second copy would only fill the memory.
+			# The graphics card has it now, and a second copy would only fill the memory. Not so for pieces that are used
+			# again: the city is built anew after the main menu, and is joined together from them.
+			if not mesh.has_meta("cached"):
+				mesh.remove_meta("plain")
 
 ## For the bots, which have no screen (LEAN_MESHES=1): joined shapes are worked out in full but only their outline is kept. A city
 ## then needs a fraction of the memory. Tests that look at shapes, such as solid and signs, must run without it.
