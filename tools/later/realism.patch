@@ -1,0 +1,266 @@
+diff --git a/godot_project/assets/shaders/glass.gdshader b/godot_project/assets/shaders/glass.gdshader
+new file mode 100644
+index 0000000..765b998
+--- /dev/null
++++ b/godot_project/assets/shaders/glass.gdshader
+@@ -0,0 +1,23 @@
++shader_type spatial;
++render_mode cull_disabled;
++// Windscreens and shop windows: clear when one looks straight through, a mirror of sky and street from the side.
++uniform vec4 tint : source_color = vec4(0.1, 0.13, 0.14, 0.3);
++uniform float warm = 0.0;
++
++void fragment() {
++	float face = abs(dot(NORMAL, VIEW));
++	float edge = 1.0 - face;
++	float mirror = edge * edge * edge * edge * edge;
++	ALBEDO = tint.rgb;
++	ALPHA = mix(tint.a, 0.94, mirror);
++	ROUGHNESS = 0.03;
++	SPECULAR = 0.85;
++	METALLIC = 0.25 * mirror;
++	// The houses across the street stand dark in the lower part of the mirror.
++	vec3 way = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
++	float turn = atan(way.x, way.z);
++	float roofs = 0.16 + 0.07 * sin(turn * 7.0) + 0.05 * sin(turn * 19.0);
++	AO = mix(0.35, 1.0, smoothstep(roofs - 0.04, roofs + 0.04, way.y));
++	AO_LIGHT_AFFECT = 0.0;
++	EMISSION = vec3(1.0, 0.70, 0.40) * warm * (0.4 + 0.6 * face);
++}
+diff --git a/godot_project/assets/shaders/ground.gdshader b/godot_project/assets/shaders/ground.gdshader
+index e7fdbc8..f1c9483 100644
+--- a/godot_project/assets/shaders/ground.gdshader
++++ b/godot_project/assets/shaders/ground.gdshader
+@@ -6,6 +6,11 @@ uniform sampler2DArray skins : filter_linear_mipmap_anisotropic, repeat_enable;
+ uniform float kind = 8.0;
+ uniform float metres = 3.0;
+ uniform float slab = 0.0;
++uniform float road = 0.0; // 1: a road with lanes. Its wear follows the lines on which vehicles drive.
++uniform float mark = 0.0; // 1: old paint on that road.
++uniform vec3 paint : source_color = vec3(0.7);
++uniform float columns[9]; // Where the middles of the roads lie, as in roads.gd.
++uniform float rows[9];
+ global uniform float wet;
+ global uniform float rain_now;
+ varying vec3 world;
+@@ -14,6 +19,10 @@ void vertex() {
+ 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ }
+ 
++float hash(vec2 p) {
++	return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5);
++}
++
+ float ring(vec2 p) {
+ 	vec2 cell = floor(p);
+ 	float r = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+@@ -53,6 +62,65 @@ void fragment() {
+ 	slope += (s.gb - 0.5) * 2.0;
+ 	vec3 col = tint * (s.r * s.r * 2.6 + 0.35) * (0.84 + 0.32 * coarse) * shade;
+ 	float rough = s.a;
++	float spots = texture(grain, w * 0.11 + 0.7).r;
++	if (slab > 0.0) { // Steps and rain leave darker places on the stones.
++		col *= 1.0 - 0.20 * smoothstep(0.52, 0.75, spots);
++		rough += (coarse - 0.5) * 0.25;
++	}
++	if (road > 0.5) {
++		vec2 off = vec2(1e4);
++		for (int i = 0; i < 9; i++) {
++			if (abs(w.x - columns[i]) < abs(off.x)) off.x = w.x - columns[i];
++			if (abs(w.y - rows[i]) < abs(off.y)) off.y = w.y - rows[i];
++		}
++		// Across the road, along it, and how far the next junction is.
++		bool south = abs(off.y) > 3.5;
++		float across = south ? off.x : off.y;
++		float along = south ? w.y : w.x;
++		float gone = south ? abs(off.y) : abs(off.x);
++		float lanes = smoothstep(3.5, 6.0, gone);
++		float busy = 1.0 - smoothstep(7.0, 26.0, gone); // Where vehicles brake and wait.
++		float side = abs(across);
++		vec2 tyre = (vec2(side) - vec2(1.0, 2.5)) / 0.30;
++		float wheel = (exp(-tyre.x * tyre.x) + exp(-tyre.y * tyre.y)) * lanes * (0.65 + 0.7 * coarse);
++		float drip = exp(-pow(abs(side - 1.75) / 0.34, 2.0)) * lanes * (0.25 + 0.75 * busy) * smoothstep(0.35, 0.65, spots);
++		vec2 px = max(fwidth(w), vec2(0.0005));
++		// Places that were dug up and closed with fresh tar.
++		vec2 cell = vec2(floor(along / 13.0), step(0.0, across) + (south ? 7.0 : 3.0) + floor((south ? w.x : w.y) / 20.0));
++		float luck = hash(cell);
++		if (luck > 0.62 && gone > 9.0) {
++			vec2 mid = vec2((cell.x + 0.3 + 0.4 * hash(cell + 3.0)) * 13.0, sign(across) * (1.3 + hash(cell + 9.0) * 0.9));
++			vec2 far = abs(vec2(along, across) - mid) - vec2(0.8 + 1.6 * hash(cell + 5.0), 0.45 + 0.5 * hash(cell + 6.0));
++			float out_ = max(far.x, far.y);
++			float soft = px.x + px.y;
++			float inner = 1.0 - smoothstep(-soft, soft, out_);
++			float seam = (1.0 - smoothstep(0.02, 0.035 + soft, abs(out_))) * clamp(1.0 - soft * 6.0, 0.0, 1.0);
++			col = mix(col, col * 0.76, inner);
++			col *= 1.0 - 0.45 * seam;
++			rough = mix(rough, 0.55, seam);
++		}
++		// Cracks wander along the height lines of a noise.
++		float line = abs(texture(grain, w * 0.055 + 0.13).r - 0.5) + abs(s.r - 0.4) * 0.012;
++		float thin = fwidth(line);
++		float crack = (1.0 - smoothstep(0.0015, 0.004 + thin, line)) * smoothstep(0.50, 0.62, texture(grain, w * 0.017 + 0.5).r) * clamp(1.0 - thin * 90.0, 0.0, 1.0);
++		col *= 1.0 - 0.55 * crack;
++		// Tyres polish their tracks and leave rubber where they brake.
++		col *= 1.0 + wheel * mix(0.13, -0.16, busy);
++		rough -= wheel * 0.17;
++		slope *= 1.0 - 0.45 * clamp(wheel, 0.0, 1.0);
++		col *= 1.0 - 0.42 * drip;
++		rough -= drip * 0.14;
++		float gutter = smoothstep(2.85, 3.5, side) * lanes * (0.5 + 0.8 * spots);
++		col = mix(col, vec3(0.105, 0.092, 0.074), gutter * 0.55);
++		rough = mix(rough, 0.95, gutter * 0.5);
++		if (mark > 0.5) { // The paint is gone where the stones stand out and where the tyres run.
++			float left = smoothstep(0.30, 0.50, 0.38 + (0.42 - s.r) * 0.55 + (texture(grain, w * 0.30).r - 0.5) * 0.65 + (coarse - 0.5) * 0.3 - wheel * 0.07);
++			vec3 old = paint * (0.80 + 0.30 * s.r) * (1.0 - 0.16 * wheel);
++			col = mix(col, old, 0.10 + 0.78 * left);
++			rough = mix(rough, 0.62, left);
++			slope *= 1.0 - 0.5 * left;
++		}
++	}
+ 	if (wet > 0.01) {
+ 		// Rain darkens the ground and gathers in the low places.
+ 		float pool = smoothstep(0.62 - wet * 0.16, 0.7 - wet * 0.14, texture(grain, w * 0.035 + 0.4).r) * wet;
+@@ -64,7 +132,7 @@ void fragment() {
+ 		}
+ 	}
+ 	ALBEDO = col;
+-	ROUGHNESS = rough;
++	ROUGHNESS = clamp(rough, 0.05, 1.0);
+ 	if (near > 0.0) {
+ 		vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+ 		NORMAL = normalize((VIEW_MATRIX * vec4(n + vec3(slope.x, 0.0, slope.y) * near, 0.0)).xyz);
+diff --git a/godot_project/assets/shaders/surface.gdshader b/godot_project/assets/shaders/surface.gdshader
+index 2d1848e..bf307df 100644
+--- a/godot_project/assets/shaders/surface.gdshader
++++ b/godot_project/assets/shaders/surface.gdshader
+@@ -70,7 +70,11 @@ void fragment() {
+ 			ALBEDO *= mix(vec3(1.0), vec3(0.70, 0.665, 0.61), streak * worn);
+ 			ALBEDO *= mix(vec3(1.0), vec3(0.62, 0.57, 0.50), splash * 0.75 * worn);
+ 		}
+-		ROUGHNESS = clamp(s.a * (0.4 + 0.667 * rough), 0.05, 1.0);
++		ROUGHNESS = clamp(s.a * (0.4 + 0.667 * rough) + (big - 0.5) * 0.16, 0.05, 1.0);
++		if (worn > 0.0 && k == 3) { // Painted wood out of doors: half gloss where hands and rain polish it, dull elsewhere.
++			ROUGHNESS = clamp(0.75 + (s.a - 0.7) * 0.5 + (big - 0.5) * 0.5, 0.65, 0.85);
++			ALBEDO *= 0.93 + 0.14 * texture(patches, vec2(dot(world, b) * 0.9, dot(world, t) * 0.06)).r;
++		}
+ 		float near = 1.0 - smoothstep(25.0, 70.0, -VERTEX.z);
+ 		if (near > 0.0) {
+ 			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + (t * slope.x + b * slope.y) * near), 0.0)).xyz);
+diff --git a/godot_project/scripts/world/car.gd b/godot_project/scripts/world/car.gd
+index 24a8ad8..9369325 100644
+--- a/godot_project/scripts/world/car.gd
++++ b/godot_project/scripts/world/car.gd
+@@ -63,15 +63,8 @@ static func _light(car: Node3D, kind: String) -> void:
+ 	Kit.fade_far(mi, 90.0, 15.0)
+ 	car.add_child(mi)
+ 
+-static func glass() -> StandardMaterial3D:
+-	if _glass == null:
+-		_glass = StandardMaterial3D.new()
+-		_glass.albedo_color = Color(0.035, 0.05, 0.06, 0.62)
+-		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+-		_glass.roughness = 0.04
+-		_glass.metallic_specular = 0.8
+-		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+-	return _glass
++static func glass() -> ShaderMaterial:
++	return Kit.glass_mat(Color(0.03, 0.042, 0.05, 0.66))
+ 
+ ## `driven`: somebody sits at the wheel.
+ static func build(kind: String, color: Color, driven := false) -> Node3D:
+diff --git a/godot_project/scripts/world/kit.gd b/godot_project/scripts/world/kit.gd
+index bdd38bb..eb984a3 100644
+--- a/godot_project/scripts/world/kit.gd
++++ b/godot_project/scripts/world/kit.gd
+@@ -158,6 +158,30 @@ static func window_mat() -> ShaderMaterial:
+ 		_mats["window"] = m
+ 	return _mats["window"]
+ 
++## Asphalt with worn lanes, or the old paint on it. The lines of the roads come from roads.gd.
++static func road_mat(color: Color, columns: Array, rows: Array, paint := Color.TRANSPARENT) -> ShaderMaterial:
++	var key := "road%s%s" % [color.to_html(), paint.to_html()]
++	if not _mats.has(key):
++		var m: ShaderMaterial = ground_mat(color).duplicate()
++		m.set_shader_parameter("road", 1.0)
++		m.set_shader_parameter("mark", 1.0 if paint.a > 0.0 else 0.0)
++		m.set_shader_parameter("paint", paint)
++		m.set_shader_parameter("columns", PackedFloat32Array(columns))
++		m.set_shader_parameter("rows", PackedFloat32Array(rows))
++		_mats[key] = m
++	return _mats[key]
++
++## Glass that mirrors more the flatter one looks at it. `warm` is light from the room behind it.
++static func glass_mat(color: Color, warm := 0.0) -> ShaderMaterial:
++	var key := "glass%s%s" % [color.to_html(), warm]
++	if not _mats.has(key):
++		var m := ShaderMaterial.new()
++		m.shader = load("res://assets/shaders/glass.gdshader")
++		m.set_shader_parameter("tint", color)
++		m.set_shader_parameter("warm", warm)
++		_mats[key] = m
++	return _mats[key]
++
+ ## The fronts of the far city.
+ static func tower_mat() -> ShaderMaterial:
+ 	if not _mats.has("tower"):
+diff --git a/godot_project/scripts/world/rooms.gd b/godot_project/scripts/world/rooms.gd
+index 7ab88a8..ecb4303 100644
+--- a/godot_project/scripts/world/rooms.gd
++++ b/godot_project/scripts/world/rooms.gd
+@@ -27,7 +27,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
+ 		for x: float in [-mid, mid]:
+ 			var p: Vector3 = at.call(x, hd)
+ 			Kit.box(w, Vector3(ww, 0.8, 0.25) if side % 2 == 0 else Vector3(0.25, 0.8, ww), p + Vector3(0, 0.4, 0), paint, true)
+-			var pane := Kit.box(w, Vector3(ww, 1.6, 0.04) if side % 2 == 0 else Vector3(0.04, 1.6, ww), p + Vector3(0, 1.6, 0), w.Fittings.glass(), true)
++			var pane := Kit.box(w, Vector3(ww, 1.6, 0.04) if side % 2 == 0 else Vector3(0.04, 1.6, ww), p + Vector3(0, 1.6, 0), Kit.glass_mat(Color(0.20, 0.26, 0.27, 0.20), 0.03), true)
+ 			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ 	w._wall(at.call(-hw, hd), at.call(hw, hd), H, paint, gaps, 0.25, 2.4)
+ 	w._wall(at.call(-hw, -hd), at.call(hw, -hd), H, paint)
+diff --git a/godot_project/scripts/world/streets.gd b/godot_project/scripts/world/streets.gd
+index 44ff062..aea5d5d 100644
+--- a/godot_project/scripts/world/streets.gd
++++ b/godot_project/scripts/world/streets.gd
+@@ -7,7 +7,7 @@ const Roads := preload("res://scripts/world/roads.gd")
+ 
+ const ASPHALT := Color("55585d")
+ const PAVING := Color("b3aea3")
+-const PAINT := Color("e4e2da")
++const PAINT := Color("c9c6ba")
+ const KERB := Color("c8c5bc")
+ const METAL := Color("3b4046")
+ 
+@@ -43,7 +43,7 @@ static func build(w: Node3D) -> void:
+ 	else:
+ 		w._flat(Vector2(420, 310), Vector3(0, 0, -55), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+ 		w._flat(Vector2(420, 66), Vector3(0, 0, 177), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+-	var tar := Kit.ground_mat(ASPHALT)
++	var tar := Kit.road_mat(ASPHALT, Roads.COLUMNS, Roads.ROWS)
+ 	for e: Array in Roads.edges():
+ 		var a := Roads.at(e[0])
+ 		var b := Roads.at(e[1])
+@@ -88,11 +88,12 @@ static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:
+ 	var length := from.distance_to(Roads.at(b))
+ 	var along := absf(d.x) > 0.5
+ 	var kerb := Kit.mat(KERB)
++	var paint := Kit.road_mat(ASPHALT, Roads.COLUMNS, Roads.ROWS, PAINT)
+ 	if Roads.bridge(a, b):
+ 		_bridge(w, from.x)
+ 	var k := 8.5
+ 	while k < length - 7.5:
+-		w._flat(Vector2(1.5, 0.14) if along else Vector2(0.14, 1.5), from + d * k, PAINT, 0.03)
++		w._flat(Vector2(1.5, 0.14) if along else Vector2(0.14, 1.5), from + d * k, PAINT, 0.03, paint)
+ 		k += 3.0
+ 	var run := length - 11.6
+ 	for s: float in [-1.0, 1.0]:
+@@ -102,9 +103,9 @@ static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:
+ 		if Roads.neighbours(n).size() < 3:
+ 			continue
+ 		for i in 6:
+-			w._flat(Vector2(1.6, 0.55) if along else Vector2(0.55, 1.6), end[0] + end[1] * 4.8 + side * (-2.75 + i * 1.1), PAINT, 0.032)
++			w._flat(Vector2(1.6, 0.55) if along else Vector2(0.55, 1.6), end[0] + end[1] * 4.8 + side * (-2.75 + i * 1.1), PAINT, 0.032, paint)
+ 		if Roads.open(a, b):
+-			w._flat(Vector2(0.3, 3.2) if along else Vector2(3.2, 0.3), end[0] + end[1] * 6.2 - Roads.right_of(end[1]) * 1.75, PAINT, 0.032)
++			w._flat(Vector2(0.3, 3.2) if along else Vector2(3.2, 0.3), end[0] + end[1] * 6.2 - Roads.right_of(end[1]) * 1.75, PAINT, 0.032, paint)
+ 	var count := int(length / 17.0)
+ 	for i in count:
+ 		var s := 1.0 if i % 2 == 0 else -1.0

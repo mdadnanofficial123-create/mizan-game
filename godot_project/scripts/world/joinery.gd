@@ -3,6 +3,7 @@ extends RefCounted
 ## its footprint, looks to +Z, and fills the size it is given. furnish.gd, house.gd, rooms.gd and interiors.gd use it.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Indoor := preload("res://scripts/world/indoor.gd")
 const OAK := Color("a57a52")
 const WALNUT := Color("6f4d34")
 const CREAM := Color("efe9dc")
@@ -150,6 +151,8 @@ static func weld(root: Node3D) -> Array:
 		var paint := PackedColorArray()
 		paint.resize(pile["v"].size() - pile["c"].size())
 		paint.fill(tint)
+		if mi.has_meta("painted"):  # From Blender, with a colour for each corner.
+			paint = a[Mesh.ARRAY_COLOR]
 		pile["c"].append_array(paint)
 	var out := []
 	for use: Material in piles:
@@ -173,75 +176,15 @@ static func weld(root: Node3D) -> Array:
 # --- Seats -------------------------------------------------------------------
 
 static func sofa(n: Node3D, s: Vector3, c: Color, seats := 0) -> void:
-	seats = seats if seats > 0 else maxi(1, roundi((s.x - 0.35) / 0.75))
-	var arm := clampf(s.x * 0.09, 0.14, 0.2)
-	var seat := minf(s.y * 0.53, 0.42)
-	var inner := s.x - arm * 2.0
-	_box(n, Vector3(s.x - 0.04, seat * 0.42, s.z - 0.06), Vector3(0, seat * 0.42, 0), c.darkened(0.18), 0.9, 8)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			_turned(n, [Vector2(0.016, 0), Vector2(0.028, seat * 0.22), Vector2(0, seat * 0.22)], Vector3(x * (s.x / 2.0 - 0.09), 0, z * (s.z / 2.0 - 0.09)), WALNUT)
-		cushion(n, Vector3(arm, s.y * 0.50, s.z - 0.02), Vector3(x * (s.x - arm) / 2.0, seat * 0.22 + s.y * 0.25, 0), c.darkened(0.06), 0.42)
-		cushion(n, Vector3(arm + 0.035, 0.09, s.z), Vector3(x * (s.x - arm) / 2.0, seat * 0.22 + s.y * 0.50, 0), c, 0.45)
-	cushion(n, Vector3(s.x - 0.06, s.y * 0.72, 0.17), Vector3(0, seat * 0.22 + s.y * 0.40, -s.z / 2.0 + 0.09), c.darkened(0.1), 0.38)
-	for i in seats:
-		var w := inner / seats
-		var x := (i - (seats - 1) / 2.0) * w
-		cushion(n, Vector3(w - 0.012, 0.17, s.z - 0.24), Vector3(x, seat - 0.045, 0.10), c, 0.36)
-		var back := cushion(n, Vector3(w - 0.02, s.y * 0.50, 0.19), Vector3(x, seat + s.y * 0.20, -s.z / 2.0 + 0.25), c.lightened(0.04), 0.44)
-		back.rotation.x = -0.14
-		# A seam with buttons.
-		for k: float in [-0.22, 0.22]:
-			Kit.blob(n, Vector3(x + k * w, seat + s.y * 0.24, -s.z / 2.0 + 0.335), Vector3(0.012, 0.012, 0.006), Kit.mat(c.darkened(0.3)), 8)
+	seats = clampi(seats if seats > 0 else roundi((s.x - 0.35) / 0.6), 1, 3)
+	Indoor.model(n, "sofa%d" % seats, [c, WALNUT], Vector3.ZERO, 0.0, Vector3(s.x / [0.92, 1.55, 2.15][seats - 1], s.y / 0.85, s.z / 0.92))
 
 ## `cloth` alpha 0 leaves the seat bare wood.
 static func chair(n: Node3D, s: Vector3, wood: Color, cloth: Color) -> void:
-	var high := minf(0.46, s.y * 0.5) - (0.05 if cloth.a > 0.0 else 0.0)
-	var hx := s.x / 2.0 - 0.025
-	var hz := s.z / 2.0 - 0.025
-	for x: float in [-1.0, 1.0]:
-		_rod(n, Vector3(x * hx, 0, hz), Vector3(x * hx, high, hz - 0.01), 0.018, wood, 0.6)
-		_rod(n, Vector3(x * hx, 0, -hz - 0.02), Vector3(x * hx, high, -hz), 0.018, wood, 0.6)
-		_rod(n, Vector3(x * hx, high, -hz), Vector3(x * hx * 0.95, s.y, -hz - 0.07), 0.017, wood, 0.6)
-		_rod(n, Vector3(x * hx, high * 0.36, hz), Vector3(x * hx, high * 0.36, -hz), 0.010, wood, 0.6)
-	_rod(n, Vector3(-hx, high * 0.36, 0), Vector3(hx, high * 0.36, 0), 0.010, wood, 0.6)
-	_wood(n, Vector3(s.x, 0.035, s.z), Vector3(0, high, 0), wood)
-	for z: float in [-hz, hz]:
-		_wood(n, Vector3(s.x - 0.05, 0.05, 0.018), Vector3(0, high - 0.045, z), wood)
-	if cloth.a > 0.0:
-		cushion(n, Vector3(s.x - 0.03, 0.06, s.z - 0.03), Vector3(0, high + 0.035, 0.005), cloth, 0.42)
-	var rise := s.y - high
-	for i in 2:  # Bent rails at the top and in the middle.
-		var y := high + rise * (0.92 if i == 0 else 0.35)
-		var z := -hz - 0.07 * (y - high) / rise
-		var last := Vector3.ZERO
-		for k in 7:
-			var t := k / 6.0 * 2.0 - 1.0
-			var p := Vector3(t * hx * 0.95, y, z - 0.03 * (1.0 - t * t))
-			if k > 0:
-				var bar := _box(n, Vector3(p.distance_to(last) + 0.012, 0.075 if i == 0 else 0.04, 0.018), (p + last) / 2.0, wood, 0.6, 0)
-				bar.rotation.y = -atan2(p.z - last.z, p.x - last.x)
-			last = p
-	for k in 5:
-		var t := (k - 2) / 2.6
-		var bow := -0.03 * (1.0 - t * t)
-		_rod(n, Vector3(t * hx, high + rise * 0.36, -hz - 0.025 + bow), Vector3(t * hx, high + rise * 0.90, -hz - 0.063 + bow), 0.007, wood, 0.6)
+	Indoor.model(n, "chair", [wood, cloth if cloth.a > 0.0 else wood], Vector3.ZERO, 0.0, Vector3(s.x / 0.44, s.y / 0.92, s.z / 0.45))
 
 static func office_chair(n: Node3D, s: Vector3, c: Color) -> void:
-	for i in 5:
-		var a := TAU * i / 5.0
-		var p := Vector3(cos(a), 0, sin(a)) * s.x * 0.48
-		_rod(n, Vector3(0, 0.10, 0), p + Vector3(0, 0.07, 0), 0.016, DARK)
-		var wheel := _turned(n, [Vector2(0.028, -0.012), Vector2(0.028, 0.012), Vector2(0, 0.012)], p + Vector3(0, 0.03, 0), DARK, 0.4, 12)
-		wheel.rotation = Vector3(PI / 2.0, 0, 0)
-	_rod(n, Vector3(0, 0.08, 0), Vector3(0, 0.40, 0), 0.026, STEEL, 0.3)
-	cushion(n, Vector3(s.x * 0.94, 0.09, s.x * 0.9), Vector3(0, 0.46, 0), c, 0.45)
-	var back := cushion(n, Vector3(s.x * 0.86, 0.5, 0.08), Vector3(0, 0.80, -s.x * 0.42), c, 0.45)
-	back.rotation.x = -0.14
-	_rod(n, Vector3(0, 0.42, -0.1), Vector3(0, 0.7, -s.x * 0.48), 0.016, DARK)
-	for x: float in [-1.0, 1.0]:
-		_rod(n, Vector3(x * s.x * 0.42, 0.44, 0), Vector3(x * s.x * 0.50, 0.64, 0), 0.011, DARK)
-		cushion(n, Vector3(0.05, 0.03, 0.24), Vector3(x * s.x * 0.50, 0.655, 0), DARK, 0.45, 0)
+	Indoor.model(n, "office_chair", [c], Vector3.ZERO, 0.0, Vector3(s.x / 0.62, s.y / 1.1 if s.y > 0.7 else 1.0, s.x / 0.62))
 
 static func stool(n: Node3D, high: float, r: float, wood: Color, cloth: Color) -> void:
 	for i in 4:
@@ -257,6 +200,9 @@ static func stool(n: Node3D, high: float, r: float, wood: Color, cloth: Color) -
 # --- Tables ------------------------------------------------------------------
 
 static func table(n: Node3D, s: Vector3, c: Color, drawers := 0) -> void:
+	if drawers == 0 and s.y > 0.6 and s.x > 0.9:
+		Indoor.model(n, "table", [c], Vector3.ZERO, 0.0, Vector3(s.x / 1.6, s.y / 0.76, s.z / 0.9))
+		return
 	_wood(n, Vector3(s.x, 0.032, s.z), Vector3(0, s.y - 0.016, 0), c)
 	_wood(n, Vector3(s.x - 0.03, 0.014, s.z - 0.03), Vector3(0, s.y - 0.039, 0), c.darkened(0.12))
 	var r := clampf(s.y * 0.045, 0.02, 0.036)
@@ -272,13 +218,7 @@ static func table(n: Node3D, s: Vector3, c: Color, drawers := 0) -> void:
 
 ## A round table on one foot, as in a cafe.
 static func round_table(n: Node3D, r: float, high: float, c: Color) -> void:
-	_turned(n, [Vector2(0, high - 0.035), Vector2(r * 0.94, high - 0.035), Vector2(r, high - 0.025), Vector2(r, high - 0.008), Vector2(r * 0.985, high), Vector2(0, high)], Vector3.ZERO, c, 0.5, 32)
-	_turned(n, [Vector2(0.05, 0.05), Vector2(0.032, 0.1), Vector2(0.03, high * 0.4), Vector2(0.045, high * 0.5), Vector2(0.03, high * 0.6), Vector2(0.034, high - 0.1), Vector2(0.09, high - 0.035), Vector2(0, high - 0.035)], Vector3.ZERO, DARK, 0.5)
-	for i in 4:
-		var a := TAU * i / 4.0 + PI / 4.0
-		var d := Vector3(cos(a), 0, sin(a))
-		_rod(n, Vector3(0, 0.09, 0), d * r * 0.55 + Vector3(0, 0.03, 0), 0.017, DARK, 0.5)
-		_turned(n, [Vector2(0.024, 0), Vector2(0.02, 0.02), Vector2(0, 0.024)], d * r * 0.55, DARK, 0.5, 10)
+	Indoor.model(n, "cafe_table", [c.lerp(CREAM, 0.6)], Vector3.ZERO, 0.0, Vector3(r / 0.376, high / 0.757, r / 0.376))
 
 # --- Cupboards ---------------------------------------------------------------
 
@@ -355,33 +295,13 @@ static func bookcase(n: Node3D, s: Vector3, c: Color, tones: Array, shelves := 0
 			books(n, x0, x0 + (s.x - 0.026) / bays - 0.05, y + 0.011, 0.0, s.z - 0.05, room, luck, tones)
 
 static func tv_unit(n: Node3D, s: Vector3, c: Color) -> void:
-	case(n, s, c, ["door", "open", "drawers"] if s.x > 1.3 else ["door", "door"], 0.08, DARK)
-	_box(n, Vector3(0.34, 0.05, s.z * 0.5), Vector3(-s.x * 0.02, s.y * 0.36, s.z * 0.2), DARK, 0.4, 0)
+	Indoor.model(n, "tv_unit", [c], Vector3.ZERO, 0.0, Vector3(s.x / 1.9, s.y / 0.55, s.z / 0.45))
 
 # --- Beds --------------------------------------------------------------------
 
-static func bed(n: Node3D, s: Vector3, wood: Color, cloth: Color, pillows := 1) -> void:
-	var hz := s.z / 2.0
-	var top := 0.50
-	for x: float in [-1.0, 1.0]:
-		_wood(n, Vector3(0.035, 0.20, s.z - 0.1), Vector3(x * (s.x / 2.0 - 0.02), 0.27, 0), wood)
-		_turned(n, [Vector2(0.03, 0), Vector2(0.034, 0.62), Vector2(0.045, 0.66), Vector2(0.02, 0.69), Vector2(0.038, 0.74), Vector2(0, 0.785)], Vector3(x * (s.x / 2.0 - 0.03), 0, hz - 0.035), wood)
-		_turned(n, [Vector2(0.03, 0), Vector2(0.034, s.y - 0.12), Vector2(0.045, s.y - 0.08), Vector2(0.02, s.y - 0.05), Vector2(0.04, s.y), Vector2(0, s.y + 0.04)], Vector3(x * (s.x / 2.0 - 0.03), 0, -hz + 0.035), wood)
-	_wood(n, Vector3(s.x - 0.08, 0.34, 0.03), Vector3(0, 0.42, hz - 0.035), wood)
-	_wood(n, Vector3(s.x - 0.08, s.y - 0.36, 0.03), Vector3(0, 0.28 + (s.y - 0.36) / 2.0, -hz + 0.035), wood)
-	for i in 3:  # Panels in the head.
-		var w := (s.x - 0.2) / 3.0
-		_wood(n, Vector3(w - 0.04, s.y - 0.72, 0.012), Vector3((i - 1) * w, 0.34 + s.y * 0.36, -hz + 0.055), wood.lightened(0.07))
-	_wood(n, Vector3(s.x - 0.02, 0.045, 0.06), Vector3(0, s.y - 0.09, -hz + 0.035), wood.lightened(0.04))
-	cushion(n, Vector3(s.x - 0.08, 0.22, s.z - 0.12), Vector3(0, top - 0.11, 0), CREAM, 0.3)
-	cushion(n, Vector3(s.x + 0.02, 0.17, s.z * 0.66), Vector3(0, top - 0.035, s.z * 0.13), cloth, 0.30)
-	cushion(n, Vector3(s.x + 0.03, 0.18, 0.24), Vector3(0, top - 0.033, -s.z * 0.17), CREAM, 0.34)  # The sheet, turned over.
-	for k in 3:  # Stripes woven into the blanket.
-		_box(n, Vector3(s.x - 0.10, 0.004, 0.05), Vector3(0, top + 0.051, s.z * (0.02 + k * 0.1)), cloth.lightened(0.3), 0.9, 8)
-	for i in pillows:
-		var w := (s.x - 0.12) / pillows
-		var p := cushion(n, Vector3(w - 0.05, 0.15, 0.40), Vector3((i - (pillows - 1) / 2.0) * w, top + 0.06, -hz + 0.34), Color("fbf7ea"), 0.44)
-		p.rotation.x = -0.16
+static func bed(n: Node3D, s: Vector3, wood: Color, cloth: Color, _pillows := 1) -> void:
+	var id := "bed2" if s.x > 1.2 else "bed1"
+	Indoor.model(n, id, [wood, cloth], Vector3.ZERO, 0.0, Vector3(s.x / (1.5 if s.x > 1.2 else 1.0), 1.0, s.z / 2.05))
 
 # --- Kitchen -----------------------------------------------------------------
 
@@ -402,51 +322,10 @@ static func kitchen(n: Node3D, s: Vector3, c: Color, parts: Array, top := Color(
 				wall_unit(q, Vector3(w - 0.004, 0.68, 0.33), c)
 
 static func unit(q: Node3D, part: String, s: Vector3, c: Color, top: Color) -> void:
-	var w := s.x
-	var z := s.z / 2.0
-	if part != "stove":
-		case(q, Vector3(w - 0.002, s.y - 0.03, s.z - 0.03), c, ["drawers"] if part == "drawers" else (["door", "door"] if w > 0.7 else ["door"]), 0.1)
-		if part == "sink":  # A sunk basin: a rim, dark inside, a tap with a bent neck.
-			_box(q, Vector3(w, 0.036, s.z * 0.18), Vector3(0, s.y - 0.012, z - s.z * 0.09), top, 0.35, 5)
-			_box(q, Vector3(w, 0.036, s.z * 0.24), Vector3(0, s.y - 0.012, -z + s.z * 0.12), top, 0.35, 5)
-			for x: float in [-1.0, 1.0]:
-				_box(q, Vector3(w * 0.13, 0.036, s.z * 0.6), Vector3(x * w * 0.437, s.y - 0.012, 0.018), top, 0.35, 5)
-				_box(q, Vector3(0.02, 0.17, s.z * 0.58), Vector3(x * w * 0.37, s.y - 0.075, 0.018), STEEL, 0.25, 0)
-			for zz: float in [-s.z * 0.27, s.z * 0.33]:
-				_box(q, Vector3(w * 0.74, 0.17, 0.02), Vector3(0, s.y - 0.075, zz), STEEL, 0.25, 0)
-			_box(q, Vector3(w * 0.74, 0.02, s.z * 0.58), Vector3(0, s.y - 0.02 - 0.0, 0.018) - Vector3(0, 0.0, 0), STEEL.darkened(0.3), 0.3, 0).position.y = s.y - 0.028
-			_turned(q, [Vector2(0.03, 0), Vector2(0.03, 0.004), Vector2(0, 0.005)], Vector3(0, s.y - 0.017, 0.018), DARK, 0.3)
-			tap(q, Vector3(0, s.y + 0.006, -z + 0.1))
-		else:
-			_box(q, Vector3(w, 0.036, s.z + 0.015), Vector3(0, s.y - 0.012, 0.006), top, 0.35, 5)
-		return
-	# A stove: burners with rests, knobs, and an oven with a window.
-	_box(q, Vector3(w - 0.01, s.y - 0.09, s.z - 0.04), Vector3(0, (s.y - 0.09) / 2.0 + 0.06, -0.01), Color("d6dadb"), 0.35, 0)
-	_box(q, Vector3(w - 0.03, 0.06, s.z - 0.1), Vector3(0, 0.03, -0.02), DARK, 0.6, 0)
-	_box(q, Vector3(w - 0.004, 0.03, s.z), Vector3(0, s.y - 0.01, 0), Color("b9c0c4"), 0.25, 0)
-	for x: float in [-1.0, 1.0]:
-		for zz: float in [-1.0, 1.0]:
-			var p := Vector3(x * w * 0.23, s.y + 0.005, zz * s.z * 0.22)
-			_turned(q, [Vector2(0.075, 0), Vector2(0.075, 0.004), Vector2(0.045, 0.006), Vector2(0.045, 0.016), Vector2(0.03, 0.02), Vector2(0, 0.02)], p, DARK, 0.4, 18)
-			for k in 4:
-				var a := TAU * k / 4.0 + 0.4
-				var d := Vector3(cos(a), 0, sin(a))
-				_box(q, Vector3(0.085, 0.008, 0.008), p + d * 0.065 + Vector3(0, 0.03, 0), DARK, 0.5, 0).rotation.y = -a
-	for k in 5:
-		var knob := _turned(q, [Vector2(0.018, 0), Vector2(0.016, 0.02), Vector2(0, 0.022)], Vector3((k - 2) * w * 0.17, s.y - 0.075, z - 0.03), DARK, 0.4, 12)
-		knob.rotation.x = PI / 2.0
-	_box(q, Vector3(w - 0.05, s.y * 0.52, 0.02), Vector3(0, s.y * 0.44, z - 0.03), Color("c5cacc"), 0.3, 0)
-	_box(q, Vector3(w - 0.2, s.y * 0.30, 0.006), Vector3(0, s.y * 0.43, z - 0.018), Color("15171a"), 0.08, 0)
-	_rod(q, Vector3(-w * 0.38, s.y * 0.665, z + 0.012), Vector3(w * 0.38, s.y * 0.665, z + 0.012), 0.009, STEEL, 0.25)
-	_box(q, Vector3(w - 0.05, s.y * 0.1, 0.018), Vector3(0, s.y * 0.12, z - 0.03), Color("c5cacc"), 0.3, 0)
+	Indoor.model(q, {"stove": "stove", "sink": "kitchen_sink", "drawers": "kitchen_drawer"}.get(part, "kitchen_door"), [c, top.lerp(CREAM, 0.7)], Vector3.ZERO, 0.0, Vector3(s.x / 0.90, s.y / 0.90, s.z / 0.62))
 
 static func wall_unit(q: Node3D, s: Vector3, c: Color) -> void:
-	_wood(q, Vector3(s.x, s.y, s.z - 0.02), Vector3(0, s.y / 2.0, -0.01), c.darkened(0.08))
-	var doors := 2 if s.x > 0.7 else 1
-	for i in doors:
-		var w := s.x / doors
-		front(q, Vector2(w - 0.008, s.y - 0.01), Vector3((i - (doors - 1) / 2.0) * w, s.y / 2.0, s.z / 2.0 - 0.012), c, "right" if i % 2 == 0 else "left")
-	_wood(q, Vector3(s.x + 0.012, 0.03, s.z + 0.02), Vector3(0, s.y + 0.012, 0), c.lightened(0.05))
+	Indoor.model(q, "kitchen_upper", [c], Vector3.ZERO, 0.0, Vector3(s.x / 0.90, s.y / 0.72, s.z / 0.34))
 
 static func hood(q: Node3D, w: float) -> void:
 	_box(q, Vector3(w - 0.04, 0.06, 0.44), Vector3(0, 0.03, 0.03), STEEL, 0.25, 0)
@@ -470,17 +349,7 @@ static func tap(n: Node3D, at: Vector3, high := 0.24) -> void:
 		_turned(n, [Vector2(0.018, 0), Vector2(0.012, 0.03), Vector2(0.02, 0.04), Vector2(0.02, 0.05), Vector2(0, 0.055)], at + Vector3(s, 0, 0), STEEL, 0.2, 10)
 
 static func fridge(n: Node3D, s: Vector3, c := Color("dfe3e4")) -> void:
-	_box(n, Vector3(s.x, s.y - 0.05, s.z - 0.07), Vector3(0, s.y / 2.0 + 0.025, -0.035), c.darkened(0.12), 0.35, 0)
-	_box(n, Vector3(s.x - 0.06, 0.06, s.z - 0.12), Vector3(0, 0.03, -0.03), DARK, 0.6, 0)
-	for k: Array in [[0.06, s.y * 0.62], [s.y * 0.62 + 0.012, s.y - 0.004]]:
-		cushion(n, Vector3(s.x - 0.004, k[1] - k[0], 0.066), Vector3(0, (k[0] + k[1]) / 2.0, s.z / 2.0 - 0.035), c, 0.16, 0)
-	for y: Vector2 in [Vector2(s.y * 0.36, s.y * 0.58), Vector2(s.y * 0.66, s.y * 0.80)]:
-		_rod(n, Vector3(-s.x * 0.40, y.x, s.z / 2.0 + 0.03), Vector3(-s.x * 0.40, y.y, s.z / 2.0 + 0.03), 0.011, STEEL, 0.2)
-		for e: float in [y.x + 0.02, y.y - 0.02]:
-			_rod(n, Vector3(-s.x * 0.40, e, s.z / 2.0 - 0.01), Vector3(-s.x * 0.40, e, s.z / 2.0 + 0.03), 0.008, STEEL, 0.2)
-	for k in 4:  # Notes and a photo under magnets.
-		var tone: Color = [Color("f4e08a"), Color("f6f2e6"), Color("bcd7e0"), Color("e3a9a0")][k]
-		_box(n, Vector3(0.075, 0.075 + 0.03 * (k % 2), 0.002), Vector3(-0.05 + k * 0.095 - 0.04, s.y * (0.74 + 0.05 * (k % 2)), s.z / 2.0 + 0.001), tone, 0.9, 0).rotation.z = (k - 1.5) * 0.06
+	Indoor.model(n, "fridge", [c], Vector3.ZERO, 0.0, s / Vector3(0.65, 1.83, 0.66))
 
 static func microwave(n: Node3D, s: Vector3) -> void:
 	_box(n, s - Vector3(0, 0, 0.02), Vector3(0, s.y / 2.0, -0.01), Color("d6dadb"), 0.35, 0)
@@ -493,37 +362,13 @@ static func microwave(n: Node3D, s: Vector3) -> void:
 # --- Bathroom ----------------------------------------------------------------
 
 static func basin(n: Node3D, s: Vector3) -> void:
-	var white := Color("f3f4f1")
-	var r := minf(s.x, s.z) * 0.5
-	_turned(n, [Vector2(r * 0.42, 0), Vector2(r * 0.38, 0.03), Vector2(r * 0.26, 0.2), Vector2(r * 0.28, s.y * 0.72), Vector2(r * 0.6, s.y * 0.8), Vector2(r * 0.96, s.y * 0.94), Vector2(r, s.y - 0.02), Vector2(r * 0.97, s.y), Vector2(r * 0.86, s.y), Vector2(r * 0.72, s.y - 0.06), Vector2(r * 0.3, s.y - 0.13), Vector2(0, s.y - 0.135)], Vector3(0, 0, 0.02), white, 0.15, 32)
-	_box(n, Vector3(s.x * 0.8, 0.05, 0.14), Vector3(0, s.y - 0.025, -s.z / 2.0 + 0.07), white, 0.15, 0)
-	tap(n, Vector3(0, s.y, -s.z / 2.0 + 0.08), 0.16)
-	_turned(n, [Vector2(0.03, 0), Vector2(0.032, 0.1), Vector2(0.012, 0.115), Vector2(0.012, 0.14), Vector2(0, 0.14)], Vector3(s.x * 0.33, s.y, -s.z / 2.0 + 0.08), Color("5d9c8e"), 0.3)
+	Indoor.model(n, "basin", [], Vector3.ZERO, 0.0, Vector3(s.x / 0.60, minf(s.y, 0.88) / 0.853, s.x / 0.60))
 
 static func toilet(n: Node3D, s: Vector3) -> void:
-	var white := Color("f3f4f1")
-	var r := s.x * 0.42
-	var bowl := _turned(n, [Vector2(r * 0.62, 0), Vector2(r * 0.55, 0.05), Vector2(r * 0.55, 0.16), Vector2(r * 0.92, 0.32), Vector2(r, 0.38), Vector2(r, 0.40), Vector2(r * 0.74, 0.40), Vector2(r * 0.5, 0.27), Vector2(0, 0.24)], Vector3(0, 0, s.z * 0.12), white, 0.12, 28)
-	bowl.scale = Vector3(1, 1, 1.3)
-	var seat := _turned(n, [Vector2(r * 0.7, 0), Vector2(r * 1.02, 0), Vector2(r * 1.04, 0.012), Vector2(r * 0.98, 0.024), Vector2(r * 0.7, 0.022), Vector2(r * 0.7, 0)], Vector3(0, 0.402, s.z * 0.12), Color("fafaf7"), 0.2, 28)
-	seat.scale = Vector3(1, 1, 1.3)
-	cushion(n, Vector3(s.x * 0.92, 0.40, 0.18), Vector3(0, 0.60, -s.z / 2.0 + 0.09), white, 0.25, 0)
-	cushion(n, Vector3(s.x * 0.96, 0.05, 0.2), Vector3(0, 0.81, -s.z / 2.0 + 0.1), white, 0.4, 0)
-	_turned(n, [Vector2(0.022, 0), Vector2(0.02, 0.012), Vector2(0, 0.014)], Vector3(0, 0.834, -s.z / 2.0 + 0.1), STEEL, 0.2)
-	var lid := cushion(n, Vector3(s.x * 0.86, 0.44, 0.03), Vector3(0, 0.64, -s.z / 2.0 + 0.21), Color("fafaf7"), 0.4, 0)
-	lid.rotation.x = -0.1
+	Indoor.model(n, "toilet", [], Vector3.ZERO, 0.0, s / Vector3(0.40, 0.82, 0.69))
 
 static func washer(n: Node3D, s: Vector3) -> void:
-	_box(n, Vector3(s.x, s.y, s.z), Vector3(0, s.y / 2.0, 0), Color("eceeec"), 0.3, 0)
-	var ring := _turned(n, [Vector2(s.x * 0.24, 0), Vector2(s.x * 0.34, 0), Vector2(s.x * 0.34, 0.02), Vector2(s.x * 0.30, 0.035), Vector2(s.x * 0.25, 0.03), Vector2(s.x * 0.24, 0)], Vector3(0, s.y * 0.45, s.z / 2.0), STEEL, 0.25, 32)
-	ring.rotation.x = PI / 2.0
-	var glass := _turned(n, [Vector2(s.x * 0.25, 0.012), Vector2(s.x * 0.18, 0.02), Vector2(0, 0.026)], Vector3(0, s.y * 0.45, s.z / 2.0), Color("22303a"), 0.06, 32)
-	glass.rotation.x = PI / 2.0
-	_box(n, Vector3(s.x - 0.02, 0.1, 0.012), Vector3(0, s.y - 0.07, s.z / 2.0 + 0.004), Color("d6dadb"), 0.3, 0)
-	_box(n, Vector3(s.x * 0.26, 0.07, 0.014), Vector3(-s.x * 0.32, s.y - 0.07, s.z / 2.0 + 0.008), Color("eceeec"), 0.3, 0)
-	var knob := _turned(n, [Vector2(0.032, 0), Vector2(0.028, 0.022), Vector2(0, 0.024)], Vector3(0.02, s.y - 0.07, s.z / 2.0 + 0.01), STEEL, 0.2, 18)
-	knob.rotation.x = PI / 2.0
-	_box(n, Vector3(s.x * 0.24, 0.04, 0.012), Vector3(s.x * 0.31, s.y - 0.07, s.z / 2.0 + 0.008), Color("1d2a24"), 0.15, 0)
+	Indoor.model(n, "washer", [], Vector3.ZERO, 0.0, s / Vector3(0.60, 0.855, 0.60))
 
 # --- Lamps, plants, rugs, cloth ----------------------------------------------
 
@@ -571,8 +416,8 @@ static func pendant(n: Node3D, drop: float, kind: String) -> void:
 				_turned(n, [Vector2(0.03, 0), Vector2(0.035, 0.012), Vector2(0.012, 0.016), Vector2(0.012, 0.06), Vector2(0, 0.06)], last, BRASS, 0.3)
 				Kit.put(n, Kit.lathe([Vector2(0.02, 0.06), Vector2(0.045, 0.09), Vector2(0.05, 0.14), Vector2(0, 0.17)], 14), glow, last)
 		_:
-			Kit.put(n, Kit.lathe([Vector2(0.21, -0.2), Vector2(0.06, 0.0), Vector2(0.03, 0.03), Vector2(0, 0.03)], 26), Kit.mat(Color("2f5d57"), 0.4), Vector3(0, -drop, 0))
-			Kit.put(n, Kit.lathe([Vector2(0, -0.19), Vector2(0.2, -0.19), Vector2(0.06, -0.01), Vector2(0, -0.01)], 26), glow, Vector3(0, -drop, 0))
+			Indoor.model(n, "dome_lamp", [Color("2f5d57"), BRASS], Vector3(0, 0.56 - drop, 0))
+			Kit.blob(n, Vector3(0, -drop - 0.16, 0), Vector3(0.055, 0.065, 0.055), glow, 14)
 
 static func pot_plant(n: Node3D, high: float, r: float, pot := Color("b5653f")) -> void:
 	var h := high * 0.36
@@ -822,24 +667,13 @@ static func shell(n: Node3D, hw: float, hd: float, high: float, tone: Color, doo
 ## A shop counter: panels in front, a stone top with a round edge, a till, a bell and a pot of pens.
 static func counter(n: Node3D, wide: float, tone: Color, bare := false) -> void:
 	var c := tone.lerp(Color("8a6748"), 0.6)
-	_wood(n, Vector3(wide - 0.04, 0.07, 0.52), Vector3(0, 0.035, 0), c.darkened(0.35))
-	_wood(n, Vector3(wide, 0.86, 0.56), Vector3(0, 0.5, 0), c.darkened(0.08))
-	var count := maxi(1, roundi(wide / 0.62))
+	var top := Color("e6dfd2")
+	var count := maxi(1, roundi(wide / 0.95))
 	for i in count:
-		front(n, Vector2(wide / count - 0.03, 0.76), Vector3((i - (count - 1) / 2.0) * wide / count, 0.49, 0.29), c, "")
-	for x: float in [-1.0, 1.0]:
-		_wood(n, Vector3(0.06, 0.84, 0.06), Vector3(x * (wide / 2.0 - 0.02), 0.5, 0.28), c.lightened(0.05))
-	_box(n, Vector3(wide + 0.12, 0.045, 0.72), Vector3(0, 0.985, 0.01), Color("d9cfbd"), 0.35, 5)
-	_wood(n, Vector3(wide + 0.06, 0.03, 0.65), Vector3(0, 0.948, 0.01), c.lightened(0.05))
-	var x := wide * 0.30
-	# The till, its screen turned to the keeper.
-	_box(n, Vector3(0.32, 0.09, 0.30), Vector3(x, 1.052, -0.05), DARK, 0.45, 0)
-	_box(n, Vector3(0.26, 0.004, 0.13), Vector3(x, 1.099, -0.1), Color("555c62"), 0.5, 0)
-	for k in 12:
-		_box(n, Vector3(0.017, 0.008, 0.02), Vector3(x - 0.07 + (k % 6) * 0.028, 1.103, -0.12 + (k / 6) * 0.04), Color("c9ced2"), 0.5, 0)
-	_rod(n, Vector3(x, 1.09, 0.05), Vector3(x, 1.20, 0.05), 0.014, DARK)
-	_box(n, Vector3(0.30, 0.20, 0.02), Vector3(x, 1.29, 0.05), DARK, 0.3, 0).rotation.x = 0.2
-	_box(n, Vector3(0.12, 0.05, 0.012), Vector3(x, 1.27, 0.068), Color("5fc48f"), 0.4, 0).rotation.x = 0.2
+		Indoor.model(n, "counter", [c, top], Vector3((i - (count - 1) / 2.0) * wide / count, 0, 0), 0.0, Vector3(wide / count, 1, 1))
+	Indoor.model(n, "counter_end", [c, top], Vector3(wide / 2.0 + 0.02, 0, 0))
+	Indoor.model(n, "counter_end", [c, top], Vector3(-wide / 2.0 - 0.02, 0, 0), PI)
+	Indoor.model(n, "till", [], Vector3(wide * 0.30, 1.008, 0))
 	if bare:
 		return
 	_turned(n, [Vector2(0.045, 0), Vector2(0.045, 0.008), Vector2(0.038, 0.012), Vector2(0.032, 0.034), Vector2(0.008, 0.044), Vector2(0.008, 0.054), Vector2(0, 0.056)], Vector3(-wide * 0.12, 1.008, 0.16), BRASS, 0.2, 18)
@@ -851,13 +685,7 @@ static func counter(n: Node3D, wide: float, tone: Color, bare := false) -> void:
 
 ## A computer with its keyboard, on a table top at the origin. The user sits at -Z of it.
 static func computer(n: Node3D) -> void:
-	_turned(n, [Vector2(0.11, 0), Vector2(0.11, 0.008), Vector2(0.02, 0.016), Vector2(0.016, 0.16), Vector2(0, 0.16)], Vector3(0, 0, 0.12), DARK, 0.4, 20)
-	_box(n, Vector3(0.56, 0.34, 0.022), Vector3(0, 0.31, 0.12), DARK, 0.35, 0)
-	Kit.put(n, Kit.cuboid(Vector3(0.52, 0.30, 0.004)), Kit.mat(Color("5c93b0"), 0.3, false, 0.5), Vector3(0, 0.312, 0.108))
-	_box(n, Vector3(0.42, 0.014, 0.14), Vector3(0, 0.008, -0.14), Color("2f3439"), 0.5, 0)
-	for k in 40:
-		_box(n, Vector3(0.032, 0.006, 0.024), Vector3(-0.18 + (k % 10) * 0.04, 0.017, -0.185 + (k / 10) * 0.03), Color("4a5056"), 0.5, 0)
-	cushion(n, Vector3(0.06, 0.03, 0.1), Vector3(-0.28, 0.015, -0.14), DARK, 0.45, 0)
+	Indoor.model(n, "computer", [Color.WHITE, Color("3f6f8c")])
 
 ## Jars, tins, boxes and bottles between x0 and x1 on a shelf at height y.
 static func jars(n: Node3D, x0: float, x1: float, y: float, luck: RandomNumberGenerator, tones: Array) -> void:
@@ -906,25 +734,7 @@ static func rack(n: Node3D, long: float, wood: Color) -> void:
 
 ## A bed on wheels for a sick person: 2 m long along X, the head at +X when `s` is 1.
 static func sick_bed(n: Node3D, s: float, tone: Color) -> void:
-	for z: float in [-0.44, 0.44]:
-		_rod(n, Vector3(-1.0, 0.44, z), Vector3(1.0, 0.44, z), 0.02, STEEL, 0.3)
-		_rod(n, Vector3(-s * 0.1, 0.78, z), Vector3(s * 0.75, 0.78, z), 0.014, STEEL, 0.3)
-		for k in 5:
-			_rod(n, Vector3(s * (-0.1 + k * 0.212), 0.45, z), Vector3(s * (-0.1 + k * 0.212), 0.78, z), 0.009, STEEL, 0.3)
-	for x: float in [-0.9, 0.9]:
-		_rod(n, Vector3(x, 0.42, -0.44), Vector3(x, 0.42, 0.44), 0.018, STEEL, 0.3)
-		for z: float in [-0.4, 0.4]:
-			_rod(n, Vector3(x, 0.10, z), Vector3(x, 0.44, z), 0.02, STEEL, 0.3)
-			var wheel := _turned(n, [Vector2(0.03, -0.015), Vector2(0.055, -0.015), Vector2(0.06, 0), Vector2(0.055, 0.015), Vector2(0, 0.015)], Vector3(x, 0.06, z), DARK, 0.5, 16)
-			wheel.rotation.x = PI / 2.0
-	cushion(n, Vector3(1.96, 0.15, 0.88), Vector3(0, 0.555, 0), Color("f7f8f6"), 0.4)
-	cushion(n, Vector3(1.05, 0.13, 0.94), Vector3(-s * 0.46, 0.585, 0), tone.lightened(0.45), 0.4)
-	cushion(n, Vector3(0.20, 0.135, 0.95), Vector3(s * 0.1, 0.588, 0), Color("ffffff"), 0.44)
-	cushion(n, Vector3(0.38, 0.13, 0.62), Vector3(s * 0.74, 0.67, 0), Color("ffffff"), 0.45)
-	cushion(n, Vector3(0.045, 0.62, 0.94), Vector3(s * 1.03, 0.76, 0), Color("d9e2e0"), 0.4, 0)
-	cushion(n, Vector3(0.045, 0.38, 0.94), Vector3(-s * 1.03, 0.62, 0), Color("d9e2e0"), 0.4, 0)
-	_box(n, Vector3(0.012, 0.24, 0.18), Vector3(-s * 1.06, 0.66, 0.1), Color("8a6748"), 0.7, 0)  # The chart.
-	_box(n, Vector3(0.014, 0.20, 0.15), Vector3(-s * 1.062, 0.65, 0.1), Color("fbfaf4"), 0.9, 0)
+	Indoor.model(n, "sick_bed", [tone.lerp(CREAM, 0.35)], Vector3.ZERO, 0.0 if s > 0.0 else PI)
 
 ## A flat lamp let into the ceiling of a big room.
 static func panel_lamp(n: Node3D) -> void:
@@ -1197,15 +1007,14 @@ static func make(n: Node3D, item: String, s: Vector3, tint: Dictionary) -> void:
 		"loungeSofa", "loungeSofaLong": sofa(n, s, cloth)
 		"loungeChair": sofa(n, s, cloth, 1)
 		"tableCoffee":
-			table(n, s, wood)
-			_wood(n, Vector3(s.x - 0.16, 0.018, s.z - 0.16), Vector3(0, s.y * 0.35, 0), wood)
+			var long := s.x >= s.z
+			Indoor.model(n, "coffee_table", [wood], Vector3.ZERO, 0.0 if long else PI / 2.0, Vector3(maxf(s.x, s.z) / 1.2, s.y / 0.40, minf(s.x, s.z) / 0.65))
 		"table": table(n, s, wood)
-		"sideTable": table(n, s, wood, 1)
-		"desk": table(n, s, wood, 2)
+		"sideTable", "cabinetBedDrawerTable": Indoor.model(n, "side_table", [wood], Vector3.ZERO, 0.0, s / Vector3(0.55, 0.55, 0.42))
+		"desk": Indoor.model(n, "desk", [wood], Vector3.ZERO, PI, s / Vector3(1.5, 0.755, 0.75))
 		"chairCushion": chair(n, s, wood, cloth)
 		"chairDesk": office_chair(n, s, cloth)
 		"bookcaseOpen": bookcase(n, s, wood, [Color("5a3a28"), Color("7c2f3d"), Color("3f5d4c"), Color("33506e"), Color("a8743f")])
-		"cabinetBedDrawerTable": case(n, s, wood, ["drawers"], 0.05, BRASS)
 		"cabinetTelevision": tv_unit(n, s, wood)
 		"bedSingle": bed(n, Vector3(s.x, maxf(s.y, 1.0), s.z), wood, cloth)
 		"kitchenCabinet": unit(n, "cupboard", s, wood, Color("4b4f54"))

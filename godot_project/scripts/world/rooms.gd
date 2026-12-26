@@ -11,6 +11,10 @@ static var shops: Dictionary = GameState.load_json("res://data/shops.json")
 static var selling := []  # What the shop being built has for sale.
 
 ## `info`: {id, name, kind, color, sign, floors, high (whole height, instead of floors), plain (no sign or canopy), keeper (type), who, hours, sells}
+## How much of a building people come into: width and depth. The rest lies behind a wall, as a store that is always shut.
+const ROOMY := {"shop": Vector2(11, 8), "cafe": Vector2(10, 8.4), "books": Vector2(16, 12), "office": Vector2(14, 9.6), "tailor": Vector2(9, 8), "shoes": Vector2(9, 8), "flowers": Vector2(9, 7.5),
+	"barber": Vector2(10.6, 8.4), "station": Vector2(14, 11.4), "ward": Vector2(20, 13), "class": Vector2(14.4, 12)}
+
 static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
 	var yaw := side * PI / 2.0
 	var turn := Basis(Vector3.UP, yaw)
@@ -77,18 +81,33 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		Kit.box(w, Vector3(3.0, 0.1, 1.2) if side % 2 == 0 else Vector3(1.2, 0.1, 3.0), at.call(0, hd + 0.6) + Vector3(0, 2.55, 0), Kit.mat(tone.darkened(0.2)))
 	w._flat(Vector2(2.4, 1.4) if side % 2 == 0 else Vector2(1.4, 2.4), at.call(0, hd + 0.7), Color("8f8a81"), 0.034)
 	var l := OmniLight3D.new()
-	l.position = c + Vector3(0, 2.9, 0)
+	var whole := Vector2(hw, hd)
+	var most: Vector2 = ROOMY.get(info["kind"], Vector2(99, 99))
+	hw = minf(hw, most.x / 2.0)
+	hd = minf(hd, most.y / 2.0)
+	var mid := turn * Vector3(0, 0, whole.y - hd)  # The room begins at the front, where the door is.
+	at = func(x: float, z: float) -> Vector3: return c + mid + turn * Vector3(x, 0, z)
+	if hd < whole.y - 0.05:
+		w._wall(at.call(-hw, -hd), at.call(hw, -hd), H, paint)
+	else:
+		hd = whole.y
+	if hw < whole.x - 0.05:
+		for x: float in [-hw, hw]:
+			w._wall(at.call(x, -hd), at.call(x, hd), H, paint)
+	else:
+		hw = whole.x
+	l.position = c + mid + Vector3(0, 2.9, 0)
 	l.light_color = Color("ffeeda")
 	l.light_energy = 1.7
-	l.omni_range = maxf(size.x, size.y) * 0.75 + 3.0
+	l.omni_range = maxf(hw, hd) * 1.5 + 3.0
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 38.0
 	l.distance_fade_length = 10.0
 	w.add_child(l)
 	w.rooms.append(Rect2(c.x - size.x / 2.0, c.z - size.y / 2.0, size.x, size.y))
-	w.rooms_mid[info["id"]] = c + Vector3(0, 0.03, 0)
+	w.rooms_mid[info["id"]] = c + mid + Vector3(0, 0.03, 0)
 	var n := Node3D.new()
-	n.position = c
+	n.position = c + mid
 	n.rotation.y = yaw
 	n.set_meta("inside", true)
 	w.add_child(n)
@@ -96,11 +115,11 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	if info["kind"] not in ["garage", "store"]:
 		Joinery.stamp(n, "shell %s %s %d" % [hw, hd, luck % 12], Vector3.ZERO, 0.0, func(q: Node3D) -> void: Joinery.shell(q, hw, hd, H, tone, Vector2(0, 2.2), luck))
 	# A rug, a lamp, plants and a picture, so that no room is bare.
-	if info["kind"] not in ["masjid", "garage", "store", "gym", "butcher", "station", "ward", "class", "madrasa"]:
-		var rug := Vector2(minf(hw * 1.1, 6.0), minf(hd * 0.9, 4.0))
+	if info["kind"] not in ["masjid", "garage", "store", "gym", "butcher", "station", "ward", "class", "madrasa", "cafe", "flowers"]:
+		var rug := Vector2(2.0, 1.3) if info["kind"] == "shop" else Vector2(minf(hw * 0.8, 3.4), minf(hd * 0.6, 2.4))
 		var field: Color = [Color("8c3b3b"), Color("2f5d57"), Color("33506e"), Color("a8653a")][luck % 4]
 		var band: Color = [Color("33506e"), Color("8c3b3b"), Color("b5863a"), Color("2f5d57")][luck / 4 % 4]
-		Joinery.stamp(n, "rug %s %d" % [rug, luck % 16], Vector3(0, 0.036, hd * 0.2), 0.0, func(q: Node3D) -> void: Joinery.rug(q, rug, field, band))
+		Joinery.stamp(n, "rug %s %d" % [rug, luck % 16], Vector3(0, 0.036, hd - 1.0 if info["kind"] == "shop" else hd * 0.35), 0.0, func(q: Node3D) -> void: Joinery.rug(q, rug, field, band))
 	for x: float in [-1.0, 1.0]:
 		Joinery.pot_plant(Joinery._node(n, Vector3(x * (hw - 0.55), 0.03, hd - 0.6)), 1.25, 0.23, [Color("b5653f"), Color("e4ddcc"), Color("3f6f7a")][luck % 3])
 	if hw > 6.5 or info["kind"] in ["ward", "station", "gym", "class"]:
@@ -122,6 +141,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		Interiors.furnish(w, n, info, hw, hd, back, tone)
 	else:
 		_furnish(w, n, info["kind"], hw, hd, back, tone)
+	Interiors.fill(w, n, info["kind"], hw, hd, back, tone, selling, luck)
 	if selling.size() > 0:
 		Interiors.goods(n, selling, hw, hd, back, info["kind"])
 	var spot: Vector3 = at.call(0, back + 1.3)
@@ -187,7 +207,8 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 				_shelves(n, Vector3(s * (hw - 0.4), 0, 0), hd * 1.6, -s * PI / 2.0, brown, true)
 			if hw > 6.0:
 				for x: float in [-hw * 0.5, hw * 0.5]:
-					_shelves(n, Vector3(x, 0, 0.5), 4.0, 0.0, brown, true)
+					for z: float in [-1.9, 0.5]:
+						_shelves(n, Vector3(x, 0, z), 4.0, 0.0, brown, true)
 				_table(n, Vector3(0, 0, hd * 0.35), 4)
 				for x: float in [-hw * 0.5, hw * 0.5]:
 					var z := hd * 0.62
@@ -201,15 +222,12 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 		"cafe":
 			_counter(n, back, minf(hw * 1.1, 4.0), tone, true)
 			_shelves(n, Vector3(0, 0, -hd + 0.4), minf(hw * 1.2, 4.0), 0.0, [Color("efe8da"), Color("6b3f22"), Color("c98a2e")])
-			for x: float in [-hw * 0.6, hw * 0.6]:
-				for z: float in [-hd * 0.05, hd * 0.5]:
-					_table(n, Vector3(x, 0, z), 2)
 		"office":
 			_counter(n, back, minf(hw * 1.3, 6.0), tone)
 			for x: float in [-hw * 0.6, hw * 0.6]:
 				Interiors._waiting(w, n, Vector3(x, 0, hd * 0.4), PI, tone, 4)
 				for k in 2:
-					var f := Joinery.stamp(n, "files", Vector3(x * 1.2 + k * 0.52, 0.03, -hd + 0.46), 0.0, func(q: Node3D) -> void: Joinery.case(q, Vector3(0.5, 1.35, 0.55), Color("9aa6a8"), ["drawers"], 0.05))
+					var f := Interiors.piece(n, "files", Vector3(x * 1.2 + k * 0.52, 0.03, -hd + 0.46), 0.0, [Color("9aa6a8")])
 					Kit.block(f, Vector3(0.5, 1.35, 0.55), Vector3(0, 0.67, 0))
 			Kit.box(n, Vector3(2.4, 1.2, 0.05), Vector3(0, 1.9, -hd + 0.18), Kit.mat(Color("f1eee6")))
 		"clinic":

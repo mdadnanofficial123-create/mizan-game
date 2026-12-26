@@ -29,6 +29,21 @@ func start() -> void:
 	_add("heli", Airport.heli(Color("e0a52e")), Vector3(-286, 0, 190), -PI / 2.0)
 	_add("heli", Airport.heli(Color("c23b2e")), _flat_place(game.world.venues["dock_office"]["door"]), PI)
 	_add("jet", game.city.flights.jet, Airport.STAND, -PI / 2.0)
+	_settle(crafts[2])
+
+## Looks again once the walls are really there: in the first moments physics does not know all of them, and one could be missed.
+func _settle(c: Dictionary) -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	if c["aloft"] or c["speed"] > 0.0:
+		return
+	(c["body"] as CollisionObject3D).process_mode = Node.PROCESS_MODE_DISABLED  # It must not be in its own way.
+	await get_tree().physics_frame
+	c["home"] = _flat_place(game.world.venues["dock_office"]["door"])
+	(c["body"] as CollisionObject3D).process_mode = Node.PROCESS_MODE_INHERIT
+	c["node"].position = c["home"]
+	c["node"].reset_physics_interpolation()
+	c["spot"].global_position = c["home"]
 
 ## An open square of ground near a place, for a helicopter.
 func _flat_place(by: Vector3) -> Vector3:

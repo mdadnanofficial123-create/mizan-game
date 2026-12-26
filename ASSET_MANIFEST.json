@@ -396,6 +396,17 @@
     "notes": "Windows, balconies, coolers and flower boxes of all houses. Made with tools/blender/pieces.py, source tools/blender/pieces.blend. Own work"
   },
   {
+    "id": "indoor_furniture",
+    "blender_name": "sofa1 ... extinguisher (49 pieces)",
+    "export_path": "godot_project/assets/ready/building/indoor.bin",
+    "dimensions_m": [
+      2.2,
+      3.0,
+      0.9
+    ],
+    "notes": "Furniture and things for rooms, stored as plain numbers. Made with tools/blender/indoor.py, source tools/blender/indoor.blend. Own work"
+  },
+  {
     "id": "wall_sections",
     "blender_name": "modern_near ... office_far",
     "export_path": "godot_project/assets/ready/building/bays.glb",
@@ -404,7 +415,7 @@
       3.1,
       0.3
     ],
-    "notes": "Wall sections of all houses: windows, balcony doors, front doors, shutters, shop fronts, glass. Made with tools/blender/bays.py, source tools/blender/bays.blend. Own work"
+    "notes": "Wall sections of all houses: windows, balcony doors, front doors, shutters, shop fronts, glass, things on roofs. Made with tools/blender/bays.py, source tools/blender/bays.blend. Own work"
   },
   {
     "id": "vehicles",

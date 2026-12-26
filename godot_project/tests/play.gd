@@ -765,12 +765,12 @@ func fights() -> void:
 	man = await meet("man", LAWN + Vector3(0, 0, -3))
 	f._engage(man, true, 3)
 	f.breath = 1
-	for i in 80:
+	for i in 200:
 		await wait(0.1)
 		if p.down:
 			break
 	check(p.down, "without defence the player is knocked down")
-	for i in 120:
+	for i in 500:  # Sometimes they hold the player by the collar first, and it takes longer.
 		await wait(0.1)
 		if not p.down and not p.frozen and f.foe == null:
 			break

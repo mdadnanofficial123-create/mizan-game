@@ -119,11 +119,14 @@ static func _kitchen(n: Node3D, hw: float, hd: float, mid: float) -> void:
 	var f := Joinery.stamp(n, "house fridge", Vector3(-0.35, 0.03, mid - 0.45), PI, func(d: Node3D) -> void: Joinery.fridge(d, Vector3(0.62, 1.8, 0.62)))
 	Kit.block(f, Vector3(0.62, 1.8, 0.62), Vector3(0, 0.9, 0))
 
-static func _bedroom(n: Node3D, hw: float, hd: float, _mid: float, i: int) -> void:
+static func _bedroom(n: Node3D, hw: float, hd: float, mid: float, i: int) -> void:
 	var wood: Color = [Color("7a5638"), Color("a57a52"), Color("5f3f2a")][i % 3]
 	var cloth: Color = [Color("6f8aa3"), Color("a86f6a"), Color("7f9a6a")][i % 3]
 	var b := Joinery.stamp(n, "double bed %d" % (i % 3), Vector3(1.05, 0.03, -hd + 1.2), 0.0, func(q: Node3D) -> void: Joinery.bed(q, Vector3(1.4, 1.05, 2.0), wood, cloth, 2))
 	Kit.block(b, Vector3(1.4, 0.55, 2.0), Vector3(0, 0.27, 0))
-	var c := Joinery.stamp(n, "chest %d" % (i % 3), Vector3(hw - 0.4, 0.03, -hd + 0.8), -PI / 2.0, func(q: Node3D) -> void: Joinery.case(q, Vector3(1.0, 0.85, 0.5), wood, ["drawers", "drawers"], 0.08, Joinery.BRASS))
+	var c := Joinery.stamp(n, "chest %d" % (i % 3), Vector3(hw - 0.4, 0.03, -hd + 0.8), -PI / 2.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, "drawers", [wood]))
 	Kit.block(c, Vector3(1.0, 0.85, 0.5), Vector3(0, 0.43, 0))
 	Joinery.stamp(n, "bed lamp", Vector3(hw - 0.4, 0.88, -hd + 0.5), 0.0, func(q: Node3D) -> void: Joinery.table_lamp(q, Vector3(0.26, 0.4, 0.26)))
+	if mid + hd > 3.5 and hw > 3.0:
+		var r := Joinery.stamp(n, "wardrobe %d" % (i % 3), Vector3(hw - 0.44, 0.03, -hd + 2.6), -PI / 2.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, "wardrobe", [wood]))
+		Kit.block(r, Vector3(1.5, 2.1, 0.6), Vector3(0, 1.05, 0))

@@ -204,9 +204,18 @@ WHAT WORKS TODAY
   Far city: towers have calculated window fronts with depth, blinds, reflections and lit rooms at night, and melt smoothly with distance.
   Each window changes to its light version for itself at 42 m, not a whole street at once. Downtown lobbies are glass with a real front
   door (tests/tower_doors.gd; ten of thirteen doors had been hidden behind the lobby). Speed 1080p: 80-149 fps.
+- User, 27 December 2026: realism upgrade (light, worn roads, paint and glass, street clutter) moved to later, see REALISM_PLAN.md. Blender work goes on first.
+- Insides (27 December 2026): 49 pieces of furniture from Blender (sofas, chairs, benches, counters, till, glass cake case, shelves for
+  the middle of a shop, coffee machine, rails with clothes, desks, columns, lamps,
+  beds, kitchen units, stove, fridge, bathroom, wardrobe, chests, television unit, hospital bed and more). Shops, cafes, offices, library, police, clinic and
+  school are no larger inside than they need (Rooms.ROOMY); a wall closes the rest. Shelves, tables and benches fill the middle.
+  Still from code: bookcases, the opening fridge and wardrobe of the own home, shower, hospital and gym machines, goods on shelves. Homes and
+  halls have new furniture but the same plan. An exported game must include *.bin files.
+- Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
-  doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. Human models with MPFB come after that.
+  doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. New order (user, 27 December 2026):
+  the human models with MPFB come right after the indoor furniture and items. Special buildings, street furniture, trees and roads come after them or alongside.
 
 KNOWN GAPS
 - The voices are plain computer voices, one man and one woman on most Windows computers, and do not come from a direction. Nobody

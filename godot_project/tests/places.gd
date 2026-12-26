@@ -42,7 +42,7 @@ func _initialize() -> void:
 	cam.fov = 78
 	cam.far = 900
 	root.get_node("PrayerClock").hour = 11.0
-	for id: String in ["hospital", "clinic", "police", "school", "college", "madrasa", "iron_gym", "library", "butcher", "home_barber", "tailor", "shoes", "flowers", "household", "bakery", "phones", "outdoor"]:
+	for id: String in ["hospital", "clinic", "police", "school", "college", "madrasa", "iron_gym", "library", "butcher", "home_barber", "tailor", "shoes", "flowers", "household", "bakery", "phones", "outdoor", "cafe", "barakah_cafe", "mall", "trust_office", "bank", "airport", "east_books", "clothes", "herbs", "farm"]:
 		var v: Dictionary = g.world.venues[id]
 		var way: Vector3 = (v["at"] - v["door"]).normalized()
 		await shot(id, v["door"] + way * 2.6 + Vector3(0, 1.9, 0) + way.rotated(Vector3.UP, PI / 2) * 1.2, v["at"] + Vector3(0, 1.0, 0) + way * 1.5)

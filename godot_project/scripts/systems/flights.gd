@@ -133,12 +133,20 @@ func _line() -> void:
 		if GameState.explore and game.player.global_position.distance_to(game.world.venues["airport"]["door"]) < 60.0:
 			game.hud.show_toast("The plane from the coast has landed. Families press against the glass.")
 
+signal never
+
 func _tick() -> float:
-	await get_tree().physics_frame
+	if is_inside_tree():
+		await get_tree().physics_frame
+	if not is_inside_tree():  # A new life has begun and this city is gone. Without a stop here the plane would fly on without time.
+		await never
 	return get_physics_process_delta_time()
 
 func _pause(seconds: float) -> void:
-	await get_tree().create_timer(seconds, false, true).timeout
+	if is_inside_tree():
+		await get_tree().create_timer(seconds, false, true).timeout
+	if not is_inside_tree():
+		await never
 
 func _taxi(points: Array, v: float) -> void:
 	for goal: Vector3 in points:
