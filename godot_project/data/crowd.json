@@ -34,13 +34,13 @@
         "top": ["#3f5d7a", "#6b7f4a", "#8a5a3c", "#4b4f58", "#a8743f", "#7c2f3d"],
         "trim": ["#e9dcc6", "#c9ccd0", "#d9a441"],
         "pants": ["#2f3640", "#5a4e42", "#3d4654"],
-        "beard": ["short", "full", "", "full"],
+        "beard": ["short", "full", "", "stubble", "moustache", "full"],
         "head": ["", "kufi", "cap", ""],
         "head_color": ["#f4efe4", "#2f3640", "#1f7a78"],
-        "face": ["a", "b", "c"],
-        "wear": ["shirt", "tee", "kurta", "tee"],
+        "face": ["a", "b", "c", "d", "e", "f"],
+        "wear": ["shirt", "polo", "kurta", "sweater", "striped", "suit", "shirt", "tee"],
         "jacket": ["", "", "#3a4048", "#5a4a3a"],
-        "hairstyle": ["short", "side", "curly", "buzz"]
+        "hairstyle": ["short", "side", "curly", "buzz", "sleek", "afro"]
       },
       "lines": [
         "The bakery on Garden Road opens after Fajr. Go early.",
@@ -60,7 +60,7 @@
         "beard": ["full", "short", "long"],
         "head": ["kufi", "turban", "kufi"],
         "head_color": ["#f4efe4", "#e9dcc6", "#6d5a48"],
-        "face": ["a", "b", "c"],
+        "face": ["a", "b", "c", "d", "e", "f"],
         "glasses": [false, false, true]
       },
       "lines": [
@@ -82,9 +82,9 @@
         "beard": ["short", ""],
         "head": "cap",
         "head_color": "#e6c33a",
-        "face": ["a", "b", "c"],
+        "face": ["a", "b", "c", "d", "e", "f"],
         "vest": "#e8762c",
-        "wear": ["shirt", "tee"]
+        "wear": ["shirt", "tee", "overalls"]
       },
       "lines": ["Water pipes under the whole street. You would not believe how old they are.", "Careful near the barriers.", "My shift ends at Asr, alhamdulillah."]
     },
@@ -101,10 +101,10 @@
         "beard": ["", "", "short"],
         "head": ["", "", "cap", "kufi"],
         "head_color": ["#f4efe4", "#33373d", "#7a2f34"],
-        "face": ["a", "b", "c"],
-        "wear": ["tee", "shirt", "tee"],
+        "face": ["a", "b", "c", "d", "e", "f"],
+        "wear": ["tee", "shirt", "sweater", "polo", "striped"],
         "jacket": ["", "#33373d", "", "#5b6b4a"],
-        "hairstyle": ["short", "side", "curly", "buzz"]
+        "hairstyle": ["short", "side", "curly", "buzz", "sleek", "afro"]
       },
       "lines": [
         "Exam week. Make dua for me.",
@@ -122,7 +122,7 @@
         "female": true,
         "top": ["#3f5d7a", "#4a3b52", "#2f4a45", "#6e3b46", "#26282e", "#7a6248"],
         "scarf": ["#e9dcc6", "#26282e", "#c9a0a0", "#8fa3ad", "#d8c4e0"],
-        "face": ["a", "b", "c"]
+        "face": ["a", "b", "c", "d", "e", "f"]
       },
       "lines": [
         "Tell your mother I have her dish. The one from the iftar.",
@@ -140,8 +140,9 @@
         "top": ["#7d8f9c", "#a3677a", "#5d6b4c", "#33506e"],
         "scarf": ["#f2e3cf", "#5a4e42", "#d9b9a0", "#3f4a58"],
         "bag": ["#6f4d34", "#33373d", "#c98a2e"],
+        "wear": ["abaya", "kurta", "abaya"],
         "glasses": [true, false],
-        "face": ["a", "b", "c"]
+        "face": ["a", "b", "c", "d", "e", "f"]
       },
       "lines": ["I am studying to be a pharmacist, in sha Allah.", "The number two bus is late again.", "There is a book sale at the library this week."]
     },
@@ -154,8 +155,8 @@
         "top": ["#6b5a45", "#4b5a58", "#7a4e45"],
         "head": "kufi",
         "head_color": ["#f4efe4", "#3c4650"],
-        "face": ["a", "b", "c"],
-        "wear": ["kurta", "shirt"],
+        "face": ["a", "b", "c", "d", "e", "f"],
+        "wear": ["kurta", "shirt", "sweater", "suit"],
         "beard": ["full", "long", "short"],
         "glasses": [true, false, false]
       },
@@ -173,7 +174,7 @@
         "female": true,
         "top": ["#3b3f4a", "#5a4650", "#4a5648"],
         "scarf": ["#f4efe4", "#c9ccd0", "#e3c9b0"],
-        "face": ["a", "b", "c"],
+        "face": ["a", "b", "c", "d", "e", "f"],
         "glasses": [true, false]
       },
       "lines": [
@@ -192,8 +193,8 @@
         "pants": ["#3d4654", "#6b5a45"],
         "head": ["", "", "cap", "kufi"],
         "head_color": ["#33506e", "#f4efe4", "#7a2f34"],
-        "face": ["a", "b", "c"],
-        "wear": ["tee", "shirt"],
+        "face": ["a", "b", "c", "d", "e", "f"],
+        "wear": ["tee", "shirt", "striped", "polo", "sweater"],
         "hairstyle": ["short", "side", "curly"]
       },
       "lines": ["Have you seen my ball? It is green.", "I can hold my breath for a whole traffic light.", "My cat had four kittens!"]
@@ -202,7 +203,7 @@
       "model": "child",
       "title": "from Garden Street",
       "pace": 1.5,
-      "look": {"female": true, "top": ["#b5476a", "#5b8fb0", "#c98a2e", "#6b7f4a"], "scarf": ["#f2e3cf", "#e3b7c4", "#cfe0e6"], "face": ["a", "b", "c"]},
+      "look": {"female": true, "top": ["#b5476a", "#5b8fb0", "#c98a2e", "#6b7f4a"], "scarf": ["#f2e3cf", "#e3b7c4", "#cfe0e6"], "face": ["a", "b", "c", "d", "e", "f"]},
       "lines": ["I know all the bus stops. Test me.", "We are growing tomatoes on the balcony.", "Look, I lost a tooth!"]
     },
     "trader": {
@@ -218,7 +219,7 @@
         "beard": ["full", "short"],
         "head": ["kufi", "cap", "turban"],
         "head_color": ["#f4efe4", "#7a2f34", "#e9dcc6"],
-        "face": ["a", "b", "c"],
+        "face": ["a", "b", "c", "d", "e", "f"],
         "wear": ["shirt", "kurta"]
       },
       "lines": [
@@ -240,7 +241,7 @@
         "beard": "full",
         "head": "kufi",
         "head_color": "#f4efe4",
-        "face": ["a", "b", "c"]
+        "face": ["a", "b", "c", "d", "e", "f"]
       },
       "lines": [
         "Take your time. Everything has its price written on it.",

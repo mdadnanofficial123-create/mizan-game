@@ -74,7 +74,7 @@
       1.3,
       0.26
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_child_f",
@@ -85,7 +85,7 @@
       1.3,
       0.26
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_young_adult_m",
@@ -96,7 +96,7 @@
       1.74,
       0.35
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_young_adult_f",
@@ -107,7 +107,7 @@
       1.64,
       0.33
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_adult_m",
@@ -118,7 +118,7 @@
       1.78,
       0.36
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_adult_f",
@@ -129,7 +129,7 @@
       1.65,
       0.33
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_elder_m",
@@ -140,7 +140,7 @@
       1.7,
       0.34
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_elder_f",
@@ -151,7 +151,7 @@
       1.58,
       0.32
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "prop_trash_bin_deprecated",
@@ -438,5 +438,16 @@
       11.4
     ],
     "notes": "Passenger plane, small plane, helicopter and three train cars (size given: one train car). Made with tools/blender/crafts.py. Own work"
+  },
+  {
+    "id": "people_textures",
+    "blender_name": "",
+    "export_path": "godot_project/assets/ready/people/{skin,cloth,hair}.png",
+    "dimensions_m": [
+      0,
+      0,
+      0
+    ],
+    "notes": "Pictures of skin, cloth and hair in layers, shared by all people. Made by tools/people_textures.py from MakeHuman asset packs (only pieces marked CC0 in the list and in their own files). Source packs: third_party/makehuman_packs, not in the repository, from the MakeHuman community asset pack page"
   }
 ]

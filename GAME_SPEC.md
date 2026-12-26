@@ -136,7 +136,7 @@ All paths are inside `godot_project/`.
 | Action wheel, helping people | `data/actions.json`, `scripts/actions.gd`, `scripts/ui/wheel.gd` |
 | Harm, defence, anger | `scripts/fight.gd` |
 | Wrestling and the race | `scripts/sport.gd` |
-| People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
+| People: bodies, dressing, faces | `tools/blender/humans.py` builds each body (`blender -b --factory-startup -P tools/blender/humans.py -- adult_m`) from the MakeHuman base (`humanbase.py`, needs the MPFB add-on) and the CC0 packs (`packs.py`; which parts belong to what is in `packs_parts.json`; the packs lie in `third_party/makehuman_packs`, not on GitHub). `tools/people_textures.py` makes `skin.png`, `cloth.png` and `hair.png`. Results in `assets/ready/people/`, put together by `scripts/world/character_look.gd` with `assets/shaders/person.gdshader` and `hair.gdshader`; `face.gd` moves the face. Every hairstyle, beard and piece of clothing is a layer of its own and can be replaced. `blender_src/people.py` holds the older makers that `humans.py` still uses |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
 | Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
 | Seats | `scripts/seats.gd` |
@@ -198,6 +198,8 @@ All paths are inside `godot_project/`.
 - **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
 - **Phone, bag, journal and map pages:** `--resolution 1280x720 -s tests/screens.gd` opens each page and checks that it fits.
 - **Item pictures:** `--resolution 1280x960 -s tests/goods.gd` draws all items and checks that each has a model.
+- **People up close:** `--resolution 1600x900 -s tests/people_look.gd` with `SHOT_DIR` and `BODIES` ("adult_m elder_f"); `tests/people_moves.gd` shows eight outfits in chosen movements (`MOVES`).
+- **Clothes in every movement:** `--headless -s tests/people_shapes.gd` (`BODIES` for some) counts places where cloth stretches more than five times and 10 cm. It does not pass yet; see the known gaps.
 - **Body shapes:** `--resolution 1280x720 -s tests/figures.gd` draws thin, full and strong bodies side by side.
 - **Planes and trains by themselves:** `--resolution 1600x900 -s tests/crafts.gd` with `SHOT_DIR` set (`ONLY=jet,train` for some).
 - **Aircraft:** `--resolution 1280x720 --fixed-fps 30 -s tests/aircraft.gd` takes pictures of all of them, the parachute and the cab.
