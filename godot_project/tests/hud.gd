@@ -20,7 +20,7 @@ func shot(id: String) -> void:
 	if g.fight.foe and not g.busy:
 		parts["fight"] = Rect2(g.fight.panel.size.x / 2.0 - 260, 12, 520, 76)
 	if g.sheet.visible:
-		parts["sheet"] = (g.sheet.box.get_parent() as Control).get_global_rect()
+		parts["sheet"] = g.sheet.frame()
 	var ok := true
 	var ids := parts.keys()
 	for i in ids.size():

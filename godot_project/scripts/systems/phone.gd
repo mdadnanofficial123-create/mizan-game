@@ -83,19 +83,28 @@ func _process(delta: float) -> void:
 		_pose("phone_tap" if down else "phone_look", 0.12)
 
 func open() -> void:
+	# Standing still comes first. Later it would undo the pose of the hand.
+	var p: CharacterBody3D = game.player
+	var was: bool = p.frozen
+	p.set_frozen(true)
 	take_out()
+	game.sheet.skin = "phone"
 	await _screen()
+	game.sheet.skin = ""
+	game.sheet.skins["phone"].hide()
+	if not was and not shooting and game.rides.mode in ["", "bike"]:
+		p.set_frozen(false)
 	if not shooting:
 		await put_away()
 
 func _screen() -> void:
 	while true:
 		var n := unread()
-		var rows := [{"text": "Messages", "note": "%d new" % n if n > 0 else "Nothing new"}, {"text": "Map", "note": "The whole city"}, {"text": "Camera", "note": "%d photos taken" % int(GameState.city.get("photos", 0))},
+		var rows := [{"text": "Messages", "note": "%d new" % n if n > 0 else "Nothing new", "badge": n}, {"text": "Map", "note": "The whole city"}, {"text": "Camera", "note": "%d photos taken" % int(GameState.city.get("photos", 0))},
 			{"text": "Weather", "note": "%s now" % game.weather.KINDS[game.weather.now]["name"]}, {"text": "Prayer times and calendar", "note": game.city.date_text()}, {"text": "Scroll for a while", "note": "%.1f hours this week" % float(GameState.city.get("screen", 0.0))}]
 		for a: String in apps:
-			rows.append({"text": a, "note": apps[a][0].call() if apps[a][0] is Callable else apps[a][0]})
-		var i: int = await game.sheet.open("Phone", "%s     %d coins in your pocket" % [PrayerClock.clock_text(), GameState.coins], rows)
+			rows.append({"text": a, "note": apps[a][0].call() if apps[a][0] is Callable else apps[a][0], "badge": game.city.law.fines.size() if a == "Fines" else 0})
+		var i: int = await game.sheet.open("Phone", "%s     %d coins" % [game.city.date_text(), GameState.coins], rows, "home")
 		if i < 0:
 			return
 		match i:
@@ -119,20 +128,35 @@ func _screen() -> void:
 func _messages() -> void:
 	while true:
 		var list: Array = GameState.city["messages"]
-		var i: int = await game.sheet.open("Messages", "" if list.size() > 0 else "Nobody has written yet.", list.map(func(m: Dictionary) -> Dictionary: return {"text": ("• " if m["new"] else "") + str(m["from"]), "note": str(m["text"]).left(90)}))
+		var i: int = await game.sheet.open("Messages", "" if list.size() > 0 else "Nobody has written yet.", list.map(func(m: Dictionary) -> Dictionary: return {"text": str(m["from"]), "note": str(m["text"]).left(64) + ("..." if str(m["text"]).length() > 64 else ""), "new": m["new"]}), "messages")
 		if i < 0:
 			return
 		var m: Dictionary = list[i]
 		m["new"] = false
 		var answers: Array = m["reply"].get("answers", []) if m["reply"] is Dictionary else []
-		var pick: int = await game.popup.ask(m["from"], "\"%s\"" % m["text"], answers if answers.size() > 0 else ["Close"])
-		if answers.size() > 0:
+		var pick: int = await game.sheet.open(m["from"], _thread(m), (answers if answers.size() > 0 else ["Close"]).map(func(a: String) -> Dictionary: return {"text": a}), "chat")
+		if pick >= 0 and answers.size() > 0:
 			var r: Dictionary = m["reply"]
 			m["reply"] = {}
+			m["said"] = answers[pick]
 			await game.city.replied(r, pick)
 
+## Everything this person wrote and what was answered, the oldest first.
+func _thread(m: Dictionary) -> String:
+	var out: Array[String] = []
+	var all: Array = GameState.city["messages"].filter(func(o: Dictionary) -> bool: return o["from"] == m["from"])
+	all.reverse()
+	for o: Dictionary in all:
+		out.append("<" + str(o["text"]).replace("\n", " "))
+		if o.has("said"):
+			out.append(">" + str(o["said"]))
+		if is_same(o, m):
+			break
+	return "\n".join(out)
+
 func _forecast() -> void:
-	await game.sheet.open("Weather", "%s now, and likely to change around %s.\n%s" % [game.weather.KINDS[game.weather.now]["name"], PrayerClock.clock_text(minf(game.weather.until, 23.0)), {"rain": "Roads are slippery. Take an umbrella.", "storm": "Stay off the water and drive slowly.", "fog": "Hard to see far ahead.", "hot": "Drink more than you think you need.", "windy": "A good day for kites, and a bad one for umbrellas."}.get(game.weather.now, "A fine day to be outside.")], [{"text": "Close"}])
+	game.sheet.skins["phone"].weather = game.weather.now
+	await game.sheet.open("Weather", "%s now, and likely to change around %s.\n%s" % [game.weather.KINDS[game.weather.now]["name"], PrayerClock.clock_text(minf(game.weather.until, 23.0)), {"rain": "Roads are slippery. Take an umbrella.", "storm": "Stay off the water and drive slowly.", "fog": "Hard to see far ahead.", "hot": "Drink more than you think you need.", "windy": "A good day for kites, and a bad one for umbrellas."}.get(game.weather.now, "A fine day to be outside.")], [{"text": "Close"}], "weather")
 
 func _calendar() -> void:
 	var rows := []

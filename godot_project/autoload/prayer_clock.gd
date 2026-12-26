@@ -62,7 +62,7 @@ func clock_text(h := -1.0) -> String:
 	var m := int(t * 60.0)
 	@warning_ignore("integer_division")
 	var hh := m / 60
-	return "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh < 12 else "pm"]
+	return "%d:%02d %s" % [12 if hh % 12 == 0 else hh % 12, m % 60, "am" if hh % 24 < 12 else "pm"]
 
 func is_bedtime() -> bool:
 	return hour >= PRAYERS[4]["start"]

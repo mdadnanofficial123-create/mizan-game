@@ -410,7 +410,7 @@ func _float_text(text: String, color: Color) -> void:
 	add_child(l)
 	var y := stats.position.y + stats.size.y + 4.0 + notes * 18.0
 	notes += 1
-	l.position = Vector2(20, y + 14.0)
+	l.position = Vector2(20 if stats.visible else 480, y + 14.0)
 	var t := create_tween()
 	t.tween_property(l, "position:y", y, 2.4)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(1.7)

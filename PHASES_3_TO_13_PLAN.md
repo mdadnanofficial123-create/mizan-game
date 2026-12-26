@@ -127,6 +127,15 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 
 **You can then:** do wrong, run, be caught, stand before a judge, serve the time and come out to face people.
 
+### Added by the user on 26 December 2026, after more playing
+
+- [x] The phone looks like a phone. Next to it: the bag and the journal in designs of their own.
+- [ ] The arrow for the player on the map must point the right way. Route guidance like a GPS.
+- [ ] Every vehicle can be used, planes included.
+- [ ] Meters for tiredness and the other needs on the screen, and they change how the game plays. A line of text is not enough.
+- [ ] Fat and muscle change with food, water and exercise, and the body shows it.
+- [ ] Fences, steel fences, poles and traffic signs can be broken.
+
 ## Phase 6B: shops, looks and real goods
 
 **Goal:** everything you can buy is a thing you can see, and your looks can change through life.

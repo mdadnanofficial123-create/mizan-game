@@ -90,6 +90,7 @@ All paths are inside `godot_project/`.
 | City sound | `scripts/soundscape.gd` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
+| Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |
@@ -154,6 +155,7 @@ All paths are inside `godot_project/`.
 
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.
 - **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
+- **Phone pages:** `--resolution 1280x720 -s tests/screens.gd` opens each page and checks that it fits.
 - **Loading screen:** `--resolution 1280x720 -s tests/loading.gd` prints how long every part of the start takes.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 

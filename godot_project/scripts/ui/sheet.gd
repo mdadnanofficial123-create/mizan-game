@@ -6,6 +6,9 @@ signal picked(index: int)
 
 const Style := preload("res://scripts/ui/style.gd")
 
+var skin := ""  # "phone" while the phone is out. Then that screen shows the list.
+var skins := {}
+var card: PanelContainer
 var box: VBoxContainer
 var rows: VBoxContainer
 var scroll: ScrollContainer
@@ -19,7 +22,7 @@ func _ready() -> void:
 	theme = Style.theme()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card := PanelContainer.new()
+	card = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Style.panel(0.84, 18))
 	add_child(card)
 	card.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -45,10 +48,17 @@ func _ready() -> void:
 	scroll.add_child(rows)
 	foot = Style.label("Arrows and Enter or the mouse. Esc closes.", 11, Style.SOFT)
 	box.add_child(foot)
+	for id: String in {"phone": "phone_screen"}:
+		skins[id] = load("res://scripts/ui/%s.gd" % {"phone": "phone_screen"}[id]).new()
+		add_child(skins[id])
 	hide()
 
+## Where the list stands on the screen.
+func frame() -> Rect2:
+	return skins[skin].frame() if skins.has(skin) else card.get_global_rect()
+
 ## Each row is {text, note, right, off}. `off` gives the reason it cannot be chosen now.
-func open(heading: String, about: String, list: Array) -> int:
+func open(heading: String, about: String, list: Array, layout := "") -> int:
 	head.text = heading
 	info.text = about
 	info.visible = about != ""
@@ -57,15 +67,25 @@ func open(heading: String, about: String, list: Array) -> int:
 		c.queue_free()
 	texts.clear()
 	offs.clear()
-	var first: Button = null
+	var first: Control = null
+	var other: Control = skins.get(skin)
+	card.visible = other == null
 	for i in list.size():
 		var r: Dictionary = list[i]
-		var b := _row(r, i)
-		rows.add_child(b)
+		var b: Control = null
+		if other == null:
+			b = _row(r, i)
+			rows.add_child(b)
 		texts.append(str(r["text"]))
 		offs.append(str(r.get("off", "")) != "")
 		if first == null and not offs[i]:
 			first = b
+	for id: String in skins:
+		if skins[id] != other:
+			skins[id].hide()
+	if other:
+		first = other.fill(self, heading, about, list, layout)
+		other.show()
 	var player := get_tree().get_first_node_in_group("player")
 	var was_frozen: bool = player != null and player.frozen
 	var ran: bool = PrayerClock.running
