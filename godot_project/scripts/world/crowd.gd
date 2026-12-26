@@ -322,7 +322,11 @@ func _follow_day() -> void:
 ## Whether the player could see a person standing there.
 func watched(at: Vector3) -> bool:
 	var camera := get_viewport().get_camera_3d()
-	return camera != null and camera.global_position.distance_to(at) < 170.0 and camera.is_position_in_frustum(at + Vector3(0, 1, 0))
+	if camera == null:
+		return false
+	# Somewhat wider than the picture, because the view can turn quickly.
+	var to := at + Vector3(0, 1, 0) - camera.global_position
+	return to.length() < 170.0 and (to.length() < 3.0 or to.normalized().dot(-camera.global_basis.z) > 0.36)
 
 func _solid(n: Node3D, on: bool) -> void:
 	n.body.get_child(0).set_deferred("disabled", not on)

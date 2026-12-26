@@ -2961,15 +2961,18 @@ func popping() -> void:
 		var was := {}
 		var faded := {}
 		var seen := {}
+		var places := {}
 		for i in 480:
 			await process_frame
 			g.player.yaw += 0.013
 			for n: Node3D in crowd.strangers:
 				if was.has(n) and was[n] != n.visible:
 					changed += 1
-					if seen.has(n) and crowd.watched(n.global_position) and n.find_children("*", "MeshInstance3D", true, false)[0].transparency < 0.8 and not faded.has(n) and not crowd.world.is_indoors(n.global_position):
+					if seen.has(n) and g.get_viewport().get_camera_3d().is_position_in_frustum(n.global_position + Vector3(0, 1, 0)) and n.global_position.distance_to(g.player.global_position) < 160.0 and n.find_children("*", "MeshInstance3D", true, false)[0].transparency < 0.8 and not faded.has(n) and not crowd.world.is_indoors(n.global_position):
 						sudden += 1
+						print("POP step ", s, " frame ", i, " on ", n.visible, " at ", n.global_position, " was ", places.get(n), " hour ", clock.hour)
 				was[n] = n.visible
+				places[n] = n.global_position
 				if crowd.watched(n.global_position):
 					seen[n] = true
 				else:
