@@ -91,7 +91,7 @@ All paths are inside `godot_project/`.
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
-| Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
+| Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. `behind(at)` tells how much wall stands before a sound and `veil` makes it soft and dull; engines that go on belong to the group `hum`. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
 | Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |

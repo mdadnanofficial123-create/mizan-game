@@ -1698,6 +1698,84 @@ func acoustics() -> void:
 		most = maxf(most, absf(a.effect("World", 0).wet - was))
 		was = a.effect("World", 0).wet
 	check(most < 0.02 and was > 0.2, "one place blends into the next (largest step %.3f)" % most)
+	# Walls. What really comes out is recorded and measured: how loud it is, and how much of it lies above 1000 Hz.
+	var tape := AudioEffectCapture.new()
+	tape.buffer_length = 4.0
+	AudioServer.add_bus_effect(0, tape)
+	for h: AudioStreamPlayer3D in a.hums:
+		h.stop()
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), true)
+	var listen := func(id: String, at: Vector3) -> Array:
+		seed(5)
+		g.sound.last.clear()
+		tape.clear_buffer()
+		g.sound.play(id, at, 6.0)
+		var until := Time.get_ticks_msec() + 900
+		while Time.get_ticks_msec() < until:
+			await process_frame
+		var low := 0.0
+		var all := 0.0
+		var high := 0.0
+		for v: Vector2 in tape.get_buffer(tape.get_frames_available()):
+			var x := (v.x + v.y) / 2.0
+			low = lerpf(low, x, 0.13)  # One pole at about 1000 Hz.
+			all += x * x
+			high += (x - low) * (x - low)
+		return [linear_to_db(sqrt(all) + 1e-6), high / (all + 1e-12)]
+	var inside := Vector3(19, 0.1, -15)
+	await stand.call(inside, 1.0)
+	for h: AudioStreamPlayer3D in a.hums:
+		h.stop()
+	check(a.behind(inside + Vector3(3, 1, 0)) == 0.0 and a.behind(inside + Vector3(0, 1, 12)) > 0.6, "a wall stands between the prayer hall and the street, and none within the hall")
+	var out := inside + Vector3(0, 1, 9.0)
+	var veiled: Array = await listen.call("crash", out)
+	a.player = null  # Without a listener no wall is felt: the same sound at the same place, unhindered.
+	var free: Array = await listen.call("crash", out)
+	a.player = p
+	print("      without the wall %.1f dB, %.3f high; behind it %.1f dB, %.3f high" % [free[0], free[1], veiled[0], veiled[1]])
+	check(veiled[0] < free[0] - 5.0 and veiled[1] < free[1] * 0.5, "a sound behind the wall is softer and duller")
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), false)
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	# An open door lets the street in.
+	var door: Node3D = null
+	for id: String in g.world.doors:
+		var d: Node3D = g.world.doors[id]
+		if not d.automatic and d.locked() == "" and (door == null or d.global_position.distance_to(Vector3(-18, 0, -14)) < door.global_position.distance_to(Vector3(-18, 0, -14))) and a.room_at(d.global_position).has_area():
+			door = d
+	var beside: Vector3 = door.global_position + (middle.call(a.room_at(door.global_position)) - door.global_position).limit_length(1.5)
+	if door.is_open:
+		door.toggle()
+	var shut: Dictionary = await stand.call(beside)
+	var closed: float = a.goal["loss"]
+	door.toggle()
+	var open: Dictionary = await stand.call(beside)
+	check(open["tone"] > shut["tone"] * 1.8 and a.goal["loss"] < closed - 1.0, "an open door lets the street in (%d Hz to %d Hz)" % [shut["tone"], open["tone"]])
+	door.toggle()
+	# Outside, a house between you and an engine takes the edge off it, and the change is smooth.
+	var house := {}
+	for b: Dictionary in g.world.blocks:
+		if b["size"].x > 9.0 and b["size"].x < 22.0 and b["size"].y > 7.0 and absf(b["at"].x) < 85.0 and absf(b["at"].z) < 85.0:
+			house = b
+	var west: Vector3 = house["at"] - Vector3(house["size"].x / 2.0 + 2.0, -0.1, 0)
+	var east: Vector3 = house["at"] + Vector3(house["size"].x / 2.0 + 2.0, 0.6, 0)
+	var hum: AudioStreamPlayer3D = a.hums[0]
+	var old: Node = hum.get_parent()
+	old.remove_child(hum)
+	g.add_child(hum)
+	hum.play()
+	hum.global_position = west + Vector3(0, 0.5, 3)
+	await stand.call(west, 1.6)
+	var clear: float = hum.attenuation_filter_cutoff_hz
+	hum.global_position = east
+	var step := 0.0
+	var last := clear
+	for i in 150:
+		await process_frame
+		step = maxf(step, absf(hum.attenuation_filter_cutoff_hz - last))
+		last = hum.attenuation_filter_cutoff_hz
+	print("      engine: %d Hz in view, %d Hz behind the house, largest step %d Hz, bus %s, %d engines" % [clear, last, step, hum.bus, a.hums.size()])
+	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
+	hum.queue_free()
 
 func handling() -> void:
 	var g := await quiet()

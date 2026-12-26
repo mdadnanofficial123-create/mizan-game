@@ -82,6 +82,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	if engine and cars.size() % 2 == 0:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = engine
+		p.add_to_group("hum")
 		p.unit_size = 5.0
 		p.max_distance = 45.0
 		p.volume_db = -10.0

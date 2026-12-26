@@ -109,11 +109,13 @@ func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
 	var plain := id in INTERFACE
 	var p: Node = _free(flat if at == null else placed)
 	p.stream = list[i]
-	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else "World")
+	# Thunder comes from outside, unless it is told where.
+	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else ("Outside" if id == "thunder" and at == null and pitch == 1.0 else "World"))
 	p.volume_db = db + (0.0 if plain else randf_range(-1.5, 0.5))
 	p.pitch_scale = pitch * (1.0 if plain else randf_range(0.94, 1.06))
 	if at != null:
 		p.global_position = at
+		Acoustics.veil(p, place.behind(at))
 	p.play()
 
 ## A player that is silent, or the one that has played longest.

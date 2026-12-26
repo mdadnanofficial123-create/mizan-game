@@ -39,6 +39,7 @@ func start() -> void:
 			t["cars"].append(c)
 		var hum := AudioStreamPlayer3D.new()
 		hum.stream = Soundscape.looped("engine")
+		hum.add_to_group("hum")
 		hum.unit_size = 7.0
 		hum.max_distance = 90.0
 		hum.autoplay = true

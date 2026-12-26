@@ -1,9 +1,11 @@
 extends Node
 ## How a place sounds. Four times a second it feels what stands around the player: which room this is and how large, or
 ## how close the walls of the street are and whether something lies overhead. From that come the echo, the tone and how
-## much of the city is heard. Everything moves slowly from one place to the next. soundscape.gd owns one of these.
+## much of the city is heard. It also finds out what stands between the player and every sound that comes from a place.
+## Everything moves slowly from one place to the next. soundscape.gd owns one of these.
 
 const EVERY := 0.25
+const LOOKS := 10  # Humming engines that are checked for walls at one look.
 const FAR := 24.0  # How far the walls of a street are felt.
 ## Echo: how much, how large, how dull. `slap` is one clear answer from a wall, in dB. `tone` is how bright the
 ## sounds of the city still are, `loss` how many dB of them stay outside.
@@ -29,6 +31,9 @@ var narrow := 0.0  # How close the walls stand on both sides, from 0 to 1.
 var cover := 0.0  # How much lies overhead outside, from 0 to 1.
 var goal: Dictionary = PLACES["room"].duplicate()
 var now: Dictionary = PLACES["room"].duplicate()
+var gap := 0.0  # How near an open door is, from 0 to 1.
+var hums: Array = []  # Engines of the traffic, trains and aircraft: the group "hum".
+var next := 0
 var wait := 0.0
 var turn := 0
 
@@ -73,6 +78,10 @@ func _process(delta: float) -> void:
 	for id: String in now:
 		now[id] = lerpf(now[id], goal[id], k)
 	_tune()
+	for h: AudioStreamPlayer3D in hums:
+		if is_instance_valid(h) and h.get_meta("wall") != h.get_meta("wall_goal"):
+			h.set_meta("wall", move_toward(h.get_meta("wall"), h.get_meta("wall_goal"), delta * 2.2))
+			veil(h, h.get_meta("wall"))
 
 func _tune() -> void:
 	(effect("Outside", 0) as AudioEffectLowPassFilter).cutoff_hz = now["tone"]
@@ -90,17 +99,23 @@ func _tune() -> void:
 func feel() -> void:
 	var p := player.global_position
 	room = room_at(p)
+	gap = 0.0
 	if _cabin():
 		kind = "cabin"
 		goal = PLACES["cabin"].duplicate()
 	elif room.has_area() and not _on_roof(p):
 		kind = room_kind(room)
 		goal = PLACES[kind].duplicate()
+		# Through an open door the street comes in.
+		gap = _open_door(p)
+		goal["tone"] = lerpf(goal["tone"], 4500.0, gap * gap)
+		goal["loss"] = lerpf(goal["loss"], 4.0, gap)
 	else:
 		room = Rect2()
 		_look_around(p)
 		goal = mix(mix(PLACES["field"], PLACES["street"], narrow), PLACES["under"], cover)
 		kind = "under" if cover > 0.5 else ("street" if narrow > 0.4 else "field")
+	_check_hums(p)
 
 static func mix(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var out := {}
@@ -160,3 +175,59 @@ func _ray(from: Vector3, way: Vector3) -> float:
 	if hit.is_empty() or not hit["collider"] is StaticBody3D or hit["collider"] is AnimatableBody3D:
 		return 1.0
 	return from.distance_to(hit["position"]) / way.length()
+
+# --- Behind walls ------------------------------------------------------------
+
+func _open_door(p: Vector3) -> float:
+	var near := 0.0
+	for id: String in world.doors:
+		var d: Node3D = world.doors[id]
+		if d.is_open:
+			near = maxf(near, 1.0 - d.global_position.distance_to(p) / 8.0)
+	return near
+
+## How much stands between the player and a sound: 0 in the same room or in plain view, 1 behind closed walls.
+func behind(at: Vector3) -> float:
+	if not is_instance_valid(player) or world == null:
+		return 0.0
+	var head := player.global_position + Vector3(0, 1.6, 0)
+	if head.distance_to(at) < 1.8:
+		return 0.0
+	var glass := 0.35 if kind == "cabin" else 0.0
+	var there := room_at(at) if at.y < 4.5 else Rect2()
+	if there != room:
+		return maxf(glass, 1.0 - 0.6 * (gap if room.has_area() else 0.0))
+	if room.has_area():
+		return 0.0
+	var up := at + Vector3(0, 1.2, 0)
+	if _ray(head, up - head) > 0.97:
+		return glass
+	# Over a low wall or a parked van the sound still comes from above.
+	return maxf(glass, 0.35 if _ray(head, up + Vector3(0, 4.0, 0) - head) > 0.97 else 0.75)
+
+## Puts a wall before a sound: softer, and only the low part of it comes through.
+static func veil(p: AudioStreamPlayer3D, k: float) -> void:
+	if not p.has_meta("clear"):
+		p.set_meta("clear", [p.unit_size, p.attenuation_filter_cutoff_hz])
+	var was: Array = p.get_meta("clear")
+	p.unit_size = was[0] * lerpf(1.0, 0.3, k)
+	p.attenuation_filter_cutoff_hz = lerpf(was[1], 500.0, sqrt(k))
+	p.attenuation_filter_db = lerpf(-24.0, -60.0, k)
+
+func _check_hums(p: Vector3) -> void:
+	next += 1
+	if next % 8 == 1:
+		hums = get_tree().get_nodes_in_group("hum")
+		for h: AudioStreamPlayer3D in hums:
+			if not h.has_meta("wall"):
+				h.bus = "World"
+				h.set_meta("wall", 0.0)
+				h.set_meta("wall_goal", 0.0)
+	var done := 0
+	for i in hums.size():
+		var h: Variant = hums[(next * LOOKS + i) % hums.size()]
+		if is_instance_valid(h) and h.playing and h.global_position.distance_to(p) < h.max_distance:
+			h.set_meta("wall_goal", behind(h.global_position))
+			done += 1
+			if done >= LOOKS:
+				return
