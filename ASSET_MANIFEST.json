@@ -394,5 +394,16 @@
       0.3
     ],
     "notes": "Windows, balconies, coolers and flower boxes of all houses. Made with tools/blender/pieces.py, source tools/blender/pieces.blend. Own work"
+  },
+  {
+    "id": "vehicles",
+    "blender_name": "body, body_glass, driver, wheel0...",
+    "export_path": "godot_project/assets/ready/vehicles/*.glb",
+    "dimensions_m": [
+      1.72,
+      1.5,
+      4.2
+    ],
+    "notes": "11 vehicles. Made with tools/blender/vehicles.py. Own work"
   }
 ]

@@ -5,6 +5,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const DriveCar := preload("res://scripts/world/drive_car.gd")
+const Car := preload("res://scripts/world/car.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 
 const BIKE_HOME := Vector3(-10.4, 0, -7.4)
@@ -91,36 +92,22 @@ func adult() -> bool:
 # --- Bicycle -----------------------------------------------------------------
 
 func _build_bike() -> Node3D:
+	# The frame and wheels are modelled in Blender. Player.gd turns "Back" and "Front".
 	var b := Node3D.new()
-	var paint := Kit.mat(Color("c2453c"), 0.35)
 	var dark := Kit.mat(Color("22252a"), 0.6)
 	var steel := Kit.mat(Color("b9bec2"), 0.3)
-	for z: float in [-0.42, 0.42]:
-		var wheel := Node3D.new()
-		wheel.name = "Back" if z < 0.0 else "Front"
-		wheel.position = Vector3(0, 0.24, z)
-		b.add_child(wheel)
-		var tyre := TorusMesh.new()
-		tyre.inner_radius = 0.205
-		tyre.outer_radius = 0.24
-		tyre.rings = 22
-		tyre.ring_segments = 6
-		Kit.put(wheel, tyre, dark).rotation.z = PI / 2.0
-		for i in 6:
-			var a := TAU * i / 6.0
-			Kit.limb(wheel, Vector3.ZERO, Vector3(0, cos(a), sin(a)) * 0.21, 0.005, 0.005, steel, 4)
-	var crank := Vector3(0, 0.26, -0.06)
-	var saddle := Vector3(0, 0.56, -0.16)
-	var head := Vector3(0, 0.6, 0.28)
-	for t: Array in [[crank, saddle], [crank, head], [saddle - Vector3(0, 0.06, 0), head], [Vector3(0, 0.24, -0.42), crank], [Vector3(0, 0.24, -0.42), saddle - Vector3(0, 0.06, 0)], [Vector3(0, 0.24, 0.42), head]]:
-		Kit.limb(b, t[0], t[1], 0.018, 0.018, paint, 7)
-	Kit.limb(b, head, head + Vector3(0, 0.12, -0.02), 0.014, 0.014, steel, 6)
-	Kit.limb(b, head + Vector3(-0.22, 0.12, -0.05), head + Vector3(0.22, 0.12, -0.05), 0.014, 0.014, dark, 6)
-	Kit.blob(b, saddle + Vector3(0, 0.03, 0), Vector3(0.07, 0.03, 0.12), dark, 9)
-	Kit.box(b, Vector3(0.24, 0.12, 0.16), head + Vector3(0, 0.02, 0.16), Kit.mat(Color("a98a5c")))
+	var all := Car.parts("bicycle")
+	for id: String in all:
+		var mi := MeshInstance3D.new()
+		mi.mesh = all[id][0]
+		mi.transform = all[id][1]
+		mi.material_override = Car.paint(Color("a83a32"))
+		if id.begins_with("wheel"):
+			mi.name = "Back" if mi.position.z < 0.0 else "Front"
+		b.add_child(mi)
 	var pedals := Node3D.new()
 	pedals.name = "Pedals"
-	pedals.position = crank
+	pedals.position = Vector3(0, 0.26, -0.06)
 	b.add_child(pedals)
 	for s: float in [-1.0, 1.0]:
 		Kit.limb(pedals, Vector3(s * 0.05, 0, 0), Vector3(s * 0.05, s * 0.09, 0), 0.01, 0.01, steel, 5)

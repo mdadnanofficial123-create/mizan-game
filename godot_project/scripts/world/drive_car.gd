@@ -16,7 +16,11 @@ signal splashed
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
-var driving := false
+var driving := false:
+	set(yes):
+		driving = yes
+		if is_instance_valid(seated):
+			seated.visible = yes and not open_air()
 var water := Callable()  # What water lies at a place.
 var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
 var surface := 0.0  # Height of that water.
@@ -31,6 +35,7 @@ var braking := false
 var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
+var seated: MeshInstance3D  # Who is seen at the wheel, in vehicles that are closed.
 var last_speed := 0.0
 var fall := 0.0
 var skid_wait := 0.0
@@ -58,7 +63,9 @@ func dress(color: Color) -> void:
 	for c in hull.get_children():
 		hull.remove_child(c)
 		c.queue_free()
-	hull.add_child(Car.build(spec["model"], color))
+	var made := Car.build(spec["model"], color, driving and not open_air())
+	seated = made.get_node_or_null("driver")
+	hull.add_child(made)
 	var box := BoxShape3D.new()
 	box.size = Vector3(spec["wide"] * 2.0, 1.3, spec["half"] * 2.0)
 	shape.shape = box

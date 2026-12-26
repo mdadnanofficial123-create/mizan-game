@@ -158,7 +158,11 @@ static func window_mat() -> ShaderMaterial:
 	return _mats["window"]
 
 ## Turns the lights of the city up or down. `amount` is 0 by day and 1 at night.
+static var night := 0.0  # How dark it is, for things that are made later.
+
 static func set_night(amount: float) -> void:
+	night = amount
+	load("res://scripts/world/car.gd").set_night(amount)
 	window_mat().set_shader_parameter("night", amount)
 	for key: String in _mats:
 		if key.begins_with("night_"):

@@ -60,7 +60,7 @@ func setup(engine_sound: AudioStream = null) -> void:
 			add_car((["car", "tuktuk", "car", "van", "car", "truck", "car", "pickup", "car", "sport", "van"][cars.size() % 11] if Roads.wide else ("van" if cars.size() % 5 == 4 else "car")), paints[cars.size() % paints.size()], way[0], way[1], s)
 
 func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, line := 2) -> Dictionary:
-	var node := Car.build(kind, color)
+	var node := Car.build(kind, color, true)
 	add_child(node)
 	var half: float = {"car": 2.1, "van": 2.3, "bus": 4.6, "truck": 3.3, "tuktuk": 1.35, "sport": 2.15, "pickup": 2.3}[kind]
 	var wide: float = {"bus": 1.15, "truck": 1.05, "tuktuk": 0.65}.get(kind, 0.9)

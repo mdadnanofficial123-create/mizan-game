@@ -110,68 +110,35 @@ func _press(c: CharacterBody3D, at: Vector3, deep: float) -> void:
 		var back := into.affine_inverse()
 		if mesh.mesh == null or (into * mesh.mesh.get_aabb().get_center()).distance_to(at) > mesh.mesh.get_aabb().size.length() + 1.3:
 			continue
+		if mesh.has_meta("wheel") or mesh.name == "driver":
+			continue
 		var out := ArrayMesh.new()
 		var moved := false
 		for s in mesh.mesh.get_surface_count():
-			var a: Array = _finer(mesh.mesh.surface_get_arrays(s))
+			var a: Array = mesh.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var here := back * at
 			for i in v.size():
+				if v[i].distance_squared_to(here) > 1.8225:
+					continue
 				var p := into * v[i]
 				var near := 1.0 - p.distance_to(at) / 1.35
 				if near > 0.0:
-					# Every corner gives way a little differently, always the same for the same corner.
-					var odd := 0.65 + 0.7 * fposmod(sin(p.x * 37.0 + p.y * 71.0 + p.z * 19.0) * 43.7, 1.0)
+					# The sheet folds in waves. Pieces that touch give way alike, so nothing tears.
+					var odd := 1.0 + 0.22 * sin(p.x * 17.0 + p.y * 9.0) + 0.18 * sin(p.y * 23.0 + p.z * 13.0) + 0.1 * sin(p.z * 31.0 - p.x * 11.0)
 					var push := (middle - p).normalized() * deep * near * odd * 1.5
 					push.y *= 0.35
 					v[i] = back * (p + push)
+					# Bent metal throws the light in all directions.
+					n[i] = (n[i] + back.basis * push * (6.0 * (odd - 1.0))).normalized()
 					moved = true
 			a[Mesh.ARRAY_VERTEX] = v
-			var normals := PackedVector3Array()
-			normals.resize(v.size())
-			for i in range(0, v.size() - 2, 3):
-				var flat := (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).normalized()
-				normals[i] = flat
-				normals[i + 1] = flat
-				normals[i + 2] = flat
-			a[Mesh.ARRAY_NORMAL] = normals
+			a[Mesh.ARRAY_NORMAL] = n
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			out.surface_set_material(s, mesh.mesh.surface_get_material(s))
 		if moved:
 			mesh.mesh = out
-
-## Splits large faces, so that metal can bend between its corners. Gives plain triangles.
-func _finer(a: Array) -> Array:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var index: Variant = a[Mesh.ARRAY_INDEX]
-	var todo := []
-	var order: Array = Array(index) if index != null and index.size() > 0 else range(v.size())
-	for i in range(0, order.size() - 2, 3):
-		todo.append([v[order[i]], v[order[i + 1]], v[order[i + 2]]])
-	var done := PackedVector3Array()
-	while not todo.is_empty():
-		var t: Array = todo.pop_back()
-		var far := 0.0
-		var k := 0
-		for i in 3:
-			var d: float = (t[i] as Vector3).distance_to(t[(i + 1) % 3])
-			if d > far:
-				far = d
-				k = i
-		if far > 0.42 and done.size() + todo.size() * 3 < 6000:
-			var p: Vector3 = t[k]
-			var q: Vector3 = t[(k + 1) % 3]
-			var r: Vector3 = t[(k + 2) % 3]
-			var m := (p + q) * 0.5
-			todo.append([p, m, r])
-			todo.append([m, q, r])
-		else:
-			done.append(t[0])
-			done.append(t[1])
-			done.append(t[2])
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = done
-	return out
 
 func _glass(at: Vector3, force: float) -> void:
 	var p := _puff(at, Color("dfe8ec"), int(clampf(force * 3.0, 8, 40)), 0.7, 3.5, 0.02)
