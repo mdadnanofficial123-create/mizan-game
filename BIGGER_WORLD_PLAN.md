@@ -195,7 +195,7 @@ The island is built from the same pieces as the city, through the same functions
 
 | Piece | On the island today (checked in the code, 27 December) | Needed in step 2 |
 |---|---|---|
-| Lamps, trees | come from the functions of the city, so new models arrive by themselves | keep it so |
+| Lamps, trees | come from the functions of the city; the new Blender lamps and trees are connected (27 December) | keep it so |
 | Kerbs, gutters, road surface, paint, crossings, paving, alleys | drawn by `bigger/ribbons.gd` with old materials | the pieces and shaders of `world/street_kit.gd`, bent along the curve |
 | Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | not there | placed along every road by its kind, from `street_kit.gd` |
 | Breaking, puddles, tyre grip and sound by ground | not there | the same lists as in the city |

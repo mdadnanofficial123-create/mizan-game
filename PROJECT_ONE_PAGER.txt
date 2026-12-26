@@ -237,8 +237,8 @@ WHAT WORKS TODAY
 - Streets of today's city (user, 27 December 2026): pavements, roads, signs, lamp posts and traffic lights are modelled again in Blender, in a
   session of its own. Done: lamps, traffic lights, street names, bus stop flags; they lean and fall when hit;
   kerbs, drains, worn paint, bollards, old alleys, utility lines. Next: the same pieces on the curved roads of the island.
-- Plants (user, 27 December 2026): trees, grass, bushes and the like are modelled in Blender in a session of their own, also for the forest and
-  desert of the bigger map. In progress.
+- Plants (user, 27 December 2026): 54 kinds of trees, palms, bushes, grass, flowers, reeds, crops and pot plants are modelled in Blender and stand in
+  the game. Forest and desert plants for the bigger map are ready but not placed yet.
 - Bigger world (user, 27 December 2026): today's city looks like a small, half-built town. The new map is far bigger, with kinds of places that differ:
   a dense centre with towers and neon, other quarters, and wild parts such as forest and desert, with realistic roads and buildings, inspired by
   big modern games. A session of its own designs it (BIGGER_WORLD_PLAN.md).

@@ -28,6 +28,7 @@ func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> voi
 	merge_since(before)  # Not from 0: what is joined already would lose its colours.
 	t = _lap("fronts", t)
 	Kit.finish()
+	StreetKit.draw(self)
 	t = _lap("to the card", t)
 	# Only needed while it is built.
 	for list: Array in [bays, panes, pane_looks, porches, hung, towers, map_shapes, fronts]:
@@ -141,7 +142,8 @@ func _along(ribbons: Ribbons, square: Vector2i) -> void:
 				var out := Ribbons.right(ribbons.heading(i, s)) * side
 				var p := ribbons.point(i, s) + out * (half + 0.62)
 				if k % 4 < 2:
-					Streets._lamp(self, Vector3(p.x, 0, p.y), -Vector3(out.x, 0, out.y) * 1.3)
+					var ahead := ribbons.heading(i, s) * side
+					Streets._lamp(self, Vector3(p.x, 0, p.y), -Vector3(out.x, 0, out.y) * 1.3, -Vector3(ahead.x, 0, ahead.y), 0 if k % 8 == 0 else 2, 3)
 				elif kind == "avenue" or k % 3 == 0:
 					_tree(Vector3(p.x, 0, p.y), rng.randf_range(2.6, 3.4))
 				if kind == "street" and rng.randf() < 0.35:

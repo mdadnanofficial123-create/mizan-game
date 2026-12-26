@@ -107,7 +107,9 @@ All paths are inside `godot_project/`.
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
 | What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |
 | Sinking vehicles, air, death of the player, saving now and then | `scripts/systems/peril.gd`; the sinking itself is in `scripts/world/drive_car.gd` |
-| Trees, bushes, grass | `scripts/world/flora.gd` grows each kind once and shares it. Leaf pictures come from `tools/make_leaves.py`. Grass is in `nature.gd`: a picture made from `map_shapes` says where it grows |
+| Plants | `tools/blender/plants.py` models them: `blender -b --factory-startup -P tools/blender/plants.py -- olive` (a kind, `leaf_<name>`, `bark_<name>`, `pictures`, or a group: `city`, `low`, `forest`, `desert`). One `assets/ready/plants/<kind>.glb` for each kind, forms `a` to `d`, each with `_near`, `_mid` and (trees, bushes, rocks) `_far`. The name of a surface is the name of its picture beside it. A swapped file must keep these names |
+| Placing plants | `scripts/world/flora.gd`: `tree()`, `bush()`, `fit()` (exact size), `stand()`, and `many()` for beds, rows and forests in MultiMeshes. `KINDS` lists all, `MIXED` what comes where nothing is named (also `forest`, `desert`, `conifer`), `reach()` where the levels change. A new kind needs a line in `KINDS`. The change from level to level is done dot by dot in `assets/shaders/plants.gdshaderinc`; wind, rain and stepping aside are there too. `far.gdshader` turns the flat picture of a far plant to the eye, and to the sun for its shadow |
+| Low growth | `scripts/world/undergrowth.gd`: fallen leaves, beds round trees, weeds at walls, reeds at the lake. Nothing in it is solid. Blades of grass and wild flowers are laid round the camera by `nature.gd`: a picture made from `map_shapes` says where grass grows |
 | Shapes of buildings | `scripts/world/massing.gd`. `world._mass(c, size, color, kind)` picks a shape from `SHAPES`, always the same for the same place. `_block` is still a plain box. Kind "front" keeps the front wall flat for signs and balconies |
 | Windows, ledges, coolers | `scripts/world/facade.gd`, each with a simple version for the distance |
 | Bridges | `scripts/world/bridges.gd` |
@@ -206,6 +208,7 @@ All paths are inside `godot_project/`.
 - **Clothes in every movement:** `--headless -s tests/people_shapes.gd` (`BODIES` for some) counts places where cloth stretches more than five times and 10 cm. It does not pass yet; see the known gaps.
 - **Body shapes:** `--resolution 1280x720 -s tests/figures.gd` draws thin, full and strong bodies side by side.
 - **Streets:** `--resolution 1280x720 -s tests/streets.gd` with `SHOT_DIR` set takes pictures in the city (`HOUR=21`, `ONLY=corner,old`); `PIECES=lamp,signal` or `all` shows pieces by themselves, beside their simple version.
+- **Plants by themselves:** `--resolution 1280x720 -s tests/plants.gd` with `SHOT_DIR` set (`ONLY=olive,pine`, `NIGHT=1`, `LEVELS=near,mid,far`). `tests/look.gd` looks at them in the city.
 - **Planes and trains by themselves:** `--resolution 1600x900 -s tests/crafts.gd` with `SHOT_DIR` set (`ONLY=jet,train` for some).
 - **Aircraft:** `--resolution 1280x720 --fixed-fps 30 -s tests/aircraft.gd` takes pictures of all of them, the parachute and the cab.
 - **Steadiness:** `--headless --fixed-fps 144 -s tests/steady.gd` measures how much aircraft jump in front of the camera (should be under 1 mm).
