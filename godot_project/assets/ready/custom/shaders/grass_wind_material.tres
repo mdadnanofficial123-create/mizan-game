@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/grass_wind.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/ready/custom/textures/grass_albedo.png" id="2_tex"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/wind_strength = 0.05
+shader_parameter/wind_speed = 1.8
+shader_parameter/wind_dir = Vector2(1, 0.3)
+shader_parameter/albedo_tex = ExtResource("2_tex")

@@ -1,0 +1,100 @@
+{
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Childhood",
+      "age_range": [7, 10],
+      "main_missions": [
+        {
+          "id": "m1_honest_lost_item",
+          "title": "Return Lost Toy",
+          "type": "main",
+          "honor_good": 15.0,
+          "honor_bad": -15.0,
+          "completed": false
+        },
+        {
+          "id": "m1_help_elder",
+          "title": "Help Grandfather Carry Groceries",
+          "type": "main",
+          "honor_good": 20.0,
+          "honor_bad": -10.0,
+          "completed": false
+        }
+      ],
+      "side_missions": [
+        {
+          "id": "s1_share_snack",
+          "title": "Share Snack with Needy Playmate",
+          "type": "side",
+          "honor_good": 10.0,
+          "honor_bad": -5.0,
+          "completed": false
+        },
+        {
+          "id": "s1_clean_courtyard",
+          "title": "Clean Up Neighborhood Litter",
+          "type": "side",
+          "honor_good": 10.0,
+          "honor_bad": -10.0,
+          "completed": false
+        }
+      ],
+      "daily_activities": [
+        {
+          "id": "d1_greet_peace",
+          "title": "Greet Elders with Peace & Respect",
+          "type": "daily",
+          "honor_good": 5.0,
+          "honor_bad": -2.0,
+          "completed": false
+        },
+        {
+          "id": "d1_evening_reflection",
+          "title": "Evening Gratitude & Reflection",
+          "type": "daily",
+          "honor_good": 5.0,
+          "honor_bad": -2.0,
+          "completed": false
+        }
+      ],
+      "random_encounters": [
+        {
+          "id": "r1_broken_window",
+          "title": "Accidentally Broke Neighbor's Flower Pot",
+          "type": "encounter",
+          "honor_good": 10.0,
+          "honor_bad": -15.0,
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Youth / School",
+      "age_range": [14, 17],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    },
+    {
+      "id": 3,
+      "title": "Early Adulthood",
+      "age_range": [22, 28],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    },
+    {
+      "id": 4,
+      "title": "Elder / Legacy",
+      "age_range": [45, 60],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    }
+  ]
+}

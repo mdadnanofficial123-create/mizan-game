@@ -1,0 +1,40 @@
+{
+  "adhan": [
+    {"ar": "الله أكبر", "tr": "Allahu Akbar", "en": "Allah is the Greatest"},
+    {"ar": "أشهد أن لا إله إلا الله", "tr": "Ash-hadu an la ilaha illa Allah", "en": "I bear witness that there is no god but Allah"},
+    {"ar": "أشهد أن محمدا رسول الله", "tr": "Ash-hadu anna Muhammadan Rasul Allah", "en": "I bear witness that Muhammad is the Messenger of Allah"},
+    {"ar": "حي على الصلاة", "tr": "Hayya 'ala-s-Salah", "en": "Come to prayer"},
+    {"ar": "حي على الفلاح", "tr": "Hayya 'ala-l-Falah", "en": "Come to success"},
+    {"ar": "الصلاة خير من النوم", "tr": "As-salatu khayrun mina-n-nawm", "en": "Prayer is better than sleep", "only": "fajr"},
+    {"ar": "الله أكبر", "tr": "Allahu Akbar", "en": "Allah is the Greatest"},
+    {"ar": "لا إله إلا الله", "tr": "La ilaha illa Allah", "en": "There is no god but Allah"}
+  ],
+  "wudu": {
+    "title": "Learning wudu",
+    "ask": "What comes next?",
+    "done": "Your wudu is complete. It lasts until you sleep.",
+    "steps": [
+      "Make the intention and say Bismillah",
+      "Wash both hands to the wrists, three times",
+      "Rinse the mouth and the nose, three times",
+      "Wash the face, three times",
+      "Wash both arms to the elbows, right then left",
+      "Wipe over the head and the ears, once",
+      "Wash both feet to the ankles, right then left"
+    ]
+  },
+  "fatihah": {
+    "title": "Memorising Al-Fatihah",
+    "ask": "Which verse comes next?",
+    "done": "You can recite Al-Fatihah, the opening of every rak'ah.",
+    "steps": [
+      "بسم الله الرحمن الرحيم\nBismi-llahi-r-Rahmani-r-Rahim",
+      "الحمد لله رب العالمين\nAl-hamdu li-llahi Rabbi-l-'alamin",
+      "الرحمن الرحيم\nAr-Rahmani-r-Rahim",
+      "مالك يوم الدين\nMaliki yawmi-d-din",
+      "إياك نعبد وإياك نستعين\nIyyaka na'budu wa iyyaka nasta'in",
+      "اهدنا الصراط المستقيم\nIhdina-s-sirata-l-mustaqim",
+      "صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين\nSirata-lladhina an'amta 'alayhim, ghayri-l-maghdubi 'alayhim wa la-d-dallin"
+    ]
+  }
+}

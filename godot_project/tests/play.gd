@@ -1,0 +1,272 @@
+extends SceneTree
+## Bot that plays childhood through the same prompts and keys a player uses.
+## Env PLAN: good (every mission, every prayer), bad (worst choices, amends, misses prayers at ten),
+## start (menu, birth, first morning), walk (keyboard movement), save (save, reload, replay day, single life).
+var gs: Node
+var clock: Node
+var cm: Node
+var honor: Node
+var fails := 0
+var plan := OS.get_environment("PLAN")
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		fails += 1
+	print(("PASS  " if ok else "FAIL  ") + what)
+
+func wait(s: float) -> void:
+	await create_timer(s).timeout
+
+func key(code: int, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code as Key
+	e.keycode = code as Key
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func tap(code: int) -> void:
+	key(code, true)
+	await process_frame
+	key(code, false)
+	await process_frame
+
+var popup: Control:
+	get: return current_scene.get_node("UI/EncounterPopup")
+
+## Answers any open card. Lessons are answered from the lesson data, choices by plan.
+func answer() -> void:
+	if not popup.visible or popup.count == 0:
+		return
+	var texts := []
+	for b: Node in popup.box.get_children():
+		if b is Button:
+			var t: String = b.text
+			texts.append(t.substr(4) if popup.count > 1 else t)
+	var pick := 0
+	var want_bad := plan == "bad"
+	for cat: String in cm.CATEGORIES:
+		for m: Dictionary in cm.get_current_chapter()[cat]:
+			for s: Dictionary in m.get("steps", []) + [m]:
+				var best := -999.0
+				for o: Dictionary in s.get("options", []):
+					if texts.has(o["text"]) and s["options"].size() == texts.size():
+						var v: float = o["deen"] * (-1.0 if want_bad else 1.0) + (0.5 if o["good"] != want_bad else 0.0)
+						if v > best:
+							best = v
+							pick = texts.find(o["text"])
+	for id: String in ["wudu", "fatihah"]:
+		var steps: Array = gs.lessons[id]["steps"]
+		if texts.size() == 3 and steps.has(texts[0]):
+			for i in steps.size() - 1:
+				if ("Last: " + str(steps[i])) in (popup.box.get_child(1) as Label).text:
+					pick = texts.find(steps[i + 1])
+	popup.choose(pick)
+
+func settle() -> void:
+	for i in 4000:
+		await process_frame
+		var g := current_scene
+		if g == null or not g.has_node("UI/EncounterPopup"):
+			return
+		if popup.visible:
+			answer()
+		elif g.salah.active:
+			if g.salah.still >= 1.4:
+				await tap(KEY_E)
+		elif not g.busy and not paused:
+			return
+	check(false, "settled")
+
+func use(id: String) -> bool:
+	var g := current_scene
+	await settle()
+	var spot: Node3D = null
+	for s: Node3D in get_nodes_in_group("interactable"):
+		if s.place_id == id and not s.is_queued_for_deletion():
+			spot = s
+			break
+	if spot == null:
+		return false
+	var away: Vector3 = Vector3(0, 0, 0) - spot.position
+	away.y = 0
+	g.player.global_position = spot.position + away.normalized() * 0.75 + Vector3(0, 0.15, 0)
+	if id in ["mother", "father", "grandfather", "yusuf"]:
+		g.player.global_position = spot.position + Vector3(0.6, 0.15, 0.6)
+	g.player.velocity = Vector3.ZERO
+	for i in 8:
+		await physics_frame
+	if g.player.focus == null or g.player.focus.place_id != id:
+		check(false, "reach %s (focus %s)" % [id, g.player.focus.place_id if g.player.focus else "none"])
+		return false
+	await tap(KEY_E)
+	await process_frame
+	await settle()
+	return true
+
+func do_missions() -> void:
+	for turn in 60:
+		await settle()
+		var places: Array = current_scene.missions.active_places()
+		if places.is_empty():
+			return
+		var target := ""
+		for p: String in places:
+			if not current_scene.missions.at_place(p).is_empty():
+				target = p
+				break
+		if target == "" or not await use(target):
+			check(false, "mission stuck at " + str(places))
+			return
+	check(false, "missions finished in time")
+
+func pray() -> void:
+	var due: Dictionary = clock.due()
+	if due.is_empty():
+		return
+	if not gs.wudu:
+		await use("fountain")
+	await use("carpet" if due["id"] != "dhuhr" else "home_mat")
+	check(gs.prayed.has(due["id"]), "age %d prayed %s" % [gs.age(), due["name"]])
+
+func _initialize() -> void:
+	await process_frame
+	gs = root.get_node("GameState")
+	clock = root.get_node("PrayerClock")
+	cm = root.get_node("ChapterManager")
+	honor = root.get_node("HonorManager")
+	gs.save_path = "user://test_%s.json" % plan
+	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
+	Engine.time_scale = 1.0 if plan == "walk" else 16.0
+	if plan == "start":
+		await start()
+		gs.clear_save()
+		print("RESULT start: %d failures" % fails)
+		quit(1 if fails else 0)
+		return
+	change_scene_to_file("res://scenes/courtyard.tscn")
+	await wait(4.5)
+	match plan:
+		"walk": await walk()
+		"save": await saves()
+		_: await life()
+	gs.clear_save()
+	print("RESULT %s: %d failures" % [plan, fails])
+	quit(1 if fails else 0)
+
+func life() -> void:
+	for d in 4:
+		await wait(4.0)
+		await settle()
+		clock.running = false
+		clock.hour = 5.1
+		check(gs.day == d, "day %d, age %d" % [d + 1, gs.age()])
+		if plan == "bad" and d == 0:
+			await use("mother")
+			await use("fountain")
+			check(gs.wudu_learned, "wudu learned")
+		if plan == "good" and d == 0:
+			await use("mother")
+			await use("fountain")
+		if plan == "good":
+			await pray()
+		await do_missions()
+		clock.running = true
+		for h: float in [12.3, 15.6, 18.3, 19.7]:
+			clock.advance(h - clock.hour)
+			await settle()
+			await wait(0.3)
+			await settle()
+			if plan == "good" or h > 19.0:
+				await pray()
+		if plan == "bad" and d == 2:
+			var before: float = honor.honor_score
+			check(gs.open_faults().size() > 0, "faults recorded: %d" % gs.open_faults().size())
+			await use("mother")
+			check(gs.open_faults().is_empty() and honor.honor_score > before, "amends restored %.0f to %.0f" % [before, honor.honor_score])
+		if plan == "bad" and d == 3:
+			check(gs.ledger.any(func(e: Dictionary) -> bool: return "Missed" in e["label"]), "missing prayer at ten costs Deen")
+		var left: Array = cm.open_missions().filter(func(t: Dictionary) -> bool: return not t["completed"] and t["id"] != "d1_evening_reflection")
+		check(left.is_empty(), "age %d missions done %s" % [gs.age(), left.map(func(t: Dictionary) -> String: return t["id"])])
+		print("      deen %.0f  barakah %.0f  coins %d  prayers %d" % [honor.honor_score, gs.barakah, gs.coins, gs.prayer_total])
+		await use("house")
+	await wait(1.0)
+	check(cm.get_current_chapter()["random_encounters"].all(func(t: Dictionary) -> bool: return t["completed"]), "all encounters happened")
+	check(current_scene.name == "MainMenu", "review shown, then back to menu")
+
+func walk() -> void:
+	var p: CharacterBody3D = current_scene.player
+	await wait(2.0)
+	for t: Array in [[KEY_W, Vector3(0, 0, -1)], [KEY_D, Vector3(1, 0, 0)], [KEY_S, Vector3(0, 0, 1)], [KEY_A, Vector3(-1, 0, 0)]]:
+		p.global_position = Vector3(0, 0.1, 1)
+		p.yaw = 0.0
+		await wait(0.2)
+		var a := p.global_position
+		key(t[0], true)
+		await wait(0.7)
+		var moved := (p.global_position - a).normalized()
+		var facing: Vector3 = p.model.global_basis.z
+		key(t[0], false)
+		check(moved.dot(t[1]) > 0.95 and facing.dot(t[1]) > 0.9, "%s moves and faces %s" % [OS.get_keycode_string(t[0]), t[1]])
+	p.yaw = PI / 2
+	p.global_position = Vector3(0, 0.1, 1)
+	var b := p.global_position
+	key(KEY_W, true)
+	key(KEY_SHIFT, true)
+	await wait(0.7)
+	var run := p.global_position - b
+	check(run.normalized().dot(Vector3(-1, 0, 0)) > 0.95 and p.model.global_basis.z.dot(Vector3(-1, 0, 0)) > 0.9 and run.length() > 3.0, "Shift runs, still faces ahead with camera turned (%.1f m)" % run.length())
+	key(KEY_SHIFT, false)
+	p.yaw = 0.0
+	p.global_position = Vector3(10, 0.1, -6.5)
+	await wait(2.2)
+	key(KEY_W, false)
+	check(p.global_position.z < -11.0 and p.global_position.y > 0.08, "walks up into the masjid %s" % p.global_position)
+	p.global_position = Vector3(-11, 0.1, -9)
+	key(KEY_W, true)
+	await wait(1.2)
+	key(KEY_W, false)
+	check(p.global_position.z > -11.6, "house wall is solid")
+	p.global_position = Vector3(0, 0.1, 17)
+	key(KEY_S, true)
+	await wait(1.5)
+	key(KEY_S, false)
+	check(p.global_position.z < 20.0, "courtyard wall is solid")
+
+func saves() -> void:
+	await wait(4.0)
+	await use("grandfather")
+	var deen: float = honor.honor_score
+	check(deen > 0, "greeting scored")
+	gs.prayed = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+	gs.next_day()
+	gs.save_game()
+	gs.record("Test slip", -10.0)
+	check(gs.load_game() and honor.honor_score == deen and gs.day == 1 and gs.streak == 1, "reload restores the morning")
+	check(cm.find_task("d1_greet_peace")["completed"], "finished missions survive reload")
+	gs.new_life({"ruleset": "custom", "custom": {"missed_salah_at_ten": false}})
+	check(gs.rule("missed_salah_at_ten") == 0.0 and gs.rule("beard_trim") == -5.0, "custom ruleset")
+	gs.new_life({"ruleset": "moderate", "ironman": true})
+	check(gs.rule("beard_trim") == -1.0 and gs.ledger.is_empty() and honor.honor_score == 0.0, "new life starts clean")
+	await tap(KEY_ESCAPE)
+	await process_frame
+	check(popup.visible and popup.count == 2, "single life hides day replay")
+
+func start() -> void:
+	Engine.time_scale = 4.0
+	for g: String in ["boy", "girl"]:
+		change_scene_to_file("res://scenes/main_menu.tscn")
+		await wait(1.0)
+		current_scene._pick_gender(g)
+		current_scene.begin()
+		await wait(1.0)
+		check(current_scene.name == "Birth", g + ": birth scene opens")
+		for i in 400:
+			await tap(KEY_E)
+			await wait(0.1)
+			if current_scene == null or current_scene.name != "Birth":
+				break
+			if popup.visible:
+				popup.choose(0)
+		await wait(6.0)
+		check(current_scene.name == "Courtyard" and gs.is_girl() == (g == "girl"), g + ": wakes at seven in the courtyard")
+		check(gs.barakah >= 55.0 and gs.has_save() and not current_scene.busy, "%s: aqeeqah counted, %s, saved" % [g, gs.household()["name"]])

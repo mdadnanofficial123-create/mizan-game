@@ -1,0 +1,410 @@
+extends Node3D
+## Runs childhood in the home quarter: builds the world, places the family, and connects
+## places to missions, wudu, salah, rest and sleep. One day in play is one year of age.
+
+const World := preload("res://scripts/world/desert_world.gd")
+const DayLight := preload("res://scripts/world/day_light.gd")
+const Npc := preload("res://scripts/npc.gd")
+const Interactable := preload("res://scripts/interactable.gd")
+const Missions := preload("res://scripts/missions.gd")
+const Salah := preload("res://scripts/salah.gd")
+const Postures := preload("res://scripts/world/postures.gd")
+const Look := preload("res://scripts/world/character_look.gd")
+const Kit := preload("res://scripts/world/kit.gd")
+const Style := preload("res://scripts/ui/style.gd")
+const Soundscape := preload("res://scripts/soundscape.gd")
+
+const YEARS := {
+	7: ["Seven years old", "The age you begin to pray beside your family."],
+	8: ["Eight years old", "Old enough to be trusted with small things."],
+	9: ["Nine years old", "Hands that can help, and a heart that is noticing."],
+	10: ["Ten years old", "The last year of childhood. Prayer is becoming yours."],
+}
+const LITTER := [Vector3(2.6, 0, 3.4), Vector3(-8.0, 0, -1.4), Vector3(7.4, 0, -4.6), Vector3(4.5, 0, 9.5), Vector3(-1.5, 0, -8.2)]
+
+@onready var player: CharacterBody3D = $Player
+@onready var hud: Control = $UI/HUD
+@onready var popup: Control = $UI/EncounterPopup
+
+var world: Node3D
+var missions: Node
+var salah: Node
+var sound: Node
+var people := {}
+var markers := {}
+var spots := {}
+var carried: Node3D
+var busy := false
+var toy: Node3D
+
+func _ready() -> void:
+	world = World.new()
+	add_child(world)
+	world.build()
+	for mi: MeshInstance3D in $Ground.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = Kit.sand_material()
+	var light := DayLight.new()
+	add_child(light)
+	light.setup($DirectionalLight3D, $WorldEnvironment)
+	missions = Missions.new()
+	missions.game = self
+	add_child(missions)
+	hud.missions = missions
+	salah = Salah.new()
+	add_child(salah)
+	sound = Soundscape.new()
+	add_child(sound)
+	_people()
+	_spots()
+	player.dress(GameState.is_girl())
+	player.focus_changed.connect(_on_focus)
+	PrayerClock.prayer_started.connect(_on_prayer_started)
+	PrayerClock.prayer_missed.connect(_on_prayer_missed)
+	begin_day()
+
+func _exit_tree() -> void:
+	PrayerClock.running = false
+
+func _people() -> void:
+	var family: Dictionary = GameState.load_json("res://data/family.json")
+	for id: String in family:
+		var n := Npc.new()
+		add_child(n)
+		n.setup(id, family[id])
+		n.watch = player
+		people[id] = n
+		world.places[id] = {"pos": n.position, "radius": 1.9, "height": 1.75 if family[id]["model"] == "child" else 2.3}
+
+func _spots() -> void:
+	for id: String in world.places:
+		var p: Dictionary = world.places[id]
+		_spot(id, p["pos"], p["radius"])
+		var m := Node3D.new()
+		Kit.put(m, Kit.lathe([Vector2(0, -0.16), Vector2(0.12, 0.02), Vector2(0, 0.14)], 4), Kit.mat(Style.BRASS, 0.4, false, 0.8))
+		m.position = p["pos"] + Vector3(0, p["height"] + 0.25, 0)
+		m.visible = false
+		add_child(m)
+		markers[id] = m
+	for i in LITTER.size():
+		if i < int(GameState.steps.get("litter_count", 0)) or ChapterManager.find_task("s1_clean_courtyard")["completed"]:
+			continue
+		var s := _spot("litter", LITTER[i], 1.4)
+		var paper := Kit.blob(s, Vector3(0, 0.09, 0), Vector3(0.13, 0.09, 0.11), Kit.mat(Color("f7f3ea")), 7, 0.35)
+		paper.rotation.y = i
+		Kit.box(s, Vector3(0.16, 0.03, 0.1), Vector3(0.16, 0.03, 0.08), Kit.mat(Color("c8452f"))).rotation.y = i * 1.3
+		var dot := Kit.put(s, Kit.lathe([Vector2(0, -0.09), Vector2(0.07, 0.01), Vector2(0, 0.08)], 4), Kit.mat(Style.BRASS, 0.4, false, 0.8), Vector3(0, 0.55, 0))
+		dot.name = "Dot"
+	toy = Missions.carried_mesh("toy")
+	toy.position = world.places["toy"]["pos"] + Vector3(0, 0.14, 0)
+	toy.scale = Vector3.ONE * 1.6
+	add_child(toy)
+
+func _spot(id: String, pos: Vector3, radius: float) -> Area3D:
+	var s := Interactable.new()
+	s.place_id = id
+	s.radius = radius
+	s.position = pos
+	s.prompt_source = _prompt_for.bind(id)
+	s.used.connect(_on_used)
+	add_child(s)
+	spots[id] = s
+	return s
+
+func _process(_delta: float) -> void:
+	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
+	var active: Array = missions.active_places()
+	if not PrayerClock.due().is_empty():
+		active.append_array(["carpet", "home_mat"] if GameState.wudu else ["fountain"])
+	elif PrayerClock.is_bedtime():
+		active.append("house")
+	for id: String in markers:
+		var m: Node3D = markers[id]
+		m.visible = id in active and not busy
+		m.position.y = world.places[id]["pos"].y + world.places[id]["height"] + 0.25 + bob
+		m.rotation.y += 0.02
+	var t := ChapterManager.find_task("m1_honest_lost_item")
+	toy.visible = not t["completed"] and GameState.age() >= int(t["age"]) and int(GameState.steps.get(t["id"], 0)) == 0
+	if not busy and not player.frozen and PrayerClock.running:
+		var found := ChapterManager.encounters_now(PrayerClock.hour)
+		if found.size() > 0 and player.is_on_floor():
+			_guard(missions.encounter.bind(found[0]))
+
+## Runs one interaction at a time.
+func _guard(action: Callable) -> void:
+	if busy:
+		return
+	busy = true
+	await action.call()
+	busy = false
+
+# --- Places -----------------------------------------------------------------
+
+func _prompt_for(id: String) -> String:
+	if busy:
+		return ""
+	var due := PrayerClock.due()
+	if id in ["carpet", "home_mat"]:
+		if due.is_empty():
+			return ""
+		return "Pray " + str(due["name"]) if GameState.wudu else "You need wudu first. The fountain is outside the masjid"
+	if id == "house" and PrayerClock.is_bedtime() and due.is_empty():
+		return "Go in and sleep"
+	if id == "litter":
+		return "Pick up litter" if missions.at_place("litter").size() > 0 else ""
+	var t: Dictionary = missions.at_place(id)
+	if not t.is_empty():
+		return missions.current_step(t)["prompt"]
+	if missions.hands_full_at(id):
+		return "Your hands are full"
+	if people.has(id):
+		return "Talk to " + str(people[id].data["name"])
+	match id:
+		"fountain": return "" if GameState.wudu or not GameState.wudu_learned else "Make wudu"
+		"bench": return "Rest until the next prayer" if not PrayerClock.upcoming().is_empty() else ""
+		"house": return "Pray Isha, then you can sleep" if PrayerClock.is_bedtime() else ""
+	return ""
+
+func _on_used(spot: Area3D) -> void:
+	var id: String = spot.place_id
+	_guard(_use.bind(id, spot))
+
+func _use(id: String, spot: Area3D) -> void:
+	var due := PrayerClock.due()
+	if id in ["carpet", "home_mat"]:
+		if not due.is_empty() and GameState.wudu:
+			await _pray(id, due)
+		return
+	if id == "house" and PrayerClock.is_bedtime() and due.is_empty():
+		await _sleep()
+		return
+	if id == "litter":
+		player.act("pick_up")
+		sound.play("step")
+		spot.remove_from_group("interactable")
+		spot.queue_free()
+		missions.picked_litter()
+		return
+	var t: Dictionary = missions.at_place(id)
+	if not t.is_empty():
+		await missions.run(t)
+	elif missions.hands_full_at(id):
+		hud.show_toast("Finish carrying what you have first.")
+	elif people.has(id):
+		await _talk(id)
+	elif id == "fountain" and GameState.wudu_learned and not GameState.wudu:
+		await _wudu()
+	elif id == "bench":
+		await _rest()
+
+func _on_focus(_spot: Node) -> void:
+	if player.focus_prompt == "":
+		hud.hide_prompt()
+	else:
+		hud.show_prompt(player.focus_prompt)
+
+func show_carried(item: String) -> void:
+	if carried:
+		carried.queue_free()
+		carried = null
+	if item != "":
+		carried = Missions.carried_mesh(item)
+		carried.position = Vector3(0, 0.78, 0.27)
+		player.model.add_child(carried)
+
+# --- Actions ----------------------------------------------------------------
+
+func _talk(id: String) -> void:
+	var n: Node3D = people[id]
+	var faults := GameState.open_faults()
+	if id == "mother" and faults.size() > 0:
+		var pick: int = await popup.ask("Mother", "She can tell something is on your heart. \"Whatever it is, Allah loves those who turn back to Him.\"",
+			["Tell her the truth and put it right", "Say that nothing is wrong"])
+		if pick == 0:
+			GameState.make_amends()
+			hud.show_toast("You make tawbah, say sorry and repair what you can. Much of what was lost returns, and the lesson stays with you.", 6.0)
+		return
+	var step := n.next_line() as String
+	await popup.ask(n.data["name"], "\"" + step + "\"", ["As-salamu alaykum"])
+
+func _wudu() -> void:
+	player.set_frozen(true)
+	sound.play("water")
+	for line: String in ["Bismillah", "Hands, mouth and nose", "Face, and arms to the elbows", "Head and ears", "Feet to the ankles"]:
+		player.act("interact")
+		hud.show_lines("", line, "")
+		await get_tree().create_timer(0.75).timeout
+	hud.hide_lines()
+	player.set_frozen(false)
+	GameState.wudu = true
+	hud.show_toast("Your wudu is complete.")
+	hud.refresh_tasks()
+
+func _pray(id: String, prayer: Dictionary) -> void:
+	hud.hide_lines()
+	PrayerClock.running = false
+	player.set_frozen(true)
+	hud.hide_prompt()
+	await hud.fade_to(1.0)
+	if carried:
+		carried.visible = false
+	var rows := _line_up(id)
+	var old := [player.yaw, player.pitch, player.spring_arm.spring_length]
+	player.yaw = deg_to_rad(62)
+	player.pitch = deg_to_rad(-14)
+	player.spring_arm.spring_length = 3.6
+	player.anim.stop(true)
+	await hud.fade_to(0.0)
+	var khushu: float = await salah.perform(hud, prayer, rows.map(func(n: Node3D) -> Node3D: return n.model))
+	await hud.fade_to(1.0)
+	for n: Node3D in rows:
+		Postures.release(n.model)
+		Look.show_stick(n.model, true)
+		if n != player:
+			n.transform = n.home
+			n.busy = false
+			n.get_node("Tag").visible = true
+	player.yaw = old[0]
+	player.pitch = old[1]
+	player.spring_arm.spring_length = old[2]
+	if carried:
+		carried.visible = true
+	player.set_frozen(false)
+	PrayerClock.running = true
+	await hud.fade_to(0.0)
+	GameState.mark_prayed(prayer["id"], 5.0 if khushu >= 0.7 else 2.5)
+	hud.show_toast("%s is prayed. %s" % [prayer["name"], "You were still and present." if khushu >= 0.7 else "Try to settle in each posture before moving on."], 5.0)
+	hud.refresh_tasks()
+
+## Stands everyone facing the qibla (-Z). Men and boys in front, women and girls behind.
+func _line_up(id: String) -> Array:
+	var rows: Array = [player]
+	var origin: Vector3 = world.places[id]["pos"]
+	player.model.rotation.y = PI
+	if id == "home_mat":
+		player.global_position = origin + Vector3(0, 0.02, 0.35)
+		return rows
+	var girl := GameState.is_girl()
+	player.global_position = origin + (Vector3(0.5, 0, 1.7) if girl else Vector3(0.0, 0, -1.0))
+	var seats := {"father": Vector3(0, 0, -2.75), "grandfather": Vector3(-1.05, 0, -1.0), "yusuf": Vector3(1.0, 0, -1.0)}
+	if girl:
+		seats["grandfather"] = Vector3(-0.5, 0, -1.0)
+		seats["yusuf"] = Vector3(0.5, 0, -1.0)
+	seats["mother"] = Vector3(-0.6, 0, 1.7)
+	for who: String in seats:
+		var n: Node3D = people[who]
+		n.busy = true
+		Look.show_stick(n.model, false)
+		n.global_position = origin + seats[who]
+		n.rotation.y = PI
+		n.get_node("Tag").visible = false
+		rows.append(n)
+	return rows
+
+func _rest() -> void:
+	var due := PrayerClock.due()
+	var next := PrayerClock.upcoming()
+	if next.is_empty():
+		return
+	if not due.is_empty():
+		var pick: int = await popup.ask("Rest on the bench", "%s has not been prayed yet. If you rest now its time may pass." % due["name"], ["Get up and pray first", "Rest anyway"])
+		if pick == 0:
+			return
+	await hud.fade_to(1.0)
+	PrayerClock.advance(float(next["start"]) - PrayerClock.hour + 0.001)
+	await hud.fade_to(0.0)
+
+func _sleep() -> void:
+	PrayerClock.running = false
+	player.set_frozen(true)
+	var pick: int = await popup.ask("Before you sleep", "The house is quiet. You think back over the day.",
+		["Thank Allah for three things, and ask Him to forgive the rest", "Fall straight asleep"])
+	if pick == 0:
+		ChapterManager.complete_task("d1_evening_reflection", true)
+		GameState.record("Evening gratitude and reflection", 5.0, 2.0)
+	if GameState.prayed.size() == 5:
+		GameState.record("Prayed all five prayers", 5.0, 3.0)
+	await hud.fade_to(1.0)
+	if GameState.is_last_day():
+		await _review()
+		return
+	GameState.next_day()
+	ChapterManager.reset_daily()
+	for t: Dictionary in ChapterManager.get_current_chapter()["daily_activities"]:
+		GameState.steps.erase(t["id"])
+	player.set_frozen(false)
+	await begin_day()
+
+func begin_day() -> void:
+	hud.fade.modulate.a = 1.0
+	GameState.save_game()
+	player.global_position = Vector3(-8.6, 0.1, -8.0)
+	player.model.rotation.y = 0.6
+	player.model.scale = Vector3.ONE * (1.0 + (GameState.age() - 7) * 0.035)
+	player.yaw = 0.35
+	show_carried(missions.carrying())
+	PrayerClock.start_day()
+	hud.refresh()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var words: Array = YEARS[GameState.age()]
+	await hud.title_card(words[0], words[1])
+	if GameState.day == 0:
+		hud.show_toast("Mother is in the shade beside the house. The gold markers show where you are needed.", 8.0)
+
+func _review() -> void:
+	PrayerClock.running = false
+	var good := GameState.ledger.filter(func(e: Dictionary) -> bool: return e["good"])
+	var slips := GameState.ledger.filter(func(e: Dictionary) -> bool: return not e["good"])
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(v)
+	v.add_child(Style.label("Deen %+d     Barakah %d     Prayers %d of 20     Coins %d" % [int(HonorManager.honor_score), int(GameState.barakah), GameState.prayer_total, GameState.coins], 18, Style.BRASS, true))
+	v.add_child(Style.label("Good that was written for you", 18, Style.TILE))
+	var tally := {}
+	for e: Dictionary in good:
+		tally[e["label"]] = int(tally.get(e["label"], 0)) + 1
+	for k: String in tally:
+		v.add_child(Style.label(k if tally[k] == 1 else "%s, %d times" % [k, tally[k]], 16, Style.CREAM, true))
+	if slips.size() > 0:
+		v.add_child(Style.label("Lessons of childhood, not held against you", 18, Style.ROSE))
+		for e: Dictionary in slips:
+			v.add_child(Style.label(str(e["label"]) + ("  (put right)" if e["repaired"] else ""), 16, Style.SOFT, true))
+	GameState.clear_save()
+	await popup.ask("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth arrives in phase two.", ["Return to the menu"], scroll)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+# --- Prayer times and pause --------------------------------------------------
+
+func _on_prayer_started(p: Dictionary) -> void:
+	hud.refresh_tasks()
+	sound.adhan()
+	hud.adhan(p["id"])
+
+func _on_prayer_missed(p: Dictionary) -> void:
+	var cost := GameState.rule("missed_salah_at_ten") if GameState.age() >= 10 else 0.0
+	if cost < 0.0:
+		GameState.record("Missed " + str(p["name"]), cost / float(GameState.stage()["deen_scale"]))
+	hud.show_toast("The time for %s has passed. %s" % [p["name"], "You are still learning. Try for the next one." if cost == 0.0 else "At ten, prayer is taken seriously."], 5.0)
+	hud.refresh_tasks()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and not busy:
+		_guard(_pause)
+
+func _pause() -> void:
+	var options := ["Continue"]
+	if not GameState.profile["ironman"]:
+		options.append("Start this day again")
+	options.append("Save this morning and quit to the menu")
+	var pick: int = await popup.ask("Paused", "Your life is saved each morning when you wake." + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	if pick == 0:
+		return
+	if pick == options.size() - 1:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	else:
+		GameState.load_game()
+		get_tree().reload_current_scene()

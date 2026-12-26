@@ -1,0 +1,5 @@
+Always read GAME_SPEC.md and ASSET_MANIFEST.json before creating scenes or assets.
+
+Export all .glb files to godot_project/assets/ready/ with origin at bottom-center (z=0 in Blender).
+
+Keep scripts modular and short; avoid reading entire directories or dumping full .tscn files into chat.

@@ -1,0 +1,19 @@
+{
+  "rulesets": {
+    "strict": {"name": "Strict", "text": "The default. Disputed matters take the more careful view."},
+    "moderate": {"name": "Moderate", "text": "Disputed matters carry a lighter cost or none."},
+    "custom": {"name": "Custom", "text": "Choose each disputed matter yourself."}
+  },
+  "rules": {
+    "missed_salah_at_ten": {
+      "name": "Missed prayers cost Deen from age ten",
+      "strict": -2, "moderate": 0, "custom_on": -2, "custom_off": 0,
+      "active_from_phase": 1
+    },
+    "beard_trim": {
+      "name": "Trimming the beard costs Deen",
+      "strict": -5, "moderate": -1, "custom_on": -5, "custom_off": 0,
+      "active_from_phase": 2
+    }
+  }
+}

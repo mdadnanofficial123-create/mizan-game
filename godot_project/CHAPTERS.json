@@ -1,0 +1,631 @@
+{
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Childhood",
+      "age_range": [
+        7,
+        10
+      ],
+      "main_missions": [
+        {
+          "id": "m1_learn_wudu",
+          "title": "Learn to Make Wudu",
+          "type": "main",
+          "honor_good": 10,
+          "honor_bad": 0,
+          "completed": false,
+          "age": 7,
+          "steps": [
+            {
+              "at": "mother",
+              "prompt": "Speak with Mother",
+              "hint": "Mother wants to show you something",
+              "title": "Mother",
+              "text": "You are seven now, old enough to pray with us. First we wash. Go to the fountain and I will talk you through it.",
+              "options": [
+                {
+                  "text": "Yes, Mama",
+                  "deen": 0,
+                  "good": true,
+                  "reply": "Allah loves those who keep themselves pure.",
+                  "barakah": 0,
+                  "coins": 0
+                }
+              ]
+            },
+            {
+              "at": "fountain",
+              "prompt": "Learn wudu",
+              "hint": "Go to the fountain by the masjid",
+              "lesson": "wudu",
+              "deen": 10,
+              "barakah": 2
+            }
+          ]
+        },
+        {
+          "id": "m1_honest_lost_item",
+          "title": "Return Lost Toy",
+          "type": "main",
+          "honor_good": 15.0,
+          "honor_bad": -15.0,
+          "completed": false,
+          "age": 8,
+          "steps": [
+            {
+              "at": "toy",
+              "prompt": "Look at the wooden camel",
+              "hint": "A small wooden toy is lying in the sand near the camels",
+              "title": "A lost toy",
+              "text": "It is a carved wooden camel, worn smooth from play. You have seen Yusuf holding it. Nobody is watching.",
+              "options": [
+                {
+                  "text": "Take it back to Yusuf",
+                  "deen": 0,
+                  "good": true,
+                  "reply": "You brush off the sand and look around for Yusuf.",
+                  "barakah": 0,
+                  "coins": 0
+                },
+                {
+                  "text": "Hide it and keep it",
+                  "deen": -15,
+                  "good": false,
+                  "reply": "It sits heavy in your pocket all day. Yusuf keeps searching.",
+                  "barakah": -4,
+                  "coins": 0
+                }
+              ],
+              "carry": "toy"
+            },
+            {
+              "at": "yusuf",
+              "prompt": "Give Yusuf his toy",
+              "hint": "Take the toy to Yusuf",
+              "title": "Yusuf",
+              "text": "My camel! My father carved it before he travelled. JazakAllahu khayran!",
+              "options": [
+                {
+                  "text": "Wa iyyak. I am glad you have it back",
+                  "deen": 15,
+                  "good": true,
+                  "reply": "The Prophet, peace be upon him, was known as al-Amin, the trustworthy.",
+                  "barakah": 4,
+                  "coins": 0
+                }
+              ],
+              "drop": true
+            }
+          ]
+        },
+        {
+          "id": "m1_help_elder",
+          "title": "Help Grandfather Carry Groceries",
+          "type": "main",
+          "honor_good": 20.0,
+          "honor_bad": -10.0,
+          "completed": false,
+          "age": 8,
+          "steps": [
+            {
+              "at": "grandfather",
+              "prompt": "Speak with Grandfather",
+              "hint": "Grandfather needs a hand",
+              "title": "Grandfather",
+              "text": "The merchant has packed our flour and lentils, but my knees are slow today. Will you carry the sack home from the stall?",
+              "options": [
+                {
+                  "text": "Of course, Grandfather. I'll go now",
+                  "deen": 0,
+                  "good": true,
+                  "reply": "May Allah lengthen your life in goodness, child.",
+                  "barakah": 0,
+                  "coins": 0
+                },
+                {
+                  "text": "I'm playing. Ask someone else",
+                  "deen": -10,
+                  "good": false,
+                  "reply": "He smiles a little sadly and reaches for his stick.",
+                  "barakah": -3,
+                  "coins": 0
+                }
+              ]
+            },
+            {
+              "at": "stall",
+              "prompt": "Lift the sack",
+              "hint": "Fetch the sack from the market stall",
+              "carry": "sack"
+            },
+            {
+              "at": "house",
+              "prompt": "Set the sack down at home",
+              "hint": "Carry the sack to your house",
+              "drop": true,
+              "title": "Home",
+              "text": "Your arms ache, but Grandfather's face has lit up. He presses two coins into your hand.",
+              "options": [
+                {
+                  "text": "Thank him with a smile",
+                  "deen": 20,
+                  "good": true,
+                  "reply": "Honouring elders is part of honouring Allah.",
+                  "barakah": 5,
+                  "coins": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "m1_learn_fatihah",
+          "title": "Memorise Al-Fatihah",
+          "type": "main",
+          "honor_good": 15,
+          "honor_bad": 0,
+          "completed": false,
+          "age": 8,
+          "steps": [
+            {
+              "at": "grandfather",
+              "prompt": "Learn Al-Fatihah",
+              "hint": "Sit with Grandfather and learn",
+              "lesson": "fatihah",
+              "deen": 15,
+              "barakah": 4
+            }
+          ]
+        },
+        {
+          "id": "m1_first_sadaqah",
+          "title": "Give Your First Sadaqah",
+          "type": "main",
+          "honor_good": 15,
+          "honor_bad": -4,
+          "completed": false,
+          "age": 10,
+          "steps": [
+            {
+              "at": "sadaqah",
+              "prompt": "Open your hand",
+              "hint": "Visit the charity box beside the masjid",
+              "title": "The charity box",
+              "text": "A family across the wells lost their roof in the last storm. You have a few coins of your own.",
+              "options": [
+                {
+                  "text": "Give two coins, quietly",
+                  "deen": 15,
+                  "good": true,
+                  "reply": "Charity does not decrease wealth.",
+                  "barakah": 8,
+                  "coins": -2
+                },
+                {
+                  "text": "Give one coin and make dua for them",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "Even half a date counts, if it is given sincerely.",
+                  "barakah": 5,
+                  "coins": -1
+                },
+                {
+                  "text": "Keep it all for sweets",
+                  "deen": -4,
+                  "good": false,
+                  "reply": "The coins feel smaller in your hand than before.",
+                  "barakah": -3,
+                  "coins": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "side_missions": [
+        {
+          "id": "s1_share_snack",
+          "title": "Share Snack with Needy Playmate",
+          "type": "side",
+          "honor_good": 10.0,
+          "honor_bad": -5.0,
+          "completed": false,
+          "age": 9,
+          "steps": [
+            {
+              "at": "mother",
+              "prompt": "Ask Mother for a snack",
+              "hint": "Mother has warm bread and dates",
+              "title": "Mother",
+              "text": "Fresh bread and dates, still warm. Say Bismillah, and eat with your right hand.",
+              "options": [
+                {
+                  "text": "Thank her and take it outside",
+                  "deen": 0,
+                  "good": true,
+                  "reply": "JazakAllahu khayran, Mama.",
+                  "barakah": 0,
+                  "coins": 0
+                }
+              ],
+              "carry": "bread"
+            },
+            {
+              "at": "yusuf",
+              "prompt": "Sit with Yusuf",
+              "hint": "Yusuf has not eaten today",
+              "drop": true,
+              "title": "Yusuf",
+              "text": "Yusuf is looking at your bread and saying nothing. Some older boys are nearby.",
+              "options": [
+                {
+                  "text": "Quietly break it in two and eat together",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "Your intention was for Allah alone. Food for one is enough for two.",
+                  "barakah": 6,
+                  "coins": 0
+                },
+                {
+                  "text": "Give him some, loudly, so the boys see",
+                  "deen": 3,
+                  "good": true,
+                  "reply": "He is fed, and that is good. But the deed is lighter when it is done to be seen.",
+                  "barakah": 1,
+                  "coins": 0
+                },
+                {
+                  "text": "Turn away and finish it yourself",
+                  "deen": -5,
+                  "good": false,
+                  "reply": "The bread does not taste as good as it smelled.",
+                  "barakah": -4,
+                  "coins": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s1_clean_courtyard",
+          "title": "Clean Up Neighborhood Litter",
+          "type": "side",
+          "honor_good": 10.0,
+          "honor_bad": -10.0,
+          "completed": false,
+          "age": 7,
+          "steps": [
+            {
+              "at": "litter",
+              "prompt": "Pick up litter",
+              "hint": "Collect the litter around the courtyard",
+              "collect": 5
+            },
+            {
+              "at": "bin",
+              "prompt": "Throw the litter away",
+              "hint": "Put it in the green bin",
+              "title": "A clean courtyard",
+              "text": "Five fewer things for someone to trip on.",
+              "options": [
+                {
+                  "text": "Say Alhamdulillah",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "Removing something harmful from the path is charity.",
+                  "barakah": 3,
+                  "coins": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s1_feed_animals",
+          "title": "Feed the Sheep and Goats",
+          "type": "side",
+          "honor_good": 10,
+          "honor_bad": 0,
+          "completed": false,
+          "age": 9,
+          "steps": [
+            {
+              "at": "hay",
+              "prompt": "Gather hay",
+              "hint": "Gather hay beside the pen",
+              "carry": "hay"
+            },
+            {
+              "at": "trough",
+              "prompt": "Fill the trough",
+              "hint": "Carry it to the trough",
+              "drop": true,
+              "title": "The pen",
+              "text": "They crowd around you, warm and noisy.",
+              "options": [
+                {
+                  "text": "Check the water too before you leave",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "There is reward in kindness to every living creature.",
+                  "barakah": 4,
+                  "coins": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s1_fetch_water",
+          "title": "Fetch Water for Mother",
+          "type": "side",
+          "honor_good": 10,
+          "honor_bad": 0,
+          "completed": false,
+          "age": 9,
+          "steps": [
+            {
+              "at": "well",
+              "prompt": "Draw water",
+              "hint": "Draw water from the well",
+              "carry": "bucket"
+            },
+            {
+              "at": "mother",
+              "prompt": "Give Mother the water",
+              "hint": "Carry it to Mother",
+              "drop": true,
+              "title": "Mother",
+              "text": "You did that without being asked twice.",
+              "options": [
+                {
+                  "text": "Kiss her hand",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "Paradise is sought in kindness to your mother.",
+                  "barakah": 4,
+                  "coins": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s1_visit_camel",
+          "title": "Water the Camels with Father",
+          "type": "side",
+          "honor_good": 10,
+          "honor_bad": -6,
+          "completed": false,
+          "age": 10,
+          "steps": [
+            {
+              "at": "father",
+              "prompt": "Speak with Father",
+              "hint": "Father is outside the masjid",
+              "title": "Father",
+              "text": "The camels carried us through the heat. A Muslim does not leave an animal thirsty. Will you see to them?",
+              "options": [
+                {
+                  "text": "I will do it now, Baba",
+                  "deen": 0,
+                  "good": true,
+                  "reply": "May Allah put barakah in you.",
+                  "barakah": 0,
+                  "coins": 0
+                },
+                {
+                  "text": "They are only animals",
+                  "deen": -6,
+                  "good": false,
+                  "reply": "He kneels to your height. They have a right over us too, he says, and goes himself.",
+                  "barakah": -3,
+                  "coins": 0
+                }
+              ]
+            },
+            {
+              "at": "well",
+              "prompt": "Draw water",
+              "hint": "Draw water from the well",
+              "carry": "bucket"
+            },
+            {
+              "at": "camel",
+              "prompt": "Water the camel",
+              "hint": "Take it to the camels",
+              "drop": true,
+              "title": "The old camel",
+              "text": "She drinks for a long time, then rests her chin on your shoulder.",
+              "options": [
+                {
+                  "text": "Stroke her neck",
+                  "deen": 10,
+                  "good": true,
+                  "reply": "Mercy to those on the earth brings the mercy of the One above.",
+                  "barakah": 4,
+                  "coins": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "daily_activities": [
+        {
+          "id": "d1_greet_peace",
+          "title": "Greet Elders with Peace & Respect",
+          "type": "daily",
+          "honor_good": 5.0,
+          "honor_bad": -2.0,
+          "completed": false,
+          "age": 7,
+          "steps": [
+            {
+              "at": "grandfather",
+              "prompt": "Greet Grandfather",
+              "hint": "Greet Grandfather by the bench",
+              "title": "Grandfather",
+              "text": "Grandfather is resting on the bench, watching the light change.",
+              "options": [
+                {
+                  "text": "As-salamu alaykum, Grandfather",
+                  "deen": 5,
+                  "good": true,
+                  "reply": "Wa alaykum as-salam wa rahmatullahi wa barakatuh! Come, sit by me.",
+                  "barakah": 2,
+                  "coins": 0
+                },
+                {
+                  "text": "Run past without a word",
+                  "deen": -2,
+                  "good": false,
+                  "reply": "He lifts a hand to greet you, but you are already gone.",
+                  "barakah": 0,
+                  "coins": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d1_evening_reflection",
+          "title": "Evening Gratitude & Reflection",
+          "type": "daily",
+          "honor_good": 5.0,
+          "honor_bad": -2.0,
+          "completed": false,
+          "age": 7,
+          "steps": [],
+          "hint": "When you go home to sleep"
+        }
+      ],
+      "random_encounters": [
+        {
+          "id": "r1_broken_window",
+          "title": "The broken flower pot",
+          "type": "encounter",
+          "honor_good": 10.0,
+          "honor_bad": -15.0,
+          "completed": false,
+          "age": 8,
+          "hour": 13.5,
+          "options": [
+            {
+              "text": "Go to her door, own up and offer to help",
+              "deen": 10,
+              "good": true,
+              "reply": "She is quiet, then kind. Together you save the roots.",
+              "barakah": 3,
+              "coins": 0
+            },
+            {
+              "text": "Say the goat did it",
+              "deen": -15,
+              "good": false,
+              "reply": "The goat is blamed. You know, and Allah knows.",
+              "barakah": -5,
+              "coins": 0
+            }
+          ],
+          "text": "Your ball flies wide and cracks Auntie Maryam's flower pot. She has not come out yet. A goat is standing beside it."
+        },
+        {
+          "id": "r1_dates",
+          "title": "The merchant's dates",
+          "type": "encounter",
+          "honor_good": 10,
+          "honor_bad": -15,
+          "completed": false,
+          "age": 9,
+          "hour": 10.5,
+          "text": "The merchant has stepped away to pray. His best dates are uncovered, and you are hungry.",
+          "options": [
+            {
+              "text": "Cover them from the flies and walk on",
+              "deen": 10,
+              "good": true,
+              "reply": "He notices when he returns, and tells your father.",
+              "barakah": 3,
+              "coins": 1
+            },
+            {
+              "text": "Take a handful. He has plenty",
+              "deen": -15,
+              "good": false,
+              "reply": "Sweet for a moment. What is taken without permission has no barakah.",
+              "barakah": -6,
+              "coins": 0
+            }
+          ]
+        },
+        {
+          "id": "r1_mocking",
+          "title": "Laughter in the courtyard",
+          "type": "encounter",
+          "honor_good": 10,
+          "honor_bad": -10,
+          "completed": false,
+          "age": 10,
+          "hour": 10.5,
+          "text": "Some children are copying the way a new boy speaks. They look at you, waiting for you to join in.",
+          "options": [
+            {
+              "text": "Go and sit with the new boy",
+              "deen": 10,
+              "good": true,
+              "reply": "He tells you his name is Bilal. The others go quiet.",
+              "barakah": 4,
+              "coins": 0
+            },
+            {
+              "text": "Laugh along",
+              "deen": -10,
+              "good": false,
+              "reply": "He heard you. Let no people mock another people.",
+              "barakah": -3,
+              "coins": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Youth / School",
+      "age_range": [
+        14,
+        17
+      ],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    },
+    {
+      "id": 3,
+      "title": "Early Adulthood",
+      "age_range": [
+        22,
+        28
+      ],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    },
+    {
+      "id": 4,
+      "title": "Elder / Legacy",
+      "age_range": [
+        45,
+        60
+      ],
+      "main_missions": [],
+      "side_missions": [],
+      "daily_activities": [],
+      "random_encounters": []
+    }
+  ]
+}

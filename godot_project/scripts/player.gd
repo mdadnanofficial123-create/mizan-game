@@ -1,0 +1,156 @@
+extends CharacterBody3D
+## Scene: CharacterBody3D + CollisionShape3D + child + SpringArm3D + Camera3D.
+## Controls: WASD/arrows move, Shift run, Space jump, mouse look, wheel zoom, E interact.
+
+signal focus_changed(spot: Node)
+
+const Look := preload("res://scripts/world/character_look.gd")
+
+@export var walk_speed := 3.5
+@export var run_speed := 6.0
+@export var jump_velocity := 4.5
+@export var turn_speed := 12.0
+@export var mouse_sensitivity := 0.003
+
+@onready var spring_arm: SpringArm3D = $SpringArm3D
+@onready var model: Node3D = $child
+
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var anim: AnimationPlayer
+var was_on_floor := true
+var landing := 0.0
+var yaw := 0.0
+var pitch := -0.3
+var frozen := false
+var action_time := 0.0
+var focus: Node
+var focus_prompt := ""
+
+func _ready() -> void:
+	add_to_group("player")
+	spring_arm.add_excluded_object(get_rid())
+	model.rotation.y = PI
+	_use_model(model)
+
+func dress(girl: bool) -> void:
+	if girl:
+		Look.apply(model, "child", {"female": true, "top": "#b5476a", "scarf": "#f2e3cf"})
+	else:
+		Look.apply(model, "child", {"kufi": "#f4efe4"})
+
+func _use_model(m: Node3D) -> void:
+	model = m
+	anim = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim:
+		for n: String in ["idle", "walk", "run", "talk"]:
+			var full := _clip(n)
+			if full != "":
+				anim.get_animation(full).loop_mode = Animation.LOOP_LINEAR
+		_play("idle")
+
+func _clip(n: String) -> String:
+	if anim:
+		for c: String in [n, n + "_loop"]:
+			if anim.has_animation(c):
+				return c
+	return ""
+
+func _play(n: String) -> void:
+	var c := _clip(n)
+	if c != "" and anim.current_animation != c:
+		anim.play(c, 0.15)
+
+## Plays a one-off clip such as "pick_up" or "interact" before walking resumes.
+func act(n: String) -> void:
+	var c := _clip(n)
+	if c != "":
+		anim.play(c, 0.1)
+		action_time = minf(anim.get_animation(c).length, 0.9)
+
+func face(point: Vector3) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length() > 0.05:
+		model.rotation.y = atan2(to.x, to.z)
+
+func set_frozen(value: bool) -> void:
+	frozen = value
+	velocity = Vector3.ZERO
+	if value:
+		_set_focus(null, "")
+		_play("idle")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * mouse_sensitivity
+		pitch = clampf(pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-70), deg_to_rad(15))
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			spring_arm.spring_length = maxf(1.8, spring_arm.spring_length - 0.3)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			spring_arm.spring_length = minf(6.5, spring_arm.spring_length + 0.3)
+	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and focus:
+		get_viewport().set_input_as_handled()
+		face((focus as Node3D).global_position)
+		focus.call("use")
+
+func _physics_process(delta: float) -> void:
+	spring_arm.rotation = Vector3(pitch, yaw, 0)
+	if frozen:
+		return
+	action_time = maxf(action_time - delta, 0.0)
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	if Input.is_action_just_pressed("jump") and is_on_floor():
+		velocity.y = jump_velocity
+		_play("jump")
+
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var move_dir := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if action_time > 0.0:
+		move_dir = Vector3.ZERO
+	var running := Input.is_action_pressed("run")
+	var speed := run_speed if running else walk_speed
+	velocity.x = move_toward(velocity.x, move_dir.x * speed, speed * delta * 10.0)
+	velocity.z = move_toward(velocity.z, move_dir.z * speed, speed * delta * 10.0)
+	move_and_slide()
+	if global_position.y < -5.0:
+		global_position = Vector3(0, 0.5, 1)
+
+	if move_dir.length() > 0.1:
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(move_dir.x, move_dir.z), turn_speed * delta)
+
+	landing = maxf(landing - delta, 0.0)
+	var grounded := is_on_floor()
+	if grounded and not was_on_floor:
+		landing = 0.25
+		_play("land")
+	was_on_floor = grounded
+	_find_focus()
+
+	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0:
+		return
+	if move_dir.length() > 0.1:
+		_play("run" if running else "walk")
+	elif landing <= 0.0:
+		_play("idle")
+
+func _find_focus() -> void:
+	var best: Node = null
+	var best_score := 1.0
+	var best_prompt := ""
+	for spot: Node3D in get_tree().get_nodes_in_group("interactable"):
+		var to := spot.global_position - global_position
+		var score := Vector2(to.x, to.z).length() / float(spot.get("radius"))
+		if score < best_score:
+			var text: String = spot.call("prompt")
+			if text != "":
+				best = spot
+				best_score = score
+				best_prompt = text
+	_set_focus(best, best_prompt)
+
+func _set_focus(spot: Node, text: String) -> void:
+	if spot != focus or text != focus_prompt:
+		focus = spot
+		focus_prompt = text
+		focus_changed.emit(spot)

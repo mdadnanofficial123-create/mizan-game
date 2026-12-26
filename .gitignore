@@ -1,0 +1,19 @@
+# Godot cache, rebuilt when the project is opened
+.godot/
+
+# Blender automatic backups
+*.blend[0-9]
+
+# Python
+__pycache__/
+*.pyc
+
+# Local settings and secrets
+.claude/settings.local.json
+.env
+export_credentials.cfg
+
+# System files
+Thumbs.db
+desktop.ini
+.DS_Store

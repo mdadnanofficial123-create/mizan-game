@@ -1,0 +1,16 @@
+{
+  "stages": {
+    "childhood": {
+      "chapter": 1,
+      "ages": [7, 8, 9, 10],
+      "deen_scale": 0.25,
+      "accountable": false,
+      "note": "A child is rewarded for good but the pen is lifted for mistakes until maturity, so slips here are lessons and are left out of the final Mizan."
+    }
+  },
+  "households": [
+    {"id": "teacher", "name": "A teacher's home", "text": "Your grandfather teaches Qur'an to the children of the quarter.", "deen": 3, "barakah": 0, "coins": 0},
+    {"id": "merchant", "name": "A merchant's home", "text": "Your father sells dates and cloth, and is known for honest scales.", "deen": 0, "barakah": 0, "coins": 10},
+    {"id": "shepherd", "name": "A shepherd's home", "text": "Your family keeps sheep, goats and two patient camels.", "deen": 0, "barakah": 10, "coins": 0}
+  ]
+}

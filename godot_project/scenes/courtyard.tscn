@@ -1,0 +1,257 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ready/env_courtyard_ground.glb" id="1_ground"]
+[ext_resource type="PackedScene" path="res://assets/ready/custom/park_bench.glb" id="2_bench"]
+[ext_resource type="PackedScene" path="res://assets/ready/custom/dustbin.glb" id="3_trash"]
+[ext_resource type="PackedScene" path="res://assets/ready/custom/grass_clump.glb" id="4_plant"]
+[ext_resource type="PackedScene" path="res://assets/ready/custom/park_bench.glb" id="5_table"]
+[ext_resource type="PackedScene" path="res://assets/ready/custom/grass_clump.glb" id="6_chair"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="7_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8_hud"]
+[ext_resource type="Script" path="res://scripts/courtyard.gd" id="10_courtyard"]
+[ext_resource type="PackedScene" path="res://scenes/encounter_popup.tscn" id="11_encounter_popup"]
+[ext_resource type="Material" path="res://assets/ready/custom/shaders/grass_wind_material.tres" id="12_grass_mat"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_x"]
+size = Vector3(40, 1.5, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z"]
+size = Vector3(0.8, 1.5, 40)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bench_seat"]
+size = Vector3(2.32, 0.35, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bench_back"]
+size = Vector3(2.32, 0.62, 0.18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bench_arm_left"]
+size = Vector3(0.22, 0.5, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bench_arm_right"]
+size = Vector3(0.22, 0.5, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_trash"]
+size = Vector3(0.46, 0.85, 0.46)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_table"]
+size = Vector3(1.86, 0.93, 1.86)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chair"]
+size = Vector3(0.6, 0.8, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_plant"]
+size = Vector3(0.6, 0.5, 0.6)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.385, 0.55, 0.75, 1)
+sky_horizon_color = Color(0.68, 0.75, 0.82, 1)
+ground_bottom_color = Color(0.2, 0.2, 0.2, 1)
+ground_horizon_color = Color(0.68, 0.75, 0.82, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.48, 0.55, 1)
+ssao_enabled = true
+ssao_radius = 1.0
+ssao_intensity = 2.0
+glow_enabled = true
+
+[node name="Courtyard" type="Node3D"]
+script = ExtResource("10_courtyard")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 1
+
+[node name="env_courtyard_ground" parent="Ground" instance=ExtResource("1_ground")]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="PerimeterWalls" type="Node3D" parent="."]
+
+[node name="WallNorth" type="StaticBody3D" parent="PerimeterWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -20)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PerimeterWalls/WallNorth"]
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="WallSouth" type="StaticBody3D" parent="PerimeterWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 20)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PerimeterWalls/WallSouth"]
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="WallEast" type="StaticBody3D" parent="PerimeterWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PerimeterWalls/WallEast"]
+shape = SubResource("BoxShape3D_wall_z")
+
+[node name="WallWest" type="StaticBody3D" parent="PerimeterWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0.75, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PerimeterWalls/WallWest"]
+shape = SubResource("BoxShape3D_wall_z")
+
+[node name="SeatingZone" type="Node3D" parent="."]
+
+[node name="Bench1" type="StaticBody3D" parent="SeatingZone"]
+transform = Transform3D(1.405, 0, 0, 0, 1.405, 0, 0, 0, 1.405, 0, 0, -6)
+
+[node name="park_bench" parent="SeatingZone/Bench1" instance=ExtResource("2_bench")]
+
+[node name="SeatShape" type="CollisionShape3D" parent="SeatingZone/Bench1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_bench_seat")
+
+[node name="BackrestShape" type="CollisionShape3D" parent="SeatingZone/Bench1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.3)
+shape = SubResource("BoxShape3D_bench_back")
+
+[node name="ArmrestLeftShape" type="CollisionShape3D" parent="SeatingZone/Bench1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.6, 0)
+shape = SubResource("BoxShape3D_bench_arm_left")
+
+[node name="ArmrestRightShape" type="CollisionShape3D" parent="SeatingZone/Bench1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.6, 0)
+shape = SubResource("BoxShape3D_bench_arm_right")
+
+
+[node name="Bench2" type="StaticBody3D" parent="SeatingZone"]
+transform = Transform3D(-1.405, 0, -1.22657e-07, 0, 1.405, 0, 1.22657e-07, 0, -1.405, 0, 0, 6)
+
+[node name="park_bench" parent="SeatingZone/Bench2" instance=ExtResource("2_bench")]
+
+[node name="SeatShape" type="CollisionShape3D" parent="SeatingZone/Bench2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_bench_seat")
+
+[node name="BackrestShape" type="CollisionShape3D" parent="SeatingZone/Bench2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.3)
+shape = SubResource("BoxShape3D_bench_back")
+
+[node name="ArmrestLeftShape" type="CollisionShape3D" parent="SeatingZone/Bench2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.6, 0)
+shape = SubResource("BoxShape3D_bench_arm_left")
+
+[node name="ArmrestRightShape" type="CollisionShape3D" parent="SeatingZone/Bench2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.6, 0)
+shape = SubResource("BoxShape3D_bench_arm_right")
+
+[node name="PathwayZone" type="Node3D" parent="."]
+
+[node name="TrashBin1" type="StaticBody3D" parent="PathwayZone"]
+transform = Transform3D(0.769, 0, 0, 0, 0.769, 0, 0, 0, 0.769, -5, 0, 3)
+
+[node name="dustbin" parent="PathwayZone/TrashBin1" instance=ExtResource("3_trash")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PathwayZone/TrashBin1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_trash")
+
+
+[node name="TrashBin2" type="StaticBody3D" parent="PathwayZone"]
+transform = Transform3D(0.769, 0, 0, 0, 0.769, 0, 0, 0, 0.769, 5, 0, -3)
+
+[node name="dustbin" parent="PathwayZone/TrashBin2" instance=ExtResource("3_trash")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PathwayZone/TrashBin2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_trash")
+
+
+
+[node name="PlanterZone" type="Node3D" parent="."]
+
+[node name="PottedPlant1" type="StaticBody3D" parent="PlanterZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
+
+[node name="grass_clump" parent="PlanterZone/PottedPlant1" instance=ExtResource("4_plant")]
+material_override = ExtResource("12_grass_mat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlanterZone/PottedPlant1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("BoxShape3D_plant")
+
+[node name="PottedPlant2" type="StaticBody3D" parent="PlanterZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -8)
+
+[node name="grass_clump" parent="PlanterZone/PottedPlant2" instance=ExtResource("4_plant")]
+material_override = ExtResource("12_grass_mat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlanterZone/PottedPlant2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("BoxShape3D_plant")
+
+[node name="PottedPlant3" type="StaticBody3D" parent="PlanterZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+
+[node name="grass_clump" parent="PlanterZone/PottedPlant3" instance=ExtResource("4_plant")]
+material_override = ExtResource("12_grass_mat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlanterZone/PottedPlant3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("BoxShape3D_plant")
+
+[node name="PottedPlant4" type="StaticBody3D" parent="PlanterZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 8)
+
+[node name="grass_clump" parent="PlanterZone/PottedPlant4" instance=ExtResource("4_plant")]
+material_override = ExtResource("12_grass_mat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlanterZone/PottedPlant4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("BoxShape3D_plant")
+
+[node name="TableGroup" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4)
+
+[node name="Table" type="StaticBody3D" parent="TableGroup"]
+
+[node name="park_bench" parent="TableGroup/Table" instance=ExtResource("5_table")]
+transform = Transform3D(1.24, 0, 0, 0, 1.24, 0, 0, 0, 1.24, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TableGroup/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.465, 0)
+shape = SubResource("BoxShape3D_table")
+
+[node name="Chair" type="StaticBody3D" parent="TableGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.8)
+
+[node name="grass_clump" parent="TableGroup/Chair" instance=ExtResource("6_chair")]
+material_override = ExtResource("12_grass_mat")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TableGroup/Chair"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("BoxShape3D_chair")
+
+[node name="Player" parent="." instance=ExtResource("7_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, -0.75, 0.433013, 0, 12, 0)
+shadow_enabled = true
+shadow_bias = 0.05
+directional_shadow_max_distance = 50.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" parent="UI" instance=ExtResource("8_hud")]
+
+[node name="EncounterPopup" parent="UI" instance=ExtResource("11_encounter_popup")]
+visible = false
+

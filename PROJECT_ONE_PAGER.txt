@@ -1,0 +1,60 @@
+MIZAN - PROJECT ONE-PAGER
+Last updated: 26 December 2026
+Status: Phase 1 of 5 built and bot-tested. Not yet played through by a person.
+
+THE GAME
+A 3D Islamic life simulation set in the desert, made in Godot 4.7.2. You are born a boy
+or girl to the adhan, grow up, grow old and die, and your community prays your janazah.
+Good deeds raise Deen and Barakah, haram lowers them, and tawbah repairs part of the
+loss. Life ends with the Book of Deeds and a reflection toward Jannah.
+
+THE PLAN
+1. Birth and childhood (7-10)  BUILT
+2. Youth (14-17)               NEXT. Accountability begins, school, market, Ramadan,
+                               Eid al-Fitr, beard and grooming choices
+3. Adulthood                   Halal work and haram temptations, marriage, zakat,
+                               Eid al-Adha and qurbani, Umrah, Hajj
+4. Old age                     Mentoring, waqf, clearing debts, writing a will
+5. Departure                   Janazah salah, Book of Deeds, legacy to children
+
+DONE SO FAR (PHASE 1)
+- Menu: boy or girl, name, fiqh ruleset (Strict, Moderate, Custom), single-life option.
+- Birth scene: adhan as text, naming, aqeeqah, and one of three family homes.
+- Desert world: house, masjid, fountain, well, stall, palms, camels, sheep, goats,
+  day and night. Family: Mother, Father, Grandfather, and a friend, Yusuf.
+- Worship: wudu lesson, Al-Fatihah lesson, five daily prayers with guided postures.
+- 10 missions, 3 surprise moral choices, a daily greeting and evening reflection.
+- Deen, Barakah, coins, tawbah through Mother, a save each morning, childhood review.
+- Fixed from the original project: WASD and run, character facing, sunken ground,
+  and checklist missions that could not be completed.
+
+DECISIONS MADE
+- One day of play is one year of childhood.
+- Childhood slips lower the score but are marked "not accountable".
+- Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
+- Girls and boys earn the same for each prayer, at home or in the masjid.
+- The look is stylised 3D to match the existing characters, not photographic.
+
+STILL OPEN
+- Adhan sound: add a recording we may use, as godot_project/assets/audio/adhan.mp3.
+- A person of knowledge must review the Arabic, translations and point values.
+- Realistic portrait cards for life events are planned but not started.
+- The beard trimming rule is in the menu but does nothing until phase 2.
+- There is no git. The original scenes, scripts and settings are in
+  _archive/before_phase1.
+
+HOW TO PLAY
+Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
+E interact, Esc pause. Gold markers show where you are needed.
+
+WHERE THINGS ARE
+GAME_SPEC.md                     Original spec, phase plan, technical notes
+godot_project/CHAPTERS.json      Missions, choices and their points
+godot_project/data/              Fiqh rules, ages, family, adhan and lesson text
+godot_project/autoload/          Life state, saves, prayer clock
+godot_project/scripts/           Gameplay, world and screens
+godot_project/tests/play.gd      Bots that play the game (good, bad, walk, save, start)
+
+TO PICK UP AGAIN
+Read this page, then GAME_SPEC.md. Play phase 1 and note what feels wrong, fix that,
+then start phase 2.
