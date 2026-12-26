@@ -21,6 +21,8 @@ var driving := false:
 		driving = yes
 		if is_instance_valid(seated):
 			seated.visible = yes and not open_air()
+		if is_instance_valid(beam):
+			beam.visible = yes
 var water := Callable()  # What water lies at a place.
 var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
 var surface := 0.0  # Height of that water.
@@ -35,6 +37,7 @@ var braking := false
 var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
+var beam: MeshInstance3D
 var seated: MeshInstance3D  # Who is seen at the wheel, in vehicles that are closed.
 var last_speed := 0.0
 var fall := 0.0
@@ -63,13 +66,19 @@ func dress(color: Color) -> void:
 	for c in hull.get_children():
 		hull.remove_child(c)
 		c.queue_free()
-	var made := Car.build(spec["model"], color, driving and not open_air())
+	var made := Car.build(spec["model"], color, true)
+	beam = made.get_node_or_null("beam")
+	beam.visible = driving
 	seated = made.get_node_or_null("driver")
+	if seated:
+		seated.visible = driving and not open_air()
 	hull.add_child(made)
 	var box := BoxShape3D.new()
-	box.size = Vector3(spec["wide"] * 2.0, 1.3, spec["half"] * 2.0)
+	# It stands a little over the ground, so that kerbs do not stop it.
+	var tall: float = maxf(1.25, Car.SIZE[spec["model"]].y) - 0.3
+	box.size = Vector3(spec["wide"] * 2.0, tall, spec["half"] * 2.0)
 	shape.shape = box
-	shape.position.y = 0.95
+	shape.position.y = 0.3 + tall / 2.0
 	dressed.emit()
 
 func show_car(on: bool) -> void:

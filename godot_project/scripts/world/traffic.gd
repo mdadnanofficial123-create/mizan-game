@@ -62,15 +62,16 @@ func setup(engine_sound: AudioStream = null) -> void:
 func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, line := 2) -> Dictionary:
 	var node := Car.build(kind, color, true)
 	add_child(node)
-	var half: float = {"car": 2.1, "van": 2.3, "bus": 4.6, "truck": 3.3, "tuktuk": 1.35, "sport": 2.15, "pickup": 2.3}[kind]
-	var wide: float = {"bus": 1.15, "truck": 1.05, "tuktuk": 0.65}.get(kind, 0.9)
+	var size: Vector3 = Car.SIZE[kind]
+	var half := size.z / 2.0
+	var wide := size.x / 2.0
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(wide * 2.0, 2.0, half * 2.0)
+	box.size = size
 	cs.shape = box
-	cs.position.y = 1.0
+	cs.position.y = size.y / 2.0
 	body.add_child(cs)
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,

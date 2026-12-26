@@ -28,7 +28,7 @@ func _initialize() -> void:
 	var at := Vector3(0, 0.02, 14)
 	var shot := func(id: String, k: float) -> void:
 		cam.make_current()
-		cam.global_position = at + Vector3(3.0 * k, 1.35 * k, 4.6 * k)
+		cam.global_position = at + (Vector3(3.0 * k, 1.35 * k, 4.6 * k) if k < 1.6 else Vector3(3.6, 2.2, 11.0))
 		cam.look_at(at + Vector3(0, 0.62 * k, 0))
 		await create_timer(0.35).timeout
 		cam.make_current()

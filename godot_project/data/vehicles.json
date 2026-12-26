@@ -9,8 +9,8 @@
   "brake": 12,
   "tank": 40,
   "thirst": 1.0,
-  "half": 2.1,
-  "wide": 0.86,
+  "half": 2.32,
+  "wide": 0.9,
   "steer": 1.0,
   "load": 60
  },
@@ -24,8 +24,8 @@
   "brake": 12,
   "tank": 35,
   "thirst": 0.8,
-  "half": 2.1,
-  "wide": 0.86,
+  "half": 2.32,
+  "wide": 0.9,
   "steer": 1.1,
   "load": 50
  },
@@ -39,8 +39,8 @@
   "brake": 14,
   "tank": 50,
   "thirst": 1.2,
-  "half": 2.1,
-  "wide": 0.86,
+  "half": 2.32,
+  "wide": 0.9,
   "steer": 1.0,
   "load": 70
  },
@@ -54,8 +54,8 @@
   "brake": 10,
   "tank": 60,
   "thirst": 1.5,
-  "half": 2.3,
-  "wide": 0.95,
+  "half": 2.46,
+  "wide": 0.96,
   "steer": 0.85,
   "load": 250
  },
@@ -69,8 +69,8 @@
   "brake": 11,
   "tank": 55,
   "thirst": 1.4,
-  "half": 2.3,
-  "wide": 0.92,
+  "half": 2.68,
+  "wide": 0.91,
   "steer": 0.95,
   "load": 180
  },
@@ -84,7 +84,7 @@
   "brake": 12,
   "tank": 14,
   "thirst": 0.4,
-  "half": 1.0,
+  "half": 1.01,
   "wide": 0.35,
   "steer": 1.3,
   "load": 15
@@ -100,8 +100,8 @@
   "brake": 11,
   "tank": 8,
   "thirst": 0.25,
-  "half": 0.95,
-  "wide": 0.32,
+  "half": 1.0,
+  "wide": 0.33,
   "steer": 1.4,
   "load": 15
  },
@@ -116,7 +116,7 @@
   "brake": 11,
   "tank": 16,
   "thirst": 0.6,
-  "half": 1.0,
+  "half": 1.08,
   "wide": 0.6,
   "steer": 1.25,
   "load": 40
@@ -131,7 +131,7 @@
   "brake": 9,
   "tank": 12,
   "thirst": 0.4,
-  "half": 1.35,
+  "half": 1.33,
   "wide": 0.65,
   "steer": 1.3,
   "load": 80
@@ -146,7 +146,7 @@
   "brake": 8,
   "tank": 90,
   "thirst": 2.4,
-  "half": 3.3,
+  "half": 3.35,
   "wide": 1.08,
   "steer": 0.7,
   "load": 700
@@ -161,8 +161,8 @@
   "brake": 17,
   "tank": 50,
   "thirst": 1.9,
-  "half": 2.15,
-  "wide": 0.9,
+  "half": 2.27,
+  "wide": 0.93,
   "steer": 1.05,
   "load": 25
  },
@@ -177,7 +177,7 @@
   "tank": 140,
   "thirst": 2.8,
   "half": 4.6,
-  "wide": 1.18,
+  "wide": 1.16,
   "steer": 0.62,
   "load": 1500
  }

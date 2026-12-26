@@ -23,9 +23,20 @@ void fragment() {
 	ROUGHNESS = ROUGH[k];
 	METALLIC = METAL[k];
 	if (k == 0) {
-		CLEARCOAT = 0.8;
-		CLEARCOAT_ROUGHNESS = 0.06;
-		SPECULAR = 0.6;
+		// Deep lacquer over fine metal flakes, darker where one looks straight at it.
+		float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		ALBEDO *= mix(0.72, 1.0, edge);
+		METALLIC = 0.35;
+		ROUGHNESS = 0.34;
+		CLEARCOAT = 1.0;
+		CLEARCOAT_ROUGHNESS = 0.04;
+	}
+	// Smooth parts mirror the street below and the houses around, not only the sky: the dark band that real paint shows.
+	if (k == 0 || k == 2 || k == 3 || k == 9) {
+		vec3 way = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float roofs = 0.10 + 0.05 * sin(atan(way.x, way.z) * 9.0) + 0.04 * sin(atan(way.x, way.z) * 23.0);
+		AO = mix(0.38, 1.0, smoothstep(roofs - 0.05, roofs + 0.05, way.y));
+		AO_LIGHT_AFFECT = 0.0;
 	}
 	// Dust from the road, low on the body.
 	float dust = dirt * smoothstep(0.75, 0.1, at.y + 0.06 * sin(at.z * 9.0 + sin(at.z * 23.0))) * step(float(k), 2.5);

@@ -76,7 +76,7 @@ class Piece:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         closed = [f for f in bm.faces if all(len(e.link_faces) == 2 for e in f.edges)]
         bmesh.ops.recalc_face_normals(bm, faces=closed)
-        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-9], context='FACES_ONLY')
         for e in bm.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(9) < math.radians(42)
         bm.normal_update(); bm.faces.ensure_lookup_table()
         # The soft shade where pieces meet: how much of the sky each corner sees, with the wall behind it.
@@ -97,7 +97,7 @@ class Piece:
                     w = r.dot(n); tot += w
                     hit = tree.ray_cast(p + n * .004 + r * .002, r, .45)[3]
                     got += w * (1 if hit is None else min(1, hit / .45) * .8)
-                seen[key] = got / tot
+                seen[key] = got / tot if tot else 1
             return seen[key]
         me = bpy.data.meshes.new(self.name)
         rows = []
@@ -109,6 +109,8 @@ class Piece:
                     if g is f or g.normal.dot(f.normal) > .75: n += g.normal * g.calc_area()
                 n = n.normalized() if n.length > 1e-9 else f.normal.copy()
                 k = .42 + .58 * ao(l.vert.co, n)
+                if sk == 15 and f.normal.z > .9: k = 1  # The open face of a wall section: the next one must fit to it without a seam.
+                elif sk != 9 and max(e.calc_length() for e in f.edges) > .6: k = max(k, .86)
                 if sk == 9: sk, k = 0, .80 + .4 * (l.vert.index * 7 % 10) / 10  # Leaves let light through.
                 rows.append((*[x * k for x in c], sk * 12 / 255))
         for v in bm.verts: v.co = (v.co.x, -v.co.z, v.co.y)

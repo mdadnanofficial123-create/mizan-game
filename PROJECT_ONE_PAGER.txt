@@ -188,7 +188,10 @@ WHAT WORKS TODAY
   Standard set by the user, 26 December: Blender makes a complete, realistic model of every building type, and then of every asset of
   the game, not only polished parts.
   First version of all 11 vehicles is in the game (tools/blender/vehicles.py): rolling and steering wheels, lamps at night, drivers.
-  The user finds them still cartoonish. Second pass: proportions, creases, lamps, tyres and paint after real vehicles, without brands.
+  The user found them cartoonish, so all 11 were remade to the measurements of real vehicles: creases, grilles, lamps with reflectors,
+  spoked wheels, tyre treads, number plates, paint that mirrors the street, light of the lamps on the road. No brands. 119-138 fps.
+  Interiors belong to the building work (user, 26 December 2026): furniture and all things indoors remade as realistic Blender models,
+  and the big empty rooms made smaller, divided or filled with things that belong there.
   Vehicles are modelled from scratch, because the present ones are too basic. Only size and driving stay.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:

@@ -75,7 +75,7 @@ class Shape:
             half = section(z); g = next((g for g in grooves if abs(z - g[0]) < 1e-6), None)
             pts = []
             for i, (x, y) in enumerate(half):
-                if g and g[1] <= i <= g[2]: x -= .012
+                if g and g[1] <= i <= g[2]: x -= .010
                 pts.append((x, y))
             ring = [(x, y) for x, y in pts] + [(-x, y) for x, y in pts[-2:0:-1]]
             rows.append([self.bm.verts.new((x, y, z)) for x, y in ring])
@@ -87,7 +87,7 @@ class Shape:
         if grooves:
             for f in self.now() - old:
                 z = [v.co.z for v in f.verts]
-                if max(z) - min(z) < .0065: f[self.k] = KINDS.index("plastic"); f[self.c] = TINT["plastic"]
+                if max(z) - min(z) < .0036 and zs[0] + .001 < z[0] < zs[-1] - .001: f[self.k] = KINDS.index("plastic"); f[self.c] = TINT["plastic"]
     def tower(self, levels, side, kind, front=(.0, .5, 1.0), rear=(.0, 1.0), arc=5, floor=False, dome=.05, rows=(.86, .6, .3)):
         """A body from outlines seen from above. Each level: y, front z, back z, half width, corner radius, how far the front bows.
         `side` holds places along the side as (z below, z above, y below, y above). `kind(part, band)` names the material."""
@@ -101,6 +101,7 @@ class Shape:
             tag[-arc] = "fc"
             zs = []
             for z0, z1, y0, y1 in side: zs.append(z0 + (z1 - z0) * max(0, min(1, (y - y0) / (y1 - y0))))
+            zs = [min(z, F - r - .010 * (i + 1)) for i, z in enumerate(zs)]; zs = [max(z, R + r + .010 * (len(zs) - i)) for i, z in enumerate(zs)]
             zs = [F - r] + zs + [R + r]
             for i, z in enumerate(zs[:-1]):
                 for m in range(2): pts.append((W, z + (zs[i + 1] - z) * m / 2)); tag.append("s%d" % i)
@@ -150,7 +151,7 @@ class Shape:
             f[self.k] = i; f[self.c] = TINT[KINDS[i]]; f.smooth = True
         for o in (ob, o2): bpy.data.objects.remove(o)
     def feel(self): self.tree = BVHTree.FromBMesh(self.bm)
-    def panes(self, thick=.012, deep=.010):
+    def panes(self, thick=.020, deep=.007):
         """Sets the glass back into its frame, with a dark seal round it."""
         g = [f for f in self.bm.faces if f[self.k] == 3]; todo = set(g)
         while todo:
@@ -198,34 +199,41 @@ class Shape:
 
 def wheel(r, wide, style="alloy", tint=None):
     """A wheel in the middle of its own axes. Its outer side looks to +x."""
-    s = Shape(); w = wide / 2; q = r * (.64 if style in ("alloy", "sport", "steel") else .60)
-    if style == "sport": q = r * .72
-    s.turned([(q, w * .82), (q + .012, w * .98), (q + (r - q) * .55, w * 1.06), (r - .022, w * .96), (r - .006, w * .78), (r, w * .5), (r, -w * .5), (r - .006, -w * .78), (r - .022, -w * .96), (q + (r - q) * .55, -w * 1.06), (q + .012, -w * .98), (q, -w * .82)], (0, 0, 0), "x", "rubber", 40, closed=True)
-    n = 44  # Tread
-    for i in range(n):
+    s = Shape(); w = wide / 2; road = style in ("alloy", "sport")
+    q = r * {"alloy": .67, "sport": .745, "steel": .64}[style]
+    side = [(q - .002, .80), (q + .010, .95), (q + .016, .93), (q + (r - q) * .45, 1.035), (q + (r - q) * .72, 1.02), (r - .016, .93), (r - .005, .84), (r, .72)]
+    prof = [(a, w * b) for a, b in side]
+    for g in (.42, .14, -.14, -.42): prof += [(r, w * (g + .055)), (r - .007, w * (g + .045)), (r - .007, w * (g - .045)), (r, w * (g - .055))]
+    prof += [(a, -w * b) for a, b in side[::-1]]
+    s.turned(prof, (0, 0, 0), "x", "rubber", 48, closed=True)
+    n = 40 if road else 34
+    for i in range(n):  # Shoulder blocks
         for e in (-1, 1):
-            a = math.tau * (i + (.5 if e > 0 else 0)) / n; s.box((w * .62, .012, r * math.tau / n * .62), (e * w * .52, math.cos(a) * (r - .001), math.sin(a) * (r - .001)), "rubber", 0, Matrix.Rotation(a, 4, "X") @ Matrix.Rotation(.25 * e, 4, "Y"))
-    metal = tint or hexa("aeb3b7")
-    s.turned([(q + .004, w * .84), (q - .006, w * .9), (q - .022, w * .84), (q - .03, w * .5), (q - .035, -w * .7), (q + .004, -w * .82)], (0, 0, 0), "x", "chrome", 40, metal, True)
-    s.turned([(.02, -w * .1), (q * .62, -w * .1), (q * .62, w * .02), (.02, w * .02)], (0, 0, 0), "x", "steel", 28)  # Brake disc
-    if style in ("alloy", "sport"):
-        k = 5 if style == "alloy" else 10
+            a = math.tau * (i + (.5 if e > 0 else 0)) / n; s.box((w * .26, .005 if road else .013, r * math.tau / n * (.80 if road else .58)), (e * w * .80, math.cos(a) * (r - (.004 if road else .002)), math.sin(a) * (r - (.004 if road else .002))), "rubber", 0, Matrix.Rotation(a, 4, "X") @ Matrix.Rotation(-.22 * e, 4, "Z"))
+    metal = tint or hexa("b4b8bb"); dark = tuple(c * .45 for c in metal)
+    s.turned([(q + .004, w * .84), (q + .002, w * .90), (q - .010, w * .88), (q - .016, w * .78), (q - .022, w * .3), (q - .03, -w * .7), (q + .004, -w * .82)], (0, 0, 0), "x", "chrome", 48, metal, True)
+    s.turned([(.03, -w * .14), (q * .74, -w * .14), (q * .74, -w * .02), (.03, -w * .02)], (0, 0, 0), "x", "steel", 36); s.box((w * .5, .075, q * .55), (0, q * .55, q * .20), "steel", .012, Matrix.Rotation(.35, 4, "X"), hexa("5b1c1a") if style == "sport" else hexa("55595c"))
+    if road:
+        k = 5
         for i in range(k):
             a = math.tau * i / k
-            for d in ((-.13, .13) if style == "alloy" else (0,)):
-                p0 = Vector((w * .62, math.cos(a) * .045, math.sin(a) * .045)); p1 = Vector((w * .80, math.cos(a + d) * (q - .014), math.sin(a + d) * (q - .014))); mid = (p0 + p1) / 2 + Vector((w * .10, 0, 0))
-                s.tube([p0, mid, p1], [.024, .017, .019], "chrome", 6, tint=metal)
-        s.turned([(.03, w * .3), (.062, w * .55), (.055, w * .78), (.03, w * .84)], (0, 0, 0), "x", "chrome", 20, metal)
-        s.turned([(.028, w * .84), (.024, w * .88)], (0, 0, 0), "x", "plastic", 16)
+            for d in (-.155, .155):  # Pairs of flat, tapering spokes with a machined face
+                u, v = Vector((0, math.cos(a), math.sin(a))), Vector((0, math.cos(a + d), math.sin(a + d))); t = Vector((0, -v.z, v.y)); old = s.now(); rows = []
+                for h, c, wd, x in ((.035, u, .015, .60), (q * .45, (u + v * 2).normalized(), .0125, .74), (q * .80, v, .0115, .80), (q - .010, v, .015, .82)):
+                    p = c * h; rows.append([s.bm.verts.new(p + t * a1 * wd + Vector((w * x + b1, 0, 0))) for a1, b1 in ((-1, -.022), (-1, -.004), (-.72, 0), (.72, 0), (1, -.004), (1, -.022))])
+                for p0, p1 in zip(rows, rows[1:]): s.strip(p0, p1, True)
+                s.face(rows[0]); s.face(rows[-1]); s.own(old, "chrome", metal)
+                for x in s.now() - old:
+                    if abs(x.normal.x) < .5 and x.calc_center_median().x < w * .8 - .006: x[s.c] = dark
+        s.turned([(.055, w * .30), (.060, w * .52), (.052, w * .62), (.034, w * .635)], (0, 0, 0), "x", "chrome", 24, metal); s.turned([(.031, w * .62), (.031, w * .69), (.026, w * .71)], (0, 0, 0), "x", "plastic", 24)
     else:
-        s.turned([(.05, w * .72), (.075, w * .70), (.10, w * .38), (q * .62, w * .34), (q * .80, w * .55), (q - .02, w * .60), (q - .02, w * .45), (.05, w * .2)], (0, 0, 0), "x", "chrome", 32, metal)
-        for i in range(8):
-            a = math.tau * i / 8; s.blob((w * .47, math.cos(a) * q * .72, math.sin(a) * q * .72), (.02, .028, .028), "plastic", seg=8)
-        s.turned([(.05, w * .4), (.052, w * .86), (.03, w * .98)], (0, 0, 0), "x", "steel", 16)
+        s.turned([(.05, w * .70), (.085, w * .69), (.105, w * .42), (q * .62, w * .36), (q * .80, w * .56), (q - .02, w * .62), (q - .02, w * .45), (.05, w * .2)], (0, 0, 0), "x", "chrome", 40, metal)
+        for i in range(10):
+            a = math.tau * i / 10; s.blob((w * .485, math.cos(a) * q * .73, math.sin(a) * q * .73), (.012, .021, .021), "plastic", seg=10)
+        s.turned([(.044, w * .4), (.046, w * .78), (.034, w * .86)], (0, 0, 0), "x", "steel", 20)
     for i in range(5):
-        a = math.tau * (i + .5) / 5; s.turned([(.009, w * .5), (.009, w * .84)], (0, math.cos(a) * .042, math.sin(a) * .042), "x", "steel", 6)
+        a = math.tau * (i + .5) / 5; s.turned([(.0085, w * .5), (.0085, w * (.66 if road else .78))], (0, math.cos(a) * .044, math.sin(a) * .044), "x", "steel", 6)
     return s
-
 def finish(shape, name, ao=True, split=True):
     """Writes the shape as objects: `name` for all that is solid and `name`_glass for what is seen through."""
     bm = shape.bm; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
@@ -302,34 +310,62 @@ def spread(a, b, n): return [a + (b - a) * i / n for i in range(n + 1)]
 def stations(a, b, n, near_ends, cuts):
     zs = set(round(z, 4) for z in spread(a, b, n) + near_ends)
     zs = {z for z in zs if all(abs(z - c) > .02 for c in cuts)}
-    for c in cuts: zs |= {c - .006, c, c + .006}
+    for c in cuts: zs |= {c - .0032, c, c + .0032}
     return sorted(zs)
 
-def lights(s, y, high, x_in, front, back, tall=.13):
-    """Lamps that go round the corners, a grille and number plates. `front` and `back` are the ends of the body."""
-    around = lambda z0, sign, a0, a1, y0, y1: (lambda u, v: (lambda a: ((.25 + 4 * math.sin(a), y0(u) + (y1(u) - y0(u)) * v, z0 + sign * 4 * math.cos(a)), (-math.sin(a), 0, -sign * math.cos(a))))(a0 + (a1 - a0) * u))
-    f, b = front - .75, back + .75
-    s.patch(around(f, 1, .13, 1.02, lambda u: y - tall * .5 + .035 * u, lambda u: y + tall * .32 + .05 * u), 14, 5, "lens", .006)
-    for a in (.24, .47): s.patch(around(f, 1, a, a + .17, lambda u: y - tall * .28 + .02, lambda u: y + tall * .28 + .015), 5, 4, "lamp", .012)
-    s.patch(around(f, 1, .68, .98, lambda u: y - tall * .1 + .03, lambda u: y + tall * .1 + .04), 5, 2, "amber", .011)
-    s.patch(around(b, -1, .10, 1.0, lambda u: high - .075, lambda u: high + .06 + .02 * u), 14, 4, "tail", .008)
-    s.patch(around(b, -1, .30, .50, lambda u: high - .05, lambda u: high - .005), 4, 2, "lamp", .013, hexa("d8d8d4"))
-    s.patch(around(b, -1, .55, .80, lambda u: high - .05, lambda u: high - .005), 4, 2, "amber", .013)
+def lights(s, y, high, x_in, front, back, tall=.11, rake=.06):
+    """Lamps that go round the corners: a dark housing with two lenses, a line of daylight lamps and an indicator. Behind, red bars."""
+    def around(z0, sign, a0, a1, y0, y1):
+        def cast(u, v):
+            a = a0 + (a1 - a0) * u; return (.25 + 4 * math.sin(a), y0(u) + (y1(u) - y0(u)) * v, z0 + sign * 4 * math.cos(a)), (-math.sin(a), 0, -sign * math.cos(a))
+        return cast
+    f, b = front - .75, back + .75; a0, a1 = .20, 1.12
+    low = lambda u: y - tall * .42 + rake * u + tall * .30 * max(0, u - .8) * 5 * .5; top = lambda u: y + tall * (.18 + .34 * min(1, u * 2.2)) + rake * u * .75
+    s.patch(around(f, 1, a0, a1, low, top), 18, 6, "lens", .003)
+    s.patch(around(f, 1, a0 + .015, a1 - .05, lambda u: low(u) + .008, lambda u: low(u) + .021), 18, 1, "lamp", .006)
+    s.patch(around(f, 1, a0 + .50, a1 - .04, lambda u: top(.6 + .4 * u) - .026, lambda u: top(.6 + .4 * u) - .010), 8, 1, "amber", .006)
+    for u, r in ((.27, .036), (.52, .036)):
+        o, d = around(f, 1, a0, a1, lambda q: (low(q) + top(q)) / 2 + .006, lambda q: (low(q) + top(q)) / 2 + .006)(u, 0); p, n = s.ray(o, d)
+        if p is None: continue
+        n = (n + Vector((0, 0, 1.2))).normalized()
+        for e in (1, -1):
+            c, m = Vector((p.x * e, p.y, p.z)), Vector((n.x * e, n.y, n.z)); s.turned([(r * 1.12, -.02), (r * 1.12, .006), (r * .98, .009), (r * .92, .002)], c, m, "chrome", 22); s.turned([(r * .90, .001), (r * .75, .012), (r * .45, .018), (.002, .020)], c, m, "lamp", 20, hexa("e9eef2"))
+    lo, hi = (lambda u: high - .055 + .012 * u), (lambda u: high + .050 + .012 * u)
+    s.patch(around(b, -1, .18, 1.12, lo, hi), 18, 6, "tail", .004, hexa("5a0c0e"))
+    s.patch(around(b, -1, .20, 1.10, lambda u: hi(u) - .030, lambda u: hi(u) - .012), 16, 1, "tail", .008, hexa("d01c1c")); s.patch(around(b, -1, .52, 1.10, lambda u: lo(u) + .012, lambda u: lo(u) + .032), 10, 1, "tail", .008, hexa("c01818"))
+    s.patch(around(b, -1, .21, .33, lambda u: lo(u) + .012, lambda u: lo(u) + .044), 4, 2, "lamp", .008, hexa("d8d8d4")); s.patch(around(b, -1, .35, .50, lambda u: lo(u) + .012, lambda u: lo(u) + .044), 4, 2, "amber", .008, hexa("b5661c"))
 def flat(front, x0, x1, y0, y1): return lambda u, v: ((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, 6 if front else -6), (0, 0, -1 if front else 1))
 def flank(z0, z1, y0, y1): return lambda u, v: ((4, y0 + (y1 - y0) * v, z0 + (z1 - z0) * u), (-1, 0, 0))
-def face_of(s, y0, y1, half, bars=5, low=.0, plate_back=.62, plate_front=.42):
-    s.patch(flat(True, -half, half, y0, y1), 12, 3, "plastic", .004, both=False)
-    for i in range(bars): y = y0 + (y1 - y0) * (i + .5) / bars; s.patch(flat(True, -half + .02, half - .02, y - .007, y + .007), 12, 1, "chrome", .014, both=False)
-    s.patch(flat(True, -.045, .045, (y0 + y1) / 2 - .035, (y0 + y1) / 2 + .035), 4, 4, "chrome", .022, both=False)
-    s.patch(flat(True, -.26, .26, plate_front - .055, plate_front + .055), 4, 1, "plastic", .016, hexa("e9e7dd"), both=False)
-    s.patch(flat(False, -.26, .26, plate_back - .055, plate_back + .055), 4, 1, "plastic", .016, hexa("e9e7dd"), both=False)
-    for f, y in ((True, plate_front), (False, plate_back)):
-        for i in range(6): x = -.19 + i * .076; s.patch(flat(f, x - .022, x + .022, y - .03, y + .03), 1, 1, "plastic", .019, both=False)
+def words(s, text, x, y, z, size, front, tint=(.05, .05, .06)):
+    """Flat letters, for number plates."""
+    c = bpy.data.curves.new("t", "FONT"); c.body = text; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 2; o = bpy.data.objects.new("t", c); bpy.context.collection.objects.link(o)
+    me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); old = s.now(); e = 1 if front else -1
+    v = [s.bm.verts.new((x + p.co.x * e, y + p.co.y, z)) for p in me.vertices]
+    for p in me.polygons: s.face([v[i] for i in p.vertices])
+    s.own(old, "plastic", tint); bpy.data.objects.remove(o)
+def plate(s, y, front, text, out=.006):
+    p, _ = s.ray((0, y, 8 if front else -8), (0, 0, -1 if front else 1)); e = 1 if front else -1; z = p.z + e * out
+    s.box((.52, .115, .012), (0, y, z), "plastic", .004, tint=hexa("dedcd2")); s.box((.505, .10, .0135), (0, y, z), "plastic", 0, tint=hexa("ece9de")); s.box((.036, .10, .0145), (-.234 * e, y, z), "plastic", 0, tint=hexa("1f6b4a"))
+    words(s, text, .018 * e, y - .002, z + e * .0085, .092, front)
+def face_of(s, y0, y1, half, bars=5, low=None, plate_back=.62, plate_front=.42, text="MZ 48 21", slim=True):
+    """The grille between the lamps, the wide opening below it, and the number plates."""
+    s.patch(flat(True, -half, half, y0, y1), 14, 3, "lens", .002, both=False)
+    for i in range(bars): y = y0 + (y1 - y0) * (i + .5) / bars; s.patch(flat(True, -half + .015, half - .015, y - .0035, y + .0035), 14, 1, "plastic", .008, both=False)
+    s.patch(flat(True, -half - .004, half + .004, y1 - .003, y1 + .007), 14, 1, "chrome", .008, both=False)
+    p, n = s.ray((0, (y0 + y1) / 2, 8), (0, 0, -1)); s.turned([(.040, 0), (.040, .010), (.034, .012), (.034, .006), (.002, .006)], p, (0, 0, 1), "chrome", 28); s.box((.05, .008, .012), p + Vector((0, 0, .006)), "chrome", .002)
+    if low:
+        l0, l1, lh = low; s.patch(lambda u, v: ((-lh + 2 * lh * u, l0 + (l1 - l0) * v - .02 * abs(2 * u - 1) ** 3, 6), (0, 0, -1)), 18, 4, "plastic", .007, hexa("0e0f10"), both=False)
+        for i in range(5): y = l0 + (l1 - l0) * (i + .5) / 5; s.patch(flat(True, -lh + .03, lh - .03, y - .004, y + .004), 14, 1, "plastic", .012, hexa("26282b"), both=False)
+    plate(s, plate_front, True, text); plate(s, plate_back, False, text)
 def mirrors(s, x, y, z, kind="paint"):
+    """A shell that narrows to the front, on a flat foot, with the glass set in behind."""
     for e in (-1, 1):
-        s.tube([(e * (x - .06), y - .05, z), (e * (x + .05), y - .02, z - .01)], .018, "plastic", 8)
-        s.blob((e * (x + .12), y + .02, z - .02), (.095, .068, .055), kind, seg=16)
-        s.box((.15, .098, .006), (e * (x + .12), y + .02, z - .068), "chrome", .002, tint=hexa("dfe6ea"))
+        s.slab([(z + .045, y - .085), (z + .01, y - .02), (z - .035, y - .02), (z - .03, y - .085)], min(e * (x - .07), e * (x + .07)), max(e * (x - .07), e * (x + .07)), "plastic", .006)
+        old = set(s.bm.verts); s.box((.205, .125, .105), (e * (x + .135), y + .035, z - .005), kind, .034, cuts=4)
+        for v in set(s.bm.verts) - old:
+            t = (v.co.z - (z - .058)) / .105; out = (v.co.x * e - x - .03) / .205
+            v.co.y = y + .035 + (v.co.y - y - .035) * (1 - .42 * t * t) * (1 - .16 * out) ; v.co.x -= e * .03 * t * out; v.co.z -= .03 * max(0, out) ** 2
+        s.box((.168, .092, .006), (e * (x + .130), y + .033, z - .066), "plastic", .002); s.box((.155, .080, .006), (e * (x + .130), y + .033, z - .069), "chrome", .002, tint=hexa("dfe6ea"))
 def handles(s, spots):
     for z, y in spots:
         p, _ = s.ray((4, y, z), (-1, 0, 0))
@@ -350,60 +386,67 @@ def saloon(p):
     """Cars with a bonnet, a cabin and a boot. `p` holds their lines."""
     s = Shape(); f, b = p["front"], p["back"]; ax = p["axles"]; r = p["r"]
     def section(z):
-        w, y0, yb, yd = (smooth(p[k], z) for k in ("w", "low", "belt", "deck")); m = y0 + (yb - y0) * .55
-        return [(0, y0), (w * .80, y0), (w * .93, y0 + .025), (w * .972, y0 + .085), (w * .982, y0 + .16), (w * .992, m - .05), (w, m + .03), (w * .992, yb - .085), (w * .972, yb - .035), (w * .93, yb), (w * .80, yb + (yd - yb) * .62), (w * .5, yb + (yd - yb) * .93), (0, yd)]
+        w, y0, yb, yd, yc = (smooth(p[k], z) for k in ("w", "low", "belt", "deck", "line")); rib = p.get("rib", .010) * smooth([(-9, 0), (.8, 0), (1.1, 1), (f - .35, 1), (f - .08, 0)], z); up = yd - yb
+        return [(0, y0), (w * .80, y0), (w * .915, y0 + .012), (w * .950, y0 + .035), (w * .955, y0 + .085), (w * .948, y0 + .100), (w * .952, y0 + .16), (w * .968, y0 + (yc - y0) * .55), (w * .986, yc - .06), (w * .998, yc - .010), (w, yc), (w * .994, yc + .010), (w * .978, yc + (yb - yc) * .45), (w * .958, yb - .022), (w * .945, yb - .006), (w * .915, yb),
+            (w * .84, yb + up * .42), (w * .70, yb + up * .74 - rib * .3), (w * .665, yb + up * .80 - rib * .2), (w * .645, yb + up * .83 + rib * .8), (w * .60, yb + up * .87 + rib), (w * .35, yb + up * .97), (0, yd)]
     cuts = p["doors"]
-    zs = stations(b, f, 44, [b + .015, b + .04, b + .08, b + .14, f - .015, f - .04, f - .08, f - .14], cuts)
-    s.loft(zs, section, None, [(c, 4, 9) for c in cuts])
-    s.carve([(z, r, r + p.get("gap", .055), smooth(p["w"], z) - .02, .56) for z in ax])
+    zs = stations(b, f, 64, [b + .008, b + .02, b + .04, b + .07, b + .11, b + .16, f - .008, f - .02, f - .04, f - .07, f - .11, f - .16], cuts)
+    s.loft(zs, section, None, [(c, 4, 15) for c in cuts])
+    gap = p.get("gap", .042)
+    s.carve([(z, r, r + gap, smooth(p["w"], z) - .02, .56) for z in ax])
     c0, c1 = p["cabin"]
-    for g in [g for g in s.bm.faces if g.normal.y > .7 and c0 < g.calc_center_median().z < c1 and g.calc_center_median().y > smooth(p["belt"], g.calc_center_median().z) - .03 and abs(g.calc_center_median().x) < smooth(p["w"], g.calc_center_median().z) * .92]: s.bm.faces.remove(g)
+    for g in [g for g in s.bm.faces if g.normal.y > .7 and c0 < g.calc_center_median().z < c1 and g.calc_center_median().y > smooth(p["belt"], g.calc_center_median().z) - .03 and abs(g.calc_center_median().x) < smooth(p["w"], g.calc_center_median().z) * .90]: s.bm.faces.remove(g)
     s.feel()
-    for z in ax: s.lip(z, r, r + p.get("gap", .055), -.15, math.pi + .15, .8, p.get("lip", "paint"), p.get("lip_thick", .013))
+    for z in ax: s.lip(z, r, r + gap, -.15, math.pi + .15, .8, p.get("lip", "paint"), p.get("lip_thick", .007), 36)
     top = Shape(); top.bm.free(); top.bm, top.k, top.c = s.bm, s.k, s.c
-    old = s.now(); g = p["roof"]; yb = g["y0"]; yt = g["y1"]
-    lv = []
-    for t in (-.07, 0, .035, .07, .30, .60, .86, .92, .97, 1.0):
-        u = max(t, 0); bend = math.sin(u * math.pi) * g.get("bend", .03); e = max(0, (u - .86) / .14)
-        lv.append((yb + (yt - yb) * t, g["f0"] + (g["f1"] - g["f0"]) * u + bend - e * e * .05, g["b0"] + (g["b1"] - g["b0"]) * u - bend * .8 + e * e * .05, g["w0"] + (g["w1"] - g["w0"]) * u + bend * .35 - e * e * .045, .10, g.get("bow", .07)))
+    g = p["roof"]; yb = g["y0"]; yt = g["y1"]; lv = []  # The first ring goes under the shoulders, so that no gap is left.
+    lv.append((yb - .075, g["f0"] + .05, g["b0"] - .05, g["w0"] + .07, g.get("r", .055), g.get("bow", .09)))
+    for t in (0, .025, .05, .25, .5, .75, .90, .945, .975, 1.0):
+        u = max(t, 0); bend = math.sin(u * math.pi) * g.get("bend", .02); e = max(0, (u - .90) / .10)
+        lv.append((yb + (yt - yb) * t, g["f0"] + (g["f1"] - g["f0"]) * u + bend - e * e * .05, g["b0"] + (g["b1"] - g["b0"]) * u - bend * .8 + e * e * .05, g["w0"] + (g["w1"] - g["w0"]) * u + bend * .5 - e * e * .035, g.get("r", .055), g.get("bow", .09)))
     glass = p["glass"]
     def kind(part, band):
-        if band in (3, 4, 5) and (part in ("f0", "f1", "r0", "r1") or part in glass): return "glass"
-        if part in p.get("dark", ()) and 2 <= band <= 5: return "plastic"
+        if band in (3, 4, 5, 6) and (part in ("f0", "f1", "f2", "r0", "r1", "r2") or part in glass): return "glass"
+        if part in p.get("dark", ()) and 2 <= band <= 6: return "plastic"
         return p.get("roof_kind", "paint")
-    top.tower(lv, [(z0, z1, yb, yt) for z0, z1 in p["posts"]], kind, front=(0, .5, .97), rear=(0, .5, .97), dome=g.get("dome", .045))
+    top.tower(lv, [(z0, z1, yb, yt) for z0, z1 in p["posts"]], kind, front=(0, .35, .7, .985), rear=(0, .35, .7, .975), dome=g.get("dome", .035))
     s.panes(); s.feel()
+    for e in (-1, 1):  # The bright strip along the foot of the side windows
+        z0, z1 = p["posts"][0][0], p["posts"][-1][0]; s.tube([(e * (g["w0"] + .004), yb + (yt - yb) * .028, z0 + (z1 - z0) * i / 10) for i in range(11)], .0055, p.get("trim", "chrome"), 5)
     return s
-
-CAR = {"front": 2.1, "back": -2.1, "axles": (1.30, -1.30), "r": .33, "doors": (.80, -.26, -1.02), "cabin": (-1.42, .98),
-    "w": [(-2.1, .60), (-2.06, .72), (-1.97, .80), (-1.7, .85), (-1.2, .868), (0, .862), (1.2, .866), (1.65, .84), (1.93, .775), (2.05, .68), (2.1, .55)],
-    "low": [(-2.1, .44), (-2.05, .34), (-1.9, .27), (-1.5, .20), (1.5, .19), (1.9, .21), (2.05, .27), (2.1, .37)],
-    "belt": [(-2.1, .76), (-2.04, .85), (-1.9, .905), (-1.2, .935), (0, .91), (.9, .885), (1.5, .83), (1.9, .745), (2.04, .67), (2.1, .57)],
-    "deck": [(-2.1, .80), (-2.05, .93), (-1.95, .985), (-1.5, 1.0), (0, .95), (.9, .955), (1.4, .915), (1.85, .815), (2.03, .71), (2.1, .60)],
-    "roof": {"y0": .91, "y1": 1.44, "f0": 1.08, "f1": .22, "b0": -1.52, "b1": -.92, "w0": .800, "w1": .60, "bow": .09},
-    "posts": [(.78, .13), (-.22, -.20), (-.30, -.28), (-1.12, -.80)], "glass": ("s1", "s3"), "dark": ("s2",)}
+# Saloon: 4.63 x 1.78 x 1.435 m, wheels 2.70 m apart. Van 4.90 x 1.90 x 1.99, pickup 5.32 x 1.80 x 1.80, sports car 4.52 x 1.85 x 1.27.
+CAR = {"front": 2.315, "back": -2.315, "axles": (1.385, -1.315), "r": .322, "doors": (.86, -.17, -1.00), "cabin": (-1.70, 1.16),
+    "w": [(-2.315, .58), (-2.29, .68), (-2.22, .765), (-2.05, .835), (-1.75, .872), (-1.3, .890), (0, .884), (1.3, .890), (1.75, .866), (2.0, .815), (2.17, .73), (2.27, .61), (2.315, .46)],
+    "low": [(-2.315, .33), (-2.25, .27), (-2.0, .22), (-1.7, .175), (1.8, .165), (2.1, .175), (2.27, .195), (2.315, .23)],
+    "line": [(-2.315, .74), (-2.1, .775), (-1.3, .775), (0, .745), (1.0, .715), (1.7, .675), (2.1, .64), (2.315, .56)],
+    "belt": [(-2.315, .90), (-2.27, .945), (-2.0, .965), (-1.3, .950), (0, .915), (.95, .890), (1.6, .835), (2.0, .765), (2.22, .69), (2.315, .61)],
+    "deck": [(-2.315, .925), (-2.28, 1.015), (-2.2, 1.035), (-1.8, 1.045), (0, .98), (1.0, .985), (1.5, .945), (1.95, .865), (2.18, .785), (2.28, .705), (2.315, .635)],
+    "roof": {"y0": .925, "y1": 1.405, "f0": 1.27, "f1": .30, "b0": -1.86, "b1": -.98, "w0": .812, "w1": .60, "bow": .12, "bend": .03},
+    "posts": [(.99, .20), (-.13, -.10), (-.20, -.17), (-1.22, -.86)], "glass": ("s1", "s3"), "dark": ("s2",)}
 
 def car():
     s = saloon(CAR)
-    lights(s, .665, .80, .3, 2.1, -2.1)
-    face_of(s, .47, .60, .34, 4, plate_front=.375, plate_back=.63)
-    s.patch(flat(True, -.52, .52, .25, .33), 12, 2, "plastic", .006, both=False); s.patch(flat(False, -.60, .60, .30, .42), 12, 2, "plastic", .006, both=False)
-    for e in (-1, 1): s.box((.05, .07, 1.72), (e * .83, .235, 0), "plastic", .02); s.turned([(.028, 0), (.034, -.10), (.028, -.10), (.024, -.02)], (e * .48, .30, -1.96), "z", "chrome", 14)
-    handles(s, [(-.12, .80), (-.90, .815)]); mirrors(s, .82, .97, .74)
-    cabin(s, [(-.02, .44, False), (-.92, .44, True)], .27, 1.40, .62, .90)
-    for x in (.30, -.22): s.tube([(x, .965, 1.04), (x - .22, 1.01, .98), (x - .50, 1.05, .955)], .008, "plastic", 5)
-    s.tube([(0, 1.475, -.72), (0, 1.62, -.90)], [.008, .003], "plastic", 5)
-    s.patch(flank(-1.62, -1.48, .72, .84), 3, 3, "paint", .003)
-    seam(s, [(.66, .98), (.66, 1.60), (.52, 1.88), (0, 1.96)], down=True); seam(s, [(.60, -1.62), (.62, -1.98)], down=True)
-    return s, [(e * .77, .33, z) for z in (1.30, -1.30) for e in (1, -1)], wheel(.33, .20, "alloy")
-
-def seam(s, pts, kind="plastic", r=.0045, down=False, both=True):
+    lights(s, .665, .885, .3, 2.315, -2.315)
+    face_of(s, .575, .635, .40, 3, (.245, .375, .56), plate_front=.445, plate_back=.70)
+    s.patch(flat(True, .60, .70, .30, .40), 4, 4, "plastic", .003)
+    s.patch(flat(False, -.62, .62, .28, .40), 14, 3, "plastic", .003, both=False); s.patch(flat(False, -.30, .30, .775, .787), 8, 1, "chrome", .006, both=False)
+    s.patch(flat(False, .40, .56, .44, .46), 4, 1, "tail", .004)
+    for e in (-1, 1): s.turned([(.036, 0), (.038, -.09), (.031, -.09), (.028, -.02)], (e * .52, .315, -2.23), "z", "chrome", 18); s.box((.02, .035, 1.75), (e * .848, .185, .03), "plastic", .008)
+    handles(s, [(-.05, .825), (-.88, .84)]); mirrors(s, .86, .985, .87)
+    cabin(s, [(.08, .43, False), (-.86, .43, True)], .25, 1.44, .78, .92, .37)
+    for x in (.34, -.24): s.tube([(x, .985, 1.30), (x - .22, 1.02, 1.25), (x - .56, 1.055, 1.19)], .007, "plastic", 5)
+    s.slab([(-1.02, 1.43), (-1.06, 1.475), (-1.12, 1.478), (-1.17, 1.41)], -.018, .018, "paint", .005)
+    seam(s, [(-1.60, .70), (-1.60, .83), (-1.74, .83), (-1.74, .70), (-1.60, .70)], both=False)
+    seam(s, [(.68, 1.22), (.69, 1.75), (.60, 2.05), (.40, 2.20), (0, 2.245)], down=True); seam(s, [(.64, -1.93), (.66, -2.20)], down=True); seam(s, [(1.72, .22), (1.78, .60)])
+    s.patch(lambda u, v: ((-.62 + 1.24 * u, 4, 1.245 + .05 * v - .05 * (2 * u - 1) ** 2 * 1.4), (0, -1, 0)), 14, 2, "plastic", .002, both=False)
+    return s, [(e * .775, .322, z) for z in (1.385, -1.315) for e in (1, -1)], wheel(.322, .205, "alloy")
+def seam(s, pts, kind="plastic", r=.0026, down=False, both=True):
     """A joint between two sheets: a dark line on the body through these places. (z, y) from the side, or (x, z) from above."""
     path = []
     for (a, b), (c, d) in zip(pts, pts[1:]):
         for i in range(9): path.append((a + (c - a) * i / 8, b + (d - b) * i / 8))
     hit = [s.ray((x, 4, z), (0, -1, 0)) for x, z in path] if down else [s.ray((4, y, z), (-1, 0, 0)) for z, y in path]
-    got = [p + n * .0005 for p, n in hit if p]
+    got = [p - n * .0006 for p, n in hit if p]
     for e in ((1, -1) if both else (1,)):
         clean = [Vector((p.x * e, p.y, p.z)) for i, p in enumerate(got) if i == 0 or (p - got[i - 1]).length > .004]
         if len(clean) > 1: s.tube(clean, r, kind, 4)
@@ -418,6 +461,30 @@ def curve(keys, n=12):
     """More rows between a few, on a soft curve."""
     a, b = keys[0][0], keys[-1][0]
     return [(z, *[smooth([(k[0], k[i]) for k in keys], z) for i in range(1, len(keys[0]))]) for z in spread(a, b, n)]
+def round_lamp(s, at, axis, r, bowl=True):
+    """A lamp with a bright ring, a reflector and a bulb behind ribbed glass."""
+    a = Vector(axis).normalized()
+    if bowl: s.turned([(.004, -r * 1.05), (r * .45, -r * .95), (r * .82, -r * .62), (r * 1.02, -r * .15), (r * 1.06, 0)], at, a, "plastic", 26)
+    s.turned([(r * 1.06, -.004), (r * 1.09, .006), (r * 1.03, .014), (r * .95, .010), (r * .93, .001)], at, a, "chrome", 28)
+    s.turned([(r * .94, .003), (r * .72, .014), (r * .42, .021), (.002, .024)], at, a, "lamp", 26, hexa("e6ebee"))
+    side = a.cross(Vector((0, 1, 0))).normalized(); up = side.cross(a)
+    for i in range(-3, 4):
+        x = i * r * .25; h = math.sqrt(max(0, (r * .88) ** 2 - x * x)); pts = [Vector(at) + side * x + up * h * t + a * (.0035 + .021 * (1 - min(1, (x * x + (h * t) ** 2) / (r * r)))) for t in (-1, -.5, 0, .5, 1)]; s.tube(pts, .0022, "lamp", 4, tint=hexa("b9c2c8"))
+def shell(s, zs, width, middle, wing, kind="paint", thick=.014, nu=26, start=.26, end=.62):
+    """The one-piece plastic body of a quad: a ridge in the middle and wings over the wheels."""
+    old, rows = s.now(), []
+    for z in zs:
+        w, c, f = smooth(width, z), smooth(middle, z), smooth(wing, z); top = []
+        for i in range(nu + 1):
+            u = -1 + 2 * i / nu; q = max(0, min(1, (abs(u) - start) / (end - start))); q = q * q * (3 - 2 * q); e = max(0, (abs(u) - .86) / .14)
+            top.append(Vector((u * w, c + (f - c) * q - .045 * e * e - .012 * math.exp(-((abs(u) - end) / .05) ** 2), z)))
+        rows.append([s.bm.verts.new(p) for p in top] + [s.bm.verts.new(p - Vector((0, thick, 0))) for p in top[::-1]])
+    for a, b in zip(rows, rows[1:]): s.strip(a, b, True)
+    s.face(rows[0]); s.face(rows[-1]); s.own(old, kind)
+def moved(s, dx, make):
+    """Runs `make` and shifts what it added sideways."""
+    old = set(s.bm.verts); make()
+    for v in set(s.bm.verts) - old: v.co.x += dx
 def guard(s, x, y, z, r, a0, a1, wide, kind="paint", drop=.03, n=16, tint=None):
     """A mudguard over a wheel. Angles go from the front over the top to the back."""
     old, rows = s.now(), []
@@ -429,90 +496,97 @@ def guard(s, x, y, z, r, a0, a1, wide, kind="paint", drop=.03, n=16, tint=None):
     for a, b in zip(rows, rows[1:]): s.strip(a, b, True)
     s.face(rows[0]); s.face(rows[-1]); s.own(old, kind, tint)
 
-SPORT = {"front": 2.15, "back": -2.15, "axles": (1.34, -1.34), "r": .33, "gap": .035, "doors": (.62, -.62), "cabin": (-1.30, .92),
-    "w": [(-2.15, .66), (-2.1, .78), (-1.95, .86), (-1.35, .905), (-.6, .855), (.4, .85), (1.3, .90), (1.75, .86), (2.0, .76), (2.1, .66), (2.15, .50)],
-    "low": [(-2.15, .42), (-2.05, .28), (-1.8, .20), (-1.2, .14), (1.4, .13), (1.95, .15), (2.1, .20), (2.15, .28)],
-    "belt": [(-2.15, .72), (-2.05, .80), (-1.8, .845), (-1.3, .85), (-.4, .78), (.6, .74), (1.3, .735), (1.7, .66), (2.0, .53), (2.15, .42)],
-    "deck": [(-2.15, .76), (-2.08, .88), (-1.9, .90), (-1.4, .90), (0, .82), (.9, .80), (1.3, .745), (1.8, .625), (2.05, .515), (2.15, .44)],
-    "roof": {"y0": .775, "y1": 1.175, "f0": 1.16, "f1": .12, "b0": -1.62, "b1": -.62, "w0": .765, "w1": .53, "bow": .12, "dome": .035},
-    "posts": [(.70, -.02), (-.50, -.42), (-.58, -.46)], "glass": ("s1",), "dark": ("s2",)}
+SPORT = {"front": 2.26, "back": -2.26, "axles": (1.27, -1.19), "r": .342, "gap": .028, "doors": (.60, -.52), "cabin": (-1.30, 1.02), "rib": .016, "trim": "plastic",
+    "w": [(-2.26, .62), (-2.23, .74), (-2.12, .84), (-1.8, .905), (-1.25, .926), (-.6, .885), (.2, .868), (1.2, .912), (1.65, .895), (1.95, .82), (2.14, .69), (2.23, .54), (2.26, .38)],
+    "low": [(-2.26, .36), (-2.2, .24), (-1.9, .165), (-1.3, .125), (1.5, .115), (2.0, .125), (2.2, .14), (2.26, .18)],
+    "line": [(-2.26, .70), (-1.9, .72), (-1.2, .70), (-.3, .60), (.8, .575), (1.3, .59), (1.8, .53), (2.26, .42)],
+    "belt": [(-2.26, .80), (-2.15, .855), (-1.7, .875), (-1.2, .87), (-.4, .80), (.6, .755), (1.2, .765), (1.6, .72), (1.95, .60), (2.17, .49), (2.26, .43)],
+    "deck": [(-2.26, .83), (-2.2, .925), (-2.05, .915), (-1.5, .925), (0, .85), (1.0, .83), (1.4, .765), (1.8, .65), (2.1, .535), (2.23, .475), (2.26, .445)],
+    "roof": {"y0": .795, "y1": 1.225, "f0": 1.20, "f1": .16, "b0": -1.85, "b1": -.50, "w0": .772, "w1": .53, "bow": .13, "dome": .03, "bend": .035},
+    "posts": [(.86, .06), (-.62, -.46), (-.70, -.50)], "glass": ("s1",), "dark": ("s2",)}
+
 def sport():
     s = saloon(SPORT)
-    lights(s, .575, .755, .3, 2.15, -2.15, .085)
-    s.patch(flat(True, -.50, .50, .22, .36), 14, 3, "plastic", .004, both=False)
-    for y in (.25, .29, .33): s.patch(flat(True, -.47, .47, y - .005, y + .005), 12, 1, "steel", .012, both=False)
-    for e in (1,): s.patch(flat(True, .56, .70, .24, .36), 4, 3, "plastic", .004)
-    s.patch(flat(False, -.62, .62, .32, .46), 14, 3, "plastic", .006, both=False); s.patch(flat(False, -.24, .24, .53, .63), 4, 1, "plastic", .012, hexa("e9e7dd"), both=False)
-    for x in (-.42, -.25, -.08, .08, .25, .42): s.box((.012, .13, .22), (x, .27, -2.03), "plastic", .003)
-    for x in (.33, .45, -.33, -.45): s.turned([(.042, .05), (.045, -.09), (.037, -.09), (.034, 0)], (x, .36, -2.09), "z", "chrome", 18)
-    pod(s, [(-.12, 0, .001, .001)], "paint") if False else None
-    for e in (-1, 1): s.box((.03, .17, .10), (e * .56, .97, -1.92), "plastic", .012, Matrix.Rotation(-.3, 4, "X")); s.box((.05, .06, 1.7), (e * .84, .17, 0), "plastic", .02)
-    s.slab([(-2.10, 1.075), (-2.08, 1.10), (-1.95, 1.085), (-1.82, 1.05), (-1.83, 1.04), (-1.98, 1.06)], -.80, .80, "paint", .006)
-    for e in (-1, 1): s.box((.014, .13, .30), (e * .80, 1.06, -1.95), "paint", .006)
-    s.patch(flank(-1.02, -.78, .42, .62), 5, 4, "plastic", .003); [s.patch(flank(-1.0, -.8, y, y + .012), 5, 1, "steel", .008) for y in (.46, .51, .56)]
-    handles(s, [(-.42, .66)]); mirrors(s, .78, .86, .58)
-    seam(s, [(.62, .98), (.60, 1.55), (.42, 1.92), (0, 1.98)], down=True)
-    for x in (.18, .30): s.patch(lambda u, v, x=x: ((x + .07 * u, 4, 1.22 + .26 * v), (0, -1, 0)), 2, 4, "plastic", .004)
-    cabin(s, [(-.20, .30, False)], .17, 1.36, .50, .76, .34, hexa("6b1f1c"))
-    return s, [(e * .79, .33, z) for z in (1.34, -1.34) for e in (1, -1)], wheel(.33, .235, "sport", hexa("3a3d41"))
+    lights(s, .555, .80, .3, 2.26, -2.26, .080, .10)
+    s.patch(lambda u, v: ((-.46 + .92 * u, .185 + .125 * v, 6), (0, 0, -1)), 16, 4, "plastic", .007, hexa("0e0f10"), both=False)
+    for y in (.215, .25, .285): s.patch(flat(True, -.44, .44, y - .003, y + .003), 14, 1, "plastic", .012, hexa("303336"), both=False)
+    s.patch(lambda u, v: ((.52 + .17 * u, .19 + (.10 + .05 * u) * v, 6), (0, 0, -1)), 6, 4, "plastic", .007, hexa("0e0f10")); s.slab([(2.20, .115), (2.27, .118), (2.27, .128), (1.95, .128), (1.95, .115)], -.50, .50, "plastic", .003)
+    p, n = s.ray((0, .415, 8), (0, 0, -1)); s.turned([(.032, 0), (.032, .006), (.003, .009)], p, n, "chrome", 24)
+    s.patch(flat(False, -.60, .60, .26, .44), 16, 4, "plastic", .003, hexa("141517"), both=False); plate(s, .60, False, "MZ 911 7"); plate(s, .345, True, "MZ 911 7")
+    s.patch(flat(False, -.42, .42, .795, .806), 12, 1, "tail", .007, hexa("d01c1c"), both=False)
+    for x in (-.40, -.20, 0, .20, .40): s.slab([(-2.24, .18), (-2.22, .30), (-2.02, .28), (-1.95, .17)], x - .005, x + .005, "plastic", 0)
+    for x in (.30, -.30): s.turned([(.052, .05), (.054, -.05), (.046, -.05), (.042, .02)], (x, .355, -2.24), "z", "chrome", 24)
+    s.slab([(-2.27, .955), (-2.245, .965), (-2.08, .925), (-2.05, .905), (-2.14, .91), (-2.24, .925)], -.70, .70, "paint", .006)
+    s.patch(lambda u, v: ((4, .44 + .20 * v, -.98 + (.22 + .10 * v) * u), (-1, 0, 0)), 6, 5, "plastic", .007, hexa("0e0f10")); [s.patch(lambda u, v, y=y: ((4, y + .006 * v, -.96 + .26 * u), (-1, 0, 0)), 6, 1, "plastic", .006, hexa("303336")) for y in (.50, .56)]
+    for i in range(6): s.patch(lambda u, v, i=i: ((-.40 + .80 * u, 5, -1.36 - i * .075 + .038 * v), (0, -1, 0)), 10, 1, "plastic", .003, hexa("141517"), both=False)
+    s.patch(flank(-.42, -.24, .665, .680), 4, 1, "plastic", .004); mirrors(s, .82, .90, .74)
+    for e in (-1, 1): s.box((.03, .035, 1.55), (e * .855, .135, .02), "plastic", .010)
+    seam(s, [(.60, 1.20), (.62, 1.60), (.48, 1.95), (0, 2.06)], down=True); seam(s, [(1.62, .16), (1.66, .50)])
+    s.patch(lambda u, v: ((-.58 + 1.16 * u, 4, 1.185 + .05 * v - .10 * (2 * u - 1) ** 2), (0, -1, 0)), 14, 2, "plastic", .002, both=False)
+    cabin(s, [(-.12, .28, False)], .15, 1.40, .62, .79, .35, hexa("5e1d1a"))
+    return s, [(e * .800, .342, z) for z in (1.27, -1.19) for e in (1, -1)], wheel(.342, .245, "sport", hexa("4a4e52"))
+PICKUP = {"front": 2.66, "back": -2.66, "axles": (1.70, -1.385), "r": .365, "gap": .075, "lip": "plastic", "lip_thick": .024, "doors": (1.17, .02, -.38), "cabin": (-.32, 1.32), "trim": "plastic", "rib": .018,
+    "w": [(-2.66, .85), (-2.63, .885), (-2.3, .895), (0, .895), (1.7, .900), (2.2, .875), (2.48, .80), (2.61, .70), (2.66, .56)],
+    "low": [(-2.66, .58), (-2.5, .48), (-2.0, .42), (1.9, .40), (2.4, .42), (2.6, .46), (2.66, .52)],
+    "line": [(-2.66, .93), (0, .93), (1.6, .93), (2.3, .91), (2.66, .86)],
+    "belt": [(-2.66, 1.09), (-2.5, 1.115), (0, 1.115), (1.3, 1.110), (2.0, 1.085), (2.4, 1.045), (2.6, .985), (2.66, .90)],
+    "deck": [(-2.66, 1.10), (-2.5, 1.13), (0, 1.13), (1.3, 1.20), (1.9, 1.185), (2.35, 1.135), (2.58, 1.04), (2.66, .93)],
+    "roof": {"y0": 1.12, "y1": 1.755, "f0": 1.40, "f1": .66, "b0": -.36, "b1": -.26, "w0": .825, "w1": .665, "bow": .09},
+    "posts": [(1.15, .56), (.03, .04), (-.04, -.03)], "glass": ("s1", "s3") , "dark": ("s2",)}
 
-PICKUP = {"front": 2.3, "back": -2.3, "axles": (1.45, -1.45), "r": .38, "gap": .075, "lip": "plastic", "lip_thick": .034, "doors": (1.00, .02, -.40), "cabin": (-.32, 1.10),
-    "w": [(-2.3, .84), (-2.27, .885), (-1.9, .895), (0, .895), (1.4, .90), (1.9, .87), (2.18, .80), (2.27, .72), (2.3, .62)],
-    "low": [(-2.3, .56), (-2.2, .46), (-1.8, .40), (1.7, .38), (2.1, .40), (2.27, .46), (2.3, .54)],
-    "belt": [(-2.3, 1.05), (-2.2, 1.085), (0, 1.085), (1.1, 1.08), (1.8, 1.045), (2.15, .99), (2.27, .92), (2.3, .82)],
-    "deck": [(-2.3, 1.06), (-2.2, 1.10), (0, 1.10), (1.1, 1.17), (1.7, 1.15), (2.1, 1.08), (2.26, .97), (2.3, .86)],
-    "roof": {"y0": 1.10, "y1": 1.73, "f0": 1.22, "f1": .58, "b0": -.38, "b1": -.26, "w0": .825, "w1": .68, "bow": .08},
-    "posts": [(.98, .50), (-.02, .0), (-.08, -.06)], "glass": ("s1", "s3") , "dark": ("s2",)}
 def pickup():
     s = saloon(PICKUP)
     # The bed, cut out of the back
     s.k and None
     tub = Shape(); tub.bm.free(); tub.bm, tub.k, tub.c = s.bm, s.k, s.c
-    for f in [f for f in s.bm.faces if f.normal.y > .8 and f.calc_center_median().z < -.44 and f.calc_center_median().y > .98 and abs(f.calc_center_median().x) < .83]: s.bm.faces.remove(f)
-    s.box((1.62, .03, 1.86), (0, .70, -1.36), "steel", 0, tint=hexa("3d4043"))
-    for i in range(13): s.box((.05, .018, 1.84), (-.72 + i * .12, .722, -1.36), "steel", .005, tint=hexa("4a4e52"))
-    for e in (-1, 1): s.box((.05, .40, 1.86), (e * .80, .90, -1.36), "steel", .01, tint=hexa("3d4043")); s.box((.13, .04, 1.92), (e * .845, 1.105, -1.34), "plastic", .012); s.box((.24, .26, .62), (e * .68, .84, -1.45), "steel", .05, tint=hexa("3d4043"))
-    s.box((1.62, .40, .05), (0, .90, -.44), "steel", .01, tint=hexa("3d4043")); s.box((1.6, .40, .07), (0, .90, -2.22), "paint", .012); s.box((1.66, .035, .10), (0, 1.105, -2.24), "plastic", .01)
-    s.tube([(-.80, 1.10, -.50), (-.76, 1.68, -.44), (-.66, 1.78, -.42), (.66, 1.78, -.42), (.76, 1.68, -.44), (.80, 1.10, -.50)], .028, "plastic", 10)
-    for x in (-.42, 0, .42): s.tube([(x, 1.12, -.49), (x, 1.78, -.42)], .012, "plastic", 6)
-    face_of(s, .74, .94, .44, 4, plate_back=.80, plate_front=.56)
-    lamp = lambda x0, x1, y0, y1: flat(True, x0, x1, y0, y1)
-    s.patch(lamp(.47, .74, .76, .95), 6, 5, "lens", .008); s.patch(lamp(.50, .62, .80, .92), 4, 4, "lamp", .016); s.patch(flank(2.02, 2.16, .82, .93), 4, 2, "amber", .008)
-    s.patch(flat(False, .70, .83, .66, .98), 3, 5, "tail", .010); s.patch(flat(False, .72, .81, .78, .85), 2, 2, "lamp", .016, hexa("d8d8d4"))
-    s.box((1.74, .16, .13), (0, .50, 2.27), "plastic", .04); s.box((1.70, .13, .12), (0, .50, -2.30), "chrome", .03)
-    for e in (-1, 1): s.turned([(.05, -.03), (.055, .02), (.02, .03)], (e * .62, .50, 2.33), "z", "lamp", 14); s.box((.13, .04, 1.55), (e * .93, .37, .10), "plastic", .015)
-    handles(s, [(.12, .96)]); mirrors(s, .85, 1.18, .92, "plastic")
-    seam(s, [(.66, 1.15), (.66, 1.95), (.52, 2.12), (0, 2.17)], down=True)
-    cabin(s, [(.12, .62, False)], .46, 1.44, .74, 1.08, .37)
-    s.tube([(.62, 1.14, 1.2), (.66, 1.75, 1.10)], [.007, .003], "plastic", 5)
-    return s, [(e * .79, .38, z) for z in (1.45, -1.45) for e in (1, -1)], wheel(.38, .25, "steel", hexa("6d7175"))
+    for f in [f for f in s.bm.faces if f.normal.y > .8 and f.calc_center_median().z < -.42 and f.calc_center_median().y > .98 and abs(f.calc_center_median().x) < .80]: s.bm.faces.remove(f)
+    grey = hexa("3d4043"); zb, lb = -1.53, 2.22
+    s.box((1.60, .03, lb), (0, .68, zb), "steel", 0, tint=grey)
+    for i in range(15): s.box((.045, .014, lb - .02), (-.735 + i * .105, .70, zb), "steel", .004, tint=hexa("4a4e52"))
+    for e in (-1, 1): s.box((.04, .44, lb), (e * .80, .895, zb), "steel", .01, tint=grey); s.box((.11, .025, lb + .06), (e * .840, 1.125, zb), "plastic", .010); s.box((.22, .24, .74), (e * .69, .81, -1.385), "steel", .05, tint=grey)
+    s.box((1.62, .44, .04), (0, .895, -.42), "steel", .01, tint=grey); s.box((1.62, .43, .05), (0, .895, -2.62), "steel", .012, tint=grey); s.box((1.70, .025, .09), (0, 1.125, -2.615), "plastic", .010)
+    s.tube([(-.76, 1.12, -.48), (-.70, 1.70, -.43), (-.60, 1.80, -.42), (.60, 1.80, -.42), (.70, 1.70, -.43), (.76, 1.12, -.48)], .024, "plastic", 12)
+    for x in (-.42, 0, .42): s.tube([(x, 1.13, -.47), (x, 1.80, -.42)], .009, "plastic", 6)
+    face_of(s, .80, 1.01, .50, 5, (.56, .67, .52), plate_back=.80, plate_front=.60, text="MZ 30 77")
+    s.patch(lambda u, v: ((.54 + .27 * u, .84 + .02 * u + (.145 - .01 * u) * v, 6), (0, 0, -1)), 9, 6, "lens", .003)
+    for x in (.605, .715):
+        p, n = s.ray((x, .92, 8), (0, 0, -1)); n = (n + Vector((0, 0, 1.5))).normalized()
+        for e in (-1, 1): c, m = Vector((p.x * e, p.y, p.z)), Vector((n.x * e, n.y, n.z)); s.turned([(.050, -.02), (.050, .006), (.044, .009), (.041, .001)], c, m, "chrome", 24); s.turned([(.040, .001), (.032, .013), (.018, .019), (.002, .021)], c, m, "lamp", 20, hexa("e9eef2"))
+    s.patch(lambda u, v: ((.55 + .25 * u, .848 + .02 * u + .012 * v, 6), (0, 0, -1)), 9, 1, "lamp", .006); s.patch(flank(2.36, 2.50, .88, .97), 5, 3, "amber", .004, hexa("b5661c"))
+    s.patch(flat(False, .745, .845, .72, 1.05), 4, 7, "tail", .006, hexa("5a0c0e")); s.patch(flat(False, .76, .83, .93, 1.03), 3, 3, "tail", .011, hexa("d01c1c")); s.patch(flat(False, .76, .83, .85, .91), 3, 2, "amber", .011, hexa("b5661c")); s.patch(flat(False, .76, .83, .76, .83), 3, 2, "lamp", .011, hexa("d8d8d4"))
+    s.box((1.60, .13, .10), (0, .50, 2.62), "plastic", .035); s.box((1.70, .13, .11), (0, .51, -2.67), "chrome", .025); s.box((.5, .02, .09), (0, .58, -2.67), "plastic", .004); s.box((.22, .05, .03), (0, .985, -2.665), "plastic", .012)
+    for e in (-1, 1): s.turned([(.040, -.03), (.044, .012), (.03, .018)], (e * .60, .50, 2.665), "z", "lamp", 20); s.tube([(e * .92, .38, 1.02), (e * .95, .375, .9), (e * .95, .375, -.75), (e * .92, .38, -.86)], .028, "plastic", 10)
+    handles(s, [(.13, 1.00)]); mirrors(s, .88, 1.21, 1.12, "plastic")
+    seam(s, [(.72, 1.38), (.73, 2.10), (.62, 2.42), (0, 2.52)], down=True); seam(s, [(-.41, .45), (-.41, 1.10)])
+    cabin(s, [(.22, .66, False)], .50, 1.46, .90, 1.12, .38)
+    s.tube([(.70, 1.16, 1.40), (.74, 1.78, 1.28)], [.006, .002], "plastic", 5); s.patch(lambda u, v: ((-.62 + 1.24 * u, 4, 1.375 + .05 * v - .07 * (2 * u - 1) ** 2), (0, -1, 0)), 14, 2, "plastic", .002, both=False)
+    for x in (.34, -.24): s.tube([(x, 1.20, 1.43), (x - .22, 1.25, 1.38), (x - .56, 1.30, 1.32)], .007, "plastic", 5)
+    return s, [(e * .775, .365, z) for z in (1.70, -1.385) for e in (1, -1)], wheel(.365, .235, "steel", hexa("8a8e92"))
 
 def van():
     s = Shape()
-    lv = [(.28, 2.12, -2.20, .84, .10, .04), (.34, 2.22, -2.27, .895, .12, .08), (.60, 2.24, -2.30, .925, .13, .10), (.80, 2.21, -2.30, .925, .14, .10), (.92, 2.10, -2.30, .925, .16, .11), (1.00, 1.92, -2.30, .925, .16, .12), (1.09, 1.66, -2.30, .922, .16, .12),
-          (1.15, 1.54, -2.30, .920, .14, .11), (1.20, 1.50, -2.30, .918, .12, .10), (1.45, 1.29, -2.295, .90, .12, .10), (1.70, 1.08, -2.285, .875, .12, .10), (1.78, 1.00, -2.28, .865, .12, .10), (1.88, .86, -2.25, .84, .12, .09), (1.95, .72, -2.20, .79, .12, .08)]
+    lv = [(.24, 2.28, -2.36, .86, .08, .05), (.29, 2.38, -2.43, .915, .10, .08), (.42, 2.42, -2.45, .940, .12, .11), (.62, 2.42, -2.45, .945, .13, .12), (.655, 2.405, -2.45, .952, .13, .12), (.86, 2.36, -2.45, .952, .14, .12), (.96, 2.30, -2.45, .950, .15, .12), (1.02, 2.20, -2.45, .948, .15, .12), (1.07, 2.00, -2.45, .945, .14, .12), (1.115, 1.78, -2.45, .942, .12, .12),
+          (1.135, 1.74, -2.45, .940, .09, .12), (1.16, 1.72, -2.45, .938, .07, .12), (1.40, 1.46, -2.445, .918, .06, .12), (1.64, 1.20, -2.435, .885, .06, .12), (1.74, 1.09, -2.43, .868, .06, .11), (1.84, .96, -2.41, .840, .08, .10), (1.91, .84, -2.37, .80, .09, .09), (1.945, .74, -2.32, .755, .09, .08)]
     def kind(part, b):
-        if b in (8, 9, 10) and part in ("f0", "f1", "f2", "s1", "r1"): return "glass"
+        if b in (11, 12, 13) and part in ("f0", "f1", "f2", "f3", "s1", "r1"): return "glass"
         return "plastic" if b in (0,) else "paint"
-    s.tower(lv, [(1.16, .82, 1.2, 1.8), (.20, .20, 1.2, 1.8), (-.9, -.9, 1.2, 1.8)], kind, front=(0, .5, .97), rear=(0, .06, .84), floor=True, dome=.05)
-    s.carve([(z, .34, .41, .80, .5) for z in (1.45, -1.45)]); s.panes(); s.feel()
-    for z in (1.45, -1.45): s.lip(z, .34, .41, -.12, math.pi + .12, .8, "plastic", .02)
-    lights(s, .80, 1.05, .3, 2.24, -9.0, .15)
-    for y0, y1, k, l in ((.78, 1.32, "tail", .010), (.98, 1.06, "amber", .018), (1.10, 1.17, "lamp", .018)): s.patch(flat(False, .84, .905, y0, y1), 2, 5, k, l, hexa("d8d8d4") if k == "lamp" else None)
-    face_of(s, .56, .74, .40, 4, plate_front=.42, plate_back=.66)
-    s.box((1.80, .15, .10), (0, .43, -2.31), "plastic", .03); s.patch(flat(True, -.75, .75, .33, .50), 12, 2, "plastic", .012, both=False)
-    for z in (1.10, .20): seam(s, [(z, .42), (z, 1.18)])
-    seam(s, [(.14, .42), (.14, 1.84), (-1.0, 1.84), (-1.0, .42)]); s.patch(flank(-2.1, .12, 1.255, 1.275), 14, 1, "plastic", .006)
-    seam(s, [(-2.18, .5), (-2.18, 1.8)])
-    s.patch(lambda u, v: ((-.004 + .008 * u, .5 + 1.35 * v, -6), (0, 0, 1)), 1, 8, "plastic", .003, both=False)
-    s.patch(flank(-2.1, 1.0, .60, .68), 20, 2, "plastic", .012)
-    handles(s, [(.34, 1.06), (.02, 1.06)]); s.box((.16, .03, .03), (.10, 1.10, -2.32), "chrome", .01); mirrors(s, .90, 1.32, 1.12, "plastic")
-    seam(s, [(.70, 1.60), (.70, 1.95), (.55, 2.15), (0, 2.22)], down=True)
-    cabin(s, [(.50, .66, False)], .42, 1.62, 1.12, 1.18, .42); s.box((1.72, 1.4, .03), (0, 1.12, .10), "steel", 0, tint=hexa("8a8d8f"))
-    for x in (.35, -.25): s.tube([(x, 1.19, 1.62), (x - .22, 1.24, 1.57), (x - .52, 1.29, 1.51)], .009, "plastic", 5)
-    for e in (-1, 1): s.tube([(e * .70, 2.05, .50), (e * .70, 2.05, -2.0)], .018, "plastic", 8)
-    for z in (.3, -.5, -1.3, -1.9): s.tube([(-.70, 2.05, z), (.70, 2.05, z)], .014, "plastic", 6)
-    return s, [(e * .81, .34, z) for z in (1.45, -1.45) for e in (1, -1)], wheel(.34, .21, "steel", hexa("a7abae"))
+    s.tower(lv, [(1.52, 1.02, 1.16, 1.74), (.36, .36, 1.16, 1.74), (-.8, -.8, 1.16, 1.74)], kind, front=(0, .35, .7, .985), rear=(0, .06, .84), floor=True, dome=.045)
+    axl = (1.54, -1.46); s.carve([(z, .335, .39, .82, .5) for z in axl]); s.panes(); s.feel()
+    for z in axl: s.lip(z, .335, .39, -.12, math.pi + .12, .8, "plastic", .012, 36)
+    lights(s, .80, 9.0, .3, 2.42, -9.0, .135, .05)
+    s.patch(flat(False, .845, .925, .74, 1.30), 3, 10, "tail", .005, hexa("5a0c0e")); s.patch(flat(False, .855, .915, 1.12, 1.28), 3, 4, "tail", .010, hexa("d01c1c")); s.patch(flat(False, .855, .915, 1.00, 1.09), 3, 3, "amber", .010, hexa("b5661c")); s.patch(flat(False, .855, .915, .90, .97), 3, 2, "lamp", .010, hexa("d8d8d4"))
+    face_of(s, .72, .80, .42, 3, (.33, .50, .66), plate_front=.57, plate_back=.70, text="MZ 65 02")
+    s.box((1.74, .13, .08), (0, .37, -2.455), "plastic", .03)
+    for z in (1.42, .30): seam(s, [(z, .30), (z, 1.13)])
+    seam(s, [(.24, .30), (.24, 1.80), (-.92, 1.80), (-.92, .30)]); s.patch(flank(-2.30, .22, 1.20, 1.212), 18, 1, "plastic", .004); seam(s, [(-2.40, .34), (-2.40, 1.80)])
+    s.patch(lambda u, v: ((-.0025 + .005 * u, .42 + 1.45 * v, -6), (0, 0, 1)), 1, 10, "plastic", .002, both=False); s.patch(flank(-2.2, 1.1, .50, .56), 24, 2, "plastic", .010)
+    for z0, z1 in ((.05, -.78), (-1.05, -2.25)): seam(s, [(z0, 1.27), (z0, 1.70), (z1, 1.70), (z1, 1.27), (z0, 1.27)], r=.004, kind="paint")
+    handles(s, [(.46, 1.02), (.10, 1.02)]); s.box((.16, .03, .03), (.12, 1.05, -2.465), "plastic", .01); mirrors(s, .94, 1.27, 1.38, "plastic")
+    seam(s, [(.74, 1.80), (.74, 2.10), (.62, 2.28), (0, 2.38)], down=True)
+    s.patch(lambda u, v: ((-.70 + 1.40 * u, 4, 1.76 + .06 * v - .10 * (2 * u - 1) ** 2), (0, -1, 0)), 14, 2, "plastic", .002, both=False)
+    cabin(s, [(.72, .62, False)], .40, 1.66, 1.36, 1.14, .42); s.box((1.74, 1.4, .03), (0, 1.12, .26), "steel", 0, tint=hexa("8a8d8f"))
+    for x in (.38, -.26): s.tube([(x, 1.15, 1.84), (x - .22, 1.20, 1.78), (x - .56, 1.25, 1.71)], .008, "plastic", 5)
+    return s, [(e * .83, .335, z) for z in axl for e in (1, -1)], wheel(.335, .215, "steel", hexa("a7abae"))
 
 def bus():
     s = Shape(); W = 1.15
@@ -539,7 +613,7 @@ def bus():
     s.patch(flat(True, -.98, .98, .42, .60), 14, 2, "plastic", .014, both=False); s.patch(flat(False, -1.0, 1.0, .42, .62), 14, 2, "plastic", .014, both=False)
     for y, k in ((1.02, "tail"), (.86, "tail"), (.70, "amber")): s.patch(flat(False, .86, 1.0, y - .065, y + .065), 4, 4, k, .012)
     for y in [.70 + i * .06 for i in range(7)]: s.patch(flat(False, -.66, .66, y - .012, y + .012), 10, 1, "plastic", .006, both=False)
-    for f, y in ((True, .68), (False, .54)): s.patch(flat(f, -.26, .26, y - .055, y + .055), 4, 1, "plastic", .018, hexa("e9e7dd"), both=False)
+    plate(s, .68, True, "MZ 12 90", .02); plate(s, .54, False, "MZ 12 90", .02)
     # Doors on the side of the kerb
     for z in (3.62, -.35):
         for half in (-1, 1):
@@ -578,8 +652,10 @@ def truck():
     s.carve([(2.1, .46, .56, .92, .5)]); s.panes(); s.feel(); s.lip(2.1, .46, .56, 0, math.pi, .9, "plastic", .03)
     s.patch(flat(True, -.70, .70, .86, 1.20), 12, 4, "plastic", .006, both=False)
     for i in range(5): y = .91 + i * .06; s.patch(flat(True, -.66, .66, y - .010, y + .010), 12, 1, "chrome", .016, both=False)
-    s.patch(flat(True, .74, .98, .84, 1.06), 6, 4, "lens", .008); s.patch(flat(True, .77, .88, .87, 1.03), 4, 4, "lamp", .016); s.patch(flat(True, .90, .97, .87, 1.03), 2, 3, "amber", .016)
-    s.box((2.06, .26, .14), (0, .60, 3.24), "plastic", .04); s.patch(flat(True, -.26, .26, .62, .72), 1, 1, "plastic", .10, hexa("e9e7dd"), both=False)
+    s.patch(flat(True, .735, 1.0, .83, 1.07), 7, 5, "lens", .008); s.patch(flat(True, .955, .995, .86, 1.04), 2, 4, "amber", .016)
+    for e in (-1, 1):
+        for x in (.795, .895): p, n = s.ray((x * e, .95, 8), (0, 0, -1)); round_lamp(s, p + Vector((0, 0, .008)), (n.x * .4, 0, 1), .043, False)
+    s.box((2.06, .26, .14), (0, .60, 3.24), "plastic", .04); s.feel(); plate(s, .60, True, "MZ 77 05"); [round_lamp(s, Vector((e * .74, .60, 3.31)), (0, 0, 1), .05, False) for e in (-1, 1)]
     seam(s, [(2.74, .74), (2.74, 1.40), (2.62, 2.32), (1.88, 2.32), (1.88, .74)]); handles(s, [(2.02, 1.28)])
     for e in (-1, 1):
         s.tube([(e * .98, 2.20, 2.88), (e * 1.18, 2.18, 2.92), (e * 1.20, 1.62, 2.94), (e * 1.0, 1.60, 2.95)], .014, "plastic", 6); s.box((.17, .36, .06), (e * 1.20, 1.90, 2.93), "plastic", .02); s.box((.14, .31, .008), (e * 1.20, 1.90, 2.897), "chrome", .002, tint=hexa("dfe6ea"))
@@ -595,18 +671,22 @@ def truck():
         for z in (1.32, -3.22): s.box((.06, 2.12, .06), (e * 1.06, 1.88, z), "steel", .012, tint=hexa("a9adb0"))
         s.box((.03, .30, 2.2), (e * 1.02, .56, -.15), "steel", .01); guard(s, e * .90, .46, -2.1, .58, .25, math.pi - .25, .40, "plastic")
         s.box((.18, .10, .05), (e * .82, .70, -3.26), "tail", .012); s.box((.08, .10, .052), (e * .66, .70, -3.26), "amber", .012); s.tube([(e * .30, .95, -3.26), (e * .30, 2.80, -3.26)], .018, "steel", 8); s.box((.03, .05, .16), (e * .30, 1.55, -3.30), "steel", .008)
-    s.box((.012, 2.0, .012), (0, 1.88, -3.235), "plastic", 0); s.box((2.10, .12, .10), (0, .54, -3.24), "steel", .02); s.patch(flat(False, -.26, .26, .49, .59), 1, 1, "plastic", .10, hexa("e9e7dd"), both=False)
+    s.box((.012, 2.0, .012), (0, 1.88, -3.235), "plastic", 0); s.box((2.10, .12, .10), (0, .54, -3.24), "steel", .02); s.feel(); plate(s, .54, False, "MZ 77 05")
     s.turned([(.02, -.42), (.24, -.42), (.27, -.38), (.27, .38), (.24, .42), (.02, .42)], (.74, .62, .85), "z", "chrome", 24); s.tube([(-.72, .55, 1.4), (-.72, .55, .2), (-.90, .50, .1)], .05, "steel", 10)
-    s.box((1.7, .30, .50), (0, 2.72, 2.05), "paint", .10)
+    s.slab([(2.42, 2.50), (2.36, 2.56), (1.72, 2.95), (1.60, 2.95), (1.60, 2.50)], -.80, .80, "paint", .03)
+    for x in (-.62, -.31, 0, .31, .62): s.blob((x, 2.545, 2.52), (.05, .022, .04), "amber", seg=10)
     more = [(e * .92, .46, z) for z in (2.1, -2.1) for e in (1, -1)]
     return s, more, wheel(.46, .27, "steel", hexa("c4c6c7"))
 
 def tuktuk():
     s = Shape()
-    lv = [(.28, 1.10, -1.26, .52, .10, .02), (.33, 1.20, -1.33, .60, .14, .03), (.55, 1.26, -1.35, .63, .20, .04), (.72, 1.20, -1.35, .63, .22, .04), (.86, 1.06, -1.35, .625, .20, .04), (.93, .94, -1.33, .61, .16, .03), (.95, .90, -1.31, .59, .14, .03)]
-    s.tower(lv, [(.2, .2, 0, 1)], lambda p, b: "plastic" if b == 0 else "paint", floor=True, dome=.0, rows=(.8, .4))
-    s.carve([(-.80, .25, .31, .58, .34)], [((1.5, .60, .98), (0, .72, .14)), ((1.06, .50, .62), (0, .92, -.60)), ((.26, .5, .5), (0, .20, 1.02))]); s.feel()
-    s.lip(-.80, .25, .31, 0, math.pi, .5, "plastic", .012)
+    wide = [(-1.36, .50), (-1.33, .565), (-1.25, .605), (-1.0, .635), (.0, .640), (.42, .625), (.72, .560), (.98, .455), (1.14, .375), (1.23, .300), (1.265, .215)]
+    low = [(-1.36, .40), (-1.25, .32), (-1.0, .29), (.7, .29), (1.0, .34), (1.2, .43), (1.265, .50)]; top = [(-1.36, .90), (-1.28, .945), (.6, .945), (.95, .965), (1.08, .945), (1.19, .885), (1.24, .815), (1.265, .76)]
+    def section(z):
+        w, a, b = smooth(wide, z), smooth(low, z), smooth(top, z); h = b - a; return [(0, a), (w * .82, a), (w * .95, a + .02), (w * .985, a + .06), (w * .985, a + h * .20), (w * 1.0, a + h * .24), (w, a + h * .52), (w * .985, a + h * .56), (w * .97, b - .09), (w * .945, b - .035), (w * .89, b - .008), (w * .80, b), (w * .10, b + .004), (0, b + .012)]
+    s.loft(stations(-1.36, 1.265, 40, [-1.352, -1.33, -1.30, 1.255, 1.24, 1.22, 1.19], ()), section, None)
+    s.carve([(-.80, .25, .29, .60, .34)], [((1.5, .60, .92), (0, .72, .12)), ((1.10, .50, .62), (0, .92, -.60)), ((.24, .56, .56), (0, .16, 1.02))]); s.feel()
+    s.lip(-.80, .25, .29, 0, math.pi, .5, "plastic", .012); s.patch(flank(-1.25, -.40, .60, .622), 12, 1, "plastic", .006); s.patch(lambda u, v: ((-.0125 + .025 * u, .56 + .34 * v, 5), (0, 0, -1)), 1, 8, "chrome", .006, both=False)
     red = hexa("7c2f3d"); black = hexa("26282b")
     s.box((1.10, .13, .46), (0, .74, -.62), "cloth", .05, tint=red, cuts=3); s.box((1.10, .52, .11), (0, 1.05, -.93), "cloth", .05, Matrix.Rotation(-.16, 4, "X"), red, 3); s.seat(0, .20, .60, .52, red, False)
     s.box((1.14, .03, 1.0), (0, .435, .14), "rubber", .005)
@@ -615,19 +695,19 @@ def tuktuk():
     for f in s.bm.faces:
         if f[s.k] == KINDS.index("cloth") and f.calc_center_median().y > 1.69: f[s.c] = black
     for e in (-1, 1):
-        s.tube([(e * .60, .92, .92), (e * .59, 1.35, .80), (e * .60, 1.74, .70)], .022, "plastic", 8); s.tube([(e * .60, .94, -1.27), (e * .61, 1.74, -1.25)], .020, "plastic", 8); s.tube([(e * .62, .93, -.38), (e * .62, 1.74, -.34)], .016, "plastic", 8)
+        s.tube([(e * .47, .93, .92), (e * .53, 1.35, .80), (e * .585, 1.74, .70)], .020, "plastic", 10); s.tube([(e * .60, .94, -1.27), (e * .61, 1.74, -1.25)], .020, "plastic", 8); s.tube([(e * .62, .93, -.38), (e * .62, 1.74, -.34)], .016, "plastic", 8)
         s.tube([(e * .625, 1.15, -.38), (e * .625, 1.12, -1.25)], .013, "chrome", 6)
         s.tube([(e * .60, 1.26, .84), (e * .76, 1.30, .84)], .010, "plastic", 6); s.blob((e * .80, 1.32, .83), (.065, .055, .025), "plastic", seg=12); s.blob((e * .80, 1.32, .812), (.052, .043, .012), "chrome", hexa("dfe6ea"), 12)
-        s.blob((e * .42, .70, 1.235), (.075, .075, .04), "chrome", seg=18); s.blob((e * .42, .70, 1.252), (.058, .058, .035), "lamp", seg=16); s.box((.07, .045, .03), (e * .52, .56, 1.21), "amber", .012)
+        p, n = s.ray((e * .235, .76, 5), (0, 0, -1)); round_lamp(s, p + Vector((0, 0, .02)), (n.x * .5, 0, 1), .068); p, n = s.ray((e * 3, .62, 1.13), (-e, 0, 0)); s.blob(p, (.018, .026, .036), "amber", seg=12)
         s.box((.09, .13, .03), (e * .50, .72, -1.355), "tail", .012); s.box((.09, .05, .032), (e * .50, .61, -1.355), "amber", .010)
-    old = s.now(); q = [s.bm.verts.new(p) for p in ((-.57, .96, .905), (.57, .96, .905), (.57, 1.70, .715), (-.57, 1.70, .715))]; s.face(q); s.own(old, "glass")
-    s.tube([(-.59, .95, .91), (.59, .95, .91)], .016, "plastic", 8); s.tube([(-.59, 1.71, .712), (.59, 1.71, .712)], .016, "plastic", 8); s.tube([(.10, 1.0, .915), (-.25, 1.35, .825)], .007, "plastic", 5)
+    old = s.now(); q = [s.bm.verts.new(p) for p in ((-.46, .96, .905), (.46, .96, .905), (.57, 1.70, .715), (-.57, 1.70, .715))]; s.face(q); s.own(old, "glass")
+    s.tube([(-.48, .95, .91), (.48, .95, .91)], .016, "plastic", 8); s.tube([(-.59, 1.71, .712), (.59, 1.71, .712)], .016, "plastic", 8); s.tube([(.10, 1.0, .915), (-.25, 1.35, .825)], .007, "plastic", 5)
     old = s.now(); q = [s.bm.verts.new(p) for p in ((-.40, 1.30, -1.28), (.40, 1.30, -1.28), (.40, 1.62, -1.275), (-.40, 1.62, -1.275))]; s.face(q); s.own(old, "glass"); s.box((1.2, .36, .02), (0, 1.10, -1.29), "cloth", 0, tint=black)
-    guard(s, 0, .25, 1.02, .32, -.1, math.pi - .5, .17, "paint"); s.tube([(0, .30, 1.02), (0, .70, .86), (0, 1.02, .62)], .024, "plastic", 8)
+    guard(s, 0, .25, 1.02, .285, .15, math.pi - .75, .15, "plastic", .02); s.tube([(0, .30, 1.02), (0, .70, .86), (0, 1.02, .62)], .024, "plastic", 8)
     s.tube([(-.32, 1.03, .50), (-.12, 1.05, .62), (.12, 1.05, .62), (.32, 1.03, .50)], .014, "plastic", 8); [s.tube([(e * .20, 1.045, .575), (e * .33, 1.03, .495)], .021, "rubber", 10) for e in (-1, 1)]
     s.turned([(.02, -.02), (.055, -.015), (.055, .015), (.02, .02)], (0, 1.09, .60), (0, .8, -.6), "lens", 18)
     for i in range(6): s.box((.62, .018, .02), (0, .42 + i * .05, -1.352), "plastic", .005)
-    s.box((.40, .10, .012), (0, .82, -1.36), "plastic", .003, tint=hexa("e9e7dd")); s.box((1.16, .07, .06), (0, .34, 1.20), "plastic", .02) if False else None
+    s.feel(); plate(s, .82, False, "MZ 3 44"); s.box((1.16, .07, .06), (0, .34, 1.20), "plastic", .02) if False else None
     return s, [(0, .25, 1.02), (.56, .25, -.80), (-.56, .25, -.80)], wheel(.25, .12, "steel", hexa("b9bcbe"))
 
 def bike_wheel(r, thick, spokes=0, metal="b9bdc0", disc=True):
@@ -673,55 +753,66 @@ def motorbike():
     s.tube([(.06, .56, .20), (.09, .46, .30), (.10, .28, .27), (.13, .22, .05), (.15, .24, -.30)], .020, "chrome", 10); s.tube([(.155, .24, -.28), (.165, .30, -.55), (.175, .35, -.88)], [.030, .045, .040], "chrome", 14); s.tube([(.175, .35, -.87), (.176, .352, -.90)], .022, "plastic", 10)
     for y0, y1 in ((.385, .335), (.255, .285)): s.tube([(-.075, y0 - .02, -.14), (-.075, y1, -.68)], .008, "steel", 5)
     s.box((.05, .10, .18), (-.12, .55, -.12), "plastic", .02); s.tube([(0, .30, -.12), (.06, .12, -.10), (.13, .02, -.06)], .010, "steel", 6)
-    guard(s, 0, .31, .70, .355, .35, math.pi - .35, .13, "paint"); guard(s, 0, .31, -.68, .365, .7, math.pi - .15, .17, "plastic")
-    s.blob((0, .86, .55), (.095, .095, .085), "chrome", seg=20); s.blob((0, .86, .575), (.080, .080, .075), "lamp", seg=18)
+    guard(s, 0, .31, .70, .338, .62, math.pi - .35, .115, "paint", .022); guard(s, 0, .31, -.68, .365, .7, math.pi - .15, .17, "plastic")
+    round_lamp(s, Vector((0, .86, .60)), (0, -.04, 1), .088)
+    for e in (-1, 1): s.slab([(-.36, .50), (-.33, .655), (-.10, .64), (-.06, .56), (-.16, .46)], min(e * .105, e * .125), max(e * .105, e * .125), "paint", .008); s.tube([(e * .122, .845, -.05), (e * .163, .83, .12), (e * .155, .825, .30), (e * .085, .80, .43)], .0045, "chrome", 5)
     for x in (-.05, .05): s.turned([(.02, -.03), (.042, -.02), (.042, .012)], (x, .97, .47), (0, .8, -.6), "chrome", 16); s.turned([(.036, .012), (.036, .016)], (x, .97, .47), (0, .8, -.6), "lens", 16)
-    s.box((.12, .05, .04), (0, .745, -.99), "tail", .015); s.box((.18, .11, .01), (0, .56, -1.0), "plastic", .003, Matrix.Rotation(-.3, 4, "X"), hexa("e9e7dd")); s.tube([(0, .70, -.97), (0, .54, -1.0)], .012, "plastic", 6)
+    s.box((.12, .05, .04), (0, .745, -.99), "tail", .015); s.box((.20, .13, .008), (0, .56, -1.02), "plastic", .003, tint=hexa("e9e7dd")); words(s, "MZ 21", 0, .56, -1.026, .062, False); s.tube([(0, .70, -.97), (0, .54, -1.0)], .012, "plastic", 6)
     bars(s, .36, 1.02, .34); s.box((.20, .03, .05), (0, .965, .41), "steel", .01, tint=steel); looking(s, .20, 1.03, .40)
     return s, [(0, .31, .70), (0, .31, -.68)], bike_wheel(.31, .052, 0, "3c4044")
 
 def scooter():
     s = Shape(); dark = hexa("232528"); seat = hexa("5a3a28")
-    pod(s, curve([(-.92, .60, .05, .04), (-.84, .60, .13, .11), (-.6, .56, .175, .16), (-.35, .52, .17, .17), (-.18, .46, .13, .14), (-.12, .42, .08, .08)], 16), "paint", n=20)
+    pod(s, curve([(-.96, .665, .05, .035), (-.90, .65, .10, .075), (-.76, .615, .135, .125), (-.55, .57, .150, .165), (-.36, .53, .150, .19), (-.24, .49, .140, .185), (-.19, .47, .130, .165)], 18), "paint", n=24, power=3)
+    for e in (-1, 1):
+        moved(s, e * .125, lambda: pod(s, curve([(-.90, .52, .015, .02), (-.82, .515, .055, .075), (-.64, .50, .082, .125), (-.44, .485, .078, .125), (-.30, .47, .050, .085), (-.24, .465, .015, .03)], 16), "paint", n=18, power=2.6))
+        s.tube([(e * .197, .535, -.76), (e * .213, .525, -.60), (e * .211, .515, -.42), (e * .187, .505, -.32)], .0045, "chrome", 5)
+        for i in range(5): s.box((.012, .008, .10), (e * .207, .44 + i * .016, -.52), "plastic", 0)
     pod(s, curve([(-.80, .735, .09, .035), (-.70, .745, .135, .05), (-.40, .745, .14, .05), (-.15, .73, .11, .045), (-.08, .72, .06, .03)], 14), "cloth", seat, 16, 3)
     s.box((.34, .05, .56), (0, .285, .08), "paint", .02); s.box((.30, .012, .50), (0, .316, .08), "rubber", .004)
     for i in range(6): s.box((.28, .008, .02), (0, .325, -.12 + i * .08), "rubber", .003)
     # The shield in front of the legs, bent round
     old, rows = s.now(), []
     for k in range(13):
-        t = k / 12; y = .27 + .66 * t; z = .36 + .16 * smooth([(0, 0), (.25, .75), (.6, 1), (1, .55)], t); w = smooth([(0, .14), (.2, .19), (.7, .205), (.93, .13), (1, .05)], t)
+        t = k / 12; y = .27 + .66 * t; z = .36 + .16 * smooth([(0, 0), (.25, .75), (.6, 1), (1, .55)], t); w = smooth([(0, .16), (.2, .225), (.62, .235), (.85, .185), (.95, .125), (1, .06)], t)
         rows.append([s.bm.verts.new((u * w, y, z - .075 * u * u)) for u in [-1 + i / 5 for i in range(11)]] + [s.bm.verts.new((u * w * .96, y, z - .075 * u * u - .02)) for u in [1 - i / 5 for i in range(11)]])
     for a, b in zip(rows, rows[1:]): s.strip(a, b, True)
-    s.face(rows[0]); s.face(rows[-1]); s.own(old, "paint")
+    s.face(rows[0]); s.face(rows[-1]); s.own(old, "paint"); [s.tube([row[k].co.copy() for row in rows], .006, "chrome", 6) for k in (0, 10)]
     pod(s, curve([(.30, 1.0, .05, .03), (.36, 1.0, .10, .055), (.44, .98, .095, .065), (.50, .96, .05, .04)], 10), "paint", n=16)
-    s.blob((0, .965, .485), (.062, .056, .035), "chrome", seg=18); s.blob((0, .965, .495), (.052, .046, .032), "lamp", seg=16)
+    round_lamp(s, Vector((0, .985, .512)), (0, -.05, 1), .058)
     s.turned([(.02, 0), (.045, .004), (.045, .012)], (0, 1.055, .37), (0, .9, -.4), "lens", 16)
-    s.tube([(0, .24, .62), (.055, .28, .62), (.055, .46, .56), (0, .52, .52), (0, .95, .41)], .020, "chrome", 8); guard(s, 0, .24, .62, .29, .15, math.pi - .4, .15, "paint", .06)
+    s.tube([(0, .24, .62), (.055, .28, .62), (.055, .46, .56), (0, .52, .52), (0, .95, .41)], .020, "chrome", 8); pod(s, curve([(.33, .36, .03, .03), (.40, .405, .070, .070), (.52, .445, .086, .095), (.66, .44, .086, .095), (.80, .385, .074, .080), (.89, .32, .030, .035)], 14), "paint", n=18)
     bars(s, .36, 1.02, .32, .01, .03); looking(s, .18, 1.04, .38)
     s.tube([(0, .24, -.62), (.10, .26, -.50), (.10, .32, -.20)], .03, "steel", 8); s.turned([(.02, 0), (.09, .01), (.10, .05), (.08, .10), (.02, .11)], (.06, .26, -.52), "x", "steel", 20); s.tube([(-.10, .24, -.35), (-.13, .22, -.55), (-.14, .27, -.86)], [.02, .045, .04], "chrome", 12)
-    s.tube([(-.09, .24, -.62), (-.10, .50, -.66)], .016, "chrome", 8); s.box((.14, .06, .04), (0, .62, -.915), "tail", .018); s.box((.18, .11, .01), (0, .46, -.92), "plastic", .003, Matrix.Rotation(-.3, 4, "X"), hexa("e9e7dd"))
+    s.tube([(-.09, .24, -.62), (-.10, .50, -.66)], .016, "chrome", 8); s.box((.14, .06, .04), (0, .62, -.915), "tail", .018); s.box((.20, .13, .008), (0, .475, -.90), "plastic", .003, tint=hexa("e9e7dd")); words(s, "MZ 88", 0, .475, -.906, .062, False)
     for e in (-1, 1): s.blob((e * .15, .62, -.87), (.03, .025, .03), "amber", seg=10); s.blob((e * .13, .74, .50), (.028, .022, .022), "amber", seg=10); s.tube([(e * .12, .72, -.80), (e * .13, .80, -.92), (0, .81, -1.0)], .010, "chrome", 6)
     s.box((.34, .28, .30), (0, .95, -.98), "paint", .05, cuts=3); s.box((.35, .012, .31), (0, 1.0, -.98), "plastic", .004); s.box((.05, .04, .012), (0, .97, -1.135), "tail", .006)
     return s, [(0, .24, .62), (0, .24, -.62)], bike_wheel(.24, .048, 0, "c2c6c9", False)
 
 def quad():
     s = Shape(); dark = hexa("232528")
-    pod(s, curve([(-.12, .68, .10, .06), (.05, .74, .15, .09), (.35, .78, .17, .10), (.62, .74, .20, .08), (.86, .66, .20, .07), (.96, .60, .14, .05)], 16), "paint", n=20)
+    zs = lambda a, b: [a + (b - a) * i / 20 for i in range(21)]
+    shell(s, zs(.20, 1.06), [(.20, .42), (.32, .55), (.5, .60), (.85, .60), (1.0, .54), (1.06, .47)], [(.20, .73), (.45, .80), (.75, .765), (.95, .69), (1.06, .61)], [(.20, .44), (.28, .54), (.42, .655), (.62, .695), (.82, .675), (.96, .60), (1.06, .52)])
+    shell(s, zs(-1.04, -.18), [(-1.04, .50), (-.95, .57), (-.6, .60), (-.32, .56), (-.18, .42)], [(-1.04, .69), (-.7, .715), (-.18, .70)], [(-1.04, .56), (-.94, .635), (-.78, .69), (-.58, .70), (-.40, .65), (-.26, .52), (-.18, .42)])
+    pod(s, curve([(-.10, .70, .10, .06), (.05, .765, .135, .085), (.25, .80, .135, .075), (.42, .79, .11, .05), (.52, .775, .06, .02)], 14), "paint", n=20); s.turned([(.032, 0), (.032, .014), (.02, .02)], (0, .872, .16), "y", "plastic", 16)
+    s.slab([(1.02, .42), (1.09, .47), (1.085, .59), (1.03, .635), (.90, .60), (.90, .42)], -.23, .23, "plastic", .02); [s.box((.26, .012, .01), (0, .475 + i * .026, 1.088), "steel", .003) for i in range(4)]
+    for e in (-1, 1): s.slab([(.86, .60), (1.075, .535), (1.082, .600), (.90, .685)], min(e * .24, e * .43), max(e * .24, e * .43), "lens", .012); round_lamp(s, Vector((e * .30, .568, 1.080)), (e * .1, .1, 1), .030, False); round_lamp(s, Vector((e * .375, .568, 1.080)), (e * .1, .1, 1), .030, False)
     pod(s, curve([(-.86, .74, .10, .035), (-.74, .755, .16, .055), (-.35, .745, .155, .06), (-.02, .74, .11, .05), (.04, .74, .07, .03)], 14), "cloth", dark, 16, 3)
     s.box((.32, .24, 1.0), (0, .46, 0), "steel", .05, tint=hexa("33363a")); s.box((.30, .22, .32), (0, .48, .02), "steel", .03, tint=hexa("84898d"))
     for i in range(6): s.box((.33, .010, .26), (0, .42 + i * .028, .02), "steel", .002, tint=hexa("9a9fa3"))
     for z in (-.62, .66):
         s.tube([(-.42, .31, z), (.42, .31, z)], .022, "steel", 8)
         for e in (-1, 1):
-            guard(s, e * .46, .29, z, .39, .10, math.pi - .10, .34, "paint", .05); s.tube([(e * .14, .34, z - .10), (e * .40, .29, z), (e * .14, .34, z + .10)], .014, "plastic", 6); s.tube([(e * .32, .31, z), (e * .17, .60, z)], .016, "chrome", 8)
+            s.tube([(e * .14, .34, z - .10), (e * .40, .29, z), (e * .14, .34, z + .10)], .014, "plastic", 6); s.tube([(e * .32, .31, z), (e * .17, .60, z)], .016, "chrome", 8)
             s.tube([(e * (.32 - .15 * i / 11) + math.cos(i * 2.1) * .030, .33 + i * .022, z + math.sin(i * 2.1) * .030) for i in range(12)], .006, "amber", 5, tint=hexa("b5552e"))
-    for z0, z1, y in ((.70, 1.02, .77), (-1.02, -.66, .80)):
+    for z0, z1, y in ((.60, 1.00, .835), (-1.06, -.72, .80)):
+        for e in (-1, 1): s.tube([(e * .26, y - .11, (z0 + z1) / 2 - .10), (e * .28, y, (z0 + z1) / 2 - .10)], .009, "plastic", 6); s.tube([(e * .26, y - .13, (z0 + z1) / 2 + .10), (e * .28, y, (z0 + z1) / 2 + .10)], .009, "plastic", 6)
         s.tube([(-.32, y, z0), (.32, y, z0), (.32, y, z1), (-.32, y, z1)], .013, "plastic", 8, True)
         for i in range(5): s.tube([(-.24 + i * .12, y, z0), (-.24 + i * .12, y, z1)], .009, "plastic", 6)
     for e in (-1, 1):
         s.box((.20, .025, .46), (e * .29, .33, .04), "plastic", .008); [s.box((.18, .012, .02), (e * .29, .35, -.12 + i * .08), "rubber", .002) for i in range(5)]
-        s.blob((e * .24, .64, .93), (.075, .055, .05), "lens", seg=16); s.blob((e * .24, .64, .955), (.055, .040, .04), "lamp", seg=14); s.box((.10, .05, .03), (e * .24, .765, -1.03), "tail", .012)
-    s.tube([(-.26, .46, 1.02), (-.20, .60, 1.06), (.20, .60, 1.06), (.26, .46, 1.02)], .016, "chrome", 8); s.tube([(-.26, .46, 1.02), (.26, .46, 1.02)], .018, "chrome", 8)
+        s.box((.13, .04, .03), (e * .32, .600, -1.045), "tail", .012)
+    s.tube([(-.24, .38, .98), (-.20, .42, 1.13), (-.17, .60, 1.13), (.17, .60, 1.13), (.20, .42, 1.13), (.24, .38, .98)], .014, "plastic", 10); s.tube([(-.19, .47, 1.13), (.19, .47, 1.13)], .012, "plastic", 8)
     s.tube([(.15, .44, -.10), (.20, .46, -.40), (.20, .50, -.92)], [.022, .045, .042], "chrome", 12)
     s.tube([(0, .60, .52), (0, 1.0, .40)], .020, "plastic", 8); bars(s, .36, 1.02, .36, .02, .05); s.box((.16, .06, .06), (0, 1.03, .42), "plastic", .02); s.box((.10, .005, .04), (0, 1.062, .405), "lens", 0)
     return s, [(e * .46, .29, z) for z in (.66, -.62) for e in (1, -1)], wheel(.29, .24, "steel", hexa("3a3d41"))
@@ -778,7 +869,7 @@ def driver(x, y, z, hx, hy, hz, k=1.0, lean=-.16):
         s.tube([a, (a * 2 + m) / 3, m, (m + h * 2) / 3], [.056 * k, .050 * k, .043 * k, .036 * k], "cloth", 12, tint=shirt); s.tube([(m + h * 2) / 3, h], [.030 * k, .026 * k], "cloth", 10, tint=skin); s.blob(h, (.034, .042, .034), "cloth", skin, 12)
         hip = up(-.02, .02) + Vector((e * .09, 0, 0)); knee = Vector((x + e * .13, y + .20 * k, z + .36 * k)); s.tube([hip, (hip + knee) / 2 + Vector((0, .02, 0)), knee, knee + Vector((0, -.20, .10)), knee + Vector((0, -.38 * k, .20))], [.082 * k, .076 * k, .062 * k, .054 * k, .042 * k], "cloth", 12, tint=cloth)
     return s
-PEOPLE = {"car": (.343, .44, -.02, .36, .88, .37, .95), "sport": (.333, .30, -.20, .34, .74, .25, .82, -.34), "pickup": (.353, .62, .12, .37, 1.06, .49, .95), "van": (.397, .66, .50, .42, 1.16, .87), "truck": (.456, .98, 2.02, .42, 1.38, 2.37), "bus": (.62, 1.05, 3.65, .62, 1.34, 3.98), "tuktuk": (0, .60, .20, 0, 1.0, .53)}
+PEOPLE = {"car": (.353, .43, .08, .37, .90, .53, .93), "sport": (.343, .28, -.12, .35, .77, .37, .84, -.34), "pickup": (.358, .66, .22, .38, 1.10, .65, .92), "van": (.407, .62, .72, .42, 1.12, 1.11), "truck": (.456, .98, 2.02, .42, 1.38, 2.37), "bus": (.62, 1.05, 3.65, .62, 1.34, 3.98), "tuktuk": (0, .60, .20, 0, 1.0, .53)}
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def make(name, folder):

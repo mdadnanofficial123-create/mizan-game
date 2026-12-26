@@ -5,7 +5,12 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Wheels := preload("res://scripts/world/wheels.gd")
 
+## How much room each takes: width without the mirrors, height, length.
+const SIZE := {"car": Vector3(1.8, 1.46, 4.64), "sport": Vector3(1.86, 1.25, 4.54), "pickup": Vector3(1.82, 1.8, 5.36), "van": Vector3(1.92, 1.97, 4.92), "bus": Vector3(2.32, 2.95, 9.2), "truck": Vector3(2.16, 2.95, 6.7), "tuktuk": Vector3(1.3, 1.86, 2.66), "motorbike": Vector3(0.7, 1.1, 2.02), "scooter": Vector3(0.66, 1.1, 2.0), "quad": Vector3(1.2, 1.06, 2.16)}
+
 static var _files := {}
+static var _beam: ShaderMaterial
+static var _pool: PlaneMesh
 static var _paints := {}
 static var _glass: StandardMaterial3D
 
@@ -37,6 +42,26 @@ static func paint(color: Color) -> ShaderMaterial:
 static func set_night(amount: float) -> void:
 	for key: String in _paints:
 		_paints[key].set_shader_parameter("night", amount)
+	if _beam:
+		_beam.set_shader_parameter("night", amount)
+
+## The light of the lamps on the road ahead. A sheet over the ground, so that a street full of traffic stays cheap.
+static func _light(car: Node3D, kind: String) -> void:
+	if _beam == null:
+		_beam = ShaderMaterial.new()
+		_beam.shader = load("res://assets/shaders/headlight.gdshader")
+		_beam.set_shader_parameter("night", Kit.night)
+		_pool = PlaneMesh.new()
+		_pool.size = Vector2(6.0, 13.0)
+	var mi := MeshInstance3D.new()
+	mi.name = "beam"
+	mi.mesh = _pool
+	mi.material_override = _beam
+	mi.position = Vector3(0, 0.07, float(SIZE[kind].z) / 2.0 + 6.4)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("wheel", true)  # A crash does not bend it.
+	Kit.fade_far(mi, 90.0, 15.0)
+	car.add_child(mi)
 
 static func glass() -> StandardMaterial3D:
 	if _glass == null:
@@ -74,4 +99,6 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 			Kit.fade_far(mi, 50.0, 8.0)
 		car.add_child(mi)
 	car.add_child(wheels)
+	if driven and SIZE.has(kind):
+		_light(car, kind)
 	return car

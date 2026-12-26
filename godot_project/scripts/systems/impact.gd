@@ -60,7 +60,8 @@ func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, c
 				_run_over(n, absf(speed), car)
 			continue
 		var child: bool = game.actions.is_child(n) or not Options.on("run_over")
-		if ahead < 0.35 and not child:
+		# At speed it is noticed earlier, or their own body would stop the car between two looks.
+		if ahead < 0.36 + absf(speed) * 0.035 and not child:
 			recent[n] = time
 			struck(n, way, absf(speed), side, car)
 			continue

@@ -77,7 +77,7 @@ static func parked(w: Node3D, kind: String, pos: Vector3, yaw: float, color: Col
 	if Roads.wide:  # It can be taken, so it stays a thing of its own.
 		car.set_meta("moves", true)
 		w.parked_cars.append({"node": car, "kind": kind, "color": color})
-	var size: Vector3 = {"bus": Vector3(2.3, 2.6, 9.2), "truck": Vector3(2.1, 2.4, 6.6), "motorbike": Vector3(0.6, 1.1, 2.0), "scooter": Vector3(0.6, 1.1, 1.8), "quad": Vector3(1.1, 1.0, 1.9), "tuktuk": Vector3(1.3, 1.6, 2.7)}.get(kind, Vector3(1.8, 1.5, 4.2))
+	var size: Vector3 = Car.SIZE[kind]
 	Kit.block(car, size, Vector3(0, size.y / 2.0, 0))
 
 ## Lane marks, kerbs, crossings and lamps of one road.
