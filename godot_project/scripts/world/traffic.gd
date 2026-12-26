@@ -6,6 +6,7 @@ const Car := preload("res://scripts/world/car.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
+const StreetKit := preload("res://scripts/world/street_kit.gd")
 
 const SPEED := 9.0
 const TURN_SPEED := 5.5
@@ -15,6 +16,8 @@ const BUS_ROUTE: Array[Vector2i] = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(0, 
 
 const RING: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(1, -2), Vector2i(2, -2), Vector2i(2, -1), Vector2i(3, -1), Vector2i(4, -1), Vector2i(5, -1), Vector2i(5, 0), Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4), Vector2i(4, 4), Vector2i(4, 5),
 	Vector2i(4, 6), Vector2i(3, 6), Vector2i(2, 6), Vector2i(1, 6), Vector2i(0, 6), Vector2i(0, 5), Vector2i(0, 4), Vector2i(-1, 4), Vector2i(-1, 3), Vector2i(-1, 2), Vector2i(-1, 1), Vector2i(-1, 0)]
+
+const LENSES := ["red", "amber", "green", "dont", "walk"]  # Parts of the traffic light, in the order of StreetKit.lens().
 
 signal hooted(at: Vector3)
 
@@ -138,22 +141,18 @@ func _choose(c: Dictionary) -> Vector2i:
 func _signal(n: Vector2i, from: Vector2i) -> void:
 	var d := Roads.heading(from, n)
 	var pole := Roads.at(n) - d * 6.7 + Roads.right_of(d) * 4.1
-	var f: Dictionary = get_parent().frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
-		Kit.limb(n, Vector3.ZERO, Vector3(0, 2.5, 0), 0.05, 0.05, Kit.mat(Color("3b4046"), 0.5), 6)
-		var head := Node3D.new()
-		head.position = Vector3(0, 2.9, 0)
-		head.rotation.y = atan2(-d.x, -d.z)
-		n.add_child(head)
-		Kit.box(head, Vector3(0.3, 0.85, 0.2), Vector3.ZERO, Kit.mat(Color("22252a"), 0.6))
-		for i in 3:
-			Kit.blob(head, Vector3(0, 0.27 - i * 0.27, 0.1), Vector3(0.09, 0.09, 0.04), Kit.mat(Color("30343a")), 10), self)
-	f["node"].set_meta("moves", true)  # Its lights change colour, so it is never joined with others.
-	var lamps: Array = f["node"].get_child(1).get_children().slice(1)
-	if Roads.wide:
-		for m: GeometryInstance3D in [f["node"].get_child(0)] + f["node"].get_child(1).get_children():
-			Kit.fade_far(m, 170.0, 30.0)
-			if m in lamps:
-				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var turn := Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), Vector3.ZERO)
+	var f: Dictionary = get_parent().frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
+		for part in StreetKit.piece(q, "signal", turn):
+			if String(part.name) in LENSES:
+				part.material_override = StreetKit.lens(LENSES.find(String(part.name)), false), self)
+	f["node"].set_meta("moves", true)  # Its lights change colour, so they are never joined with others.
+	StreetKit.share(get_parent(), f, LENSES)
+	var lamps: Array = LENSES.map(func(id: String) -> Node: return f["node"].get_node(id))
+	for i in lamps.size():
+		lamps[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if Roads.wide:
+			Kit.fade_far(lamps[i], 170.0 if i < 3 else 60.0, 30.0 if i < 3 else 10.0)
 	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
 
 func _light(j: Dictionary, from: Vector2i) -> String:
@@ -168,11 +167,11 @@ func _light(j: Dictionary, from: Vector2i) -> String:
 func _show_lights(j: Dictionary) -> void:
 	for l: Dictionary in j["lamps"]:
 		var now := _light(j, l["from"])
-		if now != l["shown"]:
-			l["shown"] = now
-			for i in 3:
-				var on: bool = i == ["red", "amber", "green"].find(now)
-				l["lamps"][i].material_override = Kit.mat([Color("ff4030"), Color("ffb030"), Color("3fe07a")][i], 0.4, false, 1.8) if on else Kit.mat(Color("30343a"))
+		var foot := "walk" if j["state"] == "walk" and not j["asleep"] else "dont"
+		if now + foot != l["shown"]:
+			l["shown"] = now + foot
+			for i in LENSES.size():
+				l["lamps"][i].material_override = StreetKit.lens(i, LENSES[i] in [now, foot])
 
 func inside(n: Vector2i) -> int:
 	return cars.filter(func(c: Dictionary) -> bool: return c["curve"] != null and c["b"] == n).size() if on_lane.is_empty() else on_curve.get(n, []).size()
