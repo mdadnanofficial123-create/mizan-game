@@ -13,7 +13,7 @@ Surface types and materials stand in one table that all modules read.
 | 2. Vehicles: suspension, weight transfer, grip by surface and rain, gears, damage to parts | Built. See `world/drive_car.gd`, `world/ground.gd`, `data/materials.json`, bot `handling` |
 | 3. Glass breaks: shop and house windows, bus shelters, windows of vehicles. Doors and indoor furniture do not break: not cheap | Built. See `systems/breakage.gd`, bot `glass` |
 | 4. Objects: pick up, throw, push, drag, stack; behaviour by material | Built. See `systems/heft.gd`, `systems/lift.gd`, `world/loose.gd`, bot `heft` |
-| 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Not started |
+| 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Built. See `world/afloat.gd`, `systems/water.gd`, `systems/boats.gd`, bot `water` |
 | 6. Wind on trees and light objects | Not started |
 
 ## Waits for the new bodies and the recorded motion

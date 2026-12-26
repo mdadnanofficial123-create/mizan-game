@@ -4,7 +4,9 @@ extends Node
 const Kit := preload("res://scripts/world/kit.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const HOMES := {"river": [Vector3(-19.5, 0, 106), -PI / 2.0, Vector3(-12.4, -0.2, 106)], "lake": [Vector3(-130.8, 0, 270), 0.0, Vector3(-133.4, 0.1, 270)]}
+const Afloat := preload("res://scripts/world/afloat.gd")
 const TOP := 9.0
+const PUSH := 3.0  # What the motor gives, in metres a second each second. Drag eats all of it at top speed.
 
 var game: Node3D
 var boats: Array[Dictionary] = []
@@ -137,9 +139,15 @@ func _physics_process(delta: float) -> void:
 			_steer(b, delta)
 		elif n.global_position.distance_to(game.player.global_position) > 90.0:
 			continue
-		n.position.y = float(b["level"]) + 0.06 + 0.035 * sin(time * 1.5 + n.position.x)
-		hull.rotation.z = lerpf(hull.rotation.z, float(b["lean"]) + 0.03 * sin(time * 1.1), minf(1.0, delta * 3.0))
-		hull.rotation.x = 0.02 * sin(time * 1.7) - (absf(speed) * 0.018 if here else 0.0)
+		# It lies on the waves under its bow, stern and sides, and rises out of the water when it goes fast.
+		var w: Dictionary = game.world.water_at(n.global_position)
+		if w.is_empty():
+			continue
+		var lies: Array = [Vector3(0, 0, 1.6), Vector3(0, 0, -1.6), Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0)].map(func(q: Vector3) -> float: return Afloat.height(w, n.global_transform * q))
+		var fast := clampf(absf(speed) / TOP, 0.0, 1.0) if here else 0.0
+		n.position.y = (lies[0] + lies[1] + lies[2] + lies[3]) / 4.0 + 0.06 + 0.1 * fast * fast
+		hull.rotation.z = lerpf(hull.rotation.z, float(b["lean"]) + atan2(lies[2] - lies[3], 1.4) + 0.012 * sin(time * 1.1), minf(1.0, delta * 3.0))
+		hull.rotation.x = lerpf(hull.rotation.x, atan2(lies[1] - lies[0], 3.2) - 0.16 * smoothstep(0.1, 0.7, fast) + 0.05 * smoothstep(0.7, 1.0, fast) + 0.02 * sin(time * 1.7), minf(1.0, delta * 4.0))
 		b["spot"].global_position = n.global_position
 		if here:
 			var p: CharacterBody3D = game.player
@@ -151,7 +159,9 @@ func _steer(b: Dictionary, delta: float) -> void:
 	var n: CharacterBody3D = b["node"]
 	var pedal := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var turn := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
-	speed = move_toward(speed, TOP * pedal if pedal > 0.0 else 2.5 * pedal, delta * (2.6 if absf(pedal) > 0.1 else 1.1))
+	# The motor pushes, and the water holds back with the square of the speed. A sharp turn costs speed too.
+	var drag := (PUSH - 0.9) / (TOP * TOP) * speed * absf(speed) + 0.1 * speed
+	speed += (PUSH * pedal if pedal > 0.0 else 0.9 * pedal) * delta - drag * (1.0 + 0.5 * absf(turn)) * delta
 	n.rotation.y += turn * delta * clampf(speed / 3.0, -0.6, 1.0) * 0.95
 	b["lean"] = -turn * clampf(speed / TOP, 0.0, 1.0) * 0.2
 	# The boat keeps sliding the old way for a while.
@@ -159,7 +169,11 @@ func _steer(b: Dictionary, delta: float) -> void:
 	n.velocity = n.velocity.lerp(want, minf(1.0, delta * 1.6))
 	n.velocity.y = 0.0
 	var from := n.position
+	var flow := Afloat.current(game.world.water_at(n.global_position), n.global_position)
+	n.velocity += flow
 	n.move_and_slide()
+	n.velocity -= flow
+	game.player.shove_things(n, 4.0)
 	var bow := n.global_transform * Vector3(0, 0, 1.9)
 	if game.world.water_at(bow).is_empty() or game.world.water_at(n.global_position).is_empty():
 		n.position = from

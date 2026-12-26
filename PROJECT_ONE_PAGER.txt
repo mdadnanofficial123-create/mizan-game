@@ -217,7 +217,8 @@ WHAT WORKS TODAY
 - Built 27 December (bot-tested and seen in pictures, not played): vehicles have gears, weight on the springs, grip by surface (asphalt, gravel, grass, mud,
   sand, wet) and parts that suffer in a crash: steering, gearbox, lamps. The garage mends them. Cars no longer hover on slopes. Shop and house windows,
   bus shelters and the windows of your car break; a hard, heavy throw is enough, and the owner minds. Heavy crates and barrels are dragged,
-  things are stacked, tip over, roll and sound like what they are made of. State of all pieces: PHYSICS_PLAN.md.
+  things are stacked, tip over, roll and sound like what they are made of. Things float or sink by weight,
+  the river carries things and swimmers along, and boats gather and lose speed as in water. State of all pieces: PHYSICS_PLAN.md.
 - Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
