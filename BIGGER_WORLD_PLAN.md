@@ -1,7 +1,8 @@
 # The bigger world: plan
 
-Status, 27 December 2026: **waiting for the user's approval of both layouts, the island and Mecca.** Built so far: the two layouts
-as data, the maps drawn from them, and one proof scene for the island. No model has been made in Blender for this yet. The game itself is unchanged and does not use any of this yet.
+Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
+districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) still has to be approved by the user and reviewed by a
+person of knowledge. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
 
@@ -9,7 +10,7 @@ Closer in, with shop signs and street names: `docs/bigger_world_map_near.png`.
 
 ## 1. The idea
 
-An island, *Jazirat al-Mizan* (a working name). The present city stays exactly where it is, at the heart of it, and the world grows
+An island, *Jazirat al-Mizan*. The present city stays exactly where it is, at the heart of it, and the world grows
 around it. The sea on all sides is the natural edge: no invisible wall in the middle of a street.
 
 | | Today | Bigger world |
@@ -23,8 +24,7 @@ The figures come from `tools/world/make_world.py` and change if the layout does.
 feel far apart (about 3 minutes by motorway from coast to coast, 50 minutes on foot), small enough to fill. An empty map would be worse than a
 smaller one.
 
-**Desert.** `GAME_DESIGN.md` says there are no dunes, because the user first asked for none. The later wish asks for desert, so
-the plan has one. If that is wrong, the south-west becomes dry hills. `GAME_DESIGN.md` is to be corrected after approval.
+**Desert.** The user first asked for none, later wished for one, and approved it with this map.
 
 ## 2. Districts
 
@@ -295,11 +295,7 @@ People and the present vehicles are made in other sessions and are not listed he
 the building steps in part 8; `animals` with Suq al-Khamis, except cat and birds, which come with the first district. The present kit stands in for
 every set until its Blender set is finished, so no step waits for models.
 
-## 12. Questions for the user
+## 12. Open questions for the user
 
-1. Is the island right: these districts, in these places?
-2. Is 16 km² the right size?
-3. Is the desert wanted?
-4. Are the names good?
-5. Is the small map of Mecca right as a layout?
-6. Who can be the person of knowledge who reviews it?
+1. Is the small map of Mecca right as a layout?
+2. Who can be the person of knowledge who reviews it?
