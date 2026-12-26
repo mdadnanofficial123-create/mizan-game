@@ -138,22 +138,22 @@ func _choose(c: Dictionary) -> Vector2i:
 func _signal(n: Vector2i, from: Vector2i) -> void:
 	var d := Roads.heading(from, n)
 	var pole := Roads.at(n) - d * 6.7 + Roads.right_of(d) * 4.1
-	Kit.limb(self, pole, pole + Vector3(0, 2.5, 0), 0.05, 0.05, Kit.mat(Color("3b4046"), 0.5), 6)
-	Kit.block(self, Vector3(0.15, 3, 0.15), pole + Vector3(0, 1.5, 0))
-	var head := Node3D.new()
-	head.position = pole + Vector3(0, 2.9, 0)
-	head.rotation.y = atan2(-d.x, -d.z)
-	add_child(head)
-	Kit.box(head, Vector3(0.3, 0.85, 0.2), Vector3.ZERO, Kit.mat(Color("22252a"), 0.6))
-	var lamps := []
-	for i in 3:
-		lamps.append(Kit.blob(head, Vector3(0, 0.27 - i * 0.27, 0.1), Vector3(0.09, 0.09, 0.04), Kit.mat(Color("30343a")), 10))
+	var f: Dictionary = get_parent().frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
+		Kit.limb(n, Vector3.ZERO, Vector3(0, 2.5, 0), 0.05, 0.05, Kit.mat(Color("3b4046"), 0.5), 6)
+		var head := Node3D.new()
+		head.position = Vector3(0, 2.9, 0)
+		head.rotation.y = atan2(-d.x, -d.z)
+		n.add_child(head)
+		Kit.box(head, Vector3(0.3, 0.85, 0.2), Vector3.ZERO, Kit.mat(Color("22252a"), 0.6))
+		for i in 3:
+			Kit.blob(head, Vector3(0, 0.27 - i * 0.27, 0.1), Vector3(0.09, 0.09, 0.04), Kit.mat(Color("30343a")), 10), self)
+	f["node"].set_meta("moves", true)  # Its lights change colour, so it is never joined with others.
+	var lamps: Array = f["node"].get_child(1).get_children().slice(1)
 	if Roads.wide:
-		for m: Node in head.get_children() + [get_child(-3)]:
-			if m is GeometryInstance3D:
-				Kit.fade_far(m, 170.0, 30.0)
-				if m in lamps:
-					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for m: GeometryInstance3D in [f["node"].get_child(0)] + f["node"].get_child(1).get_children():
+			Kit.fade_far(m, 170.0, 30.0)
+			if m in lamps:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
 
 func _light(j: Dictionary, from: Vector2i) -> String:

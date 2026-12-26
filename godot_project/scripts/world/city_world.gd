@@ -78,6 +78,7 @@ var venues := {}  # Places you can walk into, or that have somebody to talk to: 
 var rooms_mid := {}  # The middle of each room.
 var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spot, out}.
 var barriers: Array[Dictionary] = []  # The poles of the level crossing.
+var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehicle can break: see frail() and systems/breakage.gd.
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
 var outer := []  # Where the city ends: [west, east, north, south].
@@ -143,6 +144,9 @@ func merge_since(first: int) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = pile["m"]
+		if not Kit.lean:
+			for f: Array in pile["frail"]:  # Where each breakable thing lies in the mesh, so that it can be taken out and put back.
+				frails[f[0]]["parts"].append({"mesh": mesh, "first": f[1], "points": pile["v"].slice(f[1], f[2])})
 		if wide:
 			if pile["big"] and pile["c"].size() > 0:
 				mi.material_override = Kit.worn(pile["m"])  # Rain and dust on what stands outside.
@@ -173,12 +177,13 @@ func _placed(n: Node3D) -> Transform3D:
 		up = up.get_parent()
 	return t
 
-func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := false) -> void:
+func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := false, frail_at := -1) -> void:
 	if n.get_script() != null or n.has_meta("moves") or n is Label3D or n is RigidBody3D or not n is Node3D:
 		return
 	inside = wide and (inside or n.has_meta("inside"))
+	frail_at = n.get_meta("frail", frail_at)
 	for c in n.get_children():
-		_gather(c, piles, done, inside)
+		_gather(c, piles, done, inside, frail_at)
 	var mi := n as MeshInstance3D
 	if mi == null or mi.mesh == null or mi.has_meta("keep"):
 		return
@@ -208,7 +213,7 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := 
 			tint.a8 = 12 * (int(mi.get_meta("skin")) if mi.has_meta("skin") else Kit.skin_for(tint, plain.roughness, plain.normal_enabled, size))
 			m = Kit.painted(plain.roughness)
 		var key := "%d|%s|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide, "in" if inside else str(tiny)]
-		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "inside": inside, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
+		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "inside": inside, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "frail": []})
 		var first: int = pile["v"].size()
 		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
@@ -225,6 +230,8 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := 
 				ni.append(normals[k].normalized())
 			pile["v"].append_array(vi)
 			pile["n"].append_array(ni)
+		if frail_at >= 0:
+			pile["frail"].append([frail_at, first, pile["v"].size()])
 		if plain:
 			var paint := PackedColorArray()
 			paint.resize(pile["v"].size() - first)
@@ -236,11 +243,14 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := 
 
 ## A sign with writing. `yaw` turns +Z to face the reader.
 func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Color, both := false) -> void:
+	signs.append({"pos": pos, "yaw": yaw, "size": size, "text": text, "both": both})
+	board(self, pos, yaw, text, size, color, both)
+
+static func board(parent: Node, pos: Vector3, yaw: float, text: String, size: Vector2, color: Color, both := false) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation.y = yaw
-	add_child(n)
-	signs.append({"pos": pos, "yaw": yaw, "size": size, "text": text, "both": both})
+	parent.add_child(n)
 	Kit.box(n, Vector3(size.x, size.y, 0.05), Vector3.ZERO, Kit.mat(color, 0.6))
 	# A raised rim, as on a painted board.
 	var rim := minf(0.045, size.y * 0.09)
@@ -258,6 +268,18 @@ func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Co
 		l.rotation.y = back * PI
 		Kit.fade_far(l, 110.0, 20.0)
 		n.add_child(l)
+
+## A thing by the road that a vehicle can break. `make` builds it in a node of its own, standing at `at`, and builds it again
+## as wreckage. `size` and `middle` are the box that stops everybody. The kinds are in systems/breakage.gd.
+func frail(kind: String, at: Transform3D, size: Vector3, middle: Vector3, make: Callable, parent: Node3D = self) -> Dictionary:
+	var n := Node3D.new()
+	n.transform = at
+	parent.add_child(n)
+	make.call(n)
+	var f := {"kind": kind, "node": n, "body": Kit.block(n, size, middle), "size": size, "middle": middle, "make": make, "parts": []}
+	n.set_meta("frail", frails.size())
+	frails.append(f)
+	return f
 
 ## Grass, trees or water close by.
 func is_garden(p: Vector3) -> bool:
@@ -343,7 +365,7 @@ func _mass(c: Vector3, size: Vector3, color: Color, kind: String, near := true, 
 		if near:
 			blocks.append({"at": c, "size": size})
 
-func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
+func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = pos
 	l.light_color = Color("ffd9a0")
@@ -355,6 +377,7 @@ func _lamp(pos: Vector3, power := 1.6, reach := 9.0) -> void:
 	l.distance_fade_begin = 45.0
 	l.distance_fade_length = 15.0
 	add_child(l)
+	return l
 
 ## Soft light for a room, on all day.
 func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
@@ -384,8 +407,9 @@ func _bench(pos: Vector3, yaw: float) -> void:
 
 func _road_works(c: Vector3) -> void:
 	for z: float in [-2.8, 0.0, 2.8]:
-		Kit.box(self, Vector3(0.15, 0.5, 2.4), c + Vector3(1.6, 0.8, z), Kit.mat(Color("e8762c")), true)
-		Kit.box(self, Vector3(0.17, 0.16, 2.4), c + Vector3(1.6, 0.8, z), Kit.mat(PAINT))
+		frail("board", Transform3D(Basis.IDENTITY, c + Vector3(1.6, 0, z)), Vector3(0.15, 0.5, 2.4), Vector3(0, 0.8, 0), func(n: Node3D) -> void:
+			Kit.box(n, Vector3(0.15, 0.5, 2.4), Vector3(0, 0.8, 0), Kit.mat(Color("e8762c")))
+			Kit.box(n, Vector3(0.17, 0.16, 2.4), Vector3(0, 0.8, 0), Kit.mat(PAINT)))
 	_flat(Vector2(2.2, 2.6), c + Vector3(-0.4, 0, -1.2), Color("5a4636"), 0.03)
 	Kit.blob(self, c + Vector3(0.2, 0.1, -2.8), Vector3(0.9, 0.6, 0.7), Kit.mat(Color("6b5442")), 9, 0.1)
 	for z: float in [-2.8, -1.2, 0.4, 2.0]:

@@ -404,7 +404,7 @@ static func bounds(mesh: Mesh) -> AABB:
 		mesh.set_meta("box", box)
 	return mesh.get_meta("box")
 
-static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> void:
+static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -413,6 +413,7 @@ static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> void:
 	body.position = pos
 	body.add_child(cs)
 	parent.add_child(body)
+	return body
 
 ## Revolves a profile of (radius, height) points around the Y axis. It is round and smooth, with an edge only
 ## where the profile has a sharp corner. Fewer than seven sides are meant as they are and stay flat.

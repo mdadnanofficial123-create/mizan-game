@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -160,6 +160,7 @@ func _initialize() -> void:
 		"peril": await peril()
 		"popping": await popping()
 		"bridges": await bridges()
+		"breaks": await breaks()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1371,6 +1372,156 @@ func wheels() -> void:
 	wall.queue_free()
 	await wait(6.0)
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
+
+## Lamps, signs and fences: a slow touch is stopped, a harder one leaves them leaning, a hard one breaks them.
+func breaks() -> void:
+	var g := await quiet()
+	var b: Node = g.city.breakage
+	var car: CharacterBody3D = g.rides.car
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	load("res://scripts/options.gd").flags["mortal"] = false
+	var all: Array = g.world.frails
+	var kinds := {}
+	for f: Dictionary in all:
+		kinds[f["kind"]] = int(kinds.get(f["kind"], 0)) + 1
+	print("      ", kinds)
+	check(b.KINDS.keys().all(func(k: String) -> bool: return kinds.has(k)), "every kind of breakable thing stands in the city (%d)" % all.size())
+	g.rides._drive()
+	await wait(0.2)
+	# Which one of a kind has room for a run-up, and from where.
+	var run_up := func(kind: String) -> Array:
+		for i in all.size():
+			var f: Dictionary = all[i]
+			# "crossing" is the warning post at the railway, which bears the arm.
+			if f["kind"] != ("signal" if kind == "crossing" else kind) or b.hurt.has(i) or (kind == "signal" and f.has("bears")) or (kind == "crossing" and not f.has("bears")):
+				continue
+			var stands: Transform3D = b._stands(f)
+			var mid: Vector3 = stands * Vector3(f["middle"])
+			mid.y = 0.02
+			for turn in 8:
+				var way: Vector3 = stands.basis * (Vector3.RIGHT if f["size"].x < f["size"].z else Vector3.BACK).rotated(Vector3.UP, turn * PI / 4.0)
+				if maxf(f["size"].x, f["size"].z) > 1.0 and turn % 4 != 0:
+					continue
+				var from := mid - way * 9.0
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = BoxShape3D.new()
+				q.shape.size = Vector3(2.4, 1.0, 22.0 if f["size"][f["size"].max_axis_index()] < 3.2 and not kind in ["board", "crossing"] else 13.4)
+				q.transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)), mid - way * (2.0 if q.shape.size.z > 20.0 else 6.4) + Vector3(0, 1.0, 0))
+				q.exclude = [car.get_rid(), f["body"].get_rid()]
+				if g.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() and g.world.water_at(from).is_empty():
+					return [i, way, mid]
+		return []
+	var drive_at := func(spot: Array, speed: float, seconds: float) -> void:
+		car.global_position = spot[2] - spot[1] * (float(car.spec["half"]) + 1.0 + speed * 0.12)
+		car.rotation.y = atan2(spot[1].x, spot[1].z)
+		car.slip = 0.0
+		car.speed = speed
+		car.reset_physics_interpolation()
+		await wait(seconds)
+	for kind: String in ["lamp", "signal", "crossing", "sign", "post", "wire", "rail", "wood", "board", "arm"]:
+		if kind == "arm":
+			for bar: Dictionary in g.world.barriers:  # They are only solid while a train comes.
+				bar["shape"].disabled = false
+			g.city.trains.process_mode = Node.PROCESS_MODE_DISABLED
+			await physics_frame
+		var spot: Array = run_up.call(kind)
+		if spot.is_empty():
+			check(false, "room to drive at a %s" % kind)
+			continue
+		var i: int = spot[0]
+		var f: Dictionary = all[i]
+		car.state.merge({"dents": 0.0, "engine": 100.0, "fuel": 30.0}, true)
+		await drive_at.call(spot, 2.2, 1.4)
+		var past: float = (car.global_position - spot[2]).dot(spot[1])
+		check(not b.hurt.has(i) and past < 0.0, "%s: a slow touch is stopped (%.1f m)" % [kind, past])
+		var needs := sqrt(2.0 * float(b.KINDS[f["kind"]]["hold"]) / 1300.0)
+		if needs > 4.0:
+			await drive_at.call(spot, needs * 0.8, 1.2)
+			past = (car.global_position - spot[2]).dot(spot[1])
+			check(b.hurt.has(i) and not b.hurt[i]["broken"] and past < 0.0 and (f["node"].global_basis.y.angle_to(Vector3.UP) > 0.05), "%s: a knock at %.0f km/h leaves it leaning %.0f degrees" % [kind, needs * 0.8 * 3.6, rad_to_deg(f["node"].global_basis.y.angle_to(Vector3.UP))])
+			check(not b.mend(i), "%s: not mended while the car stands there" % kind)
+			car.global_position += spot[1] * -8.0
+			b.mend(i)
+			check(not b.hurt.has(i) and f["node"].global_basis.y.angle_to(Vector3.UP) < 0.01, "%s: it can be mended" % kind)
+		car.state["dents"] = 0.0
+		await drive_at.call(spot, 14.0, 0.35)
+		var broke: bool = b.hurt.get(i, {}).get("broken", false)
+		past = (car.global_position - spot[2]).dot(spot[1])
+		check(broke and f["body"].collision_layer == 0 and not f["node"].visible, "%s: at 50 km/h it breaks" % kind)
+		check(past > -1.0 and car.speed < 14.0 and car.speed > 2.0, "%s: the car goes on, slower (%.1f m/s, %.1f m)" % [kind, car.speed, past])
+		check(float(car.state["dents"]) > 0.0 or kind in ["board", "arm"], "%s: it leaves a mark on the car (%.1f)" % [kind, car.state["dents"]])
+		if not broke:
+			continue
+		if f.has("light"):
+			check(float(f["light"].get_meta("power")) == 0.0, "lamp: its light is out")
+		var bits: Array = b.hurt[i]["pieces"]
+		if f.has("bears"):
+			check(b.hurt[f["bears"]]["broken"], "crossing: its arm falls with it")
+		car.speed = 0.0
+		for n in 25:
+			await wait(0.2)
+			if n > 4 and bits.all(func(r: RigidBody3D) -> bool: return r.sleeping):
+				break
+		check(bits.size() > 0 and bits.all(func(r: RigidBody3D) -> bool: return r.global_position.y < 1.4 and r.global_position.y > -4.0 and r.linear_velocity.length() < 2.0), "%s: %d pieces come to rest (%s)" % [kind, bits.size(), bits.map(func(r: RigidBody3D) -> String: return "%.1f up, %.1f m away" % [r.global_position.y, r.global_position.distance_to(spot[2])])])
+		if g.rides.mode != "drive":
+			check(false, "still at the wheel")
+			g.rides._drive()
+	# The wreckage lies in the way, and the car drives on over it.
+	var lamp: Array = run_up.call("lamp")
+	await drive_at.call(lamp, 14.0, 3.0)
+	await drive_at.call(lamp, 8.0, 0.8)
+	check((car.global_position - lamp[2]).dot(lamp[1]) > 1.0, "a fallen lamp does not hold the car up")
+	# Along a fence one only scrapes.
+	var wire: Array = run_up.call("wire")
+	var along: Vector3 = (wire[1] as Vector3).cross(Vector3.UP)
+	var broken_then: int = b.hurt.size()
+	car.global_position = wire[2] - wire[1] * (float(car.spec["wide"]) + 0.16) - along * 3.0
+	car.rotation.y = atan2(along.x, along.z) + 0.06 * signf(along.cross(wire[1]).y)
+	car.speed = 9.0
+	await wait(0.6)
+	check(b.hurt.size() == broken_then, "scraping along a fence does not tear it down")
+	# Two wheels are too light for a lamp, and the rider flies.
+	g.city.garage.list.append({"kind": "scooter", "color": "a83232", "fuel": 8.0, "engine": 100.0, "tyres": 100.0, "brakes": 100.0, "dents": 0.0, "dirt": 0.0, "km": 0.0, "ups": {}})
+	car.speed = 0.0
+	g.rides.release(car.global_position + Vector3(0, 0.1, 0) - car.basis.x * 2.0)
+	car.global_position = Vector3(1.75, 0.02, 60)
+	var bike: CharacterBody3D = g.rides.new_car(g.city.garage.list[-1])
+	g.rides.car = bike
+	g.rides._drive()
+	await wait(0.2)
+	var other: Array = run_up.call("lamp")
+	bike.global_position = other[2] - other[1] * 3.5
+	bike.rotation.y = atan2(other[1].x, other[1].z)
+	bike.speed = 11.0
+	await wait(0.8)
+	check(not b.hurt.get(other[0], {}).get("broken", false) and g.rides.mode == "", "a scooter does not fell a lamp, and its rider is thrown off (%s, %.1f m/s, %.1f m)" % [g.rides.mode, bike.speed, (bike.global_position - other[2]).dot(other[1])])
+	await wait(5.0)
+	# Mended when nobody is near, and overnight. Nothing of it goes into the save.
+	check(not str(gs.city).contains("frail"), "broken things are not saved")
+	b.morning()
+	check(b.hurt.keys() == [other[0]], "not where a vehicle has been left")
+	bike.global_position = car.global_position + Vector3(0, 0, 8)
+	b.mend(other[0])
+	for i in all.size():  # One of everything, all over the city.
+		if i % 60 == 0:
+			b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
+			b._break(i, all[i], b.hurt[i], Vector3.RIGHT, 10.0, b._stands(all[i]).origin)
+	await wait(1.2)
+	check(b.pieces.size() <= b.MOST and b.hurt.size() > 8, "never more loose pieces than the computer can bear (%d)" % b.pieces.size())
+	var gone: Array = b.hurt.keys()
+	b.time += 1000.0
+	g.player.global_position = Vector3(1.75, 0.1, 60)
+	b._tidy()
+	var near: Array = b.hurt.keys()
+	check(near.size() < gone.size() and near.all(func(k: int) -> bool: return b._stands(all[k]).origin.distance_to(g.player.global_position) <= b.FAR), "out of sight it is mended (%d of %d)" % [gone.size() - near.size(), gone.size()])
+	b.morning()
+	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f["node"].visible and f["body"].collision_layer & 1 == 1), "by morning everything stands again")
+	await wait(1.2)
+	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion()), "and the wreckage is gone")
 
 ## A bout won, a bout lost, and a race that is fair to run.
 func sports() -> void:

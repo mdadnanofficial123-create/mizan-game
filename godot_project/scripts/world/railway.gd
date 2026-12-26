@@ -114,10 +114,10 @@ static func _track(w: Node3D, from: float, to: float) -> void:
 		_crossing(w, cross)
 
 static func _fence(n: Node3D, x: float, long: float, m: Material) -> void:
-	for y: float in [0.45, 0.8, 1.15]:
-		Kit.box(n, Vector3(0.04, 0.04, long), Vector3(x, y, 0), m)
-	Kit.box(n, Vector3(0.09, 1.25, 0.09), Vector3(x, 0.62, long / 2.0 - 0.1), m)
-	Kit.block(n, Vector3(0.2, 2.2, long), Vector3(x, 1.1, 0))
+	n.get_parent().frail("wire", Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)), Vector3(0.2, 2.2, long), Vector3(0, 1.1, 0), func(q: Node3D) -> void:
+		for y: float in [0.45, 0.8, 1.15]:
+			Kit.box(q, Vector3(0.04, 0.04, long), Vector3(0, y, 0), m)
+		Kit.box(q, Vector3(0.09, 1.25, 0.09), Vector3(0, 0.62, long / 2.0 - 0.1), m), n)
 
 static func _crossing(w: Node3D, d: float) -> void:
 	var c: Vector3 = at(d)[0]
@@ -126,16 +126,18 @@ static func _crossing(w: Node3D, d: float) -> void:
 		Kit.box(w, Vector3(0.9, 0.1, 6.6), c + Vector3((i - 1) * 0.95, 0.26, 0), Kit.mat(Color("6f5a48")))
 	for s: float in [-1.0, 1.0]:
 		var p := c + Vector3(s * 4.2, 0, s * 4.0)
-		Kit.limb(w, p, p + Vector3(0, 3.0, 0), 0.07, 0.07, Kit.mat(Color("d9dbdb")), 8)
-		for r: float in [-0.7, 0.7]:
-			var bar := Kit.box(w, Vector3(0.06, 0.16, 1.3), p + Vector3(s * 0.08, 2.8, 0), Kit.mat(Color("c23b2e")))
-			bar.rotation.x = r
+		var post: Dictionary = w.frail("signal", Transform3D(Basis.IDENTITY, p), Vector3(0.16, 3, 0.16), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
+			Kit.limb(n, Vector3.ZERO, Vector3(0, 3.0, 0), 0.07, 0.07, Kit.mat(Color("d9dbdb")), 8)
+			for r: float in [-0.7, 0.7]:
+				Kit.box(n, Vector3(0.06, 0.16, 1.3), Vector3(s * 0.08, 2.8, 0), Kit.mat(Color("c23b2e"))).rotation.x = r)
 		var pole := Node3D.new()
 		pole.set_meta("moves", true)
 		pole.position = p + Vector3(0, 1.0, 0)
 		w.add_child(pole)
-		for i in 5:
-			Kit.box(pole, Vector3(0.09, 0.12, 1.5), Vector3(0, 0, -s * (0.9 + i * 1.5)), Kit.mat(Color("c23b2e") if i % 2 == 0 else Color("f1eee6")))
+		var arm := func(n: Node3D) -> void:
+			for i in 5:
+				Kit.box(n, Vector3(0.09, 0.12, 1.5), Vector3(0, 0, -s * (0.9 + i * 1.5)), Kit.mat(Color("c23b2e") if i % 2 == 0 else Color("f1eee6")))
+		arm.call(pole)
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		cs.shape = BoxShape3D.new()
@@ -146,6 +148,9 @@ static func _crossing(w: Node3D, d: float) -> void:
 		body.position = p + Vector3(0, 0.8, -s * 4.0)
 		pole.rotation.x = s * 1.4
 		w.barriers.append({"pole": pole, "side": s, "shape": cs})
+		# The arm hangs on the post: when the post goes, it falls too.
+		post["bears"] = w.frails.size()
+		w.frails.append({"kind": "arm", "node": pole, "body": body, "size": Vector3(0.3, 1.2, 7.6), "middle": Vector3(0, -0.2, -s * 4.0), "make": arm, "parts": []})
 
 static func _station(w: Node3D, s: Dictionary) -> void:
 	var a := at(s["d"])

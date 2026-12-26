@@ -131,20 +131,23 @@ static func _corner(w: Node3D, n: Vector2i) -> void:
 			Kit.box(w, Vector3(absf(side.x) * 11.8 + 0.18 * absf(out.x), 0.08, absf(side.z) * 11.8 + 0.18 * absf(out.z)), Roads.at(n) + out * 3.55 + Vector3(0, 0.04, 0), Kit.mat(KERB))
 
 static func _lamp(w: Node3D, pos: Vector3, over: Vector3) -> void:
-	var metal := Kit.mat(METAL, 0.5)
-	Kit.limb(w, pos, pos + Vector3(0, 0.7, 0), 0.12, 0.1, metal, 8)
-	Kit.limb(w, pos, pos + Vector3(0, 5.0, 0), 0.08, 0.05, metal, 8)
-	Kit.limb(w, pos + Vector3(0, 5.0, 0), pos + over + Vector3(0, 5.15, 0), 0.05, 0.04, metal, 6)
-	Kit.box(w, Vector3(0.5, 0.1, 0.5), pos + over + Vector3(0, 5.16, 0), metal)
-	Kit.box(w, Vector3(0.42, 0.04, 0.42), pos + over + Vector3(0, 5.1, 0), Kit.night_mat("street_lamp", Color("e6e2d6"), Color("ffdca4"), 2.5))
-	Kit.block(w, Vector3(0.25, 3, 0.25), pos + Vector3(0, 1.5, 0))
-	w._lamp(pos + over + Vector3(0, 4.7, 0), 2.4, 12.0)
+	w.frail("lamp", Transform3D(Basis.IDENTITY, pos), Vector3(0.25, 3, 0.25), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
+		var metal := Kit.mat(METAL, 0.5)
+		Kit.limb(n, Vector3.ZERO, Vector3(0, 0.7, 0), 0.12, 0.1, metal, 8)
+		Kit.limb(n, Vector3.ZERO, Vector3(0, 5.0, 0), 0.08, 0.05, metal, 8)
+		Kit.limb(n, Vector3(0, 5.0, 0), over + Vector3(0, 5.15, 0), 0.05, 0.04, metal, 6)
+		Kit.box(n, Vector3(0.5, 0.1, 0.5), over + Vector3(0, 5.16, 0), metal)
+		Kit.box(n, Vector3(0.42, 0.04, 0.42), over + Vector3(0, 5.1, 0), Kit.night_mat("street_lamp", Color("e6e2d6"), Color("ffdca4"), 2.5)))["light"] = w._lamp(pos + over + Vector3(0, 4.7, 0), 2.4, 12.0)
 
 static func _street_names(w: Node3D, c: Vector3, one: String, two: String) -> void:
-	Kit.limb(w, c, c + Vector3(0, 3.0, 0), 0.04, 0.04, Kit.mat(METAL, 0.5), 6)
-	Kit.block(w, Vector3(0.15, 3, 0.15), c + Vector3(0, 1.5, 0))
-	for n: Array in [[one, 2.85, 0.0], [two, 2.55, PI / 2]]:
-		w.sign_board(c + Vector3(0, n[1], 0) + Vector3(0.6, 0, 0).rotated(Vector3.UP, n[2]), n[2], n[0], Vector2(1.4, 0.26), Color("1f6b52"), true)
+	var names := [[one, 2.85, 0.0], [two, 2.55, PI / 2]]
+	var place := func(n: Array) -> Vector3: return Vector3(0, n[1], 0) + Vector3(0.6, 0, 0).rotated(Vector3.UP, n[2])
+	w.frail("sign", Transform3D(Basis.IDENTITY, c), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
+		Kit.limb(q, Vector3.ZERO, Vector3(0, 3.0, 0), 0.04, 0.04, Kit.mat(METAL, 0.5), 6)
+		for n: Array in names:
+			w.board(q, place.call(n), n[2], n[0], Vector2(1.4, 0.26), Color("1f6b52"), true))
+	for n: Array in names:
+		w.signs.append({"pos": c + place.call(n), "yaw": n[2], "size": Vector2(1.4, 0.26), "text": n[0], "both": true})
 
 static func stop_place(s: Dictionary) -> Vector3:
 	return Roads.lane(s["a"], s["b"], s["s"]) + Roads.right_of(Roads.heading(s["a"], s["b"])) * 3.4
@@ -164,6 +167,8 @@ static func _bus_stop(w: Node3D, s: Dictionary) -> void:
 	Kit.box(n, Vector3(2.4, 0.08, 0.35), Vector3(0, 0.48, -0.25), Kit.mat(Color("8a6748")), true)
 	for x: float in [-0.9, 0.9]:
 		Kit.box(n, Vector3(0.08, 0.45, 0.25), Vector3(x, 0.23, -0.25), metal)
-	Kit.limb(n, Vector3(2.4, 0, 0.6), Vector3(2.4, 2.8, 0.6), 0.04, 0.04, metal, 6)
-	w.sign_board(n.position + n.basis * Vector3(2.4, 2.6, 0.62), n.rotation.y, s["name"], Vector2(1.1, 0.42), Color("2f7d6b"))
+	w.frail("sign", n.transform * Transform3D(Basis.IDENTITY, Vector3(2.4, 0, 0.6)), Vector3(0.12, 2.8, 0.12), Vector3(0, 1.4, 0), func(q: Node3D) -> void:
+		Kit.limb(q, Vector3.ZERO, Vector3(0, 2.8, 0), 0.04, 0.04, metal, 6)
+		w.board(q, Vector3(0, 2.6, 0.02), 0.0, s["name"], Vector2(1.1, 0.42), Color("2f7d6b")))
+	w.signs.append({"pos": n.position + n.basis * Vector3(2.4, 2.6, 0.62), "yaw": n.rotation.y, "size": Vector2(1.1, 0.42), "text": s["name"], "both": false})
 	w._place(s["id"], stop_place(s), 1.9, 2.6)

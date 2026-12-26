@@ -15,7 +15,7 @@ Every building of the city can now be entered.
 Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges,
 furniture and equipment in every room. All furniture that stands in a room now stops you.
 Next, in this order: voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
-resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+resting under trees, a bigger world with a natural edge and a drawn map, then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -211,6 +211,9 @@ WHAT WORKS TODAY
   school are no larger inside than they need (Rooms.ROOMY); a wall closes the rest. Shelves, tables and benches fill the middle.
   Still from code: bookcases, the opening fridge and wardrobe of the own home, shower, hospital and gym machines, goods on shelves. Homes and
   halls have new furniture but the same plan. An exported game must include *.bin files.
+- Built 27 December (bot-tested and seen in pictures, not played): street lamps, traffic lights, street and bus stop signs, hoops, road barriers, the level
+  crossing, railway, river and farm fences lean or break when a vehicle hits them hard enough for its weight (systems/breakage.gd).
+  Only the player's vehicles break them. Benches, bins, trees, stalls, bus shelters and garden walls do not break. A broken traffic light still rules the traffic.
 - Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:

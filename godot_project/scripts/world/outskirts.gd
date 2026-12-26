@@ -471,14 +471,17 @@ static func _fence(w: Node3D, r: Rect2, rails: int) -> void:
 	var b := r.end
 	for side: Array in [[Vector2(a.x, a.y), Vector2(b.x, a.y)], [Vector2(a.x, b.y), Vector2(b.x, b.y)], [Vector2(a.x, a.y), Vector2(a.x, b.y)], [Vector2(b.x, a.y), Vector2(b.x, b.y)]]:
 		var long: float = side[0].distance_to(side[1])
-		var mid: Vector2 = (side[0] + side[1]) / 2.0
 		var across: bool = side[0].y == side[1].y
-		for y in rails:
-			Kit.box(w, Vector3(long, 0.1, 0.06) if across else Vector3(0.06, 0.1, long), Vector3(mid.x, 0.5 + y * 0.45, mid.y), wood)
-		Kit.block(w, Vector3(long, 1.1, 0.12) if across else Vector3(0.12, 1.1, long), Vector3(mid.x, 0.55, mid.y))
-		for i in int(long / 3.0) + 1:
-			var p: Vector2 = side[0].lerp(side[1], minf(i * 3.0 / long, 1.0))
-			Kit.box(w, Vector3(0.12, 1.1, 0.12), Vector3(p.x, 0.55, p.y), wood)
+		var count := ceili(long / 3.0)
+		for i in count:  # Panels of up to 3 metres, each with the post at its start.
+			var from := i * 3.0
+			var wide := minf(3.0, long - from)
+			var p: Vector2 = side[0].lerp(side[1], (from + wide / 2.0) / long)
+			w.frail("wood", Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.y)), Vector3(wide, 1.1, 0.12) if across else Vector3(0.12, 1.1, wide), Vector3(0, 0.55, 0), func(n: Node3D) -> void:
+				for y in rails:
+					Kit.box(n, Vector3(wide, 0.1, 0.06) if across else Vector3(0.06, 0.1, wide), Vector3(0, 0.5 + y * 0.45, 0), wood)
+				for s: float in ([-1.0, 1.0] if i == count - 1 else [-1.0]):
+					Kit.box(n, Vector3(0.12, 1.1, 0.12), Vector3(s * wide / 2.0, 0.55, 0) if across else Vector3(0, 0.55, s * wide / 2.0), wood))
 
 # --- Hills and forest --------------------------------------------------------
 

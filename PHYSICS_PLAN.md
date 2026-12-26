@@ -1,0 +1,33 @@
+# Physics and mechanics: plan
+
+The user's list of 27 December 2026, split by what is quick, safe and does not overlap with the new human bodies.
+Limits set by the user: nothing that works may break, easy and quick things first, heavy things wait.
+Every piece is a module of its own in `scripts/systems/` or `scripts/world/`, is tested by all bots, and is committed on its own.
+Surface types and materials stand in one table that all modules read.
+
+## Now, in this order
+
+| Piece | State |
+|---|---|
+| 1. Lamps, poles, signs, traffic lights and fences break | Built. See `systems/breakage.gd`, bot `breaks` |
+| 2. Vehicles: suspension, weight transfer, grip by surface and rain, gears, damage to parts | Not started |
+| 3. Glass breaks; doors and furniture only where cheap; debris limited in number | Not started |
+| 4. Objects: pick up, throw, push, drag, stack; behaviour by material | Not started |
+| 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Not started |
+| 6. Wind on trees and light objects | Not started |
+
+## Waits for the new bodies and the recorded motion
+
+Ragdoll, stumbling and recovery, balance, foot placement, reactions and walking of people. Animals may come after piece 6.
+
+## Parked: heavy or large
+
+Terrain that deforms, ruts, snow. Walls that break, collapse. Fire that spreads, heat damage. Live cloth and hair. Ropes, cables, chains.
+
+## Frame time
+
+Measured with `GROUP=fps` of `tests/shots.gd`, 1280x720, five places by day and at night.
+
+| After piece | Average fps | Slowest 1% |
+|---|---|---|
+| 1. Breakables | 176-207 | 92-139 |

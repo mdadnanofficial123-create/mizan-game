@@ -55,12 +55,13 @@ All paths are inside `godot_project/`.
 | People, their places and lines | `data/family.json` |
 | Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
 | Life state, saves, memory of choices | `autoload/game_state.gd` |
-| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director`, `body`, `harm`, `impact`, `wreck`, `meals`, `gym`, `homes`, `trains`, `flights`, `boats`, `arms`, `grapple`, `theft`. Each is a module of its own |
+| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director`, `body`, `harm`, `impact`, `wreck`, `meals`, `gym`, `homes`, `trains`, `flights`, `boats`, `arms`, `grapple`, `theft`, `breakage`. Each is a module of its own |
 | Encounters | `data/encounters.json`, `scripts/systems/director.gd` |
 | Homes, friends, rumours | `scripts/systems/folk.gd` |
 | Health, stamina, falls | `scripts/systems/body.gd`, `scripts/world/tumble.gd` |
 | Wounds, blood, death | `scripts/systems/harm.gd`, `scripts/world/wounds.gd`, `scripts/ui/harm_bars.gd` |
 | Vehicles hitting people, damage, fire | `scripts/systems/impact.gd`, `wreck.gd` |
+| Breaking lamps, poles, signs, traffic lights and fences | `scripts/systems/breakage.gd`: `KINDS` holds how much energy each takes, `WEIGHT` the weight of vehicles. The city makes such a thing with `world.frail(kind, at, size, middle, build)`; `merge_since` remembers where it lies in the joined mesh, so that it can be taken out and put back. Mended out of sight after 3 minutes or by morning, never saved. Bot `breaks`; `tests/breaks.gd` (needs a window, `SHOT_DIR`) takes pictures |
 | Grappling, things as weapons, stealing | `scripts/systems/grapple.gd`, `arms.gd`, `theft.gd`, `scripts/world/brawl.gd` (movements) |
 | Homes to visit | `scripts/world/house.gd`, `scripts/systems/homes.gd` |
 | Railway, trains | `scripts/world/railway.gd`, `scripts/systems/trains.gd` |
@@ -201,7 +202,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

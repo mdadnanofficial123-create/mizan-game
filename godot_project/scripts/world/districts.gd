@@ -146,12 +146,12 @@ static func _school_plot(w: Node3D) -> void:
 		w._flat(Vector2(15, 0.1), Vector3(-72, 0, -19 + s * 5.4), Streets.PAINT, 0.036)
 		w._flat(Vector2(0.1, 11), Vector3(-72 + s * 7.4, 0, -19), Streets.PAINT, 0.036)
 		var hoop := Vector3(-72 + s * 7.0, 0, -19)
-		Kit.limb(w, hoop, hoop + Vector3(0, 2.9, 0), 0.07, 0.07, Kit.mat(Color("3b4046")), 7)
-		Kit.block(w, Vector3(0.2, 3, 0.2), hoop + Vector3(0, 1.5, 0))
-		Kit.box(w, Vector3(0.06, 0.8, 1.2), hoop + Vector3(-s * 0.1, 3.0, 0), Kit.mat(Color("f1eee6")))
-		for i in 10:
-			var a := TAU * i / 10.0
-			Kit.box(w, Vector3(0.12, 0.03, 0.04), hoop + Vector3(-s * 0.42 + cos(a) * 0.24, 2.75, sin(a) * 0.24), Kit.mat(Color("d9772f"))).rotation.y = -a + PI / 2
+		w.frail("post", Transform3D(Basis.IDENTITY, hoop), Vector3(0.2, 3, 0.2), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
+			Kit.limb(n, Vector3.ZERO, Vector3(0, 2.9, 0), 0.07, 0.07, Kit.mat(Color("3b4046")), 7)
+			Kit.box(n, Vector3(0.06, 0.8, 1.2), Vector3(-s * 0.1, 3.0, 0), Kit.mat(Color("f1eee6")))
+			for i in 10:
+				var a := TAU * i / 10.0
+				Kit.box(n, Vector3(0.12, 0.03, 0.04), Vector3(-s * 0.42 + cos(a) * 0.24, 2.75, sin(a) * 0.24), Kit.mat(Color("d9772f"))).rotation.y = -a + PI / 2)
 	if w.wide:
 		Rooms.build(w, Vector3(-55, 0, -26), 17, 11, 0, {"id": "school", "name": "Noor Street School", "kind": "class", "color": "d9c9a5", "sign": "7c2f3d", "high": 7.2, "plain": true, "keeper": "woman", "who": "teacher", "hours": [7, 17]})
 	else:
@@ -160,8 +160,11 @@ static func _school_plot(w: Node3D) -> void:
 	if not w.wide:
 		_door(w, Vector3(-55, 0, -20.45), 0.0, Color("3f6f8c"))
 	w.sign_board(Vector3(-55, 4.4, -20.4), 0.0, "Noor Street School", Vector2(6.4, 0.8), Color("7c2f3d"))
-	w.sign_board(Vector3(-49.5, 1.4, -8.6), 0.0, "Visitors welcome" if w.wide else "Opens next term", Vector2(2.6, 0.6), Color("3f6f8c"))
-	Kit.limb(w, Vector3(-49.5, 0, -8.65), Vector3(-49.5, 1.4, -8.65), 0.05, 0.05, Kit.mat(Color("3b4046")), 6)
+	var words := "Visitors welcome" if w.wide else "Opens next term"
+	w.frail("sign", Transform3D(Basis.IDENTITY, Vector3(-49.5, 0, -8.65)), Vector3(0.12, 1.4, 0.12), Vector3(0, 0.7, 0), func(n: Node3D) -> void:
+		w.board(n, Vector3(0, 1.4, 0.05), 0.0, words, Vector2(2.6, 0.6), Color("3f6f8c"))
+		Kit.limb(n, Vector3.ZERO, Vector3(0, 1.4, 0), 0.05, 0.05, Kit.mat(Color("3b4046")), 6))
+	w.signs.append({"pos": Vector3(-49.5, 1.4, -8.6), "yaw": 0.0, "size": Vector2(2.6, 0.6), "text": words, "both": false})
 	for x: float in [-60.0, -50.0]:
 		w._tree(Vector3(x, 0, -13), 3.3, "palm")
 
@@ -352,11 +355,16 @@ static func _riverside(w: Node3D) -> void:
 		var mid := Vector3((part.x + part.y) / 2.0, 0, 99.75)
 		var long := part.y - part.x
 		Kit.box(w, Vector3(long, 0.3, 0.5), mid + Vector3(0, 0.15, 0), Kit.mat(Color("bdb5a3")))
-		Kit.block(w, Vector3(long, 1.1, 0.3), mid + Vector3(0, 0.55, 0))
-		for y: float in [0.65, 1.05]:
-			Kit.box(w, Vector3(long, 0.06, 0.06), mid + Vector3(0, y, 0), rail)
-		for i in int(long / 4.0) + 1:
-			Kit.box(w, Vector3(0.07, 0.8, 0.07), Vector3(part.x + i * 4.0, 0.65, 99.75), rail)
+		Kit.block(w, Vector3(long, 0.3, 0.3), mid + Vector3(0, 0.15, 0))
+		# Panels of 4 metres, each with the post at its western end.
+		for i in ceili(long / 4.0):
+			var wide_ := minf(4.0, long - i * 4.0)
+			var ends := [-1.0, 1.0] if (i + 1) * 4.0 >= long else [-1.0]
+			w.frail("rail", Transform3D(Basis.IDENTITY, Vector3(part.x + i * 4.0 + wide_ / 2.0, 0, 99.75)), Vector3(wide_, 0.8, 0.3), Vector3(0, 0.7, 0), func(n: Node3D) -> void:
+				for y: float in [0.65, 1.05]:
+					Kit.box(n, Vector3(wide_, 0.06, 0.06), Vector3(0, y, 0), rail)
+				for s: float in ends:
+					Kit.box(n, Vector3(0.07, 0.8, 0.07), Vector3(s * wide_ / 2.0, 0.65, 0), rail))
 	var plank := Kit.mat(Color("8a6748"))
 	var ramp := Kit.box(w, Vector3(8, 0.12, 2.1), Vector3(-10, -0.2, 101.0), plank, true)
 	ramp.rotation.x = 0.145

@@ -134,7 +134,7 @@ list, not yet picked off the stall by hand, and the driver's fall was tested but
 - [x] Every vehicle can be used, planes included.
 - [x] Meters for tiredness and the other needs on the screen, and they change how the game plays. A line of text is not enough.
 - [x] Fat and muscle change with food, water and exercise, and the body shows it.
-- [ ] Fences, steel fences, poles and traffic signs can be broken.
+- [x] Fences, steel fences, poles and traffic signs can be broken (27 December 2026, by the player's vehicles; the big boards on the footbridge stay).
 - [x] Esc opens a short pause menu, and all settings move to a settings menu of their own.
 - [x] Control mapping: every key can be changed in the settings.
 - [x] Content options that can be turned on and off, such as whether people can be killed and animals hit.
