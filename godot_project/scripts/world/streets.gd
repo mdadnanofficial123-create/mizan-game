@@ -4,6 +4,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Roads := preload("res://scripts/world/roads.gd")
+const StreetKit := preload("res://scripts/world/street_kit.gd")
 
 const ASPHALT := Color("55585d")
 const PAVING := Color("b3aea3")
@@ -111,7 +112,7 @@ static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:
 		var at := from + d * (length * (i + 0.8) / (count + 0.6))
 		if absf(at.x) < 34.0 and absf(at.z) < 1.0 and s > 0.0 and at.x > 0.0:
 			continue
-		_lamp(w, at + side * s * 4.0, -side * s * 1.2)
+		_lamp(w, at + side * s * 4.0, -side * s * 1.2, -d * s, i, count)
 
 ## A flat road bridge over the river.
 static func _bridge(w: Node3D, x: float) -> void:
@@ -130,22 +131,28 @@ static func _corner(w: Node3D, n: Vector2i) -> void:
 			var side := Roads.right_of(out)
 			Kit.box(w, Vector3(absf(side.x) * 11.8 + 0.18 * absf(out.x), 0.08, absf(side.z) * 11.8 + 0.18 * absf(out.z)), Roads.at(n) + out * 3.55 + Vector3(0, 0.04, 0), Kit.mat(KERB))
 
-static func _lamp(w: Node3D, pos: Vector3, over: Vector3) -> void:
-	w.frail("lamp", Transform3D(Basis.IDENTITY, pos), Vector3(0.25, 3, 0.25), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
-		var metal := Kit.mat(METAL, 0.5)
-		Kit.limb(n, Vector3.ZERO, Vector3(0, 0.7, 0), 0.12, 0.1, metal, 8)
-		Kit.limb(n, Vector3.ZERO, Vector3(0, 5.0, 0), 0.08, 0.05, metal, 8)
-		Kit.limb(n, Vector3(0, 5.0, 0), over + Vector3(0, 5.15, 0), 0.05, 0.04, metal, 6)
-		Kit.box(n, Vector3(0.5, 0.1, 0.5), over + Vector3(0, 5.16, 0), metal)
-		Kit.box(n, Vector3(0.42, 0.04, 0.42), over + Vector3(0, 5.1, 0), Kit.night_mat("street_lamp", Color("e6e2d6"), Color("ffdca4"), 2.5)))["light"] = w._lamp(pos + over + Vector3(0, 4.7, 0), 2.4, 12.0)
+## The old quarter and the bazaar keep their iron lanterns.
+static func _old(p: Vector3) -> bool:
+	return Roads.wide and p.x < 6.0 and p.z < -82.0
+
+## `towards` is where the drivers on this side come from. Here and there the mast carries a sign for them.
+static func _lamp(w: Node3D, pos: Vector3, over: Vector3, towards: Vector3, i: int, count: int) -> void:
+	var turn := Transform3D(Basis(Vector3.UP, atan2(over.x, over.z)), Vector3.ZERO)
+	var pieces := [["lamp_old" if _old(pos) else "lamp", turn]]
+	var luck := absi(hash(Vector2i(pos.round().x, pos.round().z)))
+	if i < 2 and count > 2 and luck % 3 != 0:
+		pieces.append(["plate_" + (["limit", "nopark", "limit", "stopno", "warn"][luck / 3 % 5] as String), Transform3D(Basis(Vector3.UP, atan2(towards.x, towards.z)), Vector3(0, 2.62, 0))])
+	StreetKit.stand(w, "lamp", pieces, Transform3D(Basis.IDENTITY, pos), Vector3(0.25, 3, 0.25), Vector3(0, 1.5, 0))["light"] = w._lamp(pos + over + Vector3(0, 4.7, 0), 2.4, 12.0)
 
 static func _street_names(w: Node3D, c: Vector3, one: String, two: String) -> void:
 	var names := [[one, 2.85, 0.0], [two, 2.55, PI / 2]]
 	var place := func(n: Array) -> Vector3: return Vector3(0, n[1], 0) + Vector3(0.6, 0, 0).rotated(Vector3.UP, n[2])
-	w.frail("sign", Transform3D(Basis.IDENTITY, c), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
-		Kit.limb(q, Vector3.ZERO, Vector3(0, 3.0, 0), 0.04, 0.04, Kit.mat(METAL, 0.5), 6)
+	var f: Dictionary = w.frail("sign", Transform3D(Basis.IDENTITY, c), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(q: Node3D) -> void:
+		StreetKit.piece(q, "names", Transform3D.IDENTITY, ["post"])
 		for n: Array in names:
-			w.board(q, place.call(n), n[2], n[0], Vector2(1.4, 0.26), Color("1f6b52"), true))
+			StreetKit.piece(q, "names", Transform3D(Basis(Vector3.UP, n[2]), Vector3(0, n[1], 0)), ["blade"])
+			StreetKit.write(q, n[0], Vector2(1.3, 0.24), place.call(n), n[2], 0.017, true))
+	StreetKit.share(w, f)
 	for n: Array in names:
 		w.signs.append({"pos": c + place.call(n), "yaw": n[2], "size": Vector2(1.4, 0.26), "text": n[0], "both": true})
 
@@ -168,8 +175,7 @@ static func _bus_stop(w: Node3D, s: Dictionary) -> void:
 		Kit.box(q, Vector3(2.4, 0.08, 0.35), Vector3(0, 0.48, 0), Kit.mat(Color("8a6748")))
 		for x: float in [-0.9, 0.9]:
 			Kit.box(q, Vector3(0.08, 0.45, 0.25), Vector3(x, 0.23, 0), metal), n)
-	w.frail("sign", n.transform * Transform3D(Basis.IDENTITY, Vector3(2.4, 0, 0.6)), Vector3(0.12, 2.8, 0.12), Vector3(0, 1.4, 0), func(q: Node3D) -> void:
-		Kit.limb(q, Vector3.ZERO, Vector3(0, 2.8, 0), 0.04, 0.04, metal, 6)
-		w.board(q, Vector3(0, 2.6, 0.02), 0.0, s["name"], Vector2(1.1, 0.42), Color("2f7d6b")))
+	StreetKit.stand(w, "sign", [["bus_flag", Transform3D.IDENTITY]], n.transform * Transform3D(Basis.IDENTITY, Vector3(2.4, 0, 0.6)), Vector3(0.12, 2.8, 0.12), Vector3(0, 1.4, 0),
+		func(q: Node3D) -> void: StreetKit.write(q, s["name"], Vector2(1.04, 0.36), Vector3(0, 2.6, 0.0), 0.0, 0.056))
 	w.signs.append({"pos": n.position + n.basis * Vector3(2.4, 2.6, 0.62), "yaw": n.rotation.y, "size": Vector2(1.1, 0.42), "text": s["name"], "both": false})
 	w._place(s["id"], stop_place(s), 1.9, 2.6)

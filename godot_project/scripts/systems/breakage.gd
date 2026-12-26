@@ -171,6 +171,10 @@ func _touch(f: Dictionary, stands: Transform3D, c: CharacterBody3D) -> Vector3:
 ## Takes the thing out of the big mesh of its street, or puts it back.
 func _hide(f: Dictionary, gone: bool) -> void:
 	for part: Dictionary in f["parts"]:
+		if part.has("multi"):  # One of many alike, see street_kit.gd.
+			var place: Transform3D = part["place"]
+			part["multi"].set_instance_transform(part["at"], Transform3D(Basis.from_scale(Vector3.ZERO), place.origin) if gone else place)
+			continue
 		var mesh: ArrayMesh = part["mesh"]
 		var points: PackedVector3Array = part["points"]
 		var bytes := points.to_byte_array()

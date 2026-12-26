@@ -16,6 +16,7 @@ const Roads := preload("res://scripts/world/roads.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
+const StreetKit := preload("res://scripts/world/street_kit.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Masjid := preload("res://scripts/world/masjid.gd")
 const Shops := preload("res://scripts/world/shops.gd")
@@ -80,6 +81,7 @@ var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spo
 var barriers: Array[Dictionary] = []  # The poles of the level crossing.
 var ground := preload("res://scripts/world/ground.gd").new()  # Which surface lies where.
 var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehicle can break: see frail() and systems/breakage.gd.
+var street := []  # Pieces of the street until StreetKit.draw(): [piece, part, place, breakable thing or null].
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
 var outer := []  # Where the city ends: [west, east, north, south].
@@ -116,6 +118,7 @@ func build() -> void:
 	traffic.setup(Soundscape.looped("engine"))
 	Fittings.build(self)
 	_things()
+	StreetKit.draw(self)
 	# On the maps the open country and the river lie under the roads and bridges, and walls over floors.
 	var country := func(s: Dictionary) -> bool: return s["size"].x * s["size"].y > 9000.0
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))

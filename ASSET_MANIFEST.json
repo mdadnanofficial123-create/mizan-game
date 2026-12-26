@@ -456,5 +456,16 @@
       0
     ],
     "notes": "Pictures of skin, cloth and hair in layers, shared by all people. Made by tools/people_textures.py from MakeHuman asset packs (only pieces marked CC0 in the list and in their own files). Source packs: third_party/makehuman_packs, not in the repository, from the MakeHuman community asset pack page"
+  },
+  {
+    "id": "streets",
+    "blender_name": "pole_near, head_near, glow_near ... (parts differ by piece)",
+    "export_path": "godot_project/assets/ready/streets/*.glb",
+    "dimensions_m": [
+      0.34,
+      5.4,
+      1.5
+    ],
+    "notes": "Lamps, traffic lights, signs, poles (size given: one lamp). Made with tools/blender/streets.py. Own work"
   }
 ]
