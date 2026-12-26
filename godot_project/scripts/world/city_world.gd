@@ -4,6 +4,7 @@ extends Node3D
 ## closes the city to the south. North (-Z) is the qibla.
 ## Every interactable spot is registered in `places` by the id used in CHAPTERS.json.
 
+const Loading := preload("res://scripts/ui/loading.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Outskirts := preload("res://scripts/world/outskirts.gd")
 const Roads := preload("res://scripts/world/roads.gd")
@@ -70,16 +71,23 @@ func build() -> void:
 	if wide:
 		names.merge(Outskirts.NAMES)
 	rng.seed = 7
+	var done := 0
 	for part: Callable in [Streets.build.bind(self), Home.build.bind(self), Masjid.build.bind(self, Vector3(19, 0, -17)), Masjid.wudu_area.bind(self, Vector3(8.9, 0, -15)), Shops.shop.bind(self, Vector3(13, 0, 12)),
 		Shops.water_station.bind(self, Vector3(23, 0, 8.6)), _park.bind(Vector3(-19.5, 0, 20)), _road_works.bind(Vector3(31, 0, 0)), Skyline.build.bind(self), Skyline.far.bind(self)]:
 		var before := get_child_count()
 		part.call()
 		merge_since(before)
+		done += 1
+		Loading.step(0.05 + 0.01 * done, "Laying the streets")
+	Loading.step(0.17, "Building the districts")
 	Districts.build(self)
+	Loading.step(0.20, "Building the old quarter and the harbour")
 	if wide:
 		Outskirts.build(self)
+	Loading.step(0.50, "Lighting the windows")
 	_windows()
 	_bounds()
+	Loading.step(0.51, "Starting the traffic")
 	traffic = Traffic.new()
 	add_child(traffic)
 	traffic.setup(Soundscape.looped("engine"))

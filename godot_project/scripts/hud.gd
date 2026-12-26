@@ -16,6 +16,7 @@ var deen_high: ProgressBar
 var barakah: ProgressBar
 var purse: Label
 var clock: Label
+var date: Label
 var dots: Control
 var map: Control
 var city: Control
@@ -130,6 +131,8 @@ func _build_stats() -> void:
 func _build_map() -> void:
 	corner = _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
 	corner.add_theme_constant_override("separation", 4)
+	date = _text("", 12, Style.SOFT)
+	corner.add_child(date)
 	clock = _text("", 12)
 	corner.add_child(clock)
 	dots = PrayerDots.new()
@@ -319,6 +322,7 @@ func _process(_delta: float) -> void:
 	slow -= _delta
 	if slow <= 0.0:
 		slow = 0.3
+		_show_date()
 		dots.queue_redraw()
 		_show_signs()
 	# Dialogue uses the same area, so these lines step aside for it.
@@ -333,6 +337,11 @@ func _process(_delta: float) -> void:
 	bottom.offset_right = 410 if listing else 290
 	keys.visible = not talking and not listing
 	shade.visible = not talking and (banner.visible or toast_box.visible or prompt_box.visible)
+
+func _show_date() -> void:
+	var g: Node = missions.game if missions != null and is_instance_valid(missions.game) else null
+	date.text = "" if g == null else (g.city.date_text() if GameState.explore and g.city else "Age %d" % GameState.age())
+	date.visible = date.text != ""
 
 ## Short words for what the body says: tired, hungry, soaked. Nothing is shown while all is well.
 func _show_signs() -> void:

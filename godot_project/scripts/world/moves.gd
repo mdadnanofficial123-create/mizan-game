@@ -63,10 +63,18 @@ static func _late(bone: String) -> float:
 			return k[1]
 	return 0.0
 
+static var _sum := ""
+
 static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var body: String = sk.get_meta("body")
 	if _libraries.has(body):
 		return _libraries[body]
+	var file := _file(body)
+	if file != "" and FileAccess.file_exists(file):
+		var ready := ResourceLoader.load(file, "AnimationLibrary") as AnimationLibrary
+		if ready:
+			_libraries[body] = ready
+			return ready
 	var lib := AnimationLibrary.new()
 	var path := str(model.get_path_to(sk))
 	var old := body.begins_with("elder")
@@ -80,7 +88,32 @@ static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	for id: String in Strokes.IDS:
 		lib.add_animation(id, _clip(sk, path, Strokes.frames(id, H, hips / 0.56), true))
 	_libraries[body] = lib
+	_keep(lib, body, file)
 	return lib
+
+## Working out the clips takes most of a second for each body, so they are kept on the disk after the first time.
+## The name holds a sum of everything they are made from, so a change to a movement or a body makes new ones.
+static func _file(body: String) -> String:
+	if _sum == "":
+		for f: String in ["moves", "rig", "brawl", "strokes", "postures"]:
+			var md5 := FileAccess.get_md5("res://scripts/world/%s.gd" % f)
+			if md5 == "":
+				return ""  # An exported game has no such files. Then they are worked out each time.
+			_sum += md5
+	var model := FileAccess.get_md5("res://assets/ready/people/%s.glb" % body)
+	return "" if model == "" else "user://clips/%s_%s.res" % [body, (_sum + model + Engine.get_version_info()["string"]).md5_text().left(12)]
+
+static func _keep(lib: AnimationLibrary, body: String, file: String) -> void:
+	if file == "":
+		return
+	DirAccess.make_dir_recursive_absolute("user://clips")
+	for old: String in DirAccess.get_files_at("user://clips"):
+		if old.begins_with(body + "_") and not old.ends_with(".part.res") and old != file.get_file():
+			DirAccess.remove_absolute("user://clips/" + old)
+	# Written under another name first, so that nobody ever reads half a file.
+	var part := file.replace(".res", "_%d.part.res" % OS.get_process_id())
+	if ResourceSaver.save(lib, part) == OK:
+		DirAccess.rename_absolute(part, file)
 
 static func _clip(sk: Skeleton3D, path: String, frames: Array, loop: bool) -> Animation:
 	var a := Animation.new()

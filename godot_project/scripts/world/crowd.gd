@@ -2,6 +2,7 @@ extends Node3D
 ## The people of the city. Strangers walk the pavements, wait at the lights, sit, trade and talk, and
 ## some answer the adhan. Also moves the family members and tells the traffic who is on the road.
 
+const Loading := preload("res://scripts/ui/loading.gd")
 const Pavements := preload("res://scripts/world/pavements.gd")
 const Walker := preload("res://scripts/world/walker.gd")
 const Look := preload("res://scripts/world/character_look.gd")
@@ -116,6 +117,7 @@ func _person(type: String) -> Node3D:
 	n.set_meta("prays", t.get("prays", false))
 	n.set_meta("female", look.get("female", false))
 	strangers.append(n)
+	Loading.step(minf(0.90, 0.71 + 0.19 * strangers.size() / 110.0), "Sending people out into the streets")
 	return n
 
 func _wander(n: Node3D) -> void:

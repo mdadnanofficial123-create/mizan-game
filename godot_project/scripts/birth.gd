@@ -223,4 +223,4 @@ func _naming() -> void:
 	GameState.coins += int(home["coins"])
 	HonorManager.add_honor(float(home["deen"]))
 	await _fade(1.0, 0.9)
-	get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
+	load("res://scripts/ui/loading.gd").go(get_tree(), "res://scenes/courtyard.tscn", "Seven years later")

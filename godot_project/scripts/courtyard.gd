@@ -26,6 +26,7 @@ const Nature := preload("res://scripts/world/nature.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const CityLife := preload("res://scripts/systems/city_life.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Loading := preload("res://scripts/ui/loading.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 
@@ -66,6 +67,7 @@ func _ready() -> void:
 	world.wide = GameState.explore
 	add_child(world)
 	world.build()
+	Loading.step(0.54, "Hanging up the sun")
 	var light := DayLight.new()
 	light_node = light
 	add_child(light)
@@ -82,6 +84,7 @@ func _ready() -> void:
 	sound.player = player
 	sound.world = world
 	sound.add_to_group("sound")
+	Loading.step(0.55, "Planting the trees")
 	nature = Nature.new()
 	add_child(nature)
 	nature.setup(world, player)
@@ -104,9 +107,11 @@ func _ready() -> void:
 			add_child(s)
 	world.traffic.watch_out = _road_users
 	world.traffic.hooted.connect(func(at: Vector3) -> void: sound.play("horn", at + Vector3(0, 1, 0), 4.0))
+	Loading.step(0.56, "Waking your family")
 	_people()
 	_spots()
 	_objects()
+	Loading.step(0.71, "Sending people out into the streets")
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.needed = func() -> Array: return missions.active_places()
@@ -118,6 +123,7 @@ func _ready() -> void:
 		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
+	Loading.step(0.90, "Putting out the chairs")
 	seats = Seats.new()
 	seats.game = self
 	add_child(seats)
@@ -135,6 +141,7 @@ func _ready() -> void:
 	add_child(errands)
 	_park_life()
 	hud.setup_map(world, player, people, goals)
+	Loading.step(0.91, "Laying out your clothes")
 	clothes = Clothes.new()
 	clothes.game = self
 	add_child(clothes)
@@ -142,15 +149,18 @@ func _ready() -> void:
 	city = CityLife.new()
 	add_child(city)
 	city.setup(self)
+	Loading.step(0.94, "Parking the cars")
 	rides = Rides.new()
 	add_child(rides)
 	rides.setup(self)
+	Loading.step(0.95, "Opening the shops")
 	if city.on:
 		city.start()
 	PrayerClock.seconds_per_hour = 75.0 if GameState.explore else 40.0
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
 	PrayerClock.prayer_missed.connect(_on_prayer_missed)
+	Loading.step(0.96)
 	begin_day()
 
 func _exit_tree() -> void:
@@ -164,6 +174,7 @@ func _people() -> void:
 		n.setup(id, family[id])
 		n.watch = player
 		people[id] = n
+		Loading.step(0.56 + 0.15 * people.size() / family.size(), "Waking your family")
 		world.places[id] = {"pos": n.position, "radius": 1.9, "height": 1.75 if family[id]["model"] == "child" else 2.3}
 
 func _spots() -> void:
@@ -649,7 +660,7 @@ func _review() -> void:
 	GameState.clear_save()
 	await popup.menu("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth is the next chapter. It is not built yet.", ["Return to the menu"], scroll)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	Loading.go(get_tree(), "res://scenes/main_menu.tscn")
 
 # --- Prayer times and pause --------------------------------------------------
 
@@ -710,7 +721,7 @@ func _pause() -> void:
 		if city.on:
 			city.save()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		Loading.go(get_tree(), "res://scenes/main_menu.tscn")
 	else:
 		GameState.load_game()
-		get_tree().reload_current_scene()
+		Loading.go(get_tree(), "res://scenes/courtyard.tscn")

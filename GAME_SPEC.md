@@ -90,6 +90,7 @@ All paths are inside `godot_project/`.
 | City sound | `scripts/soundscape.gd` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
+| Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |
 | Action wheel, helping people | `data/actions.json`, `scripts/actions.gd`, `scripts/ui/wheel.gd` |
@@ -147,11 +148,13 @@ All paths are inside `godot_project/`.
 
 - People and cars look only at who is near: `crowd.around(point)`, `traffic.on_lane`. Do not loop over everyone for everyone.
 - `tests/cost.gd` shows what each part of a frame costs. `tests/soak.gd` drives through the whole city for a minute.
+- Movement clips are kept in `user://clips` after they are first worked out. A changed script or body makes new ones.
 
 ## Tests
 
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.
 - **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
+- **Loading screen:** `--resolution 1280x720 -s tests/loading.gd` prints how long every part of the start takes.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,

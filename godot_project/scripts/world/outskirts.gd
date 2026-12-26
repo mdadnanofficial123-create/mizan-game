@@ -21,10 +21,13 @@ const MEADOW := Color("7d9a52")
 const HILLS := [[0.0, 288.0, 17.0, 27.0], [-46.0, 280.0, 9.0, 20.0], [42.0, 300.0, 10.0, 21.0], [14.0, 262.0, 5.0, 14.0]]
 
 static func build(w: Node3D) -> void:
+	var done := 0
 	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, _near_rooms, Airport.build]:
 		var before := w.get_child_count()
 		part.call(w)
 		w.merge_since(before)
+		done += 1
+		w.Loading.step(0.20 + 0.022 * done, "Building the old quarter and the harbour")
 	Railway.build(w)
 	for id: String in ["old_masjid", "west_masjid", "seamen"]:
 		w._place("mat_" + id, w.rooms_mid[id], 2.6, 1.8)

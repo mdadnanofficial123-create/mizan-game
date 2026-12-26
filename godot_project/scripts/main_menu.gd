@@ -5,6 +5,7 @@ const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Loading := preload("res://scripts/ui/loading.gd")
 const Style := preload("res://scripts/ui/style.gd")
 
 var choice := {"gender": "boy", "ruleset": "strict", "ironman": false}
@@ -184,7 +185,7 @@ func _home_page(ui: Control) -> void:
 	if GameState.has_city():
 		_button(v, "Go back to the open city", func() -> void:
 			if GameState.load_game(true):
-				get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
+				Loading.go(get_tree(), "res://scenes/courtyard.tscn")
 			else:
 				note.visible = true
 				note.text = "That save could not be read.")
@@ -262,7 +263,7 @@ func _explore_look(gender: String) -> void:
 
 func explore(gender: String) -> void:
 	GameState.start_exploring(gender, chosen if gender == choice["gender"] else {})
-	get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
+	Loading.go(get_tree(), "res://scenes/courtyard.tscn")
 
 func _pick_gender(g: String) -> void:
 	if choice["gender"] != g:
@@ -281,7 +282,7 @@ func _pick_rules(id: String) -> void:
 
 func _continue() -> void:
 	if GameState.load_game():
-		get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
+		Loading.go(get_tree(), "res://scenes/courtyard.tscn")
 	else:
 		note.visible = true
 		note.text = "That save could not be read. Please begin a new life."
@@ -295,4 +296,4 @@ func begin() -> void:
 	var homes: Array = GameState.stages["households"]
 	choice["household"] = homes[randi() % homes.size()]["id"]
 	GameState.new_life(choice)
-	get_tree().change_scene_to_file("res://scenes/birth.tscn")
+	Loading.go(get_tree(), "res://scenes/birth.tscn")
