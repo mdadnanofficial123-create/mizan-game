@@ -452,14 +452,10 @@ func _mind_people() -> void:
 			speed = signf(speed) * minf(absf(speed), sqrt(maxf(ahead - 0.7, 0.0) * 18.0))
 
 func _mind_lights() -> void:
-	var here: Variant = null
-	for n: Vector2i in traffic.junctions:
-		var to := global_position - Roads.at(n)
-		if maxf(absf(to.x), absf(to.z)) < 5.0:
-			here = n
+	var here: Variant = Roads.junction_at(global_position)
 	if here != null and here != junction and speed > 1.0:
-		var d := Vector2i(roundi(basis.z.x), roundi(basis.z.z))
+		var from: Variant = Roads.came_from(here, basis.z)
 		var j: Dictionary = traffic.junctions[here]
-		if j["lit"] and here - d in j["ways"] and traffic._light(j, here - d) == "red":
+		if j["lit"] and from != null and traffic._light(j, from) == "red":
 			ran_red.emit()
 	junction = here

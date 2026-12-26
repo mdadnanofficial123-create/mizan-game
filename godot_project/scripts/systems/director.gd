@@ -37,7 +37,7 @@ func start() -> void:
 	spot.used.connect(func(_s: Area3D) -> void: game._guard(begin))
 	game.add_child(spot)
 	spot.global_position = Vector3(0, -50, 0)
-	roads = Roads.edges().map(func(e: Array) -> Array: return [Roads.at(e[0]), Roads.at(e[1])])
+	roads = Roads.pieces()
 	for id: String in CAMERAS:
 		var v: Dictionary = game.world.venues[id]
 		var out: Vector3 = (v["door"] - v["at"]).normalized()

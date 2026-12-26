@@ -102,8 +102,10 @@ func refill(from: Vector3) -> void:
 			add_car(["car", "car", "van", "pickup", "truck"][rng.randi() % 5], Color(paints[rng.randi() % paints.size()]), e[0], e[1], 10.0)
 			return
 
-## True when no vehicle is within `gap` metres of this spot on a lane.
+## True when the road is long enough and no vehicle is within `gap` metres of this spot on its lane.
 func room_at(a: Vector2i, b: Vector2i, s: float, gap: float) -> bool:
+	if s > Roads.length(a, b) - 4.0:
+		return false
 	var p := Roads.lane(a, b, s)
 	return cars.all(func(c: Dictionary) -> bool: return c["node"].position.distance_to(p) > gap)
 
@@ -132,13 +134,16 @@ func _choose(c: Dictionary) -> Vector2i:
 	if c["route"].size() > 0:
 		return c["route"].pop_front()
 	var ways := Roads.neighbours(c["b"]).filter(func(n: Vector2i) -> bool: return n != c["a"])
-	return ways[rng.randi() % ways.size()]
+	var d := Roads.heading(c["a"], c["b"], Roads.length(c["a"], c["b"]))
+	ways = ways.filter(func(m: Vector2i) -> bool: return d.dot(Roads.heading(c["b"], m)) > -0.85)  # Nobody takes a hairpin.
+	return ways[rng.randi() % ways.size()] if ways.size() > 0 else c["a"]  # Back again at a dead end.
 
 # --- Lights ------------------------------------------------------------------
 
 func _signal(n: Vector2i, from: Vector2i) -> void:
-	var d := Roads.heading(from, n)
-	var pole := Roads.at(n) - d * 6.7 + Roads.right_of(d) * 4.1
+	var long := Roads.length(from, n)
+	var d := Roads.heading(from, n, long)
+	var pole := Roads.lane(from, n, long) - d * 0.7 + Roads.right_of(d) * (Roads.lane(n, from, 0.0).distance_to(Roads.lane(from, n, long)) / 2.0 + 0.6)
 	var f: Dictionary = get_parent().frail("signal", Transform3D(Basis.IDENTITY, pole), Vector3(0.15, 3, 0.15), Vector3(0, 1.5, 0), func(n: Node3D) -> void:
 		Kit.limb(n, Vector3.ZERO, Vector3(0, 2.5, 0), 0.05, 0.05, Kit.mat(Color("3b4046"), 0.5), 6)
 		var head := Node3D.new()
@@ -341,11 +346,13 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 	return free
 
 func _turn(a: Vector2i, b: Vector2i, c: Vector2i) -> Curve3D:
-	var d := Roads.heading(a, b)
+	var d := Roads.heading(a, b, Roads.length(a, b))
 	var e := Roads.heading(b, c)
 	var from := Roads.lane(a, b, Roads.length(a, b))
 	var to := Roads.lane(b, c, 0.0)
-	var pull := 4.0 if d.dot(e) > 0.5 else (3.4 if Roads.right_of(d).dot(e) > 0.0 else 4.6)
+	var pull := from.distance_to(to) * (0.3333 if d.dot(e) > 0.5 else (0.5657 if Roads.right_of(d).dot(e) > 0.0 else 0.4197))
+	if a == c:  # Turning round.
+		pull = 6.0
 	var curve := Curve3D.new()
 	curve.add_point(from, Vector3.ZERO, d * pull)
 	curve.add_point(to, -e * pull, Vector3.ZERO)
@@ -354,7 +361,7 @@ func _turn(a: Vector2i, b: Vector2i, c: Vector2i) -> Curve3D:
 func _put(c: Dictionary) -> void:
 	var node: Node3D = c["node"]
 	if c["curve"] == null:
-		var d := Roads.heading(c["a"], c["b"])
+		var d := Roads.heading(c["a"], c["b"], c["s"])
 		node.position = Roads.lane(c["a"], c["b"], c["s"])
 		node.rotation.y = atan2(d.x, d.z)
 	else:
