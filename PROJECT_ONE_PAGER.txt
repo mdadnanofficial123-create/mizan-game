@@ -230,6 +230,8 @@ WHAT WORKS TODAY
 - Built 27 December 2026: new people. Eight bodies from the MakeHuman base with six faces each, 13 picture-based skins and eyes, real hair,
   beards and clothes. Sound (from its own session): every kind of place has its own echo, walls dull what is behind them, open doors let the
   street in. Tested by bots; nobody has listened to it yet.
+  Second part, same day: rain drums on roofs, cars and the umbrella; tyres, wind, crowds and the far city are heard by place, speed and hour;
+  the city grows quieter for a voice and the adhan; no sound plays twice alike in a row. Also only tested by bots.
 - Fixed 27 December 2026, reported by the user: in fog and rain the headlights showed a pale rectangle on the road. Seen in pictures before and after.
 - Streets of today's city (user, 27 December 2026): pavements, roads, signs, lamp posts and traffic lights are modelled again in Blender, in a
   session of its own. In progress.
@@ -242,6 +244,8 @@ WHAT WORKS TODAY
   playable game; step 1 (roads as curves, city unchanged) begins now.
 - Mecca (user, 27 December 2026): a small map of its own for the pilgrimage in a later phase. Only the layout is prepared now, and a person of
   knowledge reviews it before it is used.
+  The layout (docs/mecca_map.png) is APPROVED by the user on 27 December 2026. Still open: the review by a person of knowledge.
+  Nothing of it is built before that review.
 - Everything is modelled in Blender (user, 27 December 2026): a new set of buildings for each kind of place, people, animals, roads, alleys,
   pavements, poles and signs, each a piece of its own that can be replaced.
   This holds for every district of the bigger map: before one is merged it is checked for stand-ins left from the old kit.

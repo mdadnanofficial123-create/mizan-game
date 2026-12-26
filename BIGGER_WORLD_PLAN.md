@@ -1,8 +1,8 @@
 # The bigger world: plan
 
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
-districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) still has to be approved by the user and reviewed by a
-person of knowledge. No model has been made in Blender for this yet.
+districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) is approved by the user as well
+("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
 
@@ -297,5 +297,4 @@ every set until its Blender set is finished, so no step waits for models.
 
 ## 12. Open questions for the user
 
-1. Is the small map of Mecca right as a layout?
-2. Who can be the person of knowledge who reviews it?
+1. Who can be the person of knowledge who reviews the map of Mecca?
