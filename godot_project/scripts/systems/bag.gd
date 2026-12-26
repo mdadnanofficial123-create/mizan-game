@@ -70,9 +70,16 @@ func _note(s: Array) -> String:
 	return ", ".join(out)
 
 func open() -> void:
+	game.sheet.skin = "bag"
+	await _look()
+	game.sheet.skin = ""
+	game.sheet.skins["bag"].hide()
+
+func _look() -> void:
 	while true:
 		var stacks := list()
-		var rows := stacks.map(func(s: Array) -> Dictionary: return {"text": "%s%s" % [name_of(s[0]), "" if int(s[1]) == 1 else "  x%d" % int(s[1])], "note": _note(s), "right": "%.1f kg" % (float(items[s[0]]["weight"]) * int(s[1]))})
+		var rows := stacks.map(func(s: Array) -> Dictionary: return {"text": "%s%s" % [name_of(s[0]), "" if int(s[1]) == 1 else "  x%d" % int(s[1])], "note": _note(s), "right": "%.1f kg" % (float(items[s[0]]["weight"]) * int(s[1])), "item": s[0], "many": int(s[1]), "bad": spoiled(s)})
+		game.sheet.skins["bag"].load_share = weight() / most()
 		var i: int = await game.sheet.open("Your bag", "%.1f of %.0f kg     %d coins" % [weight(), most(), GameState.coins] + ("" if rows.size() > 0 else "\nIt is empty."), rows)
 		if i < 0:
 			return
@@ -94,13 +101,16 @@ func _use(s: Array) -> bool:
 	if game.clothes.at_home():
 		acts.append(["Put it all in the kitchen", "store"])
 	acts.append(["Throw it away" if spoiled(s) else "Leave it here for someone", "drop"])
-	var i: int = await game.sheet.open(name_of(id), _note(s), acts.map(func(a: Array) -> Dictionary: return {"text": a[0]}))
+	var i: int = await game.sheet.open(name_of(id), _note(s), acts.map(func(a: Array) -> Dictionary: return {"text": a[0]}), "item:" + id)
 	if i < 0:
 		return true
+	if acts[i][1] in ["eat", "use", "give"]:  # The bag is put down first.
+		game.sheet.skin = ""
 	match acts[i][1]:
 		"eat":
 			take(id)
 			await eat(id)
+			game.sheet.skin = "bag"
 		"use":
 			await game.city.uses[id][1].call()
 			return false

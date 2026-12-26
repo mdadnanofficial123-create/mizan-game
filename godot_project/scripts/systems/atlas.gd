@@ -64,16 +64,31 @@ func _process(delta: float) -> void:
 			game.city.needs.add("stress", -15.0)
 			game.hud.show_toast("From %s the city lies open. %d places are new on your map. SubhanAllah." % [VIEWS[id][1], n], 6.0)
 	var m: Array = GameState.city.get("mark", [])
-	if m.size() == 2 and Vector2(here.x - float(m[0]), here.z - float(m[1])).length() < 7.0:
+	if m.size() == 2 and Vector2(here.x - float(m[0]), here.z - float(m[1])).length() < (13.0 if game.rides.mode == "drive" else 6.0):
 		set_mark(null)
+		game.sound.play("note", null, -6.0)
 		game.hud.show_toast("You are where you wanted to be.")
 
-func set_mark(at: Variant) -> void:
+## `called` names the place. Without it the nearest place you know within a few steps gives its door and its name.
+func set_mark(at: Variant, called := "") -> void:
 	game.unmark("own_mark")
 	GameState.city["mark"] = []
+	game.city.guide.stop()
 	if at != null:
+		if called == "":
+			var best := 7.0
+			for id: String in known:
+				if id != "home" and not game.world.venues.has(id):
+					continue
+				var door := Vector2(place_of(id).x, place_of(id).z)
+				if door.distance_to(at) < best:
+					best = door.distance_to(at)
+					at = door
+					called = "Home" if id == "home" else str(game.world.venues[id]["name"])
+		GameState.city["mark_name"] = called
 		GameState.city["mark"] = [at.x, at.y]
 		game.mark("own_mark", Vector3(at.x, 0, at.y))
+		game.city.guide.lead(Vector3(at.x, 0, at.y), called)
 
 func taxi() -> bool:
 	var here: Vector3 = game.player.global_position

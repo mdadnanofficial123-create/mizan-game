@@ -1,7 +1,7 @@
 extends RefCounted
 ## Small drawn signs for apps and lists. Every one is drawn around a point, `s` is half its size.
 
-const APPS := {"Messages": ["bubble", "38b26b"], "Map": ["pin", "3f8fd6"], "Camera": ["camera", "5b6270"], "Weather": ["sun", "4aa7e0"], "Prayer times and calendar": ["moon", "1f7a78"], "Scroll for a while": ["play", "d8527a"],
+const APPS := {"Messages": ["bubble", "38b26b"], "Map": ["pin", "3f8fd6"], "Navigate": ["arrow", "2f7de0"], "Camera": ["camera", "5b6270"], "Weather": ["sun", "4aa7e0"], "Prayer times and calendar": ["moon", "1f7a78"], "Scroll for a while": ["play", "d8527a"],
 	"Taxi": ["car", "e0a52e"], "Fines": ["paper", "c9553f"], "Tow truck": ["hook", "d9772b"], "People": ["people", "7a62c9"], "News of the street": ["news", "b3563a"]}
 const SHORT := {"Prayer times and calendar": "Prayer", "Scroll for a while": "Reels", "News of the street": "News"}
 
@@ -100,6 +100,9 @@ static func draw(on: CanvasItem, id: String, c: Vector2, s: float, ink := Color.
 				on.draw_circle(m + Vector2(0, -0.28) * s, s * 0.36 * q[2], back, true, -1, true)
 				on.draw_circle(m + Vector2(0, -0.28) * s, s * 0.29 * q[2], ink, true, -1, true)
 				bent(on, Rect2(m + Vector2(-0.52 * q[2], 0.12) * s, Vector2(1.04 * q[2], 0.72) * s), ink, int(s * 0.35))
+		"arrow":
+			on.draw_colored_polygon([p.call(0, -0.95), p.call(0.75, 0.85), p.call(0, 0.45)], ink)
+			on.draw_colored_polygon([p.call(0, -0.95), p.call(0, 0.45), p.call(-0.75, 0.85)], ink)
 		"check":
 			on.draw_polyline([p.call(-0.6, 0.0), p.call(-0.15, 0.45), p.call(0.65, -0.5)], ink, line * 1.3, true)
 		"back":

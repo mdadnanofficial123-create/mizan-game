@@ -2,6 +2,7 @@ extends Control
 ## In-game HUD. Goals sit top right, who you are top left, the map and time bottom left,
 ## and everything spoken or shown as text shares the subtitle area at the bottom.
 
+const GuidePanel := preload("res://scripts/ui/guide_panel.gd")
 const Vitals := preload("res://scripts/ui/vitals.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
@@ -43,6 +44,7 @@ var show_all := false
 var notes := 0
 var meter_box: VBoxContainer
 var vitals: Control
+var guide_panel: Control
 var stats: VBoxContainer
 var corner: VBoxContainer  # Hour, prayers, small map and body.
 var calm_edge: TextureRect
@@ -131,6 +133,8 @@ func _build_stats() -> void:
 func _build_map() -> void:
 	corner = _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
 	corner.add_theme_constant_override("separation", 4)
+	guide_panel = GuidePanel.new()
+	corner.add_child(guide_panel)
 	date = _text("", 12, Style.SOFT)
 	corner.add_child(date)
 	clock = _text("", 12)
@@ -244,6 +248,11 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	city.player = player
 	city.goals = goals
 
+func show_guide(g: Node) -> void:
+	map.guide = g
+	city.guide = g
+	guide_panel.guide = g
+
 func fade_to(alpha: float, seconds := 0.45) -> void:
 	var t := create_tween()
 	t.tween_property(fade, "modulate:a", alpha, seconds)
@@ -333,6 +342,7 @@ func _process(_delta: float) -> void:
 	var listing: bool = missions != null and is_instance_valid(missions.game) and missions.game.sheet != null and missions.game.sheet.visible
 	stats.visible = not listing
 	corner.visible = not listing
+	tasks.visible = not listing or missions.game.sheet.skin != "book"
 	bottom.offset_left = -170 if listing else -290
 	bottom.offset_right = 410 if listing else 290
 	keys.visible = not talking and not listing

@@ -12,6 +12,8 @@ var reach := 30.0
 var disc := PackedVector2Array()
 var plate: Control  # A round window. The ground below it is drawn once and then only moved.
 var ground: Node2D
+var way: Node2D  # The line of the guide.
+var guide: Node
 var marks: Control
 var drawn_at := Vector2.INF
 
@@ -28,6 +30,9 @@ func _ready() -> void:
 	ground = Node2D.new()
 	ground.draw.connect(_draw_ground)
 	plate.add_child(ground)
+	way = Node2D.new()
+	way.draw.connect(_draw_way)
+	plate.add_child(way)
 	marks = Control.new()
 	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marks.draw.connect(_draw_marks)
@@ -35,7 +40,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if player and is_visible_in_tree():
-		reach = lerpf(reach, 11.0 if player.indoors else 30.0, minf(1.0, delta * 5.0))
+		reach = lerpf(reach, 11.0 if player.indoors else (30.0 if guide == null or player.get_parent().rides.mode in ["", "bike"] else 44.0), minf(1.0, delta * 5.0))
 		var here := Vector2(player.global_position.x, player.global_position.z)
 		if here.distance_to(drawn_at) > 12.0:
 			drawn_at = here
@@ -43,6 +48,10 @@ func _process(delta: float) -> void:
 		plate.position = size / 2.0
 		marks.position = size / 2.0
 		ground.transform = Transform2D(player.yaw, Vector2.ZERO).scaled_local(Vector2.ONE * R / reach).translated_local(-here)
+		way.transform = ground.transform
+		way.visible = guide != null and guide.on
+		if way.visible:
+			way.queue_redraw()
 		marks.queue_redraw()
 
 func _draw() -> void:
@@ -56,6 +65,15 @@ func _draw_ground() -> void:
 		var box := Rect2(s["at"] - s["size"] / 2.0, s["size"])
 		if box.grow(46.0).has_point(drawn_at):
 			ground.draw_rect(box, s["color"])
+
+func _draw_way() -> void:
+	if guide == null or not guide.on:
+		return
+	var line: PackedVector2Array = guide.path
+	if line.size() > 1:
+		line[0] = Vector2(player.global_position.x, player.global_position.z)
+		way.draw_polyline(line, Color("123a5c"), 7.0 * reach / R)
+		way.draw_polyline(line, Color("4aa7f0"), 4.4 * reach / R)
 
 func _draw_marks() -> void:
 	if player == null:
@@ -81,7 +99,7 @@ func _draw_marks() -> void:
 	var q := Vector2(0, -1).rotated(turn) * (R + 1.0)
 	marks.draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Color("17181a"))
 	marks.draw_rect(Rect2(q - Vector2(5, 2.5), Vector2(10, 2)), Style.BRASS)
-	var face: float = player.model.global_rotation.y
+	var face: float = guide.facing() if guide else player.model.global_rotation.y
 	var ahead := Vector2(sin(face), cos(face)).rotated(turn)
 	var side := ahead.orthogonal()
 	marks.draw_colored_polygon(PackedVector2Array([ahead * 9.0, -ahead * 6.0 + side * 6.0, -ahead * 3.0, -ahead * 6.0 - side * 6.0]), Color.WHITE)

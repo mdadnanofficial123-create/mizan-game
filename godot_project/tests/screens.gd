@@ -67,5 +67,41 @@ func _initialize() -> void:
 		await choose("Taxi")
 		await shot("phone_taxi")
 		await close()
+	if only in ["", "map"]:
+		g.rides.car.global_position = Vector3(1.75, 0.02, 60)
+		g.rides.car.rotation.y = 0.9
+		g.rides._drive()
+		g.city.atlas.set_mark(Vector2(140, -180))
+		await create_timer(1.2).timeout
+		root.get_texture().get_image().save_png(OS.get_environment("SHOT_DIR") + "/screen_map_small.png")
+		g.hud.city.visible = true
+		await create_timer(0.4).timeout
+		root.get_texture().get_image().save_png(OS.get_environment("SHOT_DIR") + "/screen_map_big.png")
+		g.hud.city.visible = false
+		g.rides._stop_driving()
+		g.city.atlas.set_mark(null)
+	if only in ["", "bag"]:
+		for q: Array in [["bread", 2], ["dates", 1], ["orange", 4], ["water_bottle", 1], ["umbrella", 1], ["book", 1], ["fish", 1], ["honey", 1], ["ring", 1], ["toolbox", 1]]:
+			g.city.bag.add(q[0], q[1])
+		g.city.bag.list().append(["milk", 1, gs.day - 9])
+		g._guard(g.city.bag.open)
+		await shot("bag_all")
+		await choose("Honey")
+		await shot("bag_one")
+		await close()
+	if only in ["", "book"]:
+		g.city.promises.make("mother", "Mother", "Bring bread and tomatoes", "bring", {"items": ["bread"]})
+		g.city.lead("white_van", "A white van", "It stands behind the warehouse every evening and nobody knows whose it is.")
+		gs.deed("people", "gift", "Gave dates to Bilal", 3.0)
+		gs.deed("people", "promise", "Broke a promise to Aunt Salma", -3.0)
+		gs.practise("fitness", 60.0)
+		gs.practise("cooking", 30.0)
+		g._guard(g.city.phone.notes)
+		await shot("book_1")
+		await choose("What you did")
+		await shot("book_2")
+		await choose("How you are")
+		await shot("book_3")
+		await close()
 	gs.clear_city()
 	quit()

@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -174,6 +174,7 @@ func _initialize() -> void:
 		"events": await events()
 		"street": await street()
 		"brawl": await brawl()
+		"guide": await guide()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -2304,3 +2305,67 @@ func street() -> void:
 	g.city.save()
 	gs.load_game(true)
 	check(gs.city["trees"].size() == 1 and gs.city["met"].has("fallen_bags"), "trees and meetings are saved")
+
+## The arrow on the map, and the way to a mark.
+func guide() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var way: Node = g.city.guide
+	g.city.director.gap = 1e9
+	var Roads: GDScript = load("res://scripts/world/roads.gd")
+	# On foot the arrow points where the walk goes, whatever the camera does.
+	p.global_position = LAWN
+	for yaw: float in [0.0, 1.2, -2.4]:
+		p.yaw = yaw
+		var from: Vector3 = p.global_position
+		key(KEY_W, true)
+		await wait(0.9)
+		var gone: Vector3 = p.global_position - from
+		check(absf(angle_difference(way.facing(), atan2(gone.x, gone.z))) < 0.25, "the arrow follows the walk (camera %.1f)" % yaw)
+		key(KEY_W, false)
+		await wait(0.3)
+	# In a car it is the car that points.
+	var car: CharacterBody3D = g.rides.car
+	car.global_position = Vector3(1.75, 0.02, 60)
+	car.rotation.y = 0.0
+	g.rides._drive()
+	await wait(0.4)
+	car.rotation.y = 1.5
+	await wait(0.2)
+	check(absf(angle_difference(way.facing(), 1.5)) < 0.1, "in a car the arrow turns with the car")
+	# A mark on the map gives a way that stays on open roads.
+	for goal: Vector2 in [Vector2(140, -180), Vector2(-200, 10), Vector2(148, 210), Vector2(-39.5, 39.5)]:
+		car.global_position = Vector3(1.75, 0.02, 60)
+		await physics_frame
+		await physics_frame
+		g.city.atlas.set_mark(goal, "there")
+		var line: PackedVector2Array = way.path
+		var ok: bool = line.size() > 2
+		for i in range(1, line.size() - 2):
+			var mid: Vector2 = (line[i] + line[i + 1]) / 2.0
+			ok = ok and float(way._on_road(mid)[0]) < 0.5
+		check(ok and way.left < 3.0 * goal.distance_to(Vector2(0, 60)) + 60.0, "a way to %s over the roads, %d m" % [goal, int(way.left)])
+	# The words fit the bend.
+	car.global_position = Roads.at(Vector2i(2, 3)) + Vector3(0, 0.02, 20)
+	car.rotation.y = PI
+	await wait(0.1)
+	g.city.atlas.set_mark(Vector2(39.5, 39.5), "the corner")
+	check(way.turn == "right" and absf(way.turn_in - 20.0) < 2.0, "right in 20 m (%s in %d)" % [way.turn, int(way.turn_in)])
+	car.rotation.y = 0.0
+	await wait(0.1)
+	way.find()
+	check(way.turn == "back", "facing the wrong way it says turn round (%s)" % way.turn)
+	# Being there takes the mark away.
+	car.global_position = Vector3(39.5, 0.02, 41)
+	await wait(1.0)
+	check(not way.on and gs.city["mark"].is_empty(), "arriving ends the guidance")
+	g.rides._stop_driving()
+	await wait(0.3)
+	# The app on the phone.
+	g._guard(g.city.phone.open)
+	await wait(0.4)
+	await sheet("Navigate")
+	await wait(0.2)
+	await sheet("Home")
+	await wait(0.3)
+	check(way.on and way.name_text == "Home", "the phone shows the way home (%s)" % way.name_text)

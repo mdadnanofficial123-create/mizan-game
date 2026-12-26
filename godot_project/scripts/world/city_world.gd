@@ -93,7 +93,9 @@ func build() -> void:
 	traffic.setup(Soundscape.looped("engine"))
 	Fittings.build(self)
 	_things()
-	# Walls are drawn over floors on the minimap.
+	# On the maps the open country and the river lie under the roads and bridges, and walls over floors.
+	var country := func(s: Dictionary) -> bool: return s["size"].x * s["size"].y > 9000.0
+	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws

@@ -212,14 +212,69 @@ func snap() -> void:
 
 # --- Notes -------------------------------------------------------------------
 
+## The journal. Three spreads of an open book, turned with the tabs below.
 func notes() -> void:
-	var rows := []
+	game.sheet.skin = "book"
+	var at := 0
+	while at >= 0:
+		var rows: Array = [_journal_today, _journal_deeds, _journal_self][at].call()
+		for t: String in JOURNAL:
+			rows.append({"text": t, "kind": "turn"})
+		var i: int = await game.sheet.open(JOURNAL[at], "%s, %s" % [game.city.date_text(), PrayerClock.clock_text(PrayerClock.hour)], rows)
+		at = i - (rows.size() - JOURNAL.size()) if i >= 0 else -1
+	game.sheet.skin = ""
+	game.sheet.skins["book"].hide()
+
+const JOURNAL := ["Promises and news", "What you did", "How you are"]
+
+func _journal_today() -> Array:
+	var rows := [{"text": "Promises", "kind": "head"}]
 	for p: Dictionary in game.city.promises.list():
-		rows.append({"text": "Promise to " + str(p["name"]), "note": game.city.promises.line(p)})
+		rows.append({"text": "Promise to " + str(p["name"]), "note": game.city.promises.line(p), "kind": "task", "late": int(p["day"]) == GameState.day})
+	if rows.size() == 1:
+		rows.append({"text": "Nobody is waiting for you.", "kind": "plain"})
+	rows.append({"text": "Prayers today", "kind": "head"})
+	for p: Dictionary in PrayerClock.PRAYERS:
+		rows.append({"text": p["name"], "note": "%s to %s" % [PrayerClock.clock_text(p["start"]), PrayerClock.clock_text(p["end"])], "kind": "task", "done": GameState.prayed.has(p["id"])})
+	rows.append({"text": "Heard and noticed", "kind": "head", "page": 1})
 	for l: Dictionary in GameState.city.get("leads", []):
-		rows.append({"text": l["title"], "note": l["text"]})
-	rows.append({"text": "What you can do", "note": game.city.skills_text()})
-	rows.append({"text": "Your body", "note": "Energy %d, food %d, water %d, stress %d" % [int(GameState.city["energy"]), int(GameState.city["food"]), int(GameState.city["water"]), int(GameState.city["stress"])]})
-	var inc: Dictionary = GameState.city["income"]
-	rows.append({"text": "Where your money came from", "note": "Clean %d, doubtful %d, wrong %d" % [int(inc["clean"]), int(inc["doubtful"]), int(inc["wrong"])]})
-	await game.sheet.open("Notebook", "Promises, things you heard, and how you are doing.", rows)
+		rows.append({"text": l["title"], "note": l["text"], "page": 1})
+	if GameState.city.get("leads", []).is_empty():
+		rows.append({"text": "Nothing yet. Talk to people and keep your eyes open.", "page": 1})
+	return rows
+
+func _journal_deeds() -> Array:
+	var rows := [{"text": "Good, by Allah's leave", "kind": "head"}, {"text": "To put right", "kind": "head", "page": 1}]
+	var many := [0, 0]
+	for i in range(GameState.ledger.size() - 1, -1, -1):
+		var e: Dictionary = GameState.ledger[i]
+		var side := 0 if e["good"] else 1
+		if many[side] < 14:
+			many[side] += 1
+			rows.append({"text": e["label"], "note": "Put right" if e.get("repaired", false) else "", "page": side, "kind": "good" if side == 0 else "slip"})
+	if many[0] == 0:
+		rows.append({"text": "The first page is still white."})
+	if many[1] == 0:
+		rows.append({"text": "Nothing written here. Alhamdulillah.", "page": 1})
+	else:
+		rows.append({"text": "The door of tawbah is open.", "note": "Ask forgiveness, and make it good with the people it touched.", "page": 1})
+	return rows
+
+func _journal_self() -> Array:
+	var c := GameState.city
+	var rows := [{"text": "Your body", "kind": "head"}]
+	for q: Array in [["Health", game.city.body.health, "b8443c"], ["Energy", c["energy"], "c98a2e"], ["Food", c["food"], "a8662e"], ["Water", c["water"], "3f7fa8"], ["Stress", c["stress"], "7a5a8a"]]:
+		rows.append({"text": q[0], "kind": "gauge", "share": float(q[1]) / 100.0, "color": q[2]})
+	rows.append({"text": "Where your money came from", "kind": "head"})
+	var inc: Dictionary = c["income"]
+	for q: Array in [["Clean", "clean"], ["Doubtful", "doubtful"], ["Wrong", "wrong"]]:
+		rows.append({"text": "%s: %d coins" % [q[0], int(inc[q[1]])], "kind": "good" if q[1] == "clean" else "slip"})
+	rows.append({"text": "What you can do", "kind": "head", "page": 1})
+	var any := false
+	for id: String in game.city.SKILLS:
+		if GameState.skill(id) > 0:
+			any = true
+			rows.append({"text": game.city.SKILLS[id], "kind": "level", "level": GameState.skill(id), "page": 1})
+	if not any:
+		rows.append({"text": "Nothing special yet. Skills grow by doing.", "page": 1})
+	return rows

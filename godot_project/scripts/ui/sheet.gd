@@ -5,8 +5,10 @@ extends Control
 signal picked(index: int)
 
 const Style := preload("res://scripts/ui/style.gd")
+const Snapshots := preload("res://scripts/ui/snapshots.gd")
 
-var skin := ""  # "phone" while the phone is out. Then that screen shows the list.
+var skin := ""  # "phone", "bag" or "book" while one of them is open. Then that screen shows the list.
+var pictures: Node  # pictures.of(item) is a picture of any item.
 var skins := {}
 var card: PanelContainer
 var box: VBoxContainer
@@ -48,8 +50,10 @@ func _ready() -> void:
 	scroll.add_child(rows)
 	foot = Style.label("Arrows and Enter or the mouse. Esc closes.", 11, Style.SOFT)
 	box.add_child(foot)
-	for id: String in {"phone": "phone_screen"}:
-		skins[id] = load("res://scripts/ui/%s.gd" % {"phone": "phone_screen"}[id]).new()
+	pictures = Snapshots.new()
+	add_child(pictures)
+	for id: String in ["phone", "bag", "book"]:
+		skins[id] = load("res://scripts/ui/%s_screen.gd" % id).new()
 		add_child(skins[id])
 	hide()
 

@@ -58,6 +58,9 @@ func start() -> void:
 	game.place("airport_desk", game.world.venues["airport"]["at"], 1.8, func() -> String: return "Speak to the airport clerk", desk)
 	game.place("lesson", Airport.SMALL + Vector3(2.0, 0, 0), 2.2, func() -> String: return "Take a flying lesson, %d coins" % LESSON if flying == "" and game.rides.mode == "" else "", lesson)
 
+func heading() -> float:
+	return small.rotation.y
+
 func _park() -> void:
 	small.position = Airport.SMALL
 	small.rotation = Vector3(0, -PI / 2.0, 0)
