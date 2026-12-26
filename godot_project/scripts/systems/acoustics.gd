@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 	for id: String in now:
 		now[id] = lerpf(now[id], goal[id], k)
 	_tune()
-	for h: AudioStreamPlayer3D in hums:
+	for h: Variant in hums:  # A car may have left since the last look.
 		if is_instance_valid(h) and h.get_meta("wall") != h.get_meta("wall_goal"):
 			h.set_meta("wall", move_toward(h.get_meta("wall"), h.get_meta("wall_goal"), delta * 2.2))
 			veil(h, h.get_meta("wall"))
