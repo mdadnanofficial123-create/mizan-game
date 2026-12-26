@@ -8,13 +8,13 @@
   "mud": {"grip": 0.70, "wet": 0.40, "drag": 0.7, "bumps": 0.024, "dust": "8a6e50", "dirt": 0.09, "colors": ["7a5f42", "5a4636"]}
  },
  "materials": {
-  "steel": {"density": 7850, "friction": 0.45, "bounce": 0.12, "sound": "tool", "pitch": 0.8},
-  "wood": {"density": 650, "friction": 0.60, "bounce": 0.18, "sound": "chop", "pitch": 0.9},
-  "glass": {"density": 2500, "friction": 0.35, "bounce": 0.05, "sound": "bottle", "pitch": 1.3},
-  "plastic": {"density": 950, "friction": 0.40, "bounce": 0.30, "sound": "thud", "pitch": 1.4},
-  "rubber": {"density": 1100, "friction": 0.95, "bounce": 0.60, "sound": "thud", "pitch": 1.2},
-  "card": {"density": 120, "friction": 0.55, "bounce": 0.08, "sound": "thud", "pitch": 1.3},
-  "stone": {"density": 2400, "friction": 0.75, "bounce": 0.05, "sound": "thud", "pitch": 0.7},
-  "cloth": {"density": 300, "friction": 0.80, "bounce": 0.02, "sound": "cloth", "pitch": 1.0}
+  "steel": {"density": 7850, "hard": 1.0, "friction": 0.45, "bounce": 0.12, "sound": "tool", "pitch": 0.8},
+  "wood": {"density": 650, "hard": 0.8, "friction": 0.60, "bounce": 0.18, "sound": "chop", "pitch": 0.9},
+  "glass": {"density": 2500, "hard": 0.9, "friction": 0.35, "bounce": 0.05, "sound": "bottle", "pitch": 1.3},
+  "plastic": {"density": 950, "hard": 0.5, "friction": 0.40, "bounce": 0.30, "sound": "thud", "pitch": 1.4},
+  "rubber": {"density": 1100, "hard": 0.25, "friction": 0.95, "bounce": 0.60, "sound": "thud", "pitch": 1.2},
+  "card": {"density": 120, "hard": 0.3, "friction": 0.55, "bounce": 0.08, "sound": "thud", "pitch": 1.3},
+  "stone": {"density": 2400, "hard": 1.0, "friction": 0.75, "bounce": 0.05, "sound": "thud", "pitch": 0.7},
+  "cloth": {"density": 300, "hard": 0.05, "friction": 0.80, "bounce": 0.02, "sound": "cloth", "pitch": 1.0}
  }
 }

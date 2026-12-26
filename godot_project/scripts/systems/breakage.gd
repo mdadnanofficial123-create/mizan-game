@@ -1,12 +1,12 @@
 extends Node
-## Lamps, poles, signs, traffic lights and fences give way to a vehicle that is fast and heavy enough. A slow touch is stopped,
+## Lamps, poles, signs, traffic lights, fences and glass give way to a vehicle that is fast and heavy enough. A slow touch is stopped,
 ## a harder knock leaves them leaning, and a hard one tears them off. The wreckage is real bodies. What is broken is not saved:
 ## it is mended while nobody looks, or by the next morning. The city lists what can break in `world.frails`.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 ## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
-## apart where it was hit, "splinters" is every beam for itself. sound: name, loudness, pitch.
+## apart where it was hit, "splinters" is every beam for itself, "shatters" is glass. sound: name, loudness, pitch.
 const KINDS := {
 	"lamp": {"of": "steel", "hold": 45000.0, "mass": 110.0, "how": "whole", "stump": 0.1, "sound": [["crash", 2.0, 0.8], ["tool", 4.0, 0.55]]},
 	"signal": {"of": "steel", "hold": 28000.0, "mass": 70.0, "how": "whole", "stump": 0.06, "sound": [["crash", 0.0, 1.0], ["tool", 4.0, 0.7]]},
@@ -16,6 +16,7 @@ const KINDS := {
 	"rail": {"of": "steel", "hold": 32000.0, "mass": 55.0, "how": "halves", "sound": [["crash", 1.0, 1.0], ["tool", 4.0, 0.7]]},
 	"wood": {"of": "wood", "hold": 6000.0, "mass": 40.0, "how": "splinters", "sound": [["chop", 5.0, 0.7], ["thud", 3.0, 1.1]]},
 	"board": {"of": "wood", "hold": 1500.0, "mass": 12.0, "how": "halves", "sound": [["chop", 4.0, 0.9], ["thud", 2.0, 1.2]]},
+	"pane": {"of": "glass", "hold": 35.0, "mass": 6.0, "how": "shatters", "sound": [["bottle", 9.0, 1.3], ["tool", 2.0, 1.7]]},
 	"arm": {"of": "wood", "hold": 3000.0, "mass": 25.0, "how": "halves", "sound": [["chop", 4.0, 0.8], ["tool", 0.0, 1.0]]},
 }
 ## Kilos on the road, with whoever sits inside.
@@ -23,6 +24,7 @@ const WEIGHT := {"car": 1300.0, "sport": 1350.0, "pickup": 1800.0, "van": 1900.0
 const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
+const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
 const MOST := 36  # Loose pieces at one time.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
@@ -39,6 +41,7 @@ func start() -> void:
 		var body: StaticBody3D = game.world.frails[i]["body"]
 		body.collision_layer |= FRAIL
 		body.set_meta("frail_id", i)
+	game.player.collision_mask |= EDGE
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
@@ -48,10 +51,46 @@ func _physics_process(delta: float) -> void:
 		var c: CharacterBody3D = game.rides.car
 		if absf(c.speed) > SLOW and c.flood <= 0.0:
 			_ahead(c, delta)
+	for b: Variant in game.world.loose:
+		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 6.0:
+			_flies(b, b.of, delta)
+	for b: Variant in pieces.duplicate():
+		if is_instance_valid(b) and not b.sleeping and not b.has_meta("shard") and b.linear_velocity.length_squared() > 6.0:
+			_flies(b, b.get_meta("of"), delta)
 	look -= delta
 	if look < 0.0:
 		look = 1.0
 		_tidy()
+
+## Whatever flies may meet glass. How hard it is decides how much of its energy the glass has to take.
+func _flies(b: RigidBody3D, of: String, delta: float) -> void:
+	var v := b.linear_velocity
+	var reach := float(b.get("tall")) * 0.9 if b.get("tall") != null else 0.45  # As far as a corner that comes first.
+	var q := PhysicsRayQueryParameters3D.create(b.global_position, b.global_position + v * delta * 2.0 + v.normalized() * reach, FRAIL)
+	var hit: Dictionary = b.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var i := int(hit["collider"].get_meta("frail_id"))
+	var f: Dictionary = game.world.frails[i]
+	if f["kind"] != "pane" or hurt.get(i, {}).get("broken", false):
+		return
+	var power := 0.5 * b.mass * v.length_squared() * float(Ground.material(of)["hard"])
+	var state: Dictionary = hurt.get_or_add(i, {"broken": false, "taken": 0.0, "at": time, "pieces": [], "stand": null})
+	state["at"] = time
+	var hold := float(KINDS["pane"]["hold"]) - float(state["taken"])
+	if power < hold:
+		if time - float(state.get("bent", -9.0)) > 0.5:  # It rings, and the next one finds it weaker.
+			state["bent"] = time
+			state["taken"] = float(state["taken"]) + power * 0.4
+			game.sound.play("bottle", hit["position"], 0.0, 0.8)
+		return
+	_break(i, f, state, v.normalized(), v.length() * 0.4, hit["position"])
+	b.linear_velocity = v * sqrt(maxf(1.0 - hold / power, 0.15))
+	if f.get("owner", "") != "" and game.city.lift.flying.get("body") == b:
+		var whose: String = f["owner"]
+		GameState.deed("people", "broke_window", "Broke a window with a throw", -4.0, {"choice": "broke_window", "barakah": -2.0, "harmed": whose, "who": [whose]})
+		GameState.change_trust(whose, -8.0)
+		game.hud.show_toast("That was somebody's window.", 4.0)
 
 ## What the vehicle will touch in this step or the next.
 func _ahead(c: CharacterBody3D, delta: float) -> void:
@@ -90,6 +129,8 @@ func knock(i: int, c: CharacterBody3D) -> bool:
 	state["at"] = time
 	var left: float = float(kind["hold"]) - float(state["taken"])
 	var at: Vector3 = _touch(f, stands, c)
+	if power < left and kind["how"] == "shatters":
+		return false
 	if power < left:
 		# It holds, and the vehicle stops as at any wall. But it leans, and the next knock finds it weaker.
 		if power > left * 0.2 and time - float(state.get("bent", -9.0)) > 0.5:
@@ -174,13 +215,16 @@ func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float
 		state["rest"] = n.transform
 		_hide(f, true)
 	n.visible = false
-	f["body"].collision_layer = 0
+	f["body"].collision_layer = EDGE if f.get("sill", false) else 0
 	if f.has("light"):
 		f["light"].set_meta("power_was", f["light"].get_meta("power"))
 		f["light"].set_meta("power", 0.0)
 		f["light"].light_energy = 0.0
 	for s: Array in kind["sound"]:
 		game.sound.play(s[0], at, s[1], s[2])
+	if kind["how"] == "shatters":
+		_shatter(f, state, from, way, speed)
+		return
 	var parts := _wreckage(f, from, at)
 	for list: Array in parts:
 		_loose(list, float(kind["mass"]) / parts.size(), from, way, speed, state)
@@ -248,7 +292,8 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 		box = b if first else box.merge(b)
 		first = false
 	var body := RigidBody3D.new()
-	body.mass = maxf(2.0, kilos)
+	body.mass = maxf(0.4, kilos)
+	body.set_meta("of", KINDS[game.world.frails[state["i"]]["kind"]]["of"])
 	body.collision_layer = PIECES
 	body.collision_mask = 1 | PIECES
 	body.continuous_cd = true
@@ -285,6 +330,116 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	state["pieces"].append(body)
 	while pieces.size() > MOST:
 		pieces.pop_front().queue_free()
+
+# --- Glass -------------------------------------------------------------------
+
+static var _clear: StandardMaterial3D
+
+static func _splinter_look() -> StandardMaterial3D:
+	if _clear == null:
+		_clear = StandardMaterial3D.new()
+		_clear.albedo_color = Color(0.78, 0.92, 0.93, 0.5)
+		_clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_clear.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_clear.roughness = 0.06
+		_clear.metallic_specular = 0.9
+	return _clear
+
+## Flat triangles as one mesh, three corners each.
+static func _slivers(points: PackedVector3Array, normal: Vector3) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	var n := PackedVector3Array()
+	n.resize(points.size())
+	n.fill(normal)
+	a[Mesh.ARRAY_NORMAL] = n
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
+
+## A shower of small splinters from a sheet of this size.
+func burst(at: Transform3D, size: Vector3, push: Vector3, amount: int) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = 1.1
+	p.one_shot = true
+	p.explosiveness = 0.97
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = size / 2.0
+	p.direction = at.basis.inverse() * (push + Vector3(0, 0.6, 0)).normalized()
+	p.spread = 38.0
+	p.initial_velocity_min = push.length() * 0.3 + 0.3
+	p.initial_velocity_max = push.length() + 1.4
+	p.gravity = Vector3(0, -9.8, 0)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.5
+	p.mesh = _slivers(PackedVector3Array([Vector3(-0.03, -0.02, 0), Vector3(0.035, -0.01, 0.01), Vector3(0.0, 0.045, 0)]), Vector3.BACK)
+	p.mesh.surface_set_material(0, _splinter_look())
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	game.add_child(p)
+	p.global_transform = at
+	p.emitting = true
+	get_tree().create_timer(1.6, false).timeout.connect(p.queue_free)
+
+## Most of the sheet comes down as splinters, a few large pieces fall, and teeth stay in the frame.
+func _shatter(f: Dictionary, state: Dictionary, from: Transform3D, way: Vector3, speed: float) -> void:
+	var size: Vector3 = f["size"]
+	var area := size.x * size.y
+	var push := way * minf(speed, 9.0) * 0.5
+	burst(from, size, push, int(clampf(area * 26.0, 24.0, 90.0)))
+	for k in (3 if area < 2.0 else 5):
+		var r := randf_range(0.16, 0.3)
+		var turn := randf() * TAU
+		var points := PackedVector3Array()
+		for c in 3:
+			points.append(Vector3.RIGHT.rotated(Vector3.BACK, turn + c * TAU / 3.0 + randf_range(-0.5, 0.5)) * r * randf_range(0.7, 1.2))
+		var m := MeshInstance3D.new()
+		m.mesh = _slivers(points, Vector3.BACK)
+		m.material_override = _splinter_look()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var at := from * Transform3D(Basis.IDENTITY, Vector3(randf_range(-0.4, 0.4) * size.x, randf_range(-0.35, 0.35) * size.y, 0) + from.basis.inverse() * way * 0.12)
+		_loose([[m, at]], r * r * 1.3 * 0.006 * float(Ground.material("glass")["density"]), from, way, speed * 0.4, state)
+		state["pieces"][-1].set_meta("shard", true)
+	var left := Node3D.new()
+	game.world.add_child(left)
+	left.global_transform = from
+	state["stump"] = left
+	var teeth := PackedVector3Array()
+	var half := Vector2(size.x, size.y) / 2.0
+	for side: Array in [[Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(0, 1)], [Vector2(-half.x, half.y), Vector2(half.x, half.y), Vector2(0, -1)], [Vector2(-half.x, -half.y), Vector2(-half.x, half.y), Vector2.RIGHT], [Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT]]:
+		var a: Vector2 = side[0]
+		var b: Vector2 = side[1]
+		var along := (b - a).normalized()
+		var s := 0.0
+		while s < a.distance_to(b) - 0.1:
+			var broad := minf(randf_range(0.08, 0.3), a.distance_to(b) - s)
+			if randf() < 0.75:
+				var tip: Vector2 = a + along * (s + broad * randf_range(0.2, 0.8)) + side[2] * randf_range(0.05, 0.32) * minf(1.0, size.y)
+				for q: Vector2 in [a + along * s, a + along * (s + broad), tip]:
+					teeth.append(Vector3(q.x, q.y, 0))
+			s += broad
+	var inner := Kit.put(left, _slivers(teeth, Vector3.BACK), _splinter_look())
+	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Kit.fade_far(inner, 60.0, 10.0)
+	# Splinters lie on the ground behind it.
+	var down := PhysicsRayQueryParameters3D.create(from.origin + way * 0.7, from.origin + way * 0.7 + Vector3(0, -4.0, 0), 1)
+	var floor_: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(down)
+	if floor_.is_empty():
+		return
+	var litter := PackedVector3Array()
+	for k in int(clampf(area * 12.0, 12.0, 50.0)):
+		var mid := Vector3(randf_range(-0.5, 0.5) * size.x, 0.0, randf_range(-0.55, 0.75))
+		var turn := randf() * TAU
+		for c in 3:
+			litter.append(mid + Vector3.RIGHT.rotated(Vector3.UP, turn + c * TAU / 3.0 + randf_range(-0.6, 0.6)) * randf_range(0.02, 0.09))
+	var mess := Kit.put(left, _slivers(litter, Vector3.UP), _splinter_look())
+	mess.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Kit.fade_far(mess, 45.0, 10.0)
+	mess.global_transform = Transform3D(from.basis.orthonormalized(), floor_["position"] + Vector3(0, 0.025, 0))
 
 # --- Mending -----------------------------------------------------------------
 

@@ -31,8 +31,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		for x: float in [-mid, mid]:
 			var p: Vector3 = at.call(x, hd)
 			Kit.box(w, Vector3(ww, 0.8, 0.25) if side % 2 == 0 else Vector3(0.25, 0.8, ww), p + Vector3(0, 0.4, 0), paint, true)
-			var pane := Kit.box(w, Vector3(ww, 1.6, 0.04) if side % 2 == 0 else Vector3(0.04, 1.6, ww), p + Vector3(0, 1.6, 0), w.Fittings.glass(), true)
-			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			w.pane(Transform3D(turn, p + Vector3(0, 1.6, 0)), Vector3(ww, 1.6, 0.04), "shop_" + str(info["id"]))
 	w._wall(at.call(-hw, hd), at.call(hw, hd), H, paint, gaps, 0.25, 2.4)
 	w._wall(at.call(-hw, -hd), at.call(hw, -hd), H, paint)
 	for x: float in [-hw, hw]:

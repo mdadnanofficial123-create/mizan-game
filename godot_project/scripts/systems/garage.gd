@@ -1,7 +1,7 @@
 extends Node
 ## The vehicles you own: fuel, wear, repair, paint, better parts, buying, selling and parking.
 
-const SERVICE := {"engine": ["Engine service", 70], "tyres": ["New tyres", 60], "brakes": ["Brakes", 45], "steering": ["Set the steering straight", 40], "gearbox": ["Gearbox", 60], "lamps": ["New lamps", 20], "dents": ["Straighten the body", 65]}
+const SERVICE := {"engine": ["Engine service", 70], "tyres": ["New tyres", 60], "brakes": ["Brakes", 45], "steering": ["Set the steering straight", 40], "gearbox": ["Gearbox", 60], "lamps": ["New lamps", 20], "glass": ["New windows", 50], "dents": ["Straighten the body", 65]}
 const UPS := {"engine": ["Tuned engine", 220], "brakes": ["Better brakes", 140], "tyres": ["Grippy tyres", 130]}
 const PAINT := {"Sea blue": "33506e", "Sand": "d8c9a4", "Olive": "6f7a5c", "Wine": "7a2f34", "White": "e9e6de", "Charcoal": "2b2f35", "Amber": "c98a2e", "Teal": "2f7d6b"}
 
@@ -13,7 +13,7 @@ var rng := RandomNumberGenerator.new()
 
 func new_state(kind: String, color: String, used := false) -> Dictionary:
 	return {"kind": kind, "color": color, "fuel": float(kinds[kind]["tank"]) * (0.35 if used else 0.8), "engine": rng.randf_range(45, 80) if used else 100.0, "tyres": rng.randf_range(35, 75) if used else 100.0,
-		"brakes": rng.randf_range(40, 80) if used else 100.0, "steering": 100.0, "gearbox": rng.randf_range(55, 95) if used else 100.0, "lamps": 100.0, "dents": rng.randf_range(5, 35) if used else 0.0, "dirt": 0.0, "km": 0.0, "ups": {}, "at": []}
+		"brakes": rng.randf_range(40, 80) if used else 100.0, "steering": 100.0, "gearbox": rng.randf_range(55, 95) if used else 100.0, "lamps": 100.0, "glass": 100.0, "dents": rng.randf_range(5, 35) if used else 0.0, "dirt": 0.0, "km": 0.0, "ups": {}, "at": []}
 
 func start() -> void:
 	rng.randomize()
@@ -26,7 +26,7 @@ func start() -> void:
 		list.append(s)
 	var first := true
 	for s: Dictionary in list:
-		s.merge({"steering": 100.0, "gearbox": 100.0, "lamps": 100.0})  # Older saves do not know these parts.
+		s.merge({"steering": 100.0, "gearbox": 100.0, "lamps": 100.0, "glass": 100.0})  # Older saves do not know these parts.
 		if first:
 			var c: CharacterBody3D = game.rides.car
 			c.spec = kinds[s["kind"]]
@@ -157,6 +157,7 @@ func workshop(id: String) -> void:
 			"pay":
 				GameState.spend(a[2])
 				s[a[1]] = 0.0 if a[1] == "dents" else 100.0
+				c.windows()
 			"self":
 				GameState.spend(5)
 				var how: float = await game.hands.play(["order", "timing", "steady"].pick_random(), "On the bench: " + str(c.spec["name"]).to_lower(), GameState.skill("mechanics"))

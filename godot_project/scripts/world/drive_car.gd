@@ -57,6 +57,7 @@ var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
 var beam: MeshInstance3D
+var glazing: Node3D
 var seated: MeshInstance3D  # Who is seen at the wheel, in vehicles that are closed.
 var last_speed := 0.0
 var fall := 0.0
@@ -91,6 +92,8 @@ func dress(color: Color) -> void:
 	seated = made.get_node_or_null("driver")
 	if seated:
 		seated.visible = driving and not open_air()
+	glazing = made.get_node_or_null("body_glass")
+	windows()
 	hull.add_child(made)
 	var box := BoxShape3D.new()
 	# It stands a little over the ground, so that kerbs do not stop it.
@@ -109,6 +112,11 @@ func ups(id: String) -> int:
 
 func wear(id: String) -> float:
 	return float(state.get(id, 100.0)) / 100.0
+
+## Broken ones are out until the garage puts in new ones.
+func windows() -> void:
+	if is_instance_valid(glazing):
+		glazing.visible = wear("glass") >= 0.6
 
 func lamps_work() -> bool:
 	return wear("lamps") > 0.4
@@ -158,11 +166,11 @@ func take(force: float, at: Vector3) -> void:
 	var half: float = spec["half"]
 	var hurt := {"engine": 0.4, "steering": 0.4}
 	if at.z > half * 0.5:
-		hurt = {"engine": 0.6, "steering": 0.8, "lamps": 3.0}
+		hurt = {"engine": 0.6, "steering": 0.8, "lamps": 3.0, "glass": 4.0}
 	elif at.z < -half * 0.5:
-		hurt = {"engine": 0.2, "gearbox": 1.2}
+		hurt = {"engine": 0.2, "gearbox": 1.2, "glass": 4.0}
 	else:
-		hurt = {"engine": 0.3, "steering": 1.2, "tyres": 0.5}
+		hurt = {"engine": 0.3, "steering": 1.2, "tyres": 0.5, "glass": 5.0}
 	if absf(at.x) > 0.15 and hurt.has("steering"):
 		state["pulls"] = signf(at.x)
 	for part: String in hurt:
@@ -170,6 +178,7 @@ func take(force: float, at: Vector3) -> void:
 		state[part] = maxf(10.0, was - force * float(hurt[part]))
 		if part != "engine" and part != "tyres" and was >= 60.0 and float(state[part]) < 60.0:
 			worn_out.emit(part)
+	windows()
 	if is_instance_valid(beam):
 		beam.visible = driving and lamps_work()
 

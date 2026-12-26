@@ -11,7 +11,6 @@ static func shop(w: Node3D, c: Vector3) -> void:
 	w._wall(c + Vector3(-5, 0, -4.5), c + Vector3(5, 0, -4.5), h, m, [Vector2(0.6, 2.6), Vector2(4.0, 2.0), Vector2(6.8, 2.6)], 0.25, 2.6)
 	for x: float in [-3.1, 3.1]:
 		Kit.box(w, Vector3(2.6, 0.7, 0.25), c + Vector3(x, 0.35, -4.5), m, true)
-		Kit.block(w, Vector3(2.6, 2.6, 0.1), c + Vector3(x, 1.3, -4.5))
 	w._wall(c + Vector3(-5, 0, 4.5), c + Vector3(5, 0, 4.5), h, m)
 	w._wall(c + Vector3(-5, 0, -4.5), c + Vector3(-5, 0, 4.5), h, m)
 	w._wall(c + Vector3(5, 0, -4.5), c + Vector3(5, 0, 4.5), h, m)

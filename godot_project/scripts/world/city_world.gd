@@ -283,6 +283,13 @@ func frail(kind: String, at: Transform3D, size: Vector3, middle: Vector3, make: 
 	frails.append(f)
 	return f
 
+## A sheet of glass that can be broken. `size` is seen from the front, `owner` is whose it is, for a throw that was meant or not.
+func pane(at: Transform3D, size: Vector3, owner_id := "", parent: Node3D = self) -> void:
+	var f := frail("pane", at, size, Vector3.ZERO, func(q: Node3D) -> void:
+		Kit.box(q, Vector3(size.x, size.y, minf(size.z, 0.05)), Vector3.ZERO, Fittings.glass()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, parent)
+	f["owner"] = owner_id
+	f["sill"] = owner_id != "" and at.origin.y - size.y / 2.0 > 0.4  # Nobody climbs in through the broken edges.
+
 ## Grass, trees or water close by.
 func is_garden(p: Vector3) -> bool:
 	return trees.any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.z - p.z).length() < 9.0)

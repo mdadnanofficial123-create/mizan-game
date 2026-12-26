@@ -39,9 +39,9 @@ static func build(world: Node3D) -> void:
 	door(world, "door_masjid", Vector3(19, 0, -11.5), 3.0, 3.2, 2, glass(), true)
 	door(world, "door_shop", Vector3(13, 0, 7.5), 2.0, 2.6, 2, glass(), false, true)
 	for x: float in [14.2, 23.8]:
-		Kit.box(world, Vector3(2.6, 3.2, 0.06), Vector3(x, 1.6, -11.5), glass(), true)
+		world.pane(Transform3D(Basis.IDENTITY, Vector3(x, 1.6, -11.5)), Vector3(2.6, 3.2, 0.06), "masjid")
 	for x: float in [9.9, 16.1]:
-		Kit.box(world, Vector3(2.6, 1.9, 0.05), Vector3(x, 1.65, 7.5), glass())
+		world.pane(Transform3D(Basis.IDENTITY, Vector3(x, 1.65, 7.5)), Vector3(2.6, 1.9, 0.1), "shop")
 	_shelf(world, Vector3(-24.65, 0, -13.3), Vector3(0.4, 1.8, 1.3))
 	_fridge(world, white)
 	_wardrobe(world, wood)

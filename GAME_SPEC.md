@@ -61,7 +61,7 @@ All paths are inside `godot_project/`.
 | Health, stamina, falls | `scripts/systems/body.gd`, `scripts/world/tumble.gd` |
 | Wounds, blood, death | `scripts/systems/harm.gd`, `scripts/world/wounds.gd`, `scripts/ui/harm_bars.gd` |
 | Vehicles hitting people, damage, fire | `scripts/systems/impact.gd`, `wreck.gd` |
-| Breaking lamps, poles, signs, traffic lights and fences | `scripts/systems/breakage.gd`: `KINDS` holds how much energy each takes, `WEIGHT` the weight of vehicles. The city makes such a thing with `world.frail(kind, at, size, middle, build)`; `merge_since` remembers where it lies in the joined mesh, so that it can be taken out and put back. Mended out of sight after 3 minutes or by morning, never saved. Bot `breaks`; `tests/breaks.gd` (needs a window, `SHOT_DIR`) takes pictures |
+| Breaking lamps, poles, signs, traffic lights, fences and glass | `scripts/systems/breakage.gd`: `KINDS` holds how much energy each takes, `WEIGHT` the weight of vehicles. The city makes such a thing with `world.frail(kind, at, size, middle, build)`; `merge_since` remembers where it lies in the joined mesh, so that it can be taken out and put back. Mended out of sight after 3 minutes or by morning, never saved. Bot `breaks`; `tests/breaks.gd` (needs a window, `SHOT_DIR`) takes pictures. Glass is made with `world.pane(at, size, owner)`: a thrown thing breaks it by its weight, speed and how `hard` its material is; `owner` loses trust in who threw it. Nobody climbs in through a broken shop window. Bot `glass`, pictures `tests/glass.gd` |
 | Grappling, things as weapons, stealing | `scripts/systems/grapple.gd`, `arms.gd`, `theft.gd`, `scripts/world/brawl.gd` (movements) |
 | Homes to visit | `scripts/world/house.gd`, `scripts/systems/homes.gd` |
 | Railway, trains | `scripts/world/railway.gd`, `scripts/systems/trains.gd` |
@@ -69,8 +69,8 @@ All paths are inside `godot_project/`.
 | Swimming, climbing, cycling clips | `scripts/world/strokes.gd` |
 | Good works | `scripts/systems/works.gd` |
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
-| How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox` and `lamps` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`; `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
-| Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, friction, bounce, sound). Every module that needs such numbers takes them from here |
+| How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox`, `lamps` and `glass` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`; `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
+| Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, how hard, friction, bounce, sound). Every module that needs such numbers takes them from here |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
 | Movement layer on every body | `scripts/world/alive.gd` |
 | Sound files, volumes | `assets/audio/sfx/`, `tools/make_audio.py`, `assets/audio/CREDITS.md`, `scripts/options.gd` |
@@ -204,7 +204,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `handling` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `handling` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

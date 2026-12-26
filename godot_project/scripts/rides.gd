@@ -63,7 +63,11 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 	c.road_grip = func() -> float: return game.weather.grip()
 	c.ground_at = game.world.ground.at
 	c.landed.connect(func(force: float) -> void: game.sound.play("thud", null, clampf(force - 5.0, -6.0, 4.0), 0.7))
-	c.worn_out.connect(func(part: String) -> void: game.hud.show_toast({"steering": "The steering pulls to one side. The garage can set it straight.", "gearbox": "The gears grind. The garage should look at them.", "lamps": "A lamp is broken."}[part], 4.0))
+	c.worn_out.connect(func(part: String) -> void:
+		game.hud.show_toast({"steering": "The steering pulls to one side. The garage can set it straight.", "gearbox": "The gears grind. The garage should look at them.", "lamps": "A lamp is broken.", "glass": "The windows are gone. The garage can put in new ones."}[part], 4.0)
+		if part == "glass":
+			game.city.breakage.burst(c.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0.3)), Vector3(1.4, 0.5, 1.8), c.basis.z * c.speed * 0.5, 60)
+			game.sound.play("bottle", c.global_position, 8.0, 1.25))
 	c.ran_red.connect(func() -> void:
 		game.hud.show_toast("That light was red. People crossing trust you to stop.")
 		if GameState.explore:

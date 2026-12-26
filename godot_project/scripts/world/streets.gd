@@ -161,12 +161,13 @@ static func _bus_stop(w: Node3D, s: Dictionary) -> void:
 	var metal := Kit.mat(METAL, 0.5)
 	for x: float in [-1.6, 1.6]:
 		Kit.limb(n, Vector3(x, 0, -0.5), Vector3(x, 2.4, -0.5), 0.05, 0.05, metal, 6)
-		Kit.box(n, Vector3(0.05, 1.7, 0.7), Vector3(x, 1.2, -0.15), w.Fittings.glass(), true)
-	Kit.box(n, Vector3(3.2, 1.7, 0.05), Vector3(0, 1.2, -0.5), w.Fittings.glass(), true)
+		w.pane(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(x, 1.2, -0.15)), Vector3(0.7, 1.7, 0.05), "", n)
+	w.pane(Transform3D(Basis.IDENTITY, Vector3(0, 1.2, -0.5)), Vector3(3.2, 1.7, 0.05), "", n)
 	Kit.box(n, Vector3(3.6, 0.1, 1.5), Vector3(0, 2.45, 0.05), metal)
-	Kit.box(n, Vector3(2.4, 0.08, 0.35), Vector3(0, 0.48, -0.25), Kit.mat(Color("8a6748")), true)
-	for x: float in [-0.9, 0.9]:
-		Kit.box(n, Vector3(0.08, 0.45, 0.25), Vector3(x, 0.23, -0.25), metal)
+	w.frail("wood", Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.25)), Vector3(2.4, 0.08, 0.35), Vector3(0, 0.48, 0), func(q: Node3D) -> void:
+		Kit.box(q, Vector3(2.4, 0.08, 0.35), Vector3(0, 0.48, 0), Kit.mat(Color("8a6748")))
+		for x: float in [-0.9, 0.9]:
+			Kit.box(q, Vector3(0.08, 0.45, 0.25), Vector3(x, 0.23, 0), metal), n)
 	w.frail("sign", n.transform * Transform3D(Basis.IDENTITY, Vector3(2.4, 0, 0.6)), Vector3(0.12, 2.8, 0.12), Vector3(0, 1.4, 0), func(q: Node3D) -> void:
 		Kit.limb(q, Vector3.ZERO, Vector3(0, 2.8, 0), 0.04, 0.04, metal, 6)
 		w.board(q, Vector3(0, 2.6, 0.02), 0.0, s["name"], Vector2(1.1, 0.42), Color("2f7d6b")))

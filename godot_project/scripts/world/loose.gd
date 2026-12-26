@@ -7,6 +7,7 @@ var world: Node3D
 var start := Transform3D.IDENTITY
 var floats := 0.0  # How strongly water lifts it. 0 sinks.
 var tall := 0.5
+var of := "wood"  # Its material in data/materials.json.
 
 func _physics_process(delta: float) -> void:
 	if sleeping:
@@ -67,6 +68,7 @@ static func cone(w: Node3D, at: Vector3) -> RigidBody3D:
 	var b := make(w, at + Vector3(0, 0.33, 0), shape, 2.0, 2.0, 0.6)
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	b.center_of_mass = Vector3(0, -0.2, 0)
+	b.of = "plastic"
 	Kit.put(b, Kit.lathe([Vector2(0.24, -0.3), Vector2(0.24, -0.26), Vector2(0.17, -0.25), Vector2(0.035, 0.3), Vector2(0, 0.3)], 12), Kit.mat(Color("e8762c")))
 	Kit.put(b, Kit.lathe([Vector2(0.128, -0.09), Vector2(0.093, 0.05)], 12), Kit.mat(Color("f4f1ea")))
 	return b
@@ -89,6 +91,7 @@ static func ball(w: Node3D, at: Vector3, r: float, color: Color) -> RigidBody3D:
 	b.physics_material_override = PhysicsMaterial.new()
 	b.physics_material_override.bounce = 0.6
 	b.angular_damp = 0.8
+	b.of = "rubber"
 	b.linear_damp = 0.25
 	Kit.blob(b, Vector3.ZERO, Vector3.ONE * r, Kit.mat(color, 0.5), 14)
 	Kit.put(b, Kit.lathe([Vector2(r * 1.01, -r * 0.14), Vector2(r * 1.01, r * 0.14)], 14), Kit.mat(Color("f4f1ea"), 0.5))

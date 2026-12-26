@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -162,6 +162,7 @@ func _initialize() -> void:
 		"bridges": await bridges()
 		"breaks": await breaks()
 		"handling": await handling()
+		"glass": await glass()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1523,6 +1524,114 @@ func breaks() -> void:
 	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f["node"].visible and f["body"].collision_layer & 1 == 1), "by morning everything stands again")
 	await wait(1.2)
 	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion()), "and the wreckage is gone")
+
+## Windows, shelters and car windows break. What is thrown at them has to be hard and heavy enough.
+func glass() -> void:
+	var g := await quiet()
+	var b: Node = g.city.breakage
+	var l: Node = g.city.lift
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = false
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var all: Array = g.world.frails
+	var panes := range(all.size()).filter(func(i: int) -> bool: return all[i]["kind"] == "pane")
+	var shops := panes.filter(func(i: int) -> bool: return all[i]["sill"])
+	print("      ", panes.size(), " panes, ", shops.size(), " above a wall")
+	check(panes.size() > 40 and shops.size() > 25, "windows and shelters of the city are glass that can break")
+	# A window with four metres of free ground before it.
+	var spot := -1
+	var out := Vector3.ZERO
+	for i: int in shops:
+		var at: Transform3D = all[i]["node"].global_transform
+		out = at.basis.z
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = BoxShape3D.new()
+		q.shape.size = Vector3(1.0, 1.2, 3.6)
+		q.transform = Transform3D(at.basis, at.origin * Vector3(1, 0, 1) + out * 2.3 + Vector3(0, 0.9, 0))
+		if str(all[i]["owner"]).begins_with("shop_") and g.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			spot = i
+			break
+	check(spot >= 0, "a shop window with room before it")
+	if spot < 0:
+		return
+	var f: Dictionary = all[spot]
+	var mid: Vector3 = f["node"].global_position
+	var throw_it := func(thing: RigidBody3D) -> void:
+		thing.global_position = mid * Vector3(1, 0, 1) + out * 2.4 + Vector3(0, 0.5, 0)
+		thing.linear_velocity = Vector3.ZERO
+		p.global_position = mid * Vector3(1, 0, 1) + out * 2.6 + Vector3(0, 0.1, 0)
+		p.velocity = Vector3.ZERO
+		await l.pick_up(thing)
+		p.global_position = mid * Vector3(1, 0, 1) + out * 2.6 + Vector3(0, 0.1, 0)
+		p.model.rotation.y = atan2(-out.x, -out.z)
+		await wait(0.3)
+		await l.throw()
+		await wait(1.2)
+	var ball: RigidBody3D = g.world.loose.filter(func(r: RigidBody3D) -> bool: return r.of == "rubber" and not r.has_meta("item"))[0]
+	await throw_it.call(ball)
+	check(not b.hurt.get(spot, {}).get("broken", false) and (ball.global_position - mid).dot(out) > 0.0, "a ball bounces off (%.1f m before it)" % (ball.global_position - mid).dot(out))
+	var crate: RigidBody3D = g.world.loose.filter(func(r: RigidBody3D) -> bool: return not r.has_meta("item") and l.name_of(r) == "the crate" and r.mass <= 12.0)[0]
+	var trust: float = gs.trust(f["owner"])
+	await throw_it.call(crate)
+	var broke: bool = b.hurt.get(spot, {}).get("broken", false)
+	check(broke and not f["node"].visible, "a crate goes through it (%.1f m behind)" % -(crate.global_position - mid).dot(out))
+	check(gs.trust(f["owner"]) < trust and gs.memory[-1]["id"] == "broke_window", "and the owner knows who threw it")
+	if not broke:
+		return
+	var bits: Array = b.hurt[spot]["pieces"]
+	check(bits.size() >= 3 and bits.all(func(r: RigidBody3D) -> bool: return r.mass < 3.0), "%d large pieces fall" % bits.size())
+	check(b.hurt[spot]["stump"].get_child_count() == 2, "teeth stay in the frame and splinters on the ground")
+	p.global_position = mid * Vector3(1, 0, 1) + out * 0.9 + Vector3(0, 1.2, 0)
+	for k in 40:
+		p.velocity = -out * 4.0
+		p.move_and_slide()
+		await physics_frame
+	check((p.global_position - mid).dot(out) > 0.0, "nobody climbs in through it (%.1f m before it)" % (p.global_position - mid).dot(out))
+	p.global_position = mid + out * 9.0
+	check(b.mend(spot) and f["node"].visible and f["body"].collision_layer & 1 == 1, "it can be mended")
+	# A car drives through a bus shelter.
+	var car: CharacterBody3D = g.rides.car
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	var wall: int = panes.filter(func(i: int) -> bool: return all[i]["size"].x > 3.0 and all[i]["owner"] == "")[0]
+	var side: Vector3 = all[wall]["node"].global_basis.z
+	g.rides._drive()
+	await wait(0.2)
+	car.global_position = (all[wall]["node"].global_position + side * 6.0) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)
+	car.rotation.y = atan2(-side.x, -side.z)
+	car.reset_physics_interpolation()
+	car.speed = 9.0
+	await wait(0.6)
+	check(b.hurt.get(wall, {}).get("broken", false) and car.speed > 5.0, "the glass of a shelter does not stop a car (%.1f m/s)" % car.speed)
+	# The windows of the car itself.
+	car.speed = 0.0
+	car.state.merge({"glass": 100.0, "dents": 0.0, "engine": 100.0}, true)
+	car.windows()
+	car.take(4.0, Vector3(0, 0.6, 2.0))
+	check(car.glazing.visible, "a light crash leaves the windows whole")
+	car.take(12.0, Vector3(0, 0.6, 2.0))
+	check(not car.glazing.visible, "a hard one breaks them")
+	car.dress(Color("33506e"))
+	check(not car.glazing.visible, "new paint does not mend them")
+	car.state["glass"] = 100.0
+	car.windows()
+	check(car.glazing.visible and g.city.garage.SERVICE.has("glass"), "the garage does")
+	# Many at once.
+	car.global_position = Vector3(1.75, 0.02, 60)
+	for i: int in panes:
+		if not b.hurt.has(i):
+			b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
+			b._break(i, all[i], b.hurt[i], -all[i]["node"].global_basis.z, 6.0, all[i]["node"].global_position)
+	await wait(0.6)
+	check(b.pieces.size() <= b.MOST, "never too many loose pieces (%d)" % b.pieces.size())
+	b.morning()
+	await wait(0.2)
+	check(b.hurt.is_empty() and panes.all(func(i: int) -> bool: return all[i]["node"].visible), "by morning all windows are whole")
+	# Older saves do not know the windows of a vehicle.
+	check(g.city.garage.list.all(func(s: Dictionary) -> bool: return s.has("glass")), "older vehicles get windows")
 
 ## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:

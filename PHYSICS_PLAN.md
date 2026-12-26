@@ -11,7 +11,7 @@ Surface types and materials stand in one table that all modules read.
 |---|---|
 | 1. Lamps, poles, signs, traffic lights and fences break | Built. See `systems/breakage.gd`, bot `breaks` |
 | 2. Vehicles: suspension, weight transfer, grip by surface and rain, gears, damage to parts | Built. See `world/drive_car.gd`, `world/ground.gd`, `data/materials.json`, bot `handling` |
-| 3. Glass breaks; doors and furniture only where cheap; debris limited in number | Not started |
+| 3. Glass breaks: shop and house windows, bus shelters, windows of vehicles. Doors and indoor furniture do not break: not cheap | Built. See `systems/breakage.gd`, bot `glass` |
 | 4. Objects: pick up, throw, push, drag, stack; behaviour by material | Not started |
 | 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Not started |
 | 6. Wind on trees and light objects | Not started |
@@ -32,6 +32,7 @@ Measured with `GROUP=fps` of `tests/shots.gd`, 1280x720, five places by day and 
 |---|---|---|
 | 1. Breakables | 176-207 | 92-139 |
 | 2. Vehicles | 185-214 | 121-141 |
+| 3. Glass | 186-213 | 120-135 |
 
 Nothing was measured before piece 1, so its own cost is not known.
 

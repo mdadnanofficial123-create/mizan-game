@@ -7,6 +7,8 @@ const Loose := preload("res://scripts/world/loose.gd")
 const Service := preload("res://scripts/systems/service.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Controls := preload("res://scripts/controls.gd")
+## What they are made of, for all that are not wood.
+const OF := {"pots": "stone", "toolbox": "steel", "jerrycan": "plastic", "football": "rubber", "teddy": "cloth", "spice_sack": "cloth", "paint": "steel", "carpet": "cloth", "date_box": "card", "basket": "card"}
 const HEAVY := 12.0  # Kilos. More than this stays where it is.
 ## Things that stand in front of the places they belong to: [item, venue, steps to the side].
 const OUTSIDE := [["pots", "household", 2.2], ["basket", "household", -2.2], ["toolbox", "station", 2.4], ["jerrycan", "station", -2.4], ["football", "gifts", 2.2], ["teddy", "gifts", -2.2], ["basket", "bakery", 2.2],
@@ -56,6 +58,7 @@ func _put_out(item: String, v: Dictionary, side: float) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = (box.size * model.scale).max(Vector3.ONE * 0.06)
 	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 1.4, half * 2.0)
+	body.of = OF.get(item, "wood")
 	body.add_child(model)
 	body.set_meta("item", item)
 	body.set_meta("shop", v["id"])
