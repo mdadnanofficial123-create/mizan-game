@@ -22,12 +22,12 @@ void vertex() {
 void fragment() {
 	vec4 s = texture(skins, vec3(world.xz / 1.7, 8.0));
 	float big = texture(patches, world.xz * 0.09).r;
-	float fine = texture(patches, world.xz * 0.9 + 0.3).r;
+	float fine = texture(patches, world.xz * 2.7 + 0.3).r;
 	vec3 up = vec3(0.0, 1.0, 0.0);
 	float near = 1.0 - smoothstep(18.0, 45.0, -VERTEX.z);
 	if (kind > 10.5) {
 		// The hollows between the stones keep their paint longest away, the tops lose it first.
-		float left = 0.50 + (big - 0.5) * 1.1 + (fine - 0.5) * 0.9 + (0.5 - s.r) * 0.7 * near;
+		float left = 0.56 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.75 + (0.5 - s.r) * 1.1 * near;
 		if (left < 0.30) discard;
 		ALBEDO = tint * (0.62 + 0.45 * smoothstep(0.3, 0.75, left)) * (0.85 + 0.3 * s.r);
 		ROUGHNESS = 0.62;

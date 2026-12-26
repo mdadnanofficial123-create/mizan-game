@@ -91,6 +91,7 @@ static func _old_quarter(w: Node3D) -> void:
 	w._lamp(c + Vector3(0, 4, 0), 1.8, 16.0)
 	for z: float in [-180.0, -116.0]:
 		w._lamp(Vector3(-148, 3.6, z), 1.6, 12.0)
+	Streets.StreetGround.alleys(w)
 
 static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
 	Kit.put(w, Kit.lathe([Vector2(r, 0), Vector2(r, 0.5), Vector2(r - 0.35, 0.5), Vector2(r - 0.4, 0.2)], 16), Kit.mat(Color("cfc5b2")), c)
