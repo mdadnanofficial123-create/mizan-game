@@ -88,7 +88,8 @@ trade-offs, memory and room to act freely.
 | Pilgrimage | A separate journey with preparation, intention, movement, crowds and reflection. Never an arcade game |
 
 - Today's 190 m city becomes the Old Quarter and its neighbours. New land is loaded in parts, so the frame rate holds.
-- The countryside is green farmland and dry hills. The user first asked for no desert, so there are no dunes.
+- The countryside is green farmland, forest, hills and, in the south-west, a desert with dunes. The user first asked for no desert and
+  approved one with the island map on 27 December 2026. See `BIGGER_WORLD_PLAN.md`.
 - **(+) Interiors:** the clinic, library, bank, workshop, barber and cafes can be entered.
 - **(+) People with their own day:** home, work, friends and errands. They know each other and pass on news.
 
