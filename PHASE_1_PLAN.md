@@ -1,16 +1,17 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 to 3 of 9 are built. Step 3 is waiting for your check. The plan was changed on 26 December 2026 to add a modern
-HUD, a minimap, and doors and objects to use. The four rewritten missions from step 7 were done early.
+Status: steps 1 to 3 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
+people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
+wait for the user's approval.
 
 ## Roadmap
 
 Phases 2 to 6 are planned in PHASES_2_TO_6_PLAN.md.
 
 1. **Modern world** (this plan)
-2. Movement and worship: new skeleton, full wudu and namaz animation
+2. Characters, actions and worship: new character models, more actions, full wudu and namaz
 3. Mizan consequences
-4. Adult tone, with childhood as a short prologue
+4. Adult tone and voices, with childhood as a short prologue
 5. Youth (14-17)
 6. Adulthood (18-44)
 7. Old age and departure
@@ -24,7 +25,7 @@ neighbourhood, with nothing of the desert left.
 ## The place
 
 A fictional city in a Muslim-majority country. No real city, flag or brand is used.
-The area grows from about 40 x 40 m to about 70 x 70 m.
+The area is about 70 x 70 m today. Step 6 makes it about 220 x 220 m.
 
 | Area | What is there | Replaces |
 |---|---|---|
@@ -37,8 +38,7 @@ The area grows from about 40 x 40 m to about 70 x 70 m.
 | Streets | Roads, pavements, crossings, parked cars, street lights, signs | Sand and dunes |
 | Backdrop | Apartment blocks and a skyline, lit at night | Desert horizon |
 
-- Cars drive only on an outer road behind a barrier, so the player cannot be hit.
-- Six to eight passers-by walk fixed routes, so the street does not feel empty.
+- Until step 7, cars drive only on an outer road behind a barrier. After it they use every main road.
 - The qibla direction stays the same, so prayer rows keep working.
 
 ## Story changes
@@ -80,6 +80,40 @@ The game should look like a modern story game, not a page of boxes.
   when both are in reach.
 - Every new building in later steps and phases gets working doors and a few objects.
 
+## The bigger, living city (added 26 December 2026)
+
+**Home**
+- Fridge with a lit inside, shelves and food. Television with a moving picture and channels to change.
+- Real furniture from the 140 free models already in the project: sofa, tables, beds, kitchen units, lamps, rugs, plants.
+- A bathroom with a basin, so wudu can be made at home. Curtains, family pictures, a clock that shows the game time.
+
+**People**
+- 25 to 30 people walk the streets, wait at crossings, sit on benches, shop, and go to the masjid at the adhan.
+- They differ in age, height, build, skin, hair, beard, headwear and clothes. Several outfits each for men and women.
+- They walk around the player and each other, look when greeted, and answer.
+- Family members follow a simple day instead of standing in one place.
+
+**Map**
+- About nine times the area of today, in districts: home quarter, main masjid, market street, a second housing
+  quarter, a large park with a football pitch, a clinic, a fuel station, and the plots for the school and shopping street.
+- Alleys, small yards and a riverside path, so walking is interesting and not only longer.
+- The minimap gets a full-screen version with place names.
+
+**Traffic**
+- Cars drive on every main road, keep their lane and distance, turn at junctions and obey traffic lights.
+- They stop for people on crossings and for the player. A child is never shown being hurt: cars brake and hoot.
+
+**Vehicles you can use**
+- Bicycle: from childhood. City bus: get on, ride and get off at stops. Passenger in Father's car.
+- Car: enter, drive, park and get out. In the story it opens at 18.
+- **Explore mode** in the main menu: walk or drive the whole city as an adult, with no story and no save, so driving
+  can be enjoyed now.
+
+**Clothes**
+- Take the cap off and put it on with one key. Change outfits at the wardrobe: everyday, thobe or abaya, school, Eid, sleepwear.
+- Clothes are saved and people sometimes remark on them. Prayer asks for proper covering first.
+- These use the present character models. Phase 2 brings new models, and the wardrobe carries over.
+
 ## Preparing for later phases
 
 Small pieces of groundwork that would be costly to add later. The player will not notice them.
@@ -99,13 +133,17 @@ Each step leaves the game playable and gets its own git commit.
 2. **Screens, minimap, doors and objects. Built.** Everything in the two sections above, with plain shapes for the objects.
    **Check with you:** screenshots of the new screens.
 3. **Streets and sky. Built.** Roads, pavements, lights, cars, skyline, city haze and city sound.
-4. **Masjid and wudu area**, with real doors, shelves and shoe racks.
-5. **Home interior**, using the free Kenney furniture already in the project, recoloured to match, with more to use.
-6. **Shop, water station and park**, with cats, a road worker and passers-by.
-7. **Story.** The missions and text above, and modern clothing colours for the family.
-8. **Menu and birth scene** in the new setting and the new screen style.
-9. **Testing and clean-up.** Remove unused desert code (git keeps a copy), update the docs.
-   **Check with you:** you play it and tell me what feels wrong.
+4. **Home, properly furnished.** Everything under Home above. **Check with you.**
+5. **Walking people** with different looks, and the family's daily routine. **Check with you.**
+6. **Bigger map** with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
+7. **Traffic on every main road,** with lights, crossings and safe braking.
+8. **Vehicles you can use,** and Explore mode. **Check with you.**
+9. **Clothes and wardrobe.**
+10. **Masjid and wudu area:** mihrab, minbar, women's area, shoe racks, and a detailed place for wudu.
+11. **Shop, water station, park and market,** with cats, football and small errands that pay coins.
+12. **Story, menu and birth scene** in the new setting and screen style.
+13. **Testing and clean-up.** Remove unused desert code (git keeps a copy), update the docs.
+    **Check with you:** you play it and tell me what feels wrong.
 
 ## Technical notes
 
@@ -126,7 +164,7 @@ Each step leaves the game playable and gets its own git commit.
 
 - Childhood plays start to finish as a boy and as a girl, with every mission completable.
 - The existing bots pass (good, bad, walk, save, start), updated for the new places.
-- New checks pass: opening doors, walking into the home, shop and masjid, using every object, and not leaving the map.
+- New checks pass: opening doors, walking into the home, shop and masjid, using every object, not leaving the map, traffic never touching a person, and every vehicle being usable.
 - A save from the current version loads and continues.
 - No desert references remain on screen, except the aqeeqah sheep.
 - It holds about 60 frames per second at 1080p on this computer.
@@ -134,9 +172,10 @@ Each step leaves the game playable and gets its own git commit.
 
 ## Not in this phase
 
-- Wudu and namaz animation (phase 2). They look the same as now, in the new places.
+- Wudu and namaz animation, new character models, and the fuller set of actions including defending yourself (phase 2).
+- Spoken voices (phase 4). People in step 5 speak in subtitles.
 - Consequences (phase 3) and more mature writing (phase 4). New text here is only what the setting needs.
-- Realistic textures, detailed characters and new clothing models (phase 8).
+- Realistic textures and lighting (phase 8).
 
 ## Risks
 
@@ -144,7 +183,10 @@ Each step leaves the game playable and gets its own git commit.
   closer indoor camera.
 - **Speed.** A city has far more objects than a desert. Windows and repeated parts are drawn in batches,
   and frame rate is measured from step 3 onwards.
-- **Furniture style.** If the Kenney pieces do not match, I will build simple ones instead.
+- **Size.** This phase is now much larger than first planned. Each step stays playable, so we can stop or reorder at any point.
+- **Many people and cars.** Those far away are simplified or paused. Frame rate is measured in steps 5, 6, 7 and 13.
+- **Old saves.** The bigger map keeps today's places where they are, so saves and missions still work.
+- **Furniture style.** If the Kenney pieces do not match, they are recoloured or replaced with simple ones.
 
 ## Progress notes
 
@@ -152,9 +194,10 @@ Each step leaves the game playable and gets its own git commit.
   The indoor camera was checked in the home, shop and masjid. The user approved it by moving on, and asked for the screens, minimap, doors and objects.
 - **Step 2, 26 December 2026.** Built: subtitle dialogue, smaller text, minimap, 4 doors and 17 usable objects.
   All six bots pass. 328 to 404 frames per second at 1080p. Changes from the plan: a choice starts with no answer
-  selected, so a second press of E cannot pick by accident. The title menu keeps its old style until step 8.
+  selected, so a second press of E cannot pick by accident. The title menu keeps its old style until the menu step (now step 12).
   The user approved it by asking for step 3.
 - **Step 3, 26 December 2026.** Built: paving and asphalt, kerbs, signs, bus stop, new cars, 14 moving vehicles,
   skyline, lit windows, city sky and city sound. All six bots pass. 311 to 425 frames per second at 1080p, slowest
   1% at 230 or more. Traffic stays on the outer road, behind a rail, so no car can reach the player. The sound has
   not been listened to by a person yet.
+  The user did not object to it, but asked for traffic on all roads, more people and a bigger map. See above.

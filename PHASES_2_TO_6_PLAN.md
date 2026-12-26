@@ -1,6 +1,6 @@
 # Plan for phases 2 to 6
 
-Status: draft. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md.
+Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md.
 Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 5 is played.
 
 ## How we move from phase to phase
@@ -17,25 +17,46 @@ Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 
 | Phase | Needs | Leaves ready for later |
 |---|---|---|
 | 1 World | - | Places, indoor areas, doors and usable objects, subtitle dialogue, minimap, life stages kept in data, save version, deed memory |
-| 2 Movement | Home, masjid and wudu area | Skeleton and prayer system used by every age |
+| 2 Characters | Home, masjid, wudu area, wardrobe, walking people | Models, actions and prayer system used by every age |
 | 3 Consequences | Deed memory (1), posture and prayer focus (2) | Trust, signs, tawbah, events that return years later |
-| 4 Adult tone | Consequences to replace the lecturing text (3) | Writing rules, choice style, finished childhood prologue |
+| 4 Adult tone | Consequences to replace the lecturing text (3) | Writing rules, voices, finished childhood prologue |
 | 5 Youth | All of the above | Phone, fasting, school friends, the path chosen at 17 |
 | 6 Adulthood | Friends and path from 5 | Career, family, wealth and debts for old age |
 
 ---
 
-# Phase 2: movement and worship
+# Phase 2: characters, actions and worship
 
-**Goal:** wudu and namaz look natural, correct and calm.
+**Goal:** people look like individuals, the player can do much more, and wudu and namaz look natural, correct and calm.
+It is built in three parts, and each part is played before the next.
 
-## What gets built
+## 2A: characters
 
-- **New skeleton** for all four ages: neck, shoulders, hands, thumb, index finger and grouped fingers, toes.
-  The index finger is separate because tashahhud needs it. Current looks are kept until phase 8.
+- **New models** for all four ages, men and women: shaped faces with eyes that blink and look, eyebrows and mouths that
+  move, real hands, several hair and beard styles, different builds.
+- **New skeleton:** neck, shoulders, hands, thumb, index finger and grouped fingers, toes.
+  The index finger is separate because tashahhud needs it.
+- **Clothes in layers:** cap, scarf, thobe, abaya, shirt, trousers, jacket, shoes. Each comes off or changes separately,
+  with an animation for putting on a cap. The wardrobe from phase 1 uses them.
 - **Clothing that bends.** The dress is one stiff shape today and would cut through the legs in sujud.
-- **Better everyday movement:** walk, run, turn, talk, pick up, carry. Hands reach for the doors and
-  objects from phase 1, and the player really sits on sofas, benches and chairs.
+- **Choose how you look** when starting a life: skin, face, hair, clothes colours.
+
+## 2B: actions
+
+- **Better everyday movement:** walk, run, turn, talk, pick up, carry, crouch, climb low walls. Hands reach for doors and
+  objects, and the player really sits on sofas, benches and chairs.
+- **Action wheel** on one key: greet, shake hands, hug, wave, sit, give, help up, make dua, comfort, tidy.
+- **Attack and defend:** strike, push, block, dodge, and hold someone back. Children can only push and wrestle in play.
+  - It works on anyone, but it is never free. Hitting without cause costs Deen and trust, witnesses react, people run or
+    call for help, and the harmed person must be asked for forgiveness.
+  - Protecting yourself or someone weaker with only the force needed is not treated as a sin.
+  - Walking away and calming someone down are always possible, and can take more courage.
+  - No blood and no weapons. The rules are checked by a person of knowledge.
+- **Sport:** football, wrestling and running, where strength is trained with rules and respect. Archery, swimming and
+  horse riding can follow.
+
+## 2C: worship
+
 - **Wudu at the taps,** with running water: intention and Bismillah, hands, mouth, nose, face, arms to the
   elbows, wiping the head and ears, feet to the ankles. Washing is shown three times when learning, right side first.
 - **Namaz:** the correct number of rak'ahs for each prayer, smooth movement between postures, the first and final
@@ -50,21 +71,25 @@ choose the full prayer or a shorter view that shows the opening and the ending. 
 
 ## Order of work
 
-1. New skeleton on one adult. **Check with you.**
-2. Wudu on that adult. **Check with you.**
-3. One full two-rak'ah prayer. **Check with you.**
-4. All ages, boys and girls, then the congregation.
-5. Everyday movement, then testing.
+1. One new adult with face, hands and layered clothes. **Check with you** before the rest.
+2. All ages, men and women, and choosing your look. The city's people get the new models.
+3. Everyday movement and the action wheel.
+4. Attack and defend, and sport. **Check with you.**
+5. Wudu on one adult. **Check with you.**
+6. One full two-rak'ah prayer. **Check with you.**
+7. Wudu and prayer for all ages, then the congregation and testing.
 
 ## Finished when
 
 - Every prayer has the right rak'ahs and postures for every age, for men and women.
 - No hands, feet or clothes visibly pass through the body or the floor.
+- Ten people standing together all look different.
+- Striking someone without cause always has a consequence, and defending someone does not count as a sin.
 - You are happy with a full wudu and a full prayer.
 
 ## Needed first
 
-- **Blender.** The characters come from a Blender script, and I did not find Blender in its usual install folder.
+- **Blender** 5.3 is installed on the main computer. Making characters with it has not been tried yet.
 - **A person of knowledge** to check postures, wording and differences between schools and between men and women.
 
 ---
@@ -80,6 +105,8 @@ choose the full prayer or a shorter view that shows the opening and the ending. 
   inside signs.
 - **Trust** is kept for each person, separately from Deen. One person may trust you while another does not.
 - **Objects matter.** Taking from the shop without paying, or helping yourself at home, becomes a choice people may notice.
+- **Violence is remembered.** Someone you struck fears or avoids you, their family knows, and the shopkeeper may ask you to leave.
+- **Community projects:** a food bank, a water well fund, cleaning the park. The city visibly improves when you help.
 - **Echoes.** A choice can return days or years later. Each important choice gets at least one.
 
 ## The signs
@@ -119,7 +146,7 @@ A person of knowledge should confirm this.
 
 ---
 
-# Phase 4: adult tone
+# Phase 4: adult tone and voices
 
 **Goal:** it feels like a serious life drama for adults, not a lesson for children.
 
@@ -142,6 +169,22 @@ A person of knowledge should confirm this.
 - Adult subjects such as debt, addiction, betrayal and grief are treated honestly but never shown explicitly.
 - Prophets and angels are never depicted.
 
+## Dialogue for every character
+
+- Each named character gets a written personality, a way of speaking, worries of their own, and at least 20 lines that
+  depend on the time, place, weather, your age, your trust with them and what you did.
+- Every passer-by belongs to a type, such as student, driver, grandmother or shop worker, with greetings and small
+  conversations of their own. People also talk to each other.
+- The player can start a conversation and choose a subject, not only listen.
+
+## Voices
+
+- Every character speaks aloud, with a voice that suits their age and sex. Subtitles always stay.
+- The voice system and a temporary computer voice come first, so timing can be tested at no cost.
+- Final voices are made only after the text is final, because each changed line must be recorded again.
+- Adhan, Qur'an and the words of prayer always come from a real reciter with permission, never from a computer voice.
+- Mouths move with the speech, and each voice has its own volume setting.
+
 ## Look of the screens
 
 - The subtitle dialogue, small text and minimap are already built in phase 1. Here they get quieter colours and type.
@@ -151,14 +194,16 @@ A person of knowledge should confirm this.
 ## Order of work
 
 1. Rewrite one mission in the new style. **Check with you** before the rest.
-2. Dialogue and menus.
+2. Dialogue for every character, and menus.
 3. The two-day prologue and the start at 14.
 4. A way to continue older childhood saves, by age.
+5. Voices for one family member. **Check with you.** Then all characters.
 
 ## Finished when
 
 - Two or three adults who have not seen it play the prologue and do not call it a children's game.
 - Every religious statement has a source.
+- Every character can be heard, and no two main characters sound the same.
 
 ---
 
@@ -189,6 +234,7 @@ Six main missions, six side missions, and eight surprise moments.
 
 - **Phone:** messages, group chats, screen time, and a full-screen city map. Backbiting, private photos and what you look at become choices.
 - **Fasting:** energy through the day, valid reasons not to fast, and making up missed days.
+- **City events:** rain, Ramadan lights and shared iftar tables in the street, Eid decorations, a wedding hall lit up at night.
 - **Jumu'ah** at the masjid on Fridays.
 - **Modesty and grooming:** clothing, hijab, and the beard rule already in the menu.
 - **Accountability:** missing a required prayer now counts under every ruleset. It is not a disputed matter. The
@@ -224,15 +270,18 @@ It is built in two halves, and each half is played before the next starts.
 ## 6A: making a life (18, 21, 24, 27, 30)
 
 - **Three paths:** office career, skilled trade, or own business. Same tests, different situations.
+- **Your own car or motorbike,** bought, fuelled, repaired and parked. Driving with care, giving lifts and taxi work become choices.
 - **Workplaces and your own home,** with doors and objects to use, and furniture you can buy.
 - **Money:** rent, salary, savings, debts, and a record of what was earned rightly and wrongly.
 - **Temptations with a real reward:** a bribe, a false invoice, an interest loan for a family emergency, unpaid workers.
 - **Marriage:** meeting with family involved, honest questions, mahr, nikah and walimah. Staying single is a complete life too.
 - **Married life:** promises, anger, listening, and trust that can be lost and rebuilt.
+- **Travel:** a day trip to relatives in a village, and shortening prayers on a journey.
 - **Loss of Grandfather,** and a first janazah.
 
 ## 6B: carrying others (34, 38, 41, 44)
 
+- **A clinic, an orphan to sponsor, and a neighbour in need,** as long-running side stories.
 - **Children,** or a life without them, treated with equal dignity.
 - **Parents grow older** and need care while work is at its hardest.
 - **Zakat,** worked out from savings held for a lunar year above the minimum, and choosing who receives it.
@@ -276,8 +325,19 @@ Nothing here stops phase 1. The suggestion is used unless you say otherwise.
 | Before phase | Question | Suggestion |
 |---|---|---|
 | 2 | Which school's way of praying is shown? | You choose with your reviewer. Others can be added later |
+| 2 | May the player strike anyone, or only defend? | Anyone, but always with consequences |
+| 4 | Where do final voices come from? | Decide after hearing the temporary ones: voice actors, a paid AI voice service, or free computer voices |
 | 2 | Who reviews the religious content? | Someone you trust, found during phase 1 |
 | 3 | Hide the points number completely? | Yes, until the life review |
 | 4 | Shorten childhood to two days? | Yes |
 | 5 | Are boys' and girls' stories different? | Same main story, some different scenes |
 | 6 | Is Hajj playable or a short scene? | Playable |
+
+# Ideas for later
+
+Suggestions that have no fixed phase yet. Each needs the user's yes before it enters a phase.
+
+- **Phase 7:** teach a grandchild, tell your life back through places on the map, leave a lasting charity (sadaqah jariyah).
+- **Phase 8:** controller support, photo mode, graphics settings, difficulty and reading aids, a trailer view of the city.
+- **Any time:** adopt a street cat, garden on the balcony, cook meals step by step, collect family recipes and photos,
+  Qur'an circle with progress kept over a lifetime, library, a shop of your own.

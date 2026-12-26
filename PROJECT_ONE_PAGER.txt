@@ -3,9 +3,10 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 3 of 9 finished.
-Next: step 4, masjid and wudu area.
-Waiting for: your OK on the streets, sky, traffic and city sound.
+Phase 1 of 8 (modern world), steps 1 to 3 of 13 finished. The plan grew on 26 December 2026:
+a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
+Next: step 4, the home, properly furnished.
+Waiting for: your OK on the new steps.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -15,9 +16,9 @@ always open. Life ends with the Book of Deeds and a reflection toward Jannah.
 
 THE EIGHT PHASES
 1. Modern world              IN PROGRESS   PHASE_1_PLAN.md
-2. Movement and worship      Planned       PHASES_2_TO_6_PLAN.md
+2. Characters and actions    Planned       PHASES_2_TO_6_PLAN.md
 3. Mizan consequences        Planned       same file
-4. Adult tone, prologue      Planned       same file
+4. Adult tone and voices     Planned       same file
 5. Youth (14-17)             Planned       same file
 6. Adulthood (18-44)         Planned       same file
 7. Old age and departure     Not planned in detail yet
@@ -28,12 +29,16 @@ PHASE 1 STEPS
 [x] 1. Groundwork and rough layout
 [x] 2. Modern HUD, subtitle dialogue, minimap, doors and usable objects
 [x] 3. Streets, sky, traffic and city sound
-[ ] 4. Masjid and wudu area
-[ ] 5. Home interior
-[ ] 6. Shop, water station and park, with cats and passers-by
-[ ] 7. Story text (the four city missions are already done)
-[ ] 8. Menu and birth scene
-[ ] 9. Testing and clean-up, then you play it
+[ ] 4. Home, properly furnished: fridge, television, kitchen, bathroom
+[ ] 5. Walking people with different looks
+[ ] 6. Bigger map with districts
+[ ] 7. Traffic on every main road
+[ ] 8. Bicycle, bus and car to use, and Explore mode
+[ ] 9. Clothes and wardrobe
+[ ] 10. Masjid and wudu area
+[ ] 11. Shop, water station, park and market
+[ ] 12. Story text, menu and birth scene
+[ ] 13. Testing and clean-up, then you play it
 
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
@@ -52,12 +57,14 @@ WHAT WORKS TODAY
 - Not yet played through by a person.
 
 KNOWN GAPS
-- Still desert: birth room (step 8), old world script and old sky (step 9).
-- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 8).
-- The road worker stands there all night (step 6).
+- Still desert: birth room (step 12), old world script and old sky (step 13).
+- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 12).
+- The road worker stands there all night (step 5).
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - Traffic only circles the outer road. The streets you walk on have parked cars only.
-- Objects are plain shapes. The title menu still has the old boxed style (step 8).
+- The fridge is an empty box and the television only lights up (step 4). No passers-by (step 5).
+- Character models are very simple, and cannot change clothes (step 9, then phase 2).
+- The title menu still has the old boxed style (step 12).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
 - The beard rule in the menu does nothing until phase 5.
@@ -70,13 +77,14 @@ DECISIONS MADE
 - Reading Qur'an gives a little Barakah once a day in each place. Value needs review.
 - Signs and people show the consequences. The points number will be hidden (phase 3).
 - Hardship is never shown as proof of sin, or wealth as proof of good.
+- User asked for: walking people, bigger map, vehicles to use, clothes to change, an attack
+  button, better characters, and a voice and dialogue for every character.
 - New skeleton in phase 2, before any youth or adult content. Realistic graphics come last.
 - One day of play is one year of childhood. Childhood slips are "not accountable".
 - Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
 
 NEEDED FROM YOU
-- Before phase 2: Blender installed (not found on the main computer).
 - Before phase 2: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
   and point values.
 - An adhan recording we may use, as godot_project/assets/audio/adhan.mp3.
@@ -101,3 +109,4 @@ HISTORY
 26 Dec 2026     Phase 1 step 1: rough modern city replaces the desert.
 26 Dec 2026     Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and objects.
 26 Dec 2026     Phase 1 step 3: streets, traffic, city sky, skyline and city sound.
+26 Dec 2026     Plan widened after the user looked at the city. Phase 1 now has 13 steps.
