@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "acoustics"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "acoustics"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -163,6 +163,7 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"glass": await glass()
+		"acoustics": await acoustics()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1634,6 +1635,70 @@ func glass() -> void:
 	check(g.city.garage.list.all(func(s: Dictionary) -> bool: return s.has("glass")), "older vehicles get windows")
 
 ## Tyres, springs, gears and parts of a vehicle.
+## Places, walls and layers change what is heard. Everything is read from the buses, as it is played.
+func acoustics() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var a: Node = g.sound.place
+	g.city.director.gap = 1e9
+	g.weather.set_to("clear", true)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var stand := func(at: Vector3, seconds := 2.6) -> Dictionary:
+		p.global_position = at
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
+		await wait(seconds)
+		return {"kind": a.kind, "wet": a.effect("World", 0).wet, "size": a.effect("World", 0).room_size, "slap": a.effect("Steps", 1).tap1_level_db, "tone": a.effect("Outside", 0).cutoff_hz}
+	var middle := func(r: Rect2) -> Vector3: return Vector3(r.get_center().x, 0.1, r.get_center().y)
+	# Rooms.
+	var kinds := {}
+	for r: Rect2 in g.world.rooms:
+		var k: String = a.room_kind(r)
+		kinds[k] = int(kinds.get(k, 0)) + 1
+	print("      ", kinds)
+	check(["small", "room", "hall", "masjid", "stair", "court"].all(func(k: String) -> bool: return kinds.has(k)), "small rooms, halls, the masjid, stairwells and courts are told apart")
+	var heard := {}
+	heard["field"] = await stand.call(Vector3(-60, 0.1, 60))
+	heard["masjid"] = await stand.call(Vector3(19, 0.1, -15))
+	for k: String in ["small", "room", "hall", "stair"]:
+		heard[k] = await stand.call(middle.call(g.world.rooms.filter(func(r: Rect2) -> bool: return a.room_kind(r) == k)[0]))
+	heard["under"] = await stand.call(Vector3(-27.5, 0.1, 39.5))
+	# The narrowest place of the city, found on a grid.
+	var best := Vector3.ZERO
+	var score := 0.0
+	for x in range(-200, 200, 9):
+		for z in range(-200, 140, 9):
+			var at := Vector3(x, 0.1, z)
+			if a.room_at(at).has_area() or g.world.blocks.any(func(b: Dictionary) -> bool: return absf(b["at"].x - x) < b["size"].x / 2.0 + 0.6 and absf(b["at"].z - z) < b["size"].z / 2.0 + 0.6) or not g.world.water_at(at).is_empty():
+				continue
+			a.narrow = 0.0
+			a._look_around(at)
+			a._look_around(at)
+			if a.cover == 0.0 and a.narrow > score:
+				score = a.narrow
+				best = at
+	heard["street"] = await stand.call(best)
+	print("      narrowest at ", best, " ", score)
+	for k: String in heard:
+		print("      %-7s %s" % [k, heard[k]])
+	check(heard.keys().all(func(k: String) -> bool: return heard[k]["kind"] == k), "every place is known for what it is")
+	check(heard["field"]["wet"] < 0.01 and heard["field"]["slap"] < -50.0, "an open field gives no echo")
+	check(heard["small"]["wet"] < heard["room"]["wet"] and heard["room"]["wet"] < heard["hall"]["wet"] and heard["hall"]["wet"] < heard["masjid"]["wet"] and heard["small"]["size"] < heard["masjid"]["size"] - 0.4, "the larger the room, the longer it answers")
+	check(heard["street"]["slap"] > -30.0 and heard["under"]["wet"] > heard["street"]["wet"], "walls of a narrow street answer, and a bridge overhead more so")
+	check(heard["room"]["tone"] < 1200.0 and heard["field"]["tone"] > 12000.0, "the city is dull indoors and clear outside")
+	# No jump on the way from the field to the masjid.
+	await stand.call(Vector3(-60, 0.1, 60))
+	p.global_position = Vector3(19, 0.1, -15)
+	var most := 0.0
+	var was: float = a.effect("World", 0).wet
+	for i in 150:
+		await process_frame
+		most = maxf(most, absf(a.effect("World", 0).wet - was))
+		was = a.effect("World", 0).wet
+	check(most < 0.02 and was > 0.2, "one place blends into the next (largest step %.3f)" % most)
+
 func handling() -> void:
 	var g := await quiet()
 	var car: CharacterBody3D = g.rides.car
