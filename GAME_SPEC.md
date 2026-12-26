@@ -176,7 +176,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `settings` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

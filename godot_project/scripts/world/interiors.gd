@@ -30,7 +30,7 @@ static func _mark(w: Node3D, n: Node3D, info: Dictionary, what: String, p: Vecto
 
 static func _someone(w: Node3D, n: Node3D, id: String, type: String, p: Vector3, yaw: float, title: String, pose := "", from := 0, to := 24, clip := "idle") -> void:
 	var at := n.transform * p
-	w.keepers.append({"id": id, "type": type, "pos": [at.x, at.y, at.z], "yaw": rad_to_deg(n.rotation.y + yaw), "from": from, "to": to, "title": title, "pose": pose, "clip": clip, "near": 45})
+	w.keepers.append({"id": id, "type": type, "pos": [at.x, at.y, at.z], "yaw": rad_to_deg(n.rotation.y + yaw), "from": from, "to": to, "title": title, "pose": pose, "clip": clip, "near": 60})
 
 static func _seat(w: Node3D, n: Node3D, p: Vector3, yaw: float, high := 0.45) -> void:
 	w.seats.append({"pos": n.transform * (p + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + yaw, "high": high})
@@ -67,7 +67,7 @@ static func _board(n: Node3D, p: Vector3, size: Vector2, lines: Array, dark := t
 		l.outline_size = 0
 		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		l.no_depth_test = false
-		l.visibility_range_end = 25.0
+		Kit.fade_far(l, 28.0, 5.0)
 
 static func _plant(n: Node3D, p: Vector3) -> void:
 	Kit.put(n, Kit.lathe([Vector2(0.16, 0), Vector2(0.22, 0.36), Vector2(0, 0.34)], 10), Kit.mat(Color("b5653f")), p)
@@ -572,7 +572,7 @@ static func row(parent: Node3D, id: String, p: Vector3, long: float, high := 0.4
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	node.position = p
-	node.visibility_range_end = 15.0
+	Kit.fade_far(node, 24.0, 5.0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 

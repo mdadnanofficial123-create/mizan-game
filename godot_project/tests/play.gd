@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -158,6 +158,7 @@ func _initialize() -> void:
 		"city": await city()
 		"blocks": await blocks()
 		"peril": await peril()
+		"popping": await popping()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -2943,3 +2944,44 @@ func peril() -> void:
 	g.city.peril.air = 0.3
 	await wait(7.0)
 	check(g.city.peril.dead, "whoever stays in the car drowns")
+
+## Nobody within view pops up or vanishes from one moment to the next.
+func popping() -> void:
+	var g := await quiet()
+	g.city.director.gap = 1e9
+	var crowd: Node = g.crowd
+	var sudden := 0
+	var changed := 0
+	var spots := [Vector3(0, 0.1, 3), Vector3(63, 0.1, -19), Vector3(-42, 0.1, 40), Vector3(0, 0.1, 60)]
+	for s in spots.size():
+		g.player.global_position = spots[s]
+		clock.hour = [7.9, 8.9, 16.9, 21.3][s]
+		await wait(1.5)
+		clock.running = true
+		var was := {}
+		var faded := {}
+		var seen := {}
+		for i in 480:
+			await process_frame
+			g.player.yaw += 0.013
+			for n: Node3D in crowd.strangers:
+				if was.has(n) and was[n] != n.visible:
+					changed += 1
+					if seen.has(n) and crowd.watched(n.global_position) and n.find_children("*", "MeshInstance3D", true, false)[0].transparency < 0.8 and not faded.has(n) and not crowd.world.is_indoors(n.global_position):
+						sudden += 1
+				was[n] = n.visible
+				if crowd.watched(n.global_position):
+					seen[n] = true
+				else:
+					seen.erase(n)
+			faded = crowd.fading.duplicate()
+		clock.running = false
+	check(sudden == 0, "nobody pops up in view (%d of %d changes)" % [sudden, changed])
+	# Fading is finished in the end.
+	var n: Node3D = crowd.strangers.filter(func(o: Node3D) -> bool: return o.visible and not o.has_meta("post"))[0]
+	n.global_position = g.player.global_position + Vector3(sin(g.player.yaw + PI), 0, cos(g.player.yaw + PI)) * 6.0
+	crowd.appear(n, false)
+	await wait(0.4)
+	check(n.visible, "someone in view fades")
+	await wait(1.2)
+	check(not n.visible and crowd.fading.is_empty(), "and is gone after a second")

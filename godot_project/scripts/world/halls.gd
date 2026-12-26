@@ -179,7 +179,7 @@ static func _tower(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(3.2, 1.1, 0.8), desk + Vector3(0, 0.55, 0), Kit.mat(Color("33424c"), 0.4), true)
 	Kit.box(w, Vector3(3.3, 0.05, 0.9), desk + Vector3(0, 1.12, 0), Kit.mat(Color("e9e4d8"), 0.25))
 	Kit.box(w, Vector3(0.5, 0.34, 0.03), desk + Vector3(0.8, 1.35, -0.1), Kit.mat(Color("1d2126"), 0.3))
-	w.keepers.append({"id": "tower_guard", "type": "elder", "pos": [desk.x, 0.03, desk.z - 0.9], "yaw": 0.0, "from": 0, "to": 24, "title": "doorman", "near": 45})
+	w.keepers.append({"id": "tower_guard", "type": "elder", "pos": [desk.x, 0.03, desk.z - 0.9], "yaw": 0.0, "from": 0, "to": 24, "title": "doorman", "near": 60})
 	for z: float in [1.6, 4.4]:
 		var s := c + Vector3(5.0, 0, z)
 		var yaw := 0.0 if z < 3.0 else PI
@@ -219,7 +219,7 @@ static func _office(w: Node3D, c: Vector3) -> void:
 		Kit.limb(w, q, q + Vector3(0, 0.43, 0), 0.04, 0.04, Kit.mat(Color("6d757a"), 0.4), 6)
 		Kit.box(w, Vector3(0.44, 0.5, 0.05), q + Vector3(0, 0.78, 0.23), Kit.mat(Color("33424c")))
 		if i in [1, 2, 4, 7]:
-			w.keepers.append({"id": "clerk_%d" % i, "type": who[(i * 3) % 4], "pos": [q.x, 0.02, q.z], "yaw": 180, "from": 8, "to": 17, "title": "clerk", "pose": "bench", "near": 45})
+			w.keepers.append({"id": "clerk_%d" % i, "type": who[(i * 3) % 4], "pos": [q.x, 0.02, q.z], "yaw": 180, "from": 8, "to": 17, "title": "clerk", "pose": "bench", "near": 60})
 		else:
 			w.seats.append({"pos": q + Vector3(0, 0.03, 0), "yaw": PI, "high": 0.47})
 	for x: float in [-6.8, 6.8]:

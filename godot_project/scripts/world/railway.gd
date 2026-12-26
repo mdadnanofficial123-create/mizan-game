@@ -239,7 +239,7 @@ static func car(w: Node3D, end: int) -> Node3D:
 		var c := w.get_child(i)
 		w.remove_child(c)
 		if c is MeshInstance3D:
-			(c as MeshInstance3D).visibility_range_end = 340.0
+			Kit.fade_far(c as MeshInstance3D, 600.0, 60.0)
 			out.add_child(c)
 		else:
 			c.queue_free()

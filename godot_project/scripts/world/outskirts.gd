@@ -112,7 +112,7 @@ static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
 	drop.rings = 3
 	drop.material = Kit.mat(Color("cfe8f0"), 0.1)
 	p.mesh = drop
-	p.visibility_range_end = 60.0
+	Kit.fade_far(p, 90.0, 15.0)
 	w.add_child(p)
 
 # --- Grand Bazaar ------------------------------------------------------------

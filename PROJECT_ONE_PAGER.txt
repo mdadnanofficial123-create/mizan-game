@@ -12,7 +12,7 @@ The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushe
 The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
-Next, in this order: buildings and people that pop in and out (a bug from the last playtest), using the gym and the ring, people who talk more, climbing fences,
+Next, in this order: textures and voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -100,6 +100,7 @@ WHAT WORKS TODAY
   message. Each can be passed by, and has three or four ways through. Some come back days later.
 - People see what you do and talk. The phone shows who knows you, and the news of the street.
 - In rain some stay at home, others open umbrellas, and so do you if you carry one.
+- Houses are drawn at any distance. Small things and people fade instead of popping up or vanishing.
 - Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
 - Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
   tuned, bought and sold. Red lights, speeding, bad parking and noise near a masjid can bring fines.
@@ -146,9 +147,9 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 34 test bots pass (755 checks), one of them playing every encounter through every way out. On a trip through the whole
-  open city at 1080p on the main computer: about 115 to 171 frames per second, slowest 1% at 13.2 ms or better. That is about 10% less than before the
-  buildings were opened (112 to 193 in the same hour). Before
+- All 35 test bots pass (758 checks), one of them playing every encounter through every way out. On a trip through the whole
+  open city at 1080p on the main computer: about 96 to 163 frames per second, slowest 1% at 14.2 ms or better. Before every
+  building could be entered and seen from far it was 112 to 193. Before
   homes, trains and the airport it was 185 to 281.
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
@@ -166,7 +167,6 @@ KNOWN GAPS
 - The words of the madrasa, the zakat lesson and the masjid questions need review by a person of knowledge.
 - The first second after the city opens can stutter once (about 60 ms).
 - The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
-- Bugs reported by the user and not fixed yet: buildings and people pop in and out.
 - The gym equipment and the ring stand there but cannot be used yet. The barber only gives a line of text.
 - What is behind a knocked door is text and choices. There is no congregation in the other masjids.
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
@@ -226,6 +226,9 @@ DECISIONS MADE
 - 26 Dec 2026, later: wanted are a much bigger and more realistic world with a natural edge such as open water, a map and
   minimap with a realistic design, vehicles that sink, climbing over fences, rest under trees and on benches, and
   a smooth draw distance for buildings and people.
+- 26 Dec 2026, later: graphics start now, little by little, with the frame rate measured after every batch. Voices for
+  people, then adhan and prayers. Adhan and Qur'an only as real recordings, never a computer voice.
+- 26 Dec 2026, later: every object can be picked up, snatched, used, eaten or fought with. Shopkeepers act out selling.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah

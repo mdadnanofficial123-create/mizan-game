@@ -25,6 +25,17 @@ static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> St
 	_mats[key] = m
 	return m
 
+## Takes its colour from the corners of the mesh. Many differently coloured pieces can share it.
+static func painted(rough: float, plaster: bool) -> StandardMaterial3D:
+	rough = snappedf(rough, 0.1)
+	var key := "painted|%s|%s" % [rough, plaster]
+	if not _mats.has(key):
+		var m: StandardMaterial3D = mat(Color.WHITE, rough, plaster).duplicate()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		_mats[key] = m
+	return _mats[key]
+
 ## A material that glows only after dark. Shared by name.
 static func night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
 	var key := "night_" + id
@@ -146,6 +157,12 @@ static func put(parent: Node, mesh: Mesh, m: Material, pos := Vector3.ZERO, soli
 		body.add_child(cs)
 		mi.add_child(body)
 	return mi
+
+## Not drawn beyond `end`. It fades over the last `margin` metres, so nothing disappears at once.
+static func fade_far(n: GeometryInstance3D, end: float, margin: float) -> void:
+	n.visibility_range_end = end
+	n.visibility_range_end_margin = margin
+	n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 static func box(parent: Node, size: Vector3, pos: Vector3, m: Material, solid := false) -> MeshInstance3D:
 	var b := BoxMesh.new()

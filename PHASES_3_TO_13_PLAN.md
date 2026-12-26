@@ -148,7 +148,7 @@ Reported in a later message on the same day. Bugs first, right after the buildin
 
 - [x] Bug: a vehicle in deep water floats and still drives. It should flood, stall and sink, and the player can drown in it.
 - [x] Bug: planes shake too much.
-- [ ] Bug: buildings and people pop in and out. They should fade with distance, with a proper draw distance.
+- [x] Bug: buildings and people pop in and out. They should fade with distance, with a proper draw distance.
 - [x] A big blast, such as a plane or a vehicle exploding close by, kills the player at once. The health system is too lenient.
   (User. This replaces the earlier rule that the player never dies and only faints.)
 - [ ] Low fences and walls can be climbed, with a proper animation.
@@ -163,6 +163,13 @@ Added in the next message, to be done right after the draw distance:
 - [ ] Every object has a model and a use: as a weapon, as a tool, or to eat and drink.
 - [ ] Shops look full. The shopkeeper moves: takes the thing, wraps it, hands it over, and takes the money. You see both.
 - [ ] Being caught stealing gives real choices that are played out: run and be chased, give it back, pay, talk, fight.
+
+Added after that. Textures start now, directly after the draw distance:
+
+- [ ] Better graphics, little by little: textures for a few surfaces at a time (roads, walls, ground first), frame rate measured
+  after every batch, and made faster before more is added.
+- [ ] Voices for people and their dialogue, then the adhan and the prayers. The adhan and the Qur'an are never spoken by a computer
+  voice. They need real recordings that may be used, and the user sees every file before it is downloaded.
 
 ## Phase 6B: shops, looks and real goods
 

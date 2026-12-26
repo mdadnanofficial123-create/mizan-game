@@ -120,15 +120,17 @@ func merge_since(first: int) -> void:
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = pile["v"]
 		arrays[Mesh.ARRAY_NORMAL] = pile["n"]
+		if pile["c"].size() > 0:
+			arrays[Mesh.ARRAY_COLOR] = pile["c"]
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = pile["m"]
 		if wide:
-			# Small things are not drawn from far away.
-			var box := mesh.get_aabb().size
-			mi.visibility_range_end = 125.0 if box.y < 5.5 and maxf(box.x, box.z) < 60.0 else 330.0 + maxf(box.x, box.z) * 0.5
+			# Houses, streets and hills are always drawn. Only small things fade out in the distance.
+			if not pile["big"]:
+				Kit.fade_far(mi, 190.0, 40.0)
 		add_child(mi)
 	for mi in done:
 		for c in mi.get_children():
@@ -159,10 +161,23 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 	var t := _placed(mi)
 	# Pieces of one district are split into tiles so that what is off screen is skipped.
 	var tile := Vector2i(floori(t.origin.x / 40.0), floori(t.origin.z / 40.0))
+	var size: Vector3 = (t.basis * mi.mesh.get_aabb().size).abs()
+	var big := size[size.max_axis_index()] > 3.5
+	if big and wide:
+		tile = Vector2i(floori(t.origin.x / 80.0), floori(t.origin.z / 80.0))
 	for s in mi.mesh.get_surface_count():
 		var m := mi.get_active_material(s)
-		var key := "%d|%s" % [m.get_instance_id() if m else 0, tile]
-		var pile: Dictionary = piles.get_or_add(key, {"m": m, "v": PackedVector3Array(), "n": PackedVector3Array()})
+		# Plain colours are painted onto the corners, so that all of them share one material and one draw.
+		var plain := m as StandardMaterial3D
+		if plain and (plain.emission_enabled or plain.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or plain.albedo_texture != null or plain.vertex_color_use_as_albedo or plain.metallic > 0.0):
+			plain = null
+		var tint := Color.WHITE
+		if plain:
+			tint = plain.albedo_color
+			m = Kit.painted(plain.roughness, plain.normal_enabled)
+		var key := "%d|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide]
+		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
+		var first: int = pile["v"].size()
 		var a := mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
@@ -178,6 +193,11 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
 				ni.append(normals[k].normalized())
 			pile["v"].append_array(vi)
 			pile["n"].append_array(ni)
+		if plain:
+			var paint := PackedColorArray()
+			paint.resize(pile["v"].size() - first)
+			paint.fill(tint)
+			pile["c"].append_array(paint)
 	done.append(mi)
 
 ## A sign with writing. `yaw` turns +Z to face the reader.
@@ -196,7 +216,7 @@ func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Co
 		l.pixel_size = minf(size.y / 100.0, size.x / (text.length() * 38.0))
 		l.position.z = 0.032 if back == 0 else -0.032
 		l.rotation.y = back * PI
-		l.visibility_range_end = 70.0
+		Kit.fade_far(l, 110.0, 20.0)
 		n.add_child(l)
 
 ## Grass, trees or water close by.
@@ -274,8 +294,6 @@ func _windows() -> void:
 		node.multimesh = mm
 		node.material_override = Kit.window_mat()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if wide:
-			node.visibility_range_end = 340.0
 		add_child(node)
 
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:

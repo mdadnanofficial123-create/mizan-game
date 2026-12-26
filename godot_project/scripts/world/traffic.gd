@@ -150,7 +150,7 @@ func _signal(n: Vector2i, from: Vector2i) -> void:
 	if Roads.wide:
 		for m: Node in head.get_children() + [get_child(-3)]:
 			if m is GeometryInstance3D:
-				m.visibility_range_end = 95.0
+				Kit.fade_far(m, 170.0, 30.0)
 	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
 
 func _light(j: Dictionary, from: Vector2i) -> String:

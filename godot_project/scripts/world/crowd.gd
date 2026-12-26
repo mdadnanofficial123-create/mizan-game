@@ -32,6 +32,7 @@ var greeter: Area3D
 var nearby: Node3D  # The stranger close enough to greet.
 var rng := RandomNumberGenerator.new()
 var info: Dictionary
+var fading := {}  # People who are fading out: their tween.
 var last_hour := -1.0
 var jamaah: Array[Node3D] = []  # Strangers on their way to the masjid or praying there.
 var prayer_step := -1
@@ -154,7 +155,7 @@ func _on_arrived(n: Node3D) -> void:
 ## Someone far away starts the next walk near the player, but out of sight, so streets stay alive.
 func _bring_closer(n: Node3D) -> void:
 	var here := player.global_position
-	if n.global_position.distance_to(here) < 75.0:
+	if n.global_position.distance_to(here) < 75.0 or watched(n.global_position):
 		return
 	var camera := get_viewport().get_camera_3d()
 	for i in 12:
@@ -260,7 +261,7 @@ func _physics_process(delta: float) -> void:
 		# Limbs move only where the camera could see them.
 		var to: Vector3 = n.global_position - from
 		var far := to.length()
-		var near: bool = n.visible and far < 65.0 and (far < 14.0 or to.dot(ahead) > far * 0.3)
+		var near: bool = n.visible and far < 85.0 and (far < 14.0 or to.dot(ahead) > far * 0.3)
 		if n.anim.active != near:
 			n.anim.active = near
 			n.alive.active = near
@@ -310,9 +311,50 @@ func _follow_day() -> void:
 		if n.has_meta("dead"):
 			out = n.visible
 		n.shelter(rain > 0.2 and n.get_index() % 5 in [2, 3] and not n in jamaah and not n.busy and not world.is_indoors(n.global_position))
-		if out != n.visible and (jump or post.has("near") or n.global_position.distance_to(player.global_position) > 32.0):
+		if out == (n.visible and not fading.has(n)):
+			continue
+		if jump:
 			n.visible = out
-			n.body.get_child(0).set_deferred("disabled", not out)
+			_solid(n, out)
+		elif post.has("near") or (n.global_position.distance_to(player.global_position) > 32.0 and not (n.visible and post.is_empty() and watched(n.global_position))):
+			appear(n, out)
+
+## Whether the player could see a person standing there.
+func watched(at: Vector3) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and camera.global_position.distance_to(at) < 170.0 and camera.is_position_in_frustum(at + Vector3(0, 1, 0))
+
+func _solid(n: Node3D, on: bool) -> void:
+	n.body.get_child(0).set_deferred("disabled", not on)
+
+## Comes into sight or leaves it. Within view this takes a moment, so that nobody pops up or vanishes.
+func appear(n: Node3D, on: bool) -> void:
+	if fading.has(n):
+		if not on:
+			return
+		(fading[n] as Tween).kill()
+		fading.erase(n)
+	_solid(n, on)
+	if not watched(n.global_position):
+		n.visible = on
+		_clear(n, 0.0)
+		return
+	if on and not n.visible:
+		_clear(n, 1.0)
+	n.visible = true
+	var t := create_tween()
+	t.tween_method(func(k: float) -> void: _clear(n, k), 1.0 if on else 0.0, 0.0 if on else 1.0, 0.9)
+	if not on:
+		fading[n] = t
+		t.tween_callback(func() -> void:
+			fading.erase(n)
+			n.visible = false
+			_clear(n, 0.0))
+
+func _clear(n: Node3D, k: float) -> void:
+	if is_instance_valid(n):
+		for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+			m.transparency = k
 
 ## People out for a walk, off the road, between these distances from the player. Nearest first.
 func free_walkers(from: float, to: float) -> Array:
@@ -404,13 +446,13 @@ func call_to_prayer() -> void:
 
 ## People far off and out of sight start again on a nearer street. False if somebody cannot get there in time.
 func _come_closer(n: Node3D) -> bool:
-	var unseen := n.global_position.distance_to(player.global_position) > 32.0
+	var unseen := n.global_position.distance_to(player.global_position) > 32.0 and not (n.visible and watched(n.global_position))
 	if n.global_position.distance_to(MASJID) < 45.0:
 		return n.visible or unseen
 	if not unseen:
 		return false
 	var spots := range(paths.corners.size()).filter(func(i: int) -> bool:
-		return paths.corner(i).distance_to(MASJID) < 55.0 and paths.corner(i).distance_to(player.global_position) > 32.0)
+		return paths.corner(i).distance_to(MASJID) < 55.0 and paths.corner(i).distance_to(player.global_position) > 32.0 and not watched(paths.corner(i)))
 	if spots.is_empty():
 		return false
 	n.crossing = null
