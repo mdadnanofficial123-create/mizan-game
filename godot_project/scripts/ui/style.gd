@@ -112,7 +112,7 @@ static func corner(right: bool) -> TextureRect:
 ## A see-through answer. The one in focus gets a brass edge as well as a lighter fill.
 static func choice(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 14)
-	for st: Array in [["normal", INK, 0.34, 0], ["hover", CREAM, 0.12, 0], ["pressed", CREAM, 0.22, 0], ["focus", CREAM, 0.12, 3]]:
+	for st: Array in [["normal", INK, 0.34, 0], ["hover", CREAM, 0.12, 0], ["pressed", CREAM, 0.22, 3], ["focus", CREAM, 0.12, 3]]:
 		var s := panel(st[2], 7, st[1])
 		s.set_corner_radius_all(4)
 		s.content_margin_left = 14

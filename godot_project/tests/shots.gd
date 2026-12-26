@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, district, inside, fps), GENDER.
+## Dev tool that renders set views. Env: SHOT_DIR, GROUP (menu, play, indoors, salah, map, street, district, inside, people, rides, faith, life, fps), GENDER.
 ## godot --path godot_project -s tests/shots.gd
 var dir := OS.get_environment("SHOT_DIR")
 var cam: Camera3D
@@ -124,6 +124,27 @@ func _initialize() -> void:
 		quit()
 		return
 	g.hud.visible = false
+	if group == "life":
+		g.hud.visible = false
+		var cat: Node3D = get_nodes_in_group("interactable").filter(func(n: Node3D) -> bool: return n.place_id == "cat")[0]
+		cat.set_physics_process(false)
+		look(cat.global_position + Vector3(0.75, 0.5, 0.75), cat.global_position + Vector3(0, 0.18, 0))
+		await wait(0.3)
+		await snap("l_cat")
+		g.player.global_position = g.football.MIDDLE + Vector3(3, 0.1, 4)
+		await wait(4.0)
+		look(g.football.MIDDLE + Vector3(9, 3.2, 11), g.football.MIDDLE + Vector3(0, 0.6, 0))
+		await wait(1.0)
+		await snap("l_ball")
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.player.global_position = Vector3(-8.9, 0.1, -18.2)
+		gs.wudu_learned = true
+		g._guard(g._wudu)
+		await wait(3.6)
+		await snap("l_home")
+		quit()
+		return
 	if group == "faith":
 		g.hud.visible = false
 		for v: Array in [["f_front", Vector3(17.5, 2.0, -3.4), Vector3(19, 2.6, -14)], ["f_hall", Vector3(19.6, 2.1, -12.2), Vector3(19, 1.7, -22)], ["f_mihrab", Vector3(17.2, 1.6, -18.2), Vector3(20.2, 1.5, -22)], ["f_wudu", Vector3(6.0, 2.0, -10.6), Vector3(9.8, 0.9, -15)],

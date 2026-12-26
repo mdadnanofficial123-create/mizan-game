@@ -49,23 +49,23 @@
     {
       "id": "teacher",
       "name": "A teacher's home",
-      "text": "Your grandfather teaches Qur'an to the children of the quarter.",
+      "text": "Your grandfather teaches Qur'an to the children of the neighbourhood.",
       "deen": 3,
       "barakah": 0,
       "coins": 0
     },
     {
       "id": "merchant",
-      "name": "A merchant's home",
-      "text": "Your father sells dates and cloth, and is known for honest scales.",
+      "name": "A shopkeeper's home",
+      "text": "Your father sells cloth in the market, and is known for honest prices.",
       "deen": 0,
       "barakah": 0,
       "coins": 10
     },
     {
       "id": "shepherd",
-      "name": "A shepherd's home",
-      "text": "Your family keeps sheep, goats and two patient camels.",
+      "name": "A bus driver's home",
+      "text": "Your father drives a city bus. Money is short some months, and still nobody who knocks is turned away.",
       "deen": 0,
       "barakah": 10,
       "coins": 0

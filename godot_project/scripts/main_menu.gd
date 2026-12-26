@@ -1,5 +1,5 @@
 extends Node3D
-## Title screen over the neighbourhood at dusk, with the new-life form.
+## Title screen on the pavement across from the masjid at dusk, with the new-life form.
 
 const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
@@ -31,20 +31,21 @@ func _ready() -> void:
 	ui.theme = Style.theme()
 	$UI.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(_side_shade())
 	_home_page(ui)
 	_form_page(ui)
 	_explore_page(ui)
 	_show("home")
 
 func _process(_delta: float) -> void:
-	$Camera3D.position.x = 1.6 + sin(Time.get_ticks_msec() * 0.00012) * 0.5
-	$Camera3D.look_at(Vector3(4.0, 2.0, -9.0))
+	$Camera3D.position = Vector3(5.2 + sin(Time.get_ticks_msec() * 0.00012) * 0.2, 1.45, 7.6)
+	$Camera3D.look_at(Vector3(8.4, 2.0, -9.0))
 
 func _hero() -> void:
 	if hero:
 		hero.queue_free()
 	hero = (load("res://assets/ready/characters/child.glb") as PackedScene).instantiate()
-	hero.position = Vector3(3.6, 0, 2.6)
+	hero.position = Vector3(6.6, 0.14, 4.4)
 	hero.rotation.y = -0.35
 	add_child(hero)
 	if choice["gender"] == "girl":
@@ -56,25 +57,46 @@ func _hero() -> void:
 func _page(ui: Control, id: String, width: float) -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = width
-	p.add_theme_stylebox_override("panel", Style.panel(0.9, 28))
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	ui.add_child(p)
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
-	p.offset_left = 48
-	p.offset_right = 48 + width
+	p.offset_left = 56
+	p.offset_right = 56 + width
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
 	pages[id] = p
 	return v
 
+## Dark on the left where the text is, clear on the right where the city is.
+func _side_shade() -> TextureRect:
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(Style.INK, 0.88))
+	g.gradient.set_color(1, Color(Style.INK, 0.0))
+	g.fill_to = Vector2(1, 0)
+	var t := TextureRect.new()
+	t.texture = g
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.anchor_right = 0.55
+	return t
+
 func _show(id: String) -> void:
 	for k: String in pages:
 		pages[k].visible = k == id
+	var first: Array = pages[id].find_children("*", "Button", true, false)
+	if first.size() > 0:
+		(first[0] as Button).grab_focus()
 
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Style.choice(b)
+	b.add_theme_font_size_override("font_size", 16)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -82,9 +104,9 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 func _home_page(ui: Control) -> void:
 	var v := _page(ui, "home", 380)
 	v.add_child(Style.title("Mizan", 64))
-	v.add_child(Style.label("A Muslim life, from the adhan at your birth to the Book of Deeds.", 18, Style.SOFT, true))
+	v.add_child(Style.label("A Muslim life, from the adhan at your birth to the Book of Deeds.", 16, Style.SOFT, true))
 	if GameState.has_save():
-		_button(v, "Continue your life", _continue).grab_focus()
+		_button(v, "Continue your life", _continue)
 	_button(v, "Begin a new life", _show.bind("form"))
 	_button(v, "Explore the city", _show.bind("explore"))
 	_button(v, "Quit", func() -> void: get_tree().quit())
@@ -112,6 +134,7 @@ func _form_page(ui: Control) -> void:
 	v.add_child(name_edit)
 	v.add_child(Style.label("Fiqh ruleset, for matters scholars differ on", 16, Style.SOFT, true))
 	var pick := OptionButton.new()
+	Style.choice(pick)
 	var sets: Dictionary = GameState.fiqh["rulesets"]
 	for id: String in sets:
 		pick.add_item(sets[id]["name"])
@@ -123,7 +146,7 @@ func _form_page(ui: Control) -> void:
 	for id: String in GameState.fiqh["rules"]:
 		var c := CheckBox.new()
 		var r: Dictionary = GameState.fiqh["rules"][id]
-		c.text = r["name"] + ("" if int(r["active_from_phase"]) == 1 else " (from phase two)")
+		c.text = r["name"] + ("" if int(r["active_from_phase"]) == 1 else " (applies from youth)")
 		c.button_pressed = true
 		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		c.add_theme_font_size_override("font_size", 15)

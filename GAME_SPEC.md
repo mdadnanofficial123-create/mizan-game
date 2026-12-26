@@ -78,7 +78,7 @@ All paths are inside `godot_project/`.
 ## Saves
 
 - Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
-- `tests/fixtures/save_v1.json` (desert version) and `save_v2.json` (before clothes) are real saves. Keep them, and
+- `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) and `save_v3.json` (end of phase 1) are test saves. Keep them, and
   add one for each new version. The game now writes version 3.
 
 ## Conventions

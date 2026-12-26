@@ -123,7 +123,7 @@
               "prompt": "Speak with Grandfather",
               "hint": "Grandfather needs a hand",
               "title": "Grandfather",
-              "text": "The merchant has packed our flour and lentils, but my knees are slow today. Will you carry the sack home from the stall?",
+              "text": "The shopkeeper has packed our flour and lentils, but my knees are slow today. Will you carry the sack home from the shop?",
               "options": [
                 {
                   "id": "of_course_grandfather_ill_go",
@@ -211,7 +211,7 @@
               "prompt": "Open your hand",
               "hint": "Visit the charity box beside the masjid",
               "title": "The charity box",
-              "text": "A family across the wells lost their roof in the last storm. You have a few coins of your own.",
+              "text": "A family across the river lost their roof in the last storm. You have a few coins of your own.",
               "options": [
                 {
                   "id": "give_two_coins_quietly",
@@ -331,14 +331,14 @@
             {
               "at": "litter",
               "prompt": "Pick up litter",
-              "hint": "Collect the litter around the courtyard",
+              "hint": "Collect the litter around the neighbourhood",
               "collect": 5
             },
             {
               "at": "bin",
               "prompt": "Throw the litter away",
               "hint": "Put it in the green bin",
-              "title": "A clean courtyard",
+              "title": "A cleaner street",
               "text": "Five fewer things for someone to trip on.",
               "options": [
                 {
@@ -595,14 +595,14 @@
         },
         {
           "id": "r1_dates",
-          "title": "The merchant's dates",
+          "title": "The shopkeeper's dates",
           "type": "encounter",
           "honor_good": 10,
           "honor_bad": -15,
           "completed": false,
           "age": 9,
           "hour": 10.5,
-          "text": "The merchant has stepped away to pray. His best dates are uncovered, and you are hungry.",
+          "text": "The shopkeeper has stepped away to pray. His best dates are uncovered, and you are hungry.",
           "options": [
             {
               "id": "cover_them_from_the_flies",
@@ -629,7 +629,7 @@
         },
         {
           "id": "r1_mocking",
-          "title": "Laughter in the courtyard",
+          "title": "Laughter on the street",
           "type": "encounter",
           "honor_good": 10,
           "honor_bad": -10,

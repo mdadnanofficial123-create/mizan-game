@@ -21,5 +21,5 @@ Write what is not tested or not finished as plainly as what is.
 
 ## Checks
 
-- Run all six bots after any change to the game (see Tests in `GAME_SPEC.md`).
+- Run all the bots after any change to the game (see Tests in `GAME_SPEC.md`).
 - Never change the `id` of an existing choice or mission. Old saves must keep opening.

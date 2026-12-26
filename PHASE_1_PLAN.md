@@ -1,6 +1,6 @@
 # Phase 1 plan: the modern world
 
-Status: steps 1 to 11 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
+Status: steps 1 to 13 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
 people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
 were approved the same day, to be built in one go.
 
@@ -141,8 +141,8 @@ Each step leaves the game playable and gets its own git commit.
 9. **Clothes and wardrobe.** Built.
 10. **Masjid and wudu area:** Built. mihrab, minbar, women's area, shoe racks, and a detailed place for wudu.
 11. **Shop, water station, park and market,** Built. with cats, football and small errands that pay coins.
-12. **Story, menu and birth scene** in the new setting and screen style.
-13. **Testing and clean-up.** Remove unused desert code (git keeps a copy), update the docs.
+12. **Story, menu and birth scene** Built. in the new setting and screen style.
+13. **Testing and clean-up.** Built. Remove unused desert code (git keeps a copy), update the docs.
     **Check with you:** you play it and tell me what feels wrong.
 
 ## Technical notes
@@ -233,3 +233,9 @@ Each step leaves the game playable and gets its own git commit.
 - **Step 11, 26 December 2026.** Built: shops.gd, cat.gd, football.gd, errands.gd. Eight new objects. The shopkeeper
   gives one errand a day for 2 or 3 coins. Boys in City Park play football and pass to you. Doors now step aside for a
   person standing in the doorway. Tested by the bot life.
+- **Step 12, 26 December 2026.** Built: menu on the pavement facing the masjid, without a box behind the text. Birth
+  in a clinic room with the city outside the window. Story text no longer mentions wells, stalls or merchants. The
+  merchant and shepherd homes are now a shopkeeper's and a bus driver's, with the same ids.
+- **Step 13, 26 December 2026.** Removed desert_world.gd, animal.gd and the desert sky and sand shaders (still in
+  git). Added a version 3 test save. Up to 12 people now come to the masjid, and latecomers join the row. 13 bots, 0
+  failures. 207 to 239 frames per second on average at 1080p, slowest 1% at 90 or more. Not yet played by the user.

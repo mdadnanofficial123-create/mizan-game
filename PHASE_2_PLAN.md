@@ -1,0 +1,58 @@
+# Phase 2 plan: characters, actions and worship
+
+Status: started 26 December 2026. The user approved all steps in one go, without stopping for approval.
+Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_2_TO_6_PLAN.md.
+
+## Goal
+
+People look like individuals, the player can do much more, and wudu and namaz look natural, correct and calm.
+
+## How the new people are made
+
+- `blender_src/people.py` builds every body in Blender without opening a window, so any change can be repeated.
+  Shapes are smooth instead of faceted. One file for each age, for men and for women: 8 in all.
+- Each file holds one skeleton and many layers: head, hands, feet, hair styles, beards, cap, turban, scarf, shirt,
+  trousers, thobe, abaya, jacket, shoes, glasses and bag. The game shows the layers a person wears and colours them.
+- There is no body under the clothes, so nothing can poke through and nobody can ever be shown undressed.
+- The skeleton keeps every old bone name, and adds neck, shoulders, hands, thumb, index finger, grouped fingers, toes,
+  jaw, eyelids, eyes and eyebrows.
+- Movements are written in code as poses. Hands and feet are placed by target, so a hand really reaches the knee, tap or floor.
+
+## Steps
+
+1. One adult man with face, hands and layered clothes.
+2. All ages, men and women, used by everyone in the city. Eyes blink and look, mouths move in speech.
+3. Movement: walk, run, stand, talk, pick up, carry, crouch, reach, and really sitting on seats.
+4. Choose your look at the start of a life. Putting on and taking off a cap or scarf is acted out.
+5. Action wheel: greet, shake hands, hug, wave, sit, give, help up, dua, comfort, tidy.
+6. Attack and defend: strike, push, block, dodge, hold back, walk away and calm down, with consequences.
+7. Sport: wrestling and running, with rules and respect. Football is already there.
+8. Wudu on the new bodies, with correct order and counts.
+9. Namaz with the right number of rak'ahs, both tashahhuds, a congregation led by an imam, and khushu shown by
+   breathing, sound and camera. A full or a shorter view.
+10. Testing, frame rate and documents.
+
+## Rules for fighting
+
+- It works on anyone, but it is never free. Hitting without cause costs Deen and trust, witnesses react, and the harmed
+  person must be asked for forgiveness.
+- Protecting yourself or someone weaker, with only the force needed, is not a sin.
+- Walking away and calming someone down are always possible.
+- No blood and no weapons. Children can only push, block and wrestle in play.
+
+## Finished when
+
+- Every prayer has the right rak'ahs and postures for every age, for men and women.
+- No hands, feet or clothes visibly pass through the body or the floor.
+- Ten people standing together all look different.
+- Striking someone without cause always has a consequence, and defending someone does not count as a sin.
+- All bots pass, and the frame rate stays above 60 on the main computer.
+
+## Not decided by us
+
+Postures, wording, differences between schools and between men and women, and the rules on force must be checked by a
+person of knowledge. Until then they are marked as unchecked in the one-pager.
+
+## Notes from the work
+
+(added after each step)

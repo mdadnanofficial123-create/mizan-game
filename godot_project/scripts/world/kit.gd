@@ -92,14 +92,6 @@ static func _noise(freq: float, as_normal := false) -> NoiseTexture2D:
 	t.bump_strength = 6.0
 	return t
 
-static func sand_material() -> ShaderMaterial:
-	if not _mats.has("sand"):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/sand.gdshader")
-		m.set_shader_parameter("grain", _noise(0.012))
-		_mats["sand"] = m
-	return _mats["sand"]
-
 ## Builds a mesh with one normal per face from a triangle soup.
 static func faceted(tris: PackedVector3Array) -> ArrayMesh:
 	var normals := PackedVector3Array()

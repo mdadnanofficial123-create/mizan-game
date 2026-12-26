@@ -3,10 +3,10 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 11 of 13 finished. The plan grew on 26 December 2026:
-a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
-Next: step 12. Story text, menu and birth scene
-Waiting for: nothing. The user approved doing as many steps as possible in one go.
+Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
+Phase 2 (characters, actions and worship), step 0 of 10 finished.
+Next: step 1, one adult man with a face, hands and layered clothes.
+Waiting for: nothing. The user approved the whole of phase 2 in one go.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -15,9 +15,9 @@ prays your janazah. Your choices tilt the mizan, people remember them, and tawba
 always open. Life ends with the Book of Deeds and a reflection toward Jannah.
 
 THE EIGHT PHASES
-1. Modern world              IN PROGRESS   PHASE_1_PLAN.md
-2. Characters and actions    Planned       PHASES_2_TO_6_PLAN.md
-3. Mizan consequences        Planned       same file
+1. Modern world              BUILT         PHASE_1_PLAN.md
+2. Characters and actions    IN PROGRESS   PHASE_2_PLAN.md
+3. Mizan consequences        Planned       PHASES_2_TO_6_PLAN.md
 4. Adult tone and voices     Planned       same file
 5. Youth (14-17)             Planned       same file
 6. Adulthood (18-44)         Planned       same file
@@ -25,20 +25,17 @@ THE EIGHT PHASES
 8. Final graphics and sound  Not planned in detail yet
 Each phase is explained and approved before it starts, and played before the next one.
 
-PHASE 1 STEPS
-[x] 1. Groundwork and rough layout
-[x] 2. Modern HUD, subtitle dialogue, minimap, doors and usable objects
-[x] 3. Streets, sky, traffic and city sound
-[x] 4. Home, properly furnished: fridge, television, kitchen, bathroom
-[x] 5. Walking people with different looks
-[x] 6. Bigger map with districts
-[x] 7. Traffic on every main road
-[x] 8. Bicycle, bus and car to use, and Explore mode
-[x] 9. Clothes and wardrobe
-[x] 10. Masjid and wudu area
-[x] 11. Shop, water station, park and market
-[ ] 12. Story text, menu and birth scene
-[ ] 13. Testing and clean-up, then you play it
+PHASE 2 STEPS
+[ ] 1. One adult man: face, hands, layered clothes
+[ ] 2. All ages, men and women, in the whole city
+[ ] 3. Movement, reaching and sitting
+[ ] 4. Choosing your look, cap and scarf acted out
+[ ] 5. Action wheel
+[ ] 6. Attack and defend, with consequences
+[ ] 7. Sport: wrestling and running
+[ ] 8. Wudu on the new bodies
+[ ] 9. Full namaz and congregation
+[ ] 10. Testing and documents
 
 WHAT WORKS TODAY
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
@@ -46,7 +43,7 @@ WHAT WORKS TODAY
 - A city about 190 m across: 16 blocks in districts, a river, traffic with lights and buses on
   every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
 - 47 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
-  family has a daily routine.
+  family has a daily routine. Up to 12 come to the masjid, and latecomers join the row.
 - A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
   the city, in the menu, is a free walk as an adult without missions or saving.
 - Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
@@ -60,16 +57,14 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All thirteen test bots pass. 206 to 261 frames per second at 1080p on the main computer.
+- All thirteen test bots pass. 207 to 239 frames per second on average at 1080p
+  on the main computer, slowest 1% at 90 or more.
 - Not yet played through by a person.
 
 KNOWN GAPS
-- Still desert: birth room (step 12), old world script and old sky (step 13).
-- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 12).
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - The new districts are outsides only. You cannot enter the clinic, library or shops there.
 - Character models are very simple (phase 2).
-- The title menu still has the old boxed style (step 12).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
 - Only one rak'ah of each prayer is shown (phase 2).
 - The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
@@ -89,10 +84,11 @@ DECISIONS MADE
 - New skeleton in phase 2, before any youth or adult content. Realistic graphics come last.
 - One day of play is one year of childhood. Childhood slips are "not accountable".
 - Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
+- 26 Dec 2026: build all of phase 2 without stopping for approval, and push finished work to GitHub.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
 
 NEEDED FROM YOU
-- Before phase 2: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
+- Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
   and point values.
 - An adhan recording we may use, as godot_project/assets/audio/adhan.mp3.
 - Choices for later phases are listed at the end of PHASES_2_TO_6_PLAN.md.
@@ -106,6 +102,7 @@ WHICH FILE HOLDS WHAT
 PROJECT_ONE_PAGER.txt     Progress, decisions and next step (this page)
 GAME_SPEC.md              What the game is, its rules, and how the code is organised
 PHASE_1_PLAN.md           Phase 1 in detail
+PHASE_2_PLAN.md           Phase 2 in detail
 PHASES_2_TO_6_PLAN.md     Later phases in detail
 CLAUDE.md                 Working rules for Claude, including keeping these files current
 _archive/before_phase1    The project before the first version. Older versions are in git
@@ -125,3 +122,5 @@ HISTORY
 26 Dec 2026     Phase 1 step 9: clothes: cap and scarf on C, four outfits each, remarks from people.
 26 Dec 2026     Phase 1 step 10: detailed masjid, and wudu with running water and eight poses.
 26 Dec 2026     Phase 1 step 11: stocked shop, market, cats, football and paid errands.
+26 Dec 2026     Phase 1 step 12: story text, menu and birth room moved to the modern city.
+26 Dec 2026     Phase 1 step 13: desert code removed, full tests, frame rate measured. Phase 1 ready to be played.

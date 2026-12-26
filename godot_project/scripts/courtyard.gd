@@ -484,7 +484,7 @@ func _review() -> void:
 		for e: Dictionary in slips:
 			v.add_child(Style.label(str(e["label"]) + ("  (put right)" if e["repaired"] else ""), 13, Style.SOFT, true))
 	GameState.clear_save()
-	await popup.menu("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth arrives in phase two.", ["Return to the menu"], scroll)
+	await popup.menu("Childhood is complete", "The pen is lifted from a child until they come of age. From here it begins to write. Youth is the next chapter. It is not built yet.", ["Return to the menu"], scroll)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 

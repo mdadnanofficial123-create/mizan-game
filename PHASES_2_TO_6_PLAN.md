@@ -1,6 +1,6 @@
 # Plan for phases 2 to 6
 
-Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md.
+Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md. Phase 2 has started, with its own plan in PHASE_2_PLAN.md.
 Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 5 is played.
 
 ## How we move from phase to phase
@@ -89,7 +89,7 @@ choose the full prayer or a shorter view that shows the opening and the ending. 
 
 ## Needed first
 
-- **Blender** 5.3 is installed on the main computer. Making characters with it has not been tried yet.
+- **Blender** 5.3 is installed on the main computer. It can be run without a window through `blender-launcher.exe`.
 - **A person of knowledge** to check postures, wording and differences between schools and between men and women.
 
 ---

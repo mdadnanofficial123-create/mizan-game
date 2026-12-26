@@ -96,9 +96,11 @@ func _wander(n: Node3D) -> void:
 		if goal != here and paths.corner(goal).distance_to(player.global_position if local else n.position) < (55.0 if local else 110.0):
 			break
 		goal = rng.randi() % paths.corners.size()
-	n.go(paths.route(paths.corner(here), paths.corner(goal)))
-	if n.route.is_empty():
-		n.go([[paths.corner(here), null]])
+	var way := paths.route(paths.corner(here), paths.corner(goal))
+	# From the middle of a street, to its corner first. Never straight over the road.
+	if way.is_empty() or n.position.distance_to(paths.corner(here)) > 1.0:
+		way.push_front([paths.corner(here), null])
+	n.go(way)
 
 func _on_arrived(n: Node3D) -> void:
 	if n in jamaah:
@@ -248,20 +250,18 @@ func line_for(n: Node3D) -> String:
 func call_to_prayer() -> void:
 	if jamaah.size() > 0:
 		_leave_masjid()
-	var near := strangers.filter(func(n: Node3D) -> bool: return n.get_meta("prays") and not n.has_meta("post") and n.global_position.distance_to(MASJID) < 75.0 and (n.visible or n.global_position.distance_to(player.global_position) > 32.0))
+	var near := strangers.filter(func(n: Node3D) -> bool: return n.get_meta("prays") and not n.has_meta("post"))
 	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(MASJID) < b.global_position.distance_to(MASJID))
 	var men := 0
 	var women := 0
 	for n: Node3D in near:
 		var spot := Vector3.ZERO
+		if (women >= BACK_ROWS.size() if n.get_meta("female") else men >= ROWS.size()) or not _come_closer(n):
+			continue
 		if n.get_meta("female"):
-			if women >= BACK_ROWS.size():
-				continue
 			spot = BACK_ROWS[women]
 			women += 1
 		else:
-			if men >= ROWS.size():
-				continue
 			spot = ROWS[men]
 			men += 1
 		n.visible = true
@@ -270,6 +270,22 @@ func call_to_prayer() -> void:
 		_send(n, _to_masjid(n, carpet() + spot))
 	prayer_step = -1
 	prayer_time = 0.0
+
+## People far off and out of sight start again on a nearer street. False if somebody cannot get there in time.
+func _come_closer(n: Node3D) -> bool:
+	var unseen := n.global_position.distance_to(player.global_position) > 32.0
+	if n.global_position.distance_to(MASJID) < 45.0:
+		return n.visible or unseen
+	if not unseen:
+		return false
+	var spots := range(paths.corners.size()).filter(func(i: int) -> bool:
+		return paths.corner(i).distance_to(MASJID) < 55.0 and paths.corner(i).distance_to(player.global_position) > 32.0)
+	if spots.is_empty():
+		return false
+	n.crossing = null
+	n.waiting = null
+	n.global_position = paths.corner(spots[rng.randi() % spots.size()]) + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
+	return true
 
 func carpet() -> Vector3:
 	return world.places["carpet"]["pos"]
@@ -301,14 +317,9 @@ func _masjid(delta: float) -> void:
 		var there := jamaah.filter(func(n: Node3D) -> bool: return n.route.is_empty())
 		for n: Node3D in there:
 			n.home_yaw = PI
-		if there.size() == jamaah.size() or prayer_time > 45.0:
+		if there.size() == jamaah.size() or (there.size() > 0 and prayer_time > 40.0):
 			prayer_step = 0
 			prayer_time = 3.0
-			for n: Node3D in jamaah.duplicate():
-				if not n in there:
-					jamaah.erase(n)
-					if n.route.is_empty():
-						_wander(n)
 		return
 	if prayer_time >= 2.6:
 		prayer_time = 0.0
@@ -317,6 +328,8 @@ func _masjid(delta: float) -> void:
 			_leave_masjid()
 			return
 		for n in jamaah:
+			if not n.route.is_empty():
+				continue  # Still coming. Joins the row on arrival.
 			n.busy = true
 			n.rotation.y = PI
 			Look.show_stick(n.model, false)
@@ -332,9 +345,14 @@ func _leave_masjid() -> void:
 		Look.show_stick(n.model, true)
 		n.busy = false
 		n.home_yaw = 0.0
-		if not n.route.is_empty():
+		if n.global_position.z > -10.5 or n.global_position.distance_to(MASJID) > 12.0:
+			# Did not make it in time. Finishes a crossing, then walks on.
+			if n.crossing == null:
+				_wander(n)
+			else:
+				n.go([n.route[0]])
 			continue
-		var out := [] if n.get_meta("female") else [[Vector3(18.5, 0.05, -15.8), null], [Vector3(18.5, 0.05, -14.2), null]]
+		var out := [] if n.get_meta("female") or n.global_position.z > -14.5 else [[Vector3(18.5, 0.05, -15.8), null], [Vector3(18.5, 0.05, -14.2), null]]
 		out.append_array([[Vector3(18.4, 0.05, -12.4), null], [Vector3(18.4, 0, -9.6), null], [Vector3(19, 0, -5), null]])
 		out.append_array(paths.route(Vector3(19, 0, -5), paths.corner(rng.randi() % paths.corners.size())))
 		n.go(out)

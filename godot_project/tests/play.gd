@@ -276,6 +276,11 @@ func objects() -> void:
 			continue
 		var was: bool = d.is_open
 		for turn in 2:
+			# People open doors for themselves, so wait until nobody is about to walk through this one.
+			for i in 120:
+				if not g.crowd.everyone().any(func(n: Node3D) -> bool: return n.visible and not n.route.is_empty() and n.global_position.distance_to(d.global_position) < 3.5):
+					break
+				await wait(0.5)
 			check(await reach(d, d.global_basis * Vector3(0, 0.1, 0.9)), id + " can be reached")
 			await tap(KEY_E)
 			await wait(0.8)
@@ -777,6 +782,8 @@ func old_save() -> void:
 	check(cm.find_task("m1_learn_wudu")["completed"], "old save keeps finished missions")
 	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v2.json"))
 	check(gs.load_game() and gs.day == 2 and gs.memory.size() == 2 and gs.outfit == "everyday" and gs.head_on, "a save from before the wardrobe opens")
+	write.call(FileAccess.get_file_as_string("res://tests/fixtures/save_v3.json"))
+	check(gs.load_game() and gs.day == 1 and gs.coins == 7 and gs.outfit == "eid" and not gs.head_on and gs.household()["id"] == "merchant" and gs.steps["used_today"].has("errand"), "a save from the end of phase 1 opens")
 	write.call(from)
 	gs.load_game()
 	reload_current_scene()
