@@ -81,6 +81,7 @@ func _buy(id: String) -> void:
 			spent += cost
 			game.city.bag.add(item)
 			game.sound.play("till")
+			game.city.service.hand_over(item)
 			GameState.city["bought"] = int(GameState.city.get("bought", 0)) + 1
 	if spent > 0:
 		GameState.practise("trade", 0.5)
@@ -146,6 +147,7 @@ func _sell(id: String) -> void:
 		GameState.earn(pays)
 		GameState.practise("trade", 1.5)
 		game.sound.play("till")
+		game.city.service.hand_over(item, true)
 
 func _haggle(id: String) -> void:
 	var s: Dictionary = shops[id]

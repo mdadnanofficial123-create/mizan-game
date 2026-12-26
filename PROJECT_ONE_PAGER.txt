@@ -116,6 +116,10 @@ WHAT WORKS TODAY
   mirrors, gym machines, a boxing ring with padded corners, medicine cases, drips and curtains, a cold meat counter,
   flower buckets, a doorman's desk, letter boxes and a playground slide.
 - Furniture is solid in all 105 rooms. A test looks for pieces one can walk through.
+- Buying and selling is seen: the keeper takes the thing from the shelf and holds it out, coins go the other way. Food and drink in
+  the hand are the real things, each with its own model.
+- Theft has a chase. The one you robbed, or the shopkeeper (over the counter), runs after you. Get away, or be stopped and choose:
+  give it back, pay double, tear loose or fight.
 - People speak their lines aloud in conversations, with the English voices of the computer the game runs on. Each has a pitch
   and pace of their own. Settings, Sound: a switch and a volume. Qur'an, hadith and Arabic writing are never spoken this way.
 - Light: bounced light and reflections on screen, the tone of a camera, and warm rooms instead of blue ones. A switch in the

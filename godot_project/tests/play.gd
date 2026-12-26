@@ -899,6 +899,56 @@ func brawl() -> void:
 	await pick("Snatch the umbrella")
 	await wait(1.2)
 	check(g.city.bag.has("umbrella") and man.brolly == null and honor.honor_score < deen, "an umbrella is snatched, and it costs you")
+	# They run after you.
+	var ch: Node = g.city.pursuit
+	for i in 200:
+		await process_frame
+		if ch.on() and not g.busy:
+			break
+	check(ch.who == man, "the owner comes after you")
+	p.global_position = man.global_position + Vector3(9, 0.1, 0)
+	var from: Vector3 = man.global_position
+	await wait(0.8)
+	check(man.global_position.distance_to(from) > 2.0 and man.anim.current_animation in ["jog", "run"], "running (%.1f m, %s)" % [man.global_position.distance_to(from), man.anim.current_animation])
+	await pick("Give it back and ask to be forgiven")
+	await wait(0.3)
+	check(not ch.on() and not g.city.bag.has("umbrella") and not p.frozen, "caught, and it is given back")
+	g.city.bag.add("umbrella")
+	ch.begin(man, "umbrella", 12)
+	p.global_position = man.global_position + Vector3(6, 0.1, 0)
+	await pick("Tear yourself loose")
+	await wait(0.2)
+	p.global_position = man.global_position + Vector3(29, 0.1, 0)
+	await calm_down()
+	await wait(1.5)
+	check(not ch.on() and g.city.bag.has("umbrella"), "or far enough away, and you are gone")
+	# A shopkeeper who has to come round the counter.
+	var hall: Dictionary = g.world.venues["household"]
+	p.global_position = hall["at"] + Vector3(0, 0.05, 0)
+	clock.hour = 10.0
+	await wait(0.8)
+	var keeper: Node3D = g.city.service.keeper()
+	check(keeper != null, "there is somebody behind the counter")
+	g.city.service.hand_over("pan")
+	await wait(1.6)
+	check(g.city.service.going and keeper.busy, "the thing is handed over the counter")
+	for i in 400:
+		await process_frame
+		if not g.city.service.going:
+			break
+	check(not g.city.service.going and not keeper.busy, "and both have their hands free again")
+	g.city.bag.add("pan")
+	ch.begin(keeper, "pan", 6, "household")
+	p.global_position = hall["door"] + Vector3(0, 0.1, 0)
+	from = keeper.global_position
+	await wait(2.5)
+	check(keeper.global_position.distance_to(from) > 1.5, "the keeper gets round the counter (%.1f m, %.1f m to go)" % [keeper.global_position.distance_to(from), keeper.global_position.distance_to(p.global_position)])
+	ch.wind = 0.0
+	p.global_position = LAWN
+	await calm_down()
+	await wait(2.2)
+	check(not keeper.busy and keeper.global_position.distance_to(from) < 0.3, "and is back at work later (%.1f m)" % keeper.global_position.distance_to(from))
+	clock.hour = 6.9
 	await calm_down()
 	f.drop()
 	# A car at the kerb.

@@ -4,15 +4,24 @@ extends Node
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Postures := preload("res://scripts/world/postures.gd")
-const BAR := {"dates": "6b3a22", "bread": "c99a5b", "apple": "b5402f", "banana": "e6c33a", "orange": "e08a2e", "rice": "efe6cf", "cheese": "f0d58a"}
+const Service := preload("res://scripts/systems/service.gd")
+const Goods := preload("res://scripts/world/goods.gd")
+
+const LEVEL := ["lentil_soup", "omelette", "shakshuka", "chicken_rice", "lamb_stew", "fish_rice", "salad", "date_cake"]
 
 var game: Node3D
+var level: Node3D  # A bowl or plate that must not spill.
 var skip := false
 var going := false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if going and event.is_action_pressed("interact"):
 		skip = true
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(level) and level.is_inside_tree():
+		var big := level.global_basis.get_scale()
+		level.global_basis = Basis(Vector3.UP, game.player.model.global_rotation.y).scaled(big)
 
 func _wait(seconds: float) -> void:
 	var left := seconds
@@ -23,20 +32,14 @@ func _wait(seconds: float) -> void:
 func is_drink(item: Dictionary) -> bool:
 	return float(item.get("water", 0)) > float(item.get("food", 0))
 
-## What is held in the hand: a glass, a bottle, a bowl or something to bite.
+## What is held in the hand: the thing itself, upright when the forearm is level.
 func thing(id: String, item: Dictionary) -> Node3D:
 	var n := Node3D.new()
-	if is_drink(item):
-		var hot: bool = id in ["tea", "coffee"] or str(item.get("name", "")).to_lower().contains("tea")
-		if hot:
-			Kit.put(n, Kit.lathe([Vector2(0, 0), Vector2(0.026, 0), Vector2(0.034, 0.075), Vector2(0.030, 0.075), Vector2(0.022, 0.01), Vector2(0, 0.01)], 12), Kit.mat(Color("e9e2cf"), 0.3))
-			Kit.put(n, Kit.lathe([Vector2(0, 0.055), Vector2(0.027, 0.055)], 12), Kit.mat(Color("8a4a1e"), 0.2))
-		else:
-			Kit.put(n, Kit.lathe([Vector2(0, -0.05), Vector2(0.032, -0.05), Vector2(0.034, 0.09), Vector2(0.014, 0.13), Vector2(0.014, 0.15), Vector2(0, 0.15)], 12), Kit.mat(Color("a9d6e8"), 0.1))
-			Kit.put(n, Kit.lathe([Vector2(0, 0.15), Vector2(0.017, 0.15), Vector2(0.017, 0.17), Vector2(0, 0.17)], 10), Kit.mat(Color("2f6fa0"), 0.5))
-	else:
-		var tone := Color(BAR.get(id, "c08a4e"))
-		Kit.blob(n, Vector3(0.02, 0.0, 0.045), Vector3(0.05, 0.042, 0.075), Kit.mat(tone, 0.7), 10, 0.08)
+	var it := Service.small(id if Goods.has(id) else ("water_bottle" if is_drink(item) else "bread"), 0.24 if is_drink(item) else 0.17)
+	it.rotation.x = PI / 2.0
+	it.position = Vector3(0.024, 0, 0.02) if is_drink(item) else Vector3(0.03, 0, 0.03)
+	n.add_child(it)
+	level = it if id in LEVEL else null
 	return n
 
 ## Plays one meal and returns when the hands are free again.
@@ -55,9 +58,6 @@ func have(id: String, item: Dictionary) -> void:
 	var hold := Look.attach(p.model, "hand.R", hand.origin.lerp(tip, 0.85) + Vector3(0.034, 0, 0.02))
 	var held := thing(id, item)
 	hold.add_child(held)
-	if drink:
-		held.rotation.x = PI / 2  # Upright when the forearm is level, with the thumb on top.
-		held.position = Vector3(0.012, 0, 0.01)
 	held.scale = Vector3.ONE * clampf(p.tall / 1.75, 0.8, 1.0)
 	var pose := func(what: String, seconds: float) -> void:
 		if not p.seat.is_empty() and p.seat.has("high"):

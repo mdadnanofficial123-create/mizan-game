@@ -118,6 +118,8 @@ static func _solid(n: Node3D, key: String) -> void:
 		return
 	if key.contains("chair") or key.contains("seat"):
 		box = AABB(box.position + Vector3(0.03, 0, 0.03), Vector3(box.size.x - 0.06, minf(box.end.y, 0.44) - box.position.y, box.size.z - 0.06))
+	elif key.begins_with("counter"):  # Up to the top. The till on it must not make it a wall.
+		box.size.y = minf(box.end.y, 1.0) - box.position.y
 	Kit.block(n, box.size, box.get_center())
 
 ## All pieces under a node joined into one mesh for each kind of surface: [[mesh, material], ...].

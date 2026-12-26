@@ -230,6 +230,7 @@ func from(n: Node3D) -> void:
 	var quiet: bool = what == "pocket" and (down or randf() < 0.38 + 0.12 * GameState.skill("sleight") + (0.15 if n.global_basis.z.dot(p.global_position - n.global_position) < 0.0 else 0.0))
 	GameState.practise("sleight", 4.0 if quiet else 2.0)
 	var got := ""
+	var taken := 0
 	match what:
 		"umbrella":
 			n.shelter(false)
@@ -250,6 +251,7 @@ func from(n: Node3D) -> void:
 			var coins := randi_range(6, 24)
 			GameState.earn(coins, "wrong")
 			game.city.bag.add("book")
+			taken = coins
 			got = "%d coins, a book, and a photograph of somebody's mother." % coins
 		"pocket":
 			if quiet or down:
@@ -267,6 +269,14 @@ func from(n: Node3D) -> void:
 	if down:
 		return
 	var weak: bool = str(n.model.get_meta("kind")) == "elder" or game.actions.female(n)
+	if what != "pocket" and str(n.model.get_meta("kind")) != "elder" and not game.city.pursuit.on():
+		# They felt it go. A moment of surprise, and then they run.
+		n.anim.speed_scale = 1.0
+		n.anim.play("calm", 0.1)
+		await game.actions.wait(0.9)
+		if is_instance_valid(n) and not n.has_meta("down"):
+			game.city.pursuit.begin(n, "umbrella" if what == "umbrella" else "", 12 if what == "umbrella" else taken)
+		return
 	report("theft", 0.4)
 	if weak or randf() < 0.4:
 		n.anim.play("calm", 0.1)
@@ -301,7 +311,12 @@ func shoplift(id: String) -> void:
 		game.hud.show_toast("The coins are counted without a word.")
 	elif k == 2:
 		game.city.bag.add(item)
-		game.city.law.offence("theft", true)
+		var keeper: Node3D = game.city.service.keeper()
+		if keeper and str(keeper.model.get_meta("kind")) != "elder":
+			await game.actions.wait(0.2)
+			game.city.pursuit.begin(keeper, item, maxi(1, game.city.trade.price(item, id)), id)
+		else:
+			game.city.law.offence("theft", true)
 		game.hud.show_toast("\"Thief!\" You are out of the door before the bell stops ringing.", 4.0)
 	else:
 		GameState.change_trust("shop_" + id, 12.0)
