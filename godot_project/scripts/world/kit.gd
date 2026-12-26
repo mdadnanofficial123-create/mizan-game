@@ -91,12 +91,13 @@ static func painted(rough: float) -> ShaderMaterial:
 		_mats[key] = m
 	return _mats[key]
 
-## The same surface with streaks of rain and dirt from the street, for walls outside.
-static func worn(m: ShaderMaterial) -> ShaderMaterial:
-	var key := "worn|%d" % m.get_instance_id()
+## The same surface with streaks of rain and dirt from the street, for walls outside. `part` 1 shows only what is close, 2 only what is not.
+static func worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
+	var key := "worn|%d|%d" % [m.get_instance_id(), part]
 	if not _mats.has(key):
 		var copy: ShaderMaterial = m.duplicate()
 		copy.set_shader_parameter("worn", 1.0)
+		copy.set_shader_parameter("part", part)
 		_mats[key] = copy
 	return _mats[key]
 
@@ -157,6 +158,14 @@ static func window_mat() -> ShaderMaterial:
 		_mats["window"] = m
 	return _mats["window"]
 
+## The fronts of the far city.
+static func tower_mat() -> ShaderMaterial:
+	if not _mats.has("tower"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/tower.gdshader")
+		_mats["tower"] = m
+	return _mats["tower"]
+
 ## Turns the lights of the city up or down. `amount` is 0 by day and 1 at night.
 static var night := 0.0  # How dark it is, for things that are made later.
 
@@ -164,6 +173,7 @@ static func set_night(amount: float) -> void:
 	night = amount
 	load("res://scripts/world/car.gd").set_night(amount)
 	window_mat().set_shader_parameter("night", amount)
+	tower_mat().set_shader_parameter("night", amount)
 	for key: String in _mats:
 		if key.begins_with("night_"):
 			_mats[key].emission_energy_multiplier = amount * float(_mats[key].get_meta("power"))

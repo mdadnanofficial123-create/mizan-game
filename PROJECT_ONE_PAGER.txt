@@ -201,7 +201,9 @@ WHAT WORKS TODAY
   Done: shadow edges no longer breathe while walking, reach 170 m instead of 60, and sun and moon turn a hair in every frame (tests/sky.gd:
   never more than 0.14 degrees in 0.01 hour). New sky with drifting clouds, sunrise, sunset, stars, Milky Way, shooting stars, moving moon.
   Wall sections now stay up to any distance. Speed 1080p: 76-145 fps before the last savings, 85-93 at the two busiest crossings after them.
-  Still open: the towers of the far city are the old plain ones, and houses still change to their light version at 42 m in one step.
+  Far city: towers have calculated window fronts with depth, blinds, reflections and lit rooms at night, and melt smoothly with distance.
+  Each window changes to its light version for itself at 42 m, not a whole street at once. Downtown lobbies are glass with a real front
+  door (tests/tower_doors.gd; ten of thirteen doors had been hidden behind the lobby). Speed 1080p: 80-149 fps.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
   doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. Human models with MPFB come after that.

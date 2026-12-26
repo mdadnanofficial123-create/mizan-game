@@ -195,7 +195,12 @@ static func _lawn(w: Node3D, c: Vector3, size: Vector2, trees: int) -> void:
 
 static func _tower(w: Node3D, c: Vector3, size: Vector3, tone: String) -> void:
 	w._mass(c, size, Color(tone), "tower", true, 4.1)
-	Kit.box(w, Vector3(size.x + 0.6, 4.0, size.z + 0.6), c + Vector3(0, 2.0, 0), Kit.night_mat("lobby", Color("5b7480"), Color("ffe2b0"), 0.7))
+	Kit.box(w, Vector3(size.x + 0.6, 4.0, size.z + 0.6), c + Vector3(0, 2.0, 0), Kit.mat(Color("b9bdbc")))
+	# The lobby: glass all round, and the front door in it.
+	var a := size.x / 2.0 + 0.3
+	var b := size.z / 2.0 + 0.3
+	for wall: Array in [[Vector3(-a, 0, b), Vector3(a, 0, b), Vector3.BACK], [Vector3(-a, 0, -b), Vector3(a, 0, -b), Vector3.FORWARD], [Vector3(a, 0, -b), Vector3(a, 0, b), Vector3.RIGHT], [Vector3(-a, 0, -b), Vector3(-a, 0, b), Vector3.LEFT]]:
+		w.clad.append([c + wall[0], c + wall[1], wall[2], 4.0, Color("b9bdbc"), "glass"])
 	Kit.box(w, Vector3(size.x + 0.9, 0.3, size.z + 0.9), c + Vector3(0, 4.1, 0), Kit.mat(Color("d9dbdb"), 0.5))
 
 static func _downtown(w: Node3D) -> void:

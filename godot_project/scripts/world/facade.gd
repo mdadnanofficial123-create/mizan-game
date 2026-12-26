@@ -24,6 +24,7 @@ static func trim_of(tone: Color) -> Color:
 
 static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 	draw_bays(w)
+	draw_towers(w)
 	var glass := {}
 	var frames := {}
 	var extras := {}
@@ -130,7 +131,7 @@ static func bay_mesh(kind: String, plain: bool) -> ArrayMesh:
 
 const PROUD := 0.3  # How much of its depth a section keeps that lies on a wall instead of in it.
 
-## Covers the bare walls of the ground floors with windows and plain sections, but not where the next house stands close.
+## Covers the bare walls of the ground floors with windows and plain sections (or the kind that a wall asks for), but not where the next house stands close.
 static func cover(w: Node3D) -> void:
 	for wall: Array in w.clad:
 		var a: Vector3 = wall[0]
@@ -159,7 +160,7 @@ static func cover(w: Node3D) -> void:
 			if not free.call(p):
 				continue
 			var luck := absi(hash(p.snapped(Vector3.ONE * 0.1)))
-			bay(w, "low_window" if luck % 3 > 0 else "blank", Transform3D(turn.scaled_local(Vector3(wide / 2.6, wall[3] / 3.1, PROUD)), p + Vector3(0, 1.7 * wall[3] / 3.1, 0) + out * 0.012), tone, skin)
+			bay(w, wall[5] if wall.size() > 5 else "low_window" if luck % 3 > 0 else "blank", Transform3D(turn.scaled_local(Vector3(wide / 2.6, wall[3] / 3.1, PROUD)), p + Vector3(0, 1.7 * wall[3] / 3.1, 0) + out * 0.012), tone, skin)
 	w.clad.clear()
 
 ## Things on a roof, as modelled in Blender. `solid` is the box that stops people.
@@ -176,14 +177,17 @@ static func hang(w: Node3D) -> void:
 		var f: Dictionary = d[0]
 		var out := Vector3(sin(f["yaw"]), 0, cos(f["yaw"]))
 		var best := []
-		var score := 2.2
+		var score := INF
 		for b: Array in low:
 			var t: Transform3D = b[1]
 			var way: Vector3 = f["at"] - t.origin
 			way.y = 0.0
-			if b[0].begins_with("entry") or t.basis.z.normalized().dot(out) < 0.95 or absf(way.dot(out)) > 0.6 or way.length() > score:
+			if b[0].begins_with("entry") or t.basis.z.normalized().dot(out) < 0.95 or absf(way.dot(out)) > 0.6 or way.length() > 2.2:
 				continue
-			score = way.length()
+			var far := way.length() + 3.0 * way.dot(out)  # Of two walls one behind the other, the outer one gets the door.
+			if far >= score:
+				continue
+			score = far
 			best = b
 		if best.is_empty():
 			w.Districts.flat_door(w, f["at"], f["yaw"], d[1])
@@ -201,9 +205,9 @@ static func hang(w: Node3D) -> void:
 
 static func draw_bays(w: Node3D) -> void:
 	# Close by with all the detail; from there on the light version, which also makes the shadows close by.
-	for pass_: Array in [[24.0, false, 0.0, NEAR], [70.0, true, NEAR, 0.0], [70.0, true, 0.0, 90.0]]:
+	for pass_: Array in [[24.0, false, 0.0, NEAR + 20.0], [70.0, true, 0.0, 0.0], [70.0, true, 0.0, 90.0]]:
 		var plain: bool = pass_[1]
-		var shadow: bool = plain and pass_[2] == 0.0
+		var shadow: bool = plain and pass_[3] > 0.0
 		var groups := {}
 		for b: Array in w.bays:
 			var o: Vector3 = (b[1] as Transform3D).origin
@@ -224,7 +228,7 @@ static func draw_bays(w: Node3D) -> void:
 				mm.set_instance_custom_data(i, Color(wall.r / maxf(trim.r, 0.02), wall.g / maxf(trim.g, 0.02), wall.b / maxf(trim.b, 0.02), list[i][4]))
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = mm
-			node.material_override = Kit.worn(Kit.painted(0.9))
+			node.material_override = Kit.worn(Kit.painted(0.9), 0 if shadow else (2 if plain else 1))
 			node.set_meta("bays", "shadow" if shadow else ("far" if plain else "near"))
 			node.visibility_range_begin = pass_[2]
 			node.visibility_range_begin_margin = 2.0 if pass_[2] > 0.0 else 0.0
@@ -232,6 +236,51 @@ static func draw_bays(w: Node3D) -> void:
 			node.visibility_range_end_margin = 2.0 if pass_[3] > 0.0 else 0.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			w.add_child(node)
+
+## The far city: flat walls whose windows are calculated by tower.gdshader. One mesh for each quarter of the horizon.
+static func draw_towers(w: Node3D) -> void:
+	var piles := {}
+	for t: Array in w.towers:  # [place, outline, low, high, colour, kind of front]
+		var c: Vector3 = t[0]
+		var poly: PackedVector2Array = t[1]
+		var pile: Array = piles.get_or_add(Vector2i(int(c.x > 0.0), int(c.z > 0.0)), [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array()])
+		var rows := maxi(1, int((t[3] - t[2] - 0.6) / 3.1))
+		var up: float = (t[3] - t[2]) / 3.1
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			var long := a.distance_to(b)
+			var out := Vector3(b.y - a.y, 0, a.x - b.x) / long
+			# UV grows to the right for somebody who stands outside.
+			var right := Vector3.UP.cross(out)
+			if right.dot(Vector3(b.x - a.x, 0, b.y - a.y)) < 0.0:
+				var swap := a
+				a = b
+				b = swap
+			var many := maxi(1, roundi((long - 0.8) / 2.6)) if long > 1.6 else 0
+			var edge: float = 0.4 * many / (long - 0.8) if many > 0 else 0.0
+			for k: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+				var p := a.lerp(b, k.x)
+				pile[0].append(c + Vector3(p.x, lerpf(t[2], t[3], k.y), p.y))
+				pile[1].append(out)
+				pile[2].append(Color(t[4], t[5] / 8.0))
+				pile[3].append(Vector2(lerpf(-edge, many + edge, k.x), up * k.y))
+				pile[4].append(Vector2(many, rows))
+	for key: Vector2i in piles:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = piles[key][0]
+		arrays[Mesh.ARRAY_NORMAL] = piles[key][1]
+		arrays[Mesh.ARRAY_COLOR] = piles[key][2]
+		arrays[Mesh.ARRAY_TEX_UV] = piles[key][3]
+		arrays[Mesh.ARRAY_TEX_UV2] = piles[key][4]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = Kit.tower_mat()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		w.add_child(mi)
 
 ## Rain pipes for a plain block of a house.
 static func pipes(w: Node3D, c: Vector3, size: Vector3, tone: Color) -> void:

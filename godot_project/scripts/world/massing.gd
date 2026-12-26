@@ -39,6 +39,8 @@ static func build(w: Node3D, c: Vector3, size: Vector3, color: Color, kind: Stri
 		g = 3.4 if c.y == 0.0 and h > 5.5 else 0.0
 	var parts := _parts(shape, size, g, luck)
 	for p: Dictionary in parts:
+		if kind == "tower" and ground > 0.0 and p["y0"] <= 0.0 and p["y1"] <= ground + 0.1:
+			p["blind"] = true  # The glass lobby stands in front of it.
 		_part(w, c, p, size, color, luck, near, solid)
 
 # --- Outlines ----------------------------------------------------------------
@@ -193,7 +195,11 @@ static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Co
 			inner = all[0]
 			if Geometry2D.is_polygon_clockwise(inner):
 				inner.reverse()
-	if inner.is_empty():
+	var painted := not near and not p.has("blind") and y1 - y0 > 6.0
+	if painted:
+		w.towers.append([c, poly, y0, y1, color, luck % 4])
+		_lid(w, c, poly, y1, roof_mat)
+	elif inner.is_empty():
 		prism(w, c, poly, y0, y1, walls, near and solid, roof_mat)
 	else:
 		var skin := Kit.skin_for(color, 0.9, false, Vector3(9, 9, 9))
@@ -206,10 +212,18 @@ static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Co
 			_solid(w, c, poly, y0, y1)
 		_sections(w, c, poly, y0, y1, color, skin, walls)
 	var trim := Kit.mat(Facade.trim_of(color))
-	if not p.has("blind") and inner.is_empty():
+	if not p.has("blind") and inner.is_empty() and not painted:
 		_windows(w, c, poly, y0, y1, color, near)
 	if not near:
-		_roof(w, c, poly, y1, p["roof"], color, luck, false)
+		if painted:  # A rim, and a house for the machines on the roof.
+			ledge(w, c, poly, y1 + 0.25, 1.1, 0.12, trim)
+			_lid(w, c, poly, y1 + 0.82, roof_mat)
+			if p["roof"] == "flat":
+				var box := Rect2(poly[0], Vector2.ZERO)
+				for q in poly:
+					box = box.expand(q)
+				Kit.box(w, Vector3(box.size.x * 0.4, 2.6, box.size.y * 0.35), c + Vector3(box.get_center().x, y1 + 2.0, box.get_center().y), roof_mat)
+		_roof(w, c, poly, y1 + (0.8 if painted else 0.0), p["roof"], color, luck, false)
 		return
 	if y1 - y0 > 2.4 and p["roof"] != "cap":
 		moulding(w, c, poly, y1, CORNICE, trim)

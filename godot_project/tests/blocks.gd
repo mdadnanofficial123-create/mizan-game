@@ -3,7 +3,9 @@ extends SceneTree
 ## godot --path godot_project --resolution 1280x720 -s tests/blocks.gd    Env: SHOT_DIR, TAG, ONLY (numbers)
 
 const VIEWS := [[Vector3(35, 1.7, 40), Vector3(66, 7, 24)], [Vector3(44, 1.7, -36), Vector3(24, 6, -62)], [Vector3(42, 1.7, 0), Vector3(66, 9, 24)], [Vector3(84, 1.7, 40), Vector3(108, 7, 64)],
-	[Vector3(-84, 1.7, -78), Vector3(-104, 4, -100)], [Vector3(-3, 1.7, 40), Vector3(-30, 5, 20)], [Vector3(124, 1.7, 8), Vector3(108, 7, 24)], [Vector3(126, 1.7, 0), Vector3(150, 16, -24)], [Vector3(0, 32, 40), Vector3(60, 4, 90)]]
+	[Vector3(-84, 1.7, -78), Vector3(-104, 4, -100)], [Vector3(-3, 1.7, 40), Vector3(-30, 5, 20)], [Vector3(124, 1.7, 8), Vector3(108, 7, 24)], [Vector3(126, 1.7, 0), Vector3(150, 16, -24)], [Vector3(0, 32, 40), Vector3(60, 4, 90)],
+	[Vector3(0, 26, -60), Vector3(20, 30, -200)], [Vector3(200, 1.7, -40), Vector3(240, 20, -90)], [Vector3(-60, 14, 0), Vector3(-200, 26, -30)],
+	[Vector3(146, 1.7, -40), Vector3(132, 5, -63)], [Vector3(118, 1.7, 0), Vector3(106, 5, -20)]]
 
 func _initialize() -> void:
 	await process_frame

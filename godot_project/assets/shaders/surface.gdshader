@@ -8,12 +8,18 @@ uniform float metres[16];
 uniform float rough = 0.9;
 global uniform float wet;
 uniform float worn = 0.0;
+uniform int part = 0;
+const float NEAR = 42.0; // As in facade.gd.
 varying vec3 world;
 varying flat float kind;
 varying vec3 tint;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (part > 0) { // Each window changes between the detailed and the light version for itself, not a whole street at once.
+		float off = distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, CAMERA_POSITION_WORLD);
+		if ((off < NEAR) != (part == 1)) VERTEX = vec3(0.0);
+	}
 	kind = floor(COLOR.a * 255.0 / 12.0 + 0.5);
 	if (kind > 14.5) { // The open wall of a wall section: colour and texture of the house it belongs to.
 		COLOR.rgb *= INSTANCE_CUSTOM.rgb;

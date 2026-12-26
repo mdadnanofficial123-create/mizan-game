@@ -1,6 +1,14 @@
 extends SceneTree
-## What each part of the picture costs, in milliseconds of the graphics card, at two busy crossings.
-## godot --path godot_project --resolution 1920x1080 -s tests/cost.gd
+## Finds what a frame is spent on: switches each part of the game off in turn and measures the difference.
+## godot --path godot_project --resolution 1920x1080 -s tests/cost.gd      Env: COST_AT "x,z"
+
+func measure(n: int) -> float:
+	for i in 12:
+		await process_frame
+	var from := Time.get_ticks_usec()
+	for i in n:
+		await process_frame
+	return (Time.get_ticks_usec() - from) / 1000.0 / n
 
 func _initialize() -> void:
 	await process_frame
@@ -10,47 +18,48 @@ func _initialize() -> void:
 	gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await create_timer(3.0).timeout
-	var g := current_scene
+	var g: Node = current_scene
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	root.get_node("PrayerClock").hour = 10.0
-	root.get_node("PrayerClock").running = false
-	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	var day: Node = g.get_node("DirectionalLight3D").get_meta("day")
-	var sun: DirectionalLight3D = day.sun
-	var env: Environment = day.env
-	var bays := g.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: Node) -> bool: return n.has_meta("bays"))
-	var things := {"as it is": func(_on: bool) -> void: pass,
-		"no shadows": func(on: bool) -> void: sun.shadow_enabled = on,
-		"shadows to 120 m": func(on: bool) -> void: sun.directional_shadow_max_distance = 170.0 if on else 120.0,
-		"soft medium": func(on: bool) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if on else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM),
-		"no blending of splits": func(on: bool) -> void: sun.directional_shadow_blend_splits = on,
-		"no ssil": func(on: bool) -> void: env.ssil_enabled = on,
-		"no ssr": func(on: bool) -> void: env.ssr_enabled = on,
-		"no ssao": func(on: bool) -> void: env.ssao_enabled = on,
-		"no sky change": func(on: bool) -> void: env.background_mode = Environment.BG_SKY if on else Environment.BG_COLOR,
-		"no near sections": func(on: bool) -> void: for n: Node3D in bays: if n.get_meta("bays") == "near": n.visible = on,
-		"no far sections": func(on: bool) -> void: for n: Node3D in bays: if n.get_meta("bays") == "far": n.visible = on,
-		"no section shadows": func(on: bool) -> void: for n: Node3D in bays: if n.get_meta("bays") == "shadow": n.visible = on,
-		"again": func(_on: bool) -> void: pass}
-	for spot: Array in [[Vector3(42, 0.1, -42), 2.4], [Vector3(40, 0.1, 40), 0.8]]:
-		g.player.global_position = spot[0]
-		g.player.yaw = spot[1]
-		await create_timer(1.5).timeout
-		for what: String in things:
-			things[what].call(false)
-			for i in 12:
-				await process_frame
-			var gpu := []
-			var cpu := []
-			var began := Time.get_ticks_usec()
-			for i in 90:
-				await process_frame
-				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
-				cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()))
-			var ms := (Time.get_ticks_usec() - began) / 90000.0
-			gpu.sort()
-			cpu.sort()
-			print("%s  %-24s frame %5.2f ms  gpu %5.2f  cpu %5.2f  draws %d  tris %dk" % [spot[0], what, ms, gpu[45], cpu[45], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
-			things[what].call(true)
+	var at := OS.get_environment("COST_AT").split(",") if OS.has_environment("COST_AT") else PackedStringArray(["-42", "3"])
+	g.player.global_position = Vector3(float(at[0]), 0.1, float(at[1]))
+	await create_timer(1.0).timeout
+	var groups := {}
+	for n: Node in g.get_children():
+		if n.is_processing() or n.is_physics_processing() or n.get_child_count() > 0 or n is CanvasLayer:
+			var s: String = n.get_script().resource_path.get_file() if n.get_script() else n.get_class()
+			if not groups.has(s):
+				groups[s] = []
+			groups[s].append(n)
+	for n: Node in g.hud.get_children():
+		if n.get_script():
+			groups["hud/" + n.get_script().resource_path.get_file()] = [n]
+	var base := await measure(300)
+	var out := []
+	for s: String in groups:
+		var list: Array = groups[s]
+		var before := await measure(70)
+		for n: Node in list:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+		var still := await measure(70)
+		for n: Node in list:
+			n.process_mode = Node.PROCESS_MODE_INHERIT
+			if "visible" in n:
+				n.set_meta("v", n.visible)
+				n.visible = false
+		var hidden := await measure(70)
+		for n: Node in list:
+			if n.has_meta("v"):
+				n.visible = n.get_meta("v")
+		var after := await measure(70)
+		out.append([(before + after) / 2.0 - still, (before + after) / 2.0 - hidden, s, list.size()])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return maxf(a[0], a[1]) > maxf(b[0], b[1]))
+	print("COST base %.2f ms" % base)
+	for o: Array in out.slice(0, 22):
+		print("COST scripts %6.2f ms   drawing %6.2f ms   %s x%d" % o)
+	paused = true
+	print("COST all scripts paused: %.2f ms" % await measure(120))
+	g.world.visible = false
+	print("COST and world hidden: %.2f ms" % await measure(120))
 	quit()
