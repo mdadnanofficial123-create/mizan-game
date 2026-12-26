@@ -50,6 +50,7 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `arms` | `carry` or `fists` take the arms of the game, `free` keeps the stick of an old man away |
 | `time`: `own` | Keep the length of the recording. Otherwise `once` gets the length of the clip it stands in for |
 | `ends`: `own` | Do not lead over to the first and last pose of that clip |
+| `lead` | Share of the clip spent on leading over at each end, 0.2 unless said otherwise |
 | `tpose` | Number of the frame with the T-pose, or `rest` if the zero pose is one |
 | `quick`, `ground`, `calm` | Fine tuning, see `fit.py` |
 
