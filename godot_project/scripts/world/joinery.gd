@@ -426,7 +426,10 @@ static func pot_plant(n: Node3D, high: float, r: float, pot := Color("b5653f")) 
 	_turned(n, [Vector2(r * 0.62, 0), Vector2(r * 0.70, h * 0.08), Vector2(r * 0.94, h * 0.78), Vector2(r * 1.06, h * 0.80), Vector2(r * 1.06, h), Vector2(r * 0.92, h), Vector2(r * 0.9, h * 0.88), Vector2(0, h * 0.88)], Vector3.ZERO, pot, 0.75, 22)
 	_turned(n, [Vector2(r * 0.8, 0), Vector2(r * 0.95, 0.02), Vector2(r * 0.9, 0.022), Vector2(0, 0.012)], Vector3.ZERO, pot.darkened(0.1), 0.75, 22)
 	var flora: GDScript = load("res://scripts/world/flora.gd")
-	flora.still(flora.bush(n, Vector3(0, h + (high - h) * 0.5, 0), Vector3(r * 1.35, (high - h) * 0.52, r * 1.35)))
+	var luck := absi(hash(Vector2i(int(n.position.x * 7.0 + n.position.z * 31.0), int(high * 100.0))))
+	var kind: String = (["monstera", "figpot", "banana", "snakeplant", "fernpot"] if high > 0.6 else ["snakeplant", "fernpot", "monstera"])[luck % (5 if high > 0.6 else 3)]
+	var wide: float = r * (2.7 if kind != "snakeplant" else 2.2)  # No wider than what stops you.
+	flora.still(flora.fit(n, Vector3(0, h * 0.86, 0), kind, luck / 5 % 2, Vector3(wide, (high - h) * (1.15 if kind != "fernpot" else 0.8), wide)))
 
 static func vase(n: Node3D, at: Vector3, high: float, c: Color, flowers := true) -> void:
 	_turned(n, [Vector2(high * 0.18, 0), Vector2(high * 0.30, high * 0.25), Vector2(high * 0.32, high * 0.45), Vector2(high * 0.14, high * 0.8), Vector2(high * 0.19, high), Vector2(high * 0.15, high * 0.98), Vector2(0, high * 0.8)], at, c, 0.25, 22)
