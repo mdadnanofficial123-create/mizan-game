@@ -1803,12 +1803,44 @@ func acoustics() -> void:
 	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
 	hum.queue_free()
 
+## What the sound costs on a street at noon, with its traffic and its people, and in the masjid. Run it alone for a true number.
+func sound_cost(g: Node3D) -> void:
+	var p: CharacterBody3D = g.player
+	var a: Node = g.sound.place
+	var l: Node = g.sound.layers
+	var hour: float = clock.hour
+	clock.hour = 12.0
+	var cost := {}
+	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
+		p.global_position = spot[1]
+		p.velocity = Vector3.ZERO
+		await wait(1.5)
+		var from := Time.get_ticks_usec()
+		for i in 200:
+			a.feel()
+		var felt := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			g.sound._listen()
+		var listened := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			a._process(0.0)
+			l._process(0.0)
+			g.sound._process(0.0)
+		cost[spot[0]] = {"places": felt, "layers": listened, "each frame": (Time.get_ticks_usec() - from) / 200.0,
+			"cars": g.world.traffic.cars.size(), "people within 45 m": g.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible and n.global_position.distance_to(p.global_position) < 45.0).size()}
+		print("      microseconds, places and layers 4 times a second, %s: %s" % [spot[0], cost[spot[0]]])
+	clock.hour = hour
+	check(cost.values().all(func(c: Dictionary) -> bool: return c["places"] + c["layers"] < 3000.0 and c["each frame"] < 400.0), "listening costs next to nothing")
+
 ## Rain on what is above, tyres by ground and speed, wind by height, people by number, the city by the hour.
 func layers_heard() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
 	g.city.director.gap = 1e9
 	load("res://scripts/options.gd").flags["mortal"] = false
+	await sound_cost(g)
 	for n: Node3D in g.crowd.strangers:
 		n.busy = true
 		n.global_position = Vector3(0, -20, 0)
@@ -1935,26 +1967,6 @@ func layers_heard() -> void:
 			if i == many - 1 and heard.size() < many:
 				same.append(id)
 	check(same.is_empty() and beyond.is_empty(), "no sound plays twice alike in a row, and none is bent far (%s %s)" % [same, beyond])
-	# What it costs.
-	var cost := {}
-	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
-		await stand.call(spot[1], 0.6)
-		var from := Time.get_ticks_usec()
-		for i in 200:
-			a.feel()
-		var felt := (Time.get_ticks_usec() - from) / 200.0
-		from = Time.get_ticks_usec()
-		for i in 200:
-			g.sound._listen()
-		var listened := (Time.get_ticks_usec() - from) / 200.0
-		from = Time.get_ticks_usec()
-		for i in 200:
-			a._process(0.0)
-			l._process(0.0)
-			g.sound._process(0.0)
-		cost[spot[0]] = [felt, listened, (Time.get_ticks_usec() - from) / 200.0]
-	print("      microseconds [places, layers: 4 times a second; each frame]: ", cost)
-	check(cost.values().all(func(c: Array) -> bool: return c[0] + c[1] < 3000.0 and c[2] < 400.0), "listening costs next to nothing")
 
 func handling() -> void:
 	var g := await quiet()
