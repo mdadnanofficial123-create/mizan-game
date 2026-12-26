@@ -68,7 +68,7 @@ func _crashed(force: float, c: CharacterBody3D) -> void:
 		game.city.body.hurt((force - 6.0) * 2.6, "the crash")
 	if c.state.is_empty():
 		return
-	if c.spec["model"] == "motorbike" and force > 6.0:
+	if c.two_wheels() and force > 6.0:
 		game.rides.thrown_off(c.basis.z * force * 0.55 + Vector3(0, 2.6, 0))
 	if (float(c.state["dents"]) >= 92.0 or force > 15.0) and not c.state.get("burnt", false) and known[c]["burning"] <= 0.0:
 		ignite(c)
@@ -338,7 +338,11 @@ func _burst(c: CharacterBody3D, k: Dictionary) -> void:
 			n.busy = true
 			n.set_meta("down", true)
 			var push: Vector3 = (n.global_position - c.global_position).normalized() * 4.0 + Vector3(0, 2.6, 0)
+			if game.city.harm.hurt(n, 95.0 - 9.0 * n.global_position.distance_to(c.global_position), "chest", 0.8, true, "blast"):
+				continue
 			game.city.impact.Tumble.fling(n, push, 2.5).up.connect(func() -> void:
+				if n.has_meta("dying") or n.has_meta("dead"):
+					return
 				n.remove_meta("down")
 				game.fight._resume(n))
 	c.state["burnt"] = true

@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, car: CharacterBody3D) -> void:
 	var way := basis.z * signf(speed)
 	for n: Node3D in game.crowd.around(at) + game.crowd.around(at + way * 6.0):
-		if not n.visible or n.has_meta("down") or time - float(recent.get(n, -9.0)) < 1.6:
+		if not n.visible or n.has_meta("dead") or time - float(recent.get(n, -9.0)) < 1.6:
 			continue
 		var to: Vector3 = n.global_position - at
 		if absf(to.y) > 2.0:
@@ -44,17 +44,34 @@ func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, c
 		var ahead := to.dot(way) - half
 		if absf(side) > wide + 0.42 or ahead > maxf(1.0, absf(speed) * 0.75) or to.dot(way) < -half:
 			continue
+		if n.has_meta("down"):
+			if car and ahead < -0.6 and not game.actions.is_child(n):
+				_run_over(n, absf(speed), car)
+			continue
 		var child: bool = game.actions.is_child(n)
 		if ahead < 0.35 and not child:
 			recent[n] = time
 			struck(n, way, absf(speed), side, car)
 			continue
 		if time - float(noticed.get(n, [-9.0])[0]) > 4.0:
-			noticed[n] = [time, randf() < clampf(1.15 - absf(speed) / 11.0, 0.12, 0.9)]
+			noticed[n] = [time, randf() < clampf(0.75 - absf(speed) / 13.0, 0.04, 0.6)]
 		if child or noticed[n][1]:
 			# A child is always quick enough.
 			recent[n] = time
 			_jump_clear(n, basis.x * (signf(side) if absf(side) > 0.05 else 1.0) * (wide + 0.95 - absf(side)))
+
+## The wheels go over somebody who lies in the road.
+func _run_over(n: Node3D, speed: float, car: CharacterBody3D) -> void:
+	recent[n] = time
+	car.speed *= 0.8
+	game.city.body.shake(0.4)
+	game.sound.play("thud", n.global_position, 2.0, 0.8)
+	var t := create_tween()
+	t.tween_property(car.hull, "position:y", 0.14, 0.08)
+	t.tween_property(car.hull, "position:y", 0.0, 0.16)
+	var id: String = game.actions.id_of(n)
+	GameState.deed("people", "run_over", "Drove over somebody who lay in the road", -10.0, {"harmed": id, "who": [id], "choice": "hit"})
+	game.city.harm.hurt(n, 22.0 + speed * 4.0, "chest", 1.0, true, "road")
 
 func _jump_clear(n: Node3D, by: Vector3) -> void:
 	if n.rest_pose != "":
@@ -96,14 +113,26 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 			game.city.body.throw(way * speed * 0.5 + Vector3(0, 1.8, 0), 1.2)
 			game.city.body.hurt(speed * 1.6, "a fall from the bicycle")
 	else:
-		car.speed *= 0.72 if car.spec["model"] != "motorbike" else 0.4
+		car.speed *= 0.72 if not car.two_wheels() else 0.4
 		game.city.body.shake(0.5)
-		if car.spec["model"] == "motorbike" and speed > 7.0:
+		if car.two_wheels() and speed > 7.0:
 			game.rides.thrown_off(way * speed * 0.6 + Vector3(0, 2.4, 0))
 	var id: String = game.actions.id_of(n)
 	var who: String = game.actions.name_of(n).get_slice(",", 0)
 	GameState.deed("people", "hit_person", "Hit %s with a %s" % [who, "bicycle" if bike else "vehicle"], -3.0 if not hard else -8.0, {"harmed": id, "who": [id], "choice": "hit"})
 	GameState.change_trust(id, -14.0 if hard else -6.0)
+	var harm: Node = game.city.harm
+	if not game.actions.is_child(n):
+		# About 60 km/h kills. Slower than that, a life can still be saved.
+		var amount := speed * (2.2 if bike else 6.2)
+		var ends: bool = not bike and harm.health(n) - amount <= 0.0 and speed > 12.0
+		if ends and not "id" in n and not n.has_meta("scene"):
+			fall.rest = -1.0
+			harm.hurt(n, amount * 0.3, "brow_l", 1.0, true, "road")
+			harm.die(n, "road", true)
+			return
+		harm.hurt(n, minf(amount, maxf(0.0, harm.health(n) - 5.0)), "brow_r" if hard else "knee_l", minf(1.0, speed / 13.0), true, "road")
+		harm.hurt(n, 0.0, "knee_r", minf(1.0, speed / 14.0), true, "road")
 	game.city.needs.add("stress", 14.0 if hard else 5.0)
 	if hard:
 		if not case.is_empty():
@@ -140,6 +169,9 @@ func _leave_case() -> void:
 	GameState.deed("people", "hit_and_run", "Left somebody hurt in the road", -22.0, {"choice": "fled", "barakah": -10.0, "harmed": id, "who": [id]})
 	GameState.change_trust(id, -30.0)
 	game.city.law.offence("hit_run", true)
+	if game.city.harm.health(c["n"]) < 45.0 and not "id" in c["n"] and randf() < 0.4:
+		game.city.harm.die(c["n"], "road", true)
+		return
 	game.hud.show_toast("Others stop where you did not. An ambulance is coming, and so are questions.", 6.0)
 	_carried_away(c["n"], c["fall"])
 
@@ -190,7 +222,7 @@ func _carried_away(n: Node3D, fall: Node) -> void:
 		fall.queue_free()
 	n.visible = false
 	get_tree().create_timer(90.0, false).timeout.connect(func() -> void:
-		if not is_instance_valid(n):
+		if not is_instance_valid(n) or n.has_meta("dead"):
 			return
 		game.Postures.release(n.model)
 		n.remove_meta("down")

@@ -227,8 +227,16 @@ static func _merged(body: String, list: Array) -> ArrayMesh:
 	arrays[Mesh.ARRAY_BONES] = b
 	arrays[Mesh.ARRAY_WEIGHTS] = w
 	arrays[Mesh.ARRAY_INDEX] = ix
+	# The standing shape goes along with every vertex, so that marks on the skin stay where they are.
+	var rest := PackedFloat32Array()
+	rest.resize(v.size() * 3)
+	for i in v.size():
+		rest[i * 3] = v[i].x
+		rest[i * 3 + 1] = v[i].y
+		rest[i * 3 + 2] = v[i].z
+	arrays[Mesh.ARRAY_CUSTOM0] = rest
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh.surface_set_material(0, _skin_material())
 	# Room for raised arms and prayer, which reach past the standing shape.
 	mesh.custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))

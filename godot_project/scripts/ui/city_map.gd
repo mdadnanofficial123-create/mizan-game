@@ -26,10 +26,10 @@ func _process(_delta: float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func scale_now() -> float:
-	return (size.y - 70.0) / (552.0 if world.wide else 206.0)
+	return (size.y - 70.0) / (578.0 if world.wide else 206.0)
 
 func middle() -> Vector2:
-	return size / 2.0 - Vector2(0, (60.0 if world.wide else 2.0) * scale_now())
+	return size / 2.0 - (Vector2(-62.0, 60.0) if world.wide else Vector2(0, 2)) * scale_now()
 
 func _input(event: InputEvent) -> void:
 	if not visible or world == null or not world.wide:
@@ -43,7 +43,7 @@ func _input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Style.INK, 0.82))
-	var area := Rect2(-216, -216, 432, 552) if world.wide else Rect2(-103, -101, 206, 206)
+	var area := Rect2(-352, -228, 580, 576) if world.wide else Rect2(-103, -101, 206, 206)
 	var k := scale_now()
 	draw_set_transform(middle())
 	var frame := Rect2(area.position * k, area.size * k)

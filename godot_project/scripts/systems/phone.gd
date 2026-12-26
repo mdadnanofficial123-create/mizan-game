@@ -5,6 +5,15 @@ var game: Node3D
 var apps := {}  # Name: [note, action]. Filled by later systems.
 var shooting := false
 
+const Look := preload("res://scripts/world/character_look.gd")
+const Kit := preload("res://scripts/world/kit.gd")
+const Postures := preload("res://scripts/world/postures.gd")
+
+var held: Node3D  # The phone in the hand.
+var pose_now := ""
+var thumb := 0.8
+var down := false
+
 func message(from: String, text: String, reply := {}) -> void:
 	GameState.city.get_or_add("messages", []).push_front({"from": from, "text": text, "new": true, "day": GameState.day, "hour": PrayerClock.hour, "reply": reply})
 	if GameState.city["messages"].size() > 30:
@@ -15,7 +24,71 @@ func message(from: String, text: String, reply := {}) -> void:
 func unread() -> int:
 	return GameState.city.get("messages", []).filter(func(m: Dictionary) -> bool: return m["new"]).size()
 
+## The phone comes out of the pocket and is looked at. `what` is a pose: phone_look, phone_shoot or phone_ear.
+func take_out(what := "phone_look") -> void:
+	var p: CharacterBody3D = game.player
+	if p.swimming or p.ride or p.down or p.carrying or game.rides.mode != "" or not p.ladder.is_empty():
+		return
+	if held == null:
+		var sk: Skeleton3D = Look.skeleton_of(p.model)
+		var hand := sk.get_bone_global_rest(sk.find_bone("hand.R"))
+		var tip := sk.get_bone_global_rest(sk.find_bone("fingers1.R"))
+		held = Look.attach(p.model, "hand.R", Vector3.ZERO)
+		# In the frame of the hand: along the fingers, in front of the palm.
+		held.transform = Transform3D(Basis.IDENTITY, Vector3(0, hand.origin.distance_to(tip.origin) * 0.95, 0.024))
+		Kit.box(held, Vector3(0.074, 0.150, 0.009), Vector3.ZERO, Kit.mat(Color("1b1d21"), 0.35))
+		Kit.box(held, Vector3(0.067, 0.140, 0.002), Vector3(0, 0, 0.0052), Kit.mat(Color("9fc9e6"), 0.2, false, 0.9))
+		game.sound.play("cloth", null, -8.0)
+	pose_now = what
+	_pose(what, 0.45)
+
+func _pose(what: String, seconds: float) -> void:
+	var p: CharacterBody3D = game.player
+	if not p.seat.is_empty() and p.seat.has("high"):
+		Postures.take(p.model, Postures.on_seat(what, p.seat["high"], p.tall), seconds)
+	elif not p.seat.is_empty():
+		Postures.apply(p.model, what, seconds, str(p.seat.get("pose", "bench")))
+	else:
+		Postures.apply(p.model, what, seconds, "at_ease")
+
+func put_away() -> void:
+	if held == null:
+		return
+	var p: CharacterBody3D = game.player
+	if pose_now == "phone_shoot":
+		p.set_frozen(false)
+	pose_now = ""
+	if not p.seat.is_empty():
+		_pose("bench", 0.4)
+	else:
+		_pose("at_ease", 0.35)
+	var h := held
+	held = null
+	get_tree().create_timer(0.28, false).timeout.connect(func() -> void:
+		if is_instance_valid(h):
+			h.get_parent().queue_free())
+	if p.seat.is_empty():
+		await get_tree().create_timer(0.38, false).timeout
+		if held == null and p.anim.current_animation == "":
+			p.anim.play("carry" if p.carrying else "idle", 0.2)
+
+func _process(delta: float) -> void:
+	if held == null or pose_now != "phone_look":
+		return
+	# The thumb moves over the glass now and then.
+	thumb -= delta
+	if thumb < 0.0:
+		down = not down
+		thumb = 0.14 if down else randf_range(0.5, 1.6)
+		_pose("phone_tap" if down else "phone_look", 0.12)
+
 func open() -> void:
+	take_out()
+	await _screen()
+	if not shooting:
+		await put_away()
+
+func _screen() -> void:
 	while true:
 		var n := unread()
 		var rows := [{"text": "Messages", "note": "%d new" % n if n > 0 else "Nothing new"}, {"text": "Map", "note": "The whole city"}, {"text": "Camera", "note": "%d photos taken" % int(GameState.city.get("photos", 0))},
@@ -31,6 +104,7 @@ func open() -> void:
 				game.hud.city.visible = true
 				return
 			2:
+				shooting = true
 				_camera.call_deferred()
 				return
 			3: await _forecast()
@@ -80,6 +154,8 @@ func _scroll() -> void:
 
 func _camera() -> void:
 	shooting = true
+	game.player.set_frozen(true)
+	take_out("phone_shoot")
 	game.hud.show_toast("Left mouse takes a photo. Esc puts the camera away.")
 	await get_tree().create_timer(1.8, false).timeout
 	game.hud.toast_box.hide()
@@ -90,6 +166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		shooting = false
+		put_away()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		snap()
@@ -106,6 +183,7 @@ func snap() -> void:
 	GameState.city["photos"] = int(GameState.city.get("photos", 0)) + 1
 	GameState.practise("photography", 1.0)
 	game.sound.play("click")
+	put_away()
 	await game.city.photographed()
 
 # --- Notes -------------------------------------------------------------------

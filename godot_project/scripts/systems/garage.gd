@@ -197,10 +197,10 @@ func offers() -> Array:
 	@warning_ignore("integer_division")
 	r.seed = 90 + GameState.day / 3
 	var out := []
-	for k: String in ["hatch", "motorbike", "van", "pickup", "sedan"]:
+	for k: String in ["hatch", "scooter", "motorbike", "tuktuk", "quad", "van", "pickup", "truck", "sedan", "sport"]:
 		out.append({"kind": k, "used": false, "price": int(kinds[k]["price"]), "color": PAINT.values()[r.randi() % 8]})
 	for i in 3:
-		var k: String = ["hatch", "motorbike", "van", "pickup", "family"][r.randi() % 5]
+		var k: String = ["hatch", "motorbike", "van", "pickup", "family", "scooter", "tuktuk"][r.randi() % 7]
 		out.append({"kind": k, "used": true, "price": int(float(kinds[k]["price"]) * r.randf_range(0.35, 0.55)), "color": PAINT.values()[r.randi() % 8], "fault": r.randf() < 0.5})
 	return out
 

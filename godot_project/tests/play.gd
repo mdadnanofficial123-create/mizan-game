@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living", "motor", "street"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "living", "motor", "street", "events"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -161,6 +161,10 @@ func _initialize() -> void:
 		"moves": await moves()
 		"acts": await acts()
 		"fight": await fights()
+		"harm": await harms()
+		"visit": await visits()
+		"travel": await travels()
+		"wheels": await wheels()
 		"sport": await sports()
 		"salah": await prayers()
 		"save": await saves()
@@ -359,7 +363,7 @@ func quiet() -> Node:
 
 ## Presses E until the choice opens, then picks the answer with this text.
 func pick(text: String) -> void:
-	for i in 60:
+	for i in 300:
 		await process_frame
 		if popup.visible:
 			break
@@ -458,8 +462,8 @@ func drive() -> void:
 	await wait(0.4)
 	key(KEY_A, false)
 	check(car.rotation.y > PI + 0.1 or car.rotation.y < 0.0, "A steers left")
-	# Someone stands in the way.
-	var who: Node3D = g.crowd.strangers[0]
+	# A child stands in the way. Nobody else is spared any more.
+	var who: Node3D = g.crowd.strangers.filter(func(n: Node3D) -> bool: return g.actions.is_child(n))[0]
 	who.busy = true
 	who.visible = true
 	car.global_position = Vector3(1.75, 0.02, 34)
@@ -470,8 +474,9 @@ func drive() -> void:
 	var least := 99.0
 	for i in 300:
 		await physics_frame
-		least = minf(least, car.global_position.z - who.global_position.z - 2.1)
-	check(least > 0.3 and absf(car.speed) < 0.1, "the car stops for a person (%.1f m away)" % least)
+		var gap: Vector3 = car.to_local(who.global_position).abs() - Vector3(car.spec["wide"], 0, car.spec["half"])
+		least = minf(least, maxf(gap.x, gap.z))
+	check(least > 0.15 and not who.has_meta("down"), "a child in the road is never touched (%.2f m away)" % least)
 	who.global_position = Vector3(60, 0, 60)
 	key(KEY_W, true)
 	car.global_position = Vector3(-16, 0.02, 0)
@@ -766,6 +771,314 @@ func fights() -> void:
 	check(p.anim.current_animation == "push", "a child pushes instead of striking")
 	await wait(0.6)
 	check(g.fight.foe == null and gs.wrongs(g.actions.id_of(boy)).size() == 1, "and has to say sorry too")
+
+## Health, blood, and what follows when somebody dies.
+func harms() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var h: Node = g.city.harm
+	var body: Node = g.city.body
+	var man := await meet("man", LAWN)
+	var id: String = g.actions.id_of(man)
+	# The world is solid around people who lie, bow or sit.
+	man.busy = true
+	g.Postures.apply(man.model, "sujud", 0.1)
+	await wait(0.8)
+	check(man.low and (man.body.get_child(0).shape as BoxShape3D).size.z > 0.6, "somebody in sujud is as long as they look (%s)" % (man.body.get_child(0).shape as BoxShape3D).size)
+	var head: Vector3 = man.to_global(Vector3(0, 0, 0.55))
+	p.global_position = head + man.global_basis.x * 1.4 + Vector3(0, 0.1, 0)
+	p.yaw = atan2(man.global_basis.x.x, man.global_basis.x.z)
+	await wait(0.2)
+	key(KEY_W, true)
+	await wait(1.6)
+	key(KEY_W, false)
+	check((p.global_position - man.global_position).dot(man.global_basis.x) > 0.3, "nobody walks through a person who prays")
+	g.Postures.release(man.model)
+	man.busy = false
+	man.anim.play("idle")
+	await wait(0.3)
+	check(not man.low, "standing up gives the usual shape back")
+	h.hurt(man, 30.0, "nose", 0.6)
+	check(h.health(man) == 70.0 and gs.city["hurt"][id]["marks"].size() == 1, "a blow takes health and leaves a mark")
+	var boy := await meet("boy", LAWN + Vector3(9, 0, 0))
+	h.hurt(boy, 90.0, "nose", 1.0)
+	check(h.health(boy) == 100.0 and not boy.has_meta("down"), "a child cannot be hurt")
+	h.hurt(g.people["father"], 500.0)
+	check(h.health(g.people["father"]) > 0.0 and not g.people["father"].has_meta("dying"), "family lives")
+	clock.hour += 5.0
+	h._heal()
+	check(h.health(man) > 95.0, "time heals")
+	clock.hour -= 5.0
+	h._heal()
+	# Saved in time.
+	h.hurt(man, 200.0)
+	await wait(1.5)
+	check(not h.dying.is_empty() and man.has_meta("dying"), "at nothing they lie dying")
+	p.global_position = man.global_position + Vector3(1.0, 0.1, 0)
+	await wait(0.3)
+	check(p.focus_prompt.begins_with("Save"), "and can be saved (%s)" % p.focus_prompt)
+	g._guard(h.save_them)
+	await pick("Call an ambulance and press on the wound")
+	await calm_down()
+	check(h.dying.is_empty() and not man.has_meta("dead") and h.health(man) > 0.0, "help comes in time")
+	# A death, the police, the court and prison.
+	var other := await meet("worker", LAWN + Vector3(-6, 0, 0))
+	id = g.actions.id_of(other)
+	var deen: float = honor.honor_score
+	h.hurt(other, 200.0)
+	h.die(other, "fight", true)
+	check(gs.city["dead"].has(id) and honor.honor_score < deen - 20.0 and gs.city.has("wanted"), "killing is the heaviest thing on the scale (%.0f)" % (honor.honor_score - deen))
+	await wait(3.0)
+	check(other.has_meta("down") and other.visible, "the body lies there")
+	h.chase = 0.05
+	await pick("Hold out your hands")
+	var day: int = gs.day
+	await pick("Offer the blood money: 320 coins, and what you lack as a debt")
+	await pick("Go with the officers")
+	await pick("Learn from the old man who teaches Qur'an here")
+	await wait(6.0)
+	check(gs.day == day + 25 and not gs.city.has("wanted") and gs.city["jail"] == 25, "court, blood money and prison (day %d)" % gs.day)
+	check(g.city.law.fines.size() > 0, "what cannot be paid is owed")
+	check(not gs.city["dead"].has(id) and gs.trust(id) == 0.0, "after a while somebody new lives there (seen %s, dead %s, trust %s)" % [other.visible, gs.city["dead"].has(id), gs.trust(id)])
+	# Your own body.
+	body.hurt(12.0, "a blow")
+	check(h.mine.size() > 0, "you carry marks as well")
+	h.wash()
+	check(h.mine.all(func(m: Array) -> bool: return m[1] <= 0.0), "water washes the blood away")
+	gs.city["bag"].append(["first_aid", 1, gs.day])
+	gs.city["health"] = 50.0
+	h.dress_own()
+	check(body.health > 80.0, "wounds can be dressed")
+	body.throw(Vector3(2, 2, 0), 0.4)
+	await wait(4.5)
+	check(not p.down and not p.frozen, "a fall ends on two feet")
+
+## Knocking, sitting with a neighbour, and a door that was forced.
+func visits() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var homes: Node = g.city.homes
+	clock.hour = 16.0
+	check(g.world.homes.size() >= 14, "many homes can be visited (%d)" % g.world.homes.size())
+	var done := {}
+	for id: String in g.world.homes:
+		var n: Node3D = homes.host(id)
+		if n == null:
+			check(false, "somebody lives in " + id)
+		elif not done.has("in") and homes.may_enter(n) and absi(hash(id + str(gs.day))) % 3 != 0:
+			done["in"] = id
+		elif not done.has("out") and not homes.may_enter(n):
+			done["out"] = id
+	var h: Dictionary = g.world.homes[done["in"]]
+	var door: Node3D = g.world.doors[done["in"]]
+	p.global_position = h["door"] + Vector3(0, 0.1, 0)
+	await wait(1.0)
+	check(p.focus_prompt.begins_with("Knock"), "a private door is knocked on (%s)" % p.focus_prompt)
+	key(KEY_E, true)
+	await wait(0.1)
+	key(KEY_E, false)
+	await pick("Come in, if they have time")
+	await wait(1.2)
+	check(door.is_open and homes.guest == done["in"], "the host opens")
+	p.global_position = h["in"] + Vector3(0, 0.1, 0)
+	await wait(0.6)
+	check(homes.inside == done["in"] and p.indoors, "and you are inside")
+	p.sit(g.seats.nearest(6.0))
+	await wait(9.0)
+	await pick("Listen, and tell something of your own")
+	await wait(0.5)
+	check(gs.trust(g.actions.id_of(homes.host(done["in"]))) >= 7.0, "tea and talk bring people closer")
+	p.stand_up()
+	p.global_position = h["door"] + (h["door"] - h["in"]).normalized() * 9.0 + Vector3(0, 0.1, 0)
+	await wait(1.2)
+	check(homes.guest == "" and not door.is_open, "the door closes behind a guest")
+	# Three times, then you go.
+	var other: Dictionary = g.world.homes[done["out"]]
+	await calm_down()
+	clock.hour = 21.7
+	p.global_position = other["door"] + Vector3(0, 0.1, 0)
+	await wait(0.6)
+	check(p.focus_prompt.begins_with("Knock") and not g.busy, "the next door (%s, busy %s)" % [p.focus_prompt, g.busy])
+	key(KEY_E, true)
+	await wait(0.1)
+	key(KEY_E, false)
+	await pick("Say salam and knock again")
+	await pick("Say salam and knock again")
+	await pick("Go back. You asked, and that is enough")
+	await wait(0.5)
+	check(gs.steps.get("used_today", {}).has("went_back"), "three knocks and you go back")
+	# The bad road.
+	g._guard(homes.force.bind(done["out"]))
+	await wait(1.5)
+	check(g.world.doors[done["out"]].is_open and g.city.law.fines.size() > 0, "a forced door is a crime")
+	p.global_position = other["chest"] + Vector3(0, 0.1, 0)
+	await pick("Say nothing")
+	await wait(0.8)
+	var coins: int = gs.coins
+	g._guard(homes._drawer.bind(done["out"]))
+	await pick("Take it")
+	await wait(0.4)
+	check(gs.coins == coins + 35 and homes._emptied(done["out"]), "and what was in the drawer is on you")
+	# Shops that opened their doors.
+	for id: String in ["lamps", "copper", "nuts", "toys", "soap", "hospital"]:
+		check(g.world.is_indoors(g.world.venues[id]["at"]), id + " can be walked into")
+
+## Trains, the airport, boats and the new vehicles.
+func travels() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var t: Node = g.city.trains
+	var rail: Array = g.world.rail
+	check(rail.size() == 7 and t.trains.size() == 2, "a ring with seven stations and two trains")
+	# From one station to the next with a real ride.
+	var from: Dictionary = rail[1]
+	p.global_position = from["out"]
+	t._bring(from)
+	await wait(0.6)
+	check(p.focus_prompt == "Board the train", "a train stands at the platform (%s)" % p.focus_prompt)
+	var coins: int = gs.coins
+	g._guard(t.travel.bind(from))
+	await wait(0.3)
+	g.sheet.choose(0)
+	await wait(2.0)
+	check(g.rides.mode == "train" and gs.coins == coins - 2, "a ticket is paid and you sit inside")
+	var far: float = p.global_position.distance_to(rail[2]["out"])
+	await wait(20.0)
+	check(p.global_position.distance_to(rail[2]["out"]) < far - 30.0, "the train carries you (%.0f of %.0f m left)" % [p.global_position.distance_to(rail[2]["out"]), far])
+	await tap(KEY_E)
+	await wait(3.0)
+	check(g.rides.mode == "" and p.global_position.distance_to(rail[2]["out"]) < 3.0 and not p.frozen, "and you step out at the airport")
+	# Over the crossing on foot, unless a train comes.
+	t.trains[0].merge({"d": float(rail[4]["d"]), "stop": 4, "dwell": 60.0, "v": 0.0}, true)
+	t.trains[1].merge({"d": float(rail[6]["d"]), "stop": 6, "dwell": 60.0, "v": 0.0}, true)
+	await wait(3.5)
+	p.global_position = Vector3(-214.5, 0.1, 220)
+	p.yaw = PI / 2
+	key(KEY_W, true)
+	await wait(12.0)
+	key(KEY_W, false)
+	check(p.global_position.x < -228.0, "the crossing leads to the airport (%s)" % p.global_position)
+	t.trains[0].merge({"d": g.world.Outskirts.Railway.along(1, 185.0), "stop": 2, "dwell": 0.0, "v": 14.0}, true)
+	await wait(1.6)
+	check(t.closed > 0.5, "the poles come down for a train")
+	p.global_position = g.world.Outskirts.Railway.at(float(t.trains[0]["d"]) + 24.0)[0] + Vector3(0.6, 0.1, 0)
+	var health: float = g.city.body.health
+	await wait(2.0)
+	check(g.city.body.health < health - 15.0, "standing on the track ends badly")
+	await wait(4.0)
+	gs.city["health"] = 100.0
+	# Flying.
+	var f: Node = g.city.flights
+	gs.earn(200)
+	g._guard(f.lesson)
+	await wait(1.5)
+	check(g.rides.mode == "fly", "the lesson begins on the runway")
+	key(KEY_W, true)
+	await wait(4.5)
+	key(KEY_W, false)
+	key(KEY_S, true)
+	await wait(4.0)
+	key(KEY_S, false)
+	check(f.aloft and f.small.position.y > 4.0, "the small aeroplane flies (%.0f m)" % f.small.position.y)
+	f.small.position = Vector3(-318, 5.0, 330)
+	f.small.rotation.y = 0.0
+	f.pitch = -0.08
+	f.bank = 0.0
+	key(KEY_SPACE, true)
+	for i in 400:
+		await physics_frame
+		if not f.aloft and f.speed < 1.0:
+			break
+	key(KEY_SPACE, false)
+	check(not f.aloft and f.landings > 0, "and lands again")
+	await tap(KEY_E)
+	await wait(2.0)
+	check(g.rides.mode == "" and p.model.visible and gs.city["skills"].get("flying", 0.0) > 0.0, "the lesson is over, and something was learned")
+	# A boat.
+	var b: Node = g.city.boats
+	b._board(b.boats[0])
+	key(KEY_W, true)
+	await wait(3.0)
+	key(KEY_W, false)
+	check(b.boats[0]["node"].global_position.distance_to(b.HOMES["river"][0]) > 5.0, "the boat goes out on the river")
+	await wait(4.0)
+	b._leave()
+	await wait(0.5)
+	check(g.rides.mode == "" and not p.frozen, "and lets you off")
+	# Every kind of vehicle can be driven.
+	for k: String in g.city.garage.kinds:
+		var c: CharacterBody3D = g.rides.new_car(g.city.garage.new_state(k, "2f7d6b"))
+		c.global_position = Vector3(1.75, 0.02, 30)
+		c.rotation.y = PI
+		g.rides.car = c
+		g.rides._drive()
+		key(KEY_W, true)
+		await wait(1.4)
+		key(KEY_W, false)
+		check(c.speed > 2.0 and p.model.visible == c.open_air(), "%s drives (%.1f, z %.1f, mode %s)" % [c.spec["name"], c.speed, c.global_position.z, g.rides.mode])
+		c.speed = 0.0
+		g.rides._stop_driving()
+		g.rides.fleet.erase(c)
+		g.rides.car = g.rides.fleet[0]
+		c.queue_free()
+		await wait(0.1)
+
+## Wheels meet people and walls.
+func wheels() -> void:
+	var g := await quiet()
+	var h: Node = g.city.harm
+	var car: CharacterBody3D = g.rides.car
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	var ready_car := func(z: float, speed: float) -> void:
+		car.global_position = Vector3(1.75, 0.02, z)
+		car.rotation.y = PI
+		car.speed = speed
+	g.rides._drive()
+	await wait(0.2)
+	var man: Node3D = await meet("man", Vector3(30, 0, 30))
+	var id: String = g.actions.id_of(man)
+	man.busy = true
+	man.global_position = Vector3(1.75, 0, 20)
+	g.city.impact.noticed[man] = [g.city.impact.time + 1.0, false]
+	ready_car.call(26.0, 9.0)
+	key(KEY_W, true)
+	await wait(1.0)
+	key(KEY_W, false)
+	check(man.has_meta("down") and h.health(man) < 80.0 and not g.city.impact.case.is_empty(), "a car hits somebody, and they are hurt (%.0f)" % h.health(man))
+	check(gs.wrongs(id).size() > 0, "and it is written down")
+	g.city.impact._leave_case()
+	check(g.city.law.heat() > 3.0 or man.has_meta("dead"), "driving on brings the police")
+	gs.city["wanted"] = {}
+	gs.city.erase("wanted")
+	h.chase = -1.0
+	var boy: Node3D = await meet("boy", Vector3(30, 0, 30))
+	boy.busy = true
+	boy.global_position = Vector3(1.75, 0, 20)
+	ready_car.call(28.0, 9.0)
+	await wait(1.4)
+	check(not boy.has_meta("down"), "a child is always clear of it")
+	# Damage.
+	var was := float(car.state["dents"])
+	gs.city["heat"] = 0.0
+	await calm_down()
+	var wall := StaticBody3D.new()
+	wall.add_child(CollisionShape3D.new())
+	wall.get_child(0).shape = BoxShape3D.new()
+	wall.get_child(0).shape.size = Vector3(8, 4, 1)
+	g.world.add_child(wall)
+	wall.global_position = Vector3(1.75, 2, 12)
+	ready_car.call(24.0, 14.0)
+	key(KEY_W, true)
+	await wait(1.2)
+	key(KEY_W, false)
+	check(float(car.state["dents"]) > was, "a wall leaves dents (%.0f, was %.0f, z %.1f, speed %.1f, mode %s)" % [float(car.state["dents"]), was, car.global_position.z, car.speed, g.rides.mode])
+	car.state["dents"] = 90.0
+	await wait(1.0)
+	g.city.wreck._burst(car, g.city.wreck.known[car])
+	wall.queue_free()
+	await wait(6.0)
+	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
 
 ## A bout won, a bout lost, and a race that is fair to run.
 func sports() -> void:
@@ -1340,7 +1653,7 @@ func nature() -> void:
 		if p.ladder.is_empty():
 			break
 	key(KEY_W, false)
-	await wait(0.4)
+	await wait(1.4)
 	check(p.global_position.y > 6.0 and p.ladder.is_empty() and p.is_on_floor(), "it leads to the roof (%.1f m)" % p.global_position.y)
 	p.global_position = Vector3(0, 9, 8)
 	p.velocity = Vector3.ZERO

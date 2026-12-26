@@ -142,9 +142,12 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 	var protecting: bool = not trouble.is_empty() and n == trouble["bad"]
 	var needed: bool = not n.has_meta("down") and ((n == foe and began and heat > 0) or protecting)
 	var at: Vector3 = n.global_position + Vector3(0, n.tall * (0.62 if clip == "front_kick" else 0.82), 0) + (p.global_position - n.global_position).normalized() * 0.2
+	if n.has_meta("dead"):
+		return
 	if n.has_meta("down"):
 		_contact(at, 0.3)
 		_wrong(n, kind)
+		_damage(n, clip, kind)
 		return
 	# Somebody who is ready for it can stop a blow, but not twice, and not when off balance.
 	if n == foe and kind == "strike" and opening <= 0.0 and acting <= 0.0 and randf() < (0.30 if sparring else 0.16):
@@ -160,8 +163,11 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 		n.rest_pose = ""
 	_contact(at, 0.8 if clip in ["front_kick", "hook"] else 0.4)
 	_knock(n, (n.global_position - p.global_position), 0.45 if kind == "push" else (0.6 if clip == "front_kick" else 0.2), reel if kind == "strike" else "hurt")
+	var out: bool = _damage(n, clip, kind)
 	if not needed:
 		_wrong(n, kind)
+		return
+	if out:
 		return
 	if protecting:
 		_turn_on_player()
@@ -181,6 +187,16 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 	else:
 		worn += 1
 		_tire()
+
+## What a blow does to the body. A push only bruises.
+func _damage(n: Node3D, clip: String, kind: String) -> bool:
+	var strong := 1.0 + 0.08 * GameState.skill("defence")
+	var amount: float = {"jab": 5.0, "strike": 8.0, "hook": 10.0, "front_kick": 13.0}.get(clip, 1.5) * strong
+	var place: String = "chest" if kind == "push" else ("belly" if clip == "front_kick" else ["brow_l", "cheek_l", "nose", "lip", "cheek_r"].pick_random())
+	if sparring:
+		amount = minf(amount * 0.25, maxf(0.0, game.city.harm.health(n) - 45.0))
+	var bleeds: bool = not sparring and clip != "front_kick" and kind == "strike" and randf() < 0.5
+	return game.city.harm.hurt(n, amount, place, (0.25 + amount * 0.035) if bleeds else -0.2 - amount * 0.03)
 
 func _hold() -> void:
 	var n: Node3D = game.actions.facing(1.8, true)
@@ -260,6 +276,8 @@ func _wrong(n: Node3D, kind: String) -> void:
 	if foe == n:
 		if not n.has_meta("down"):
 			next = maxf(next, 0.9)
+		return
+	if n.has_meta("dying") or n.has_meta("dead"):
 		return
 	var fights: bool = age == "adult" and not young() and not n.has_meta("down") and not (id in game.actions.FAMILY)
 	if fights and (kind == "strike" or GameState.wrongs(id).size() > 1):
@@ -524,6 +542,7 @@ func _scene(delta: float) -> void:
 	trouble["swing"] -= delta
 	if trouble["swing"] <= 0.0:
 		trouble["swing"] = 2.4
+		game.city.harm.hurt(trouble["weak"], 2.0, "", -0.3, false)
 		bad.anim.play("push", 0.1)
 		get_tree().create_timer(0.25).timeout.connect(func() -> void:
 			if not trouble.is_empty():

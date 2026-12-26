@@ -451,6 +451,8 @@ func _wudu() -> void:
 	player.stand_up()
 	await Wudu.perform(self, clothes.at_home())
 	GameState.wudu = true
+	if city.on:
+		city.harm.wash()
 	hud.show_toast("Your wudu is complete.")
 	hud.refresh_tasks()
 
@@ -686,11 +688,17 @@ func _pause() -> void:
 		options.append(ease_names[int(GameState.city.get("ease", 0))])
 	options.append("Save and leave the city" if GameState.explore else "Save this morning and quit to the menu")
 	options.insert(1, "Sound settings")
+	var blood_text := "Blood: shown. Change to hidden" if load("res://scripts/world/wounds.gd").blood else "Blood: hidden. Change to shown"
+	if city.on:
+		options.insert(2, blood_text)
 	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals." + (" I bag, P phone, J notes." if city.on else "") + "\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
 		return
 	if options[pick] == "Sound settings":
 		await popup.menu("Sound", "Changes are heard at once and kept on this computer.", ["Done"], Soundscape.Options.panel(func(t: String) -> Label: return Style.label(t, 14)))
+		return
+	if city.on and options[pick] == blood_text:
+		city.harm.toggle_blood()
 		return
 	if city.on and pick == options.size() - 2:
 		GameState.city["ease"] = (int(GameState.city.get("ease", 0)) + 1) % 3

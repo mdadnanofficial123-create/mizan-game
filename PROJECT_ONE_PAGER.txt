@@ -9,8 +9,9 @@ Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a
 Phase 4 (bigger map and vehicles) is built: 8 of 8 steps. Tested by bots, not played by a person.
 Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a person.
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
-Next: phase 6 (work, trade and factions).
-Waiting for: the user to play what is built, a person of knowledge to check the worship and the rules on
+The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
+Next: phase 6A (crime, police and justice), 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
 THE GAME
@@ -26,8 +27,11 @@ THE THIRTEEN PHASES
 3.  Core mechanics                          BUILT
 4.  Bigger map and vehicles                 BUILT
 5.  Living streets and random encounters    BUILT
-6.  Work, trade and factions                Approved, next
+5B. Playtest batch                          BUILT
+6A. Crime, police and justice               Asked for, next
+6B. Shops, looks and real goods             Asked for
 7.  Activities, sport and investigations    Approved
+6.  Work, trade and factions                Approved, moved behind 7
 8.  The Mizan engine                        Planned
 9.  Home, family and calendar               Planned
     Story
@@ -38,17 +42,22 @@ THE THIRTEEN PHASES
 Phases 8 and later are explained and approved before they start. Every finished phase has a git tag
 (phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
 
-PHASE 5 STEPS
-[x] 1. Event director: place, hour, weather, history, quiet stretches, no early repeats
-[x] 2. Weather changes roads, crowds and prices
-[x] 3. People with a home, a job and two friends who pass on how you treated them
-[x] 4. Encounters on roads and streets
-[x] 5. Encounters in markets, at home, by phone and in the countryside (45 in all, 163 ways)
-[x] 6. Witnesses, cameras, news of the street; your name changes prices and greetings
-[x] 7. Food bank, first-aid course, giving blood, planting trees, visiting the sick
-[x] 8. A bot that plays every encounter through every way out
+PHASE 6A STEPS
+[ ] 1. Stealing cars, umbrellas, food and other things
+[ ] 2. Grappling: hold, punch, throw, choke, break free
+[ ] 3. Things as weapons: stick, umbrella, bat and others
+[ ] 4. Police on foot and in cars, raised hands
+[ ] 5. Chases, giving up, hand cuffs
+[ ] 6. Court as an acted scene, and prison time to live through
+[ ] 7. Detailed vehicles and a view from the driver's seat
+[ ] 8. Player for short scenes, tests, documents
 
 WHAT WORKS TODAY
+- Health and stamina on screen. Bruises and blood that can be washed off. Adults can die; children can never be hurt.
+- Fighting, a training corner, falls, slipping when you run in rain. Vehicles hit people, dent, smoke and burn.
+- 16 homes to visit or break into, a walk-in hospital, 16 shops. Eating, drinking and the phone are acted out.
+- A ring railway with seven stations, an airport with a flight over the city and flying lessons, two boats,
+  and a scooter, quad bike, three-wheeler, truck and sports car.
 - Every minute or two something may happen: a flat tyre, a lost child, a thumb on the scale, a knock at the door, a
   message. Each can be passed by, and has three or four ways through. Some come back days later.
 - People see what you do and talk. The phone shows who knows you, and the news of the street.
@@ -83,6 +92,7 @@ WHAT WORKS TODAY
 - Choose skin, face, eyes, hair and everyday colour at the start of a life or before exploring.
 - Sit on benches, kitchen chairs and the sofa. Ctrl crouches. Things are carried in both hands.
 - Action wheel on Q: greet, shake hands, hug, comfort, give, help up, wave, sit, dua, tidy.
+- Cars hit anyone but children, who always jump clear. They stop by themselves only for children.
 - Attack and defend. Harm without cause costs Deen and trust, witnesses react, and only the person harmed
   can forgive it. Defending is no sin. Calming, holding back and walking away always work. Nobody can hit a
   child, and children only push. Once a day somebody trips, and once a day somebody is pushed about.
@@ -98,12 +108,15 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 23 test bots pass (475 checks), one of them playing every encounter through every way out. On a one-minute trip through the whole open city at 1080p on the main
-  computer: 185 to 281 frames per second, slowest 1% at 8.7 ms or better. Before the lag was removed the same
-  trip gave 119 to 187, slowest 1% at 14.2 ms.
-- Not yet played through by a person.
+- All 27 test bots pass (over 540 checks), one of them playing every encounter through every way out. On a trip through the whole
+  open city at 1080p on the main computer: 128 to 233 frames per second, slowest 1% at 11.6 ms or better. Before
+  homes, trains and the airport it was 185 to 281.
+- Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
 KNOWN GAPS
+- Court and prison are still text and choices only. People do not yet raise their hands. Phase 6A changes this.
+- Vehicles are simple outside and have no view from inside yet. Nobody else can be seen riding the trains.
+- The new trains, planes, boats and falls were tested by bots and seen in pictures, not played.
 - How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
 - The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
 - Movement was checked in pictures only. How it feels in the hand is not known.
@@ -146,6 +159,14 @@ DECISIONS MADE
 - 26 Dec 2026: the user found the movement clunky, the sound harsh and the game slow at times. Wanted: realistic
   animation for every interaction, real audio files, and better speed without any downgrade. Done in phase 4.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
+
+- 26 Dec 2026, after playing: blood, bruises and death of adults are allowed. This replaces the old rules "no blood" and
+  "nobody dies". Children can never be hurt.
+- 26 Dec 2026, after playing: wanted are stealing, grappling, improvised weapons, police with chases and hand cuffs,
+  acted court and prison, detailed vehicles with an inside view, horses and more animals, an acted Jumu'ah, and reading
+  the Qur'an and books close up. Added one by one in phases 6A and 7, as modules that do not break each other.
+- 26 Dec 2026: work, trade and factions move behind phase 7. Wanted first: barber, clothing and mutton shops, a model
+  of its own for every item, and fast swimming.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
@@ -193,3 +214,4 @@ HISTORY
 26 Dec 2026     Phase 3: open city with its own save, body, bag, shops, cooking, phone, promises, repairs, weather, water, climbing.
 26 Dec 2026     Phase 4: wide city, vehicles, garage, law, taxi, discovery. Lag removed, new sound, new animation layer.
 26 Dec 2026     Phase 5: 45 encounters, event director, people who talk to each other, good works, weather that matters.
+26 Dec 2026     Phase 5B: body, blood, fighting, homes, railway, airport, boats and new vehicles, after the user's playtest.

@@ -362,6 +362,8 @@ func trip(n: Node3D) -> void:
 	game.hud.show_toast("%s has tripped, over there." % name_of(n), 5.0)
 
 func knock_down(n: Node3D, seconds: float) -> void:
+	if n.has_meta("dying") or n.has_meta("dead"):
+		return
 	if fallen and fallen != n:
 		lying = 0.0
 		fallen.remove_meta("down")

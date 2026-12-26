@@ -1,6 +1,6 @@
 extends Node
 ## Health and stamina. Running, climbing out of trouble and fighting cost breath, and breath comes back.
-## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. Nobody dies.
+## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. The player never dies in the street.
 ## Running on wet ground can end on your back.
 
 const Tumble := preload("res://scripts/world/tumble.gd")

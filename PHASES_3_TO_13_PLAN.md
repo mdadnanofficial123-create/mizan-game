@@ -1,6 +1,7 @@
 # Plan for phases 3 to 13: open world first
 
-Status: approved by the user on 26 December 2026. Phases 3 to 5 are built. Phases 6 and 7 follow without stopping, each pushed when it
+Status: approved by the user on 26 December 2026. Phases 3 to 5 are built, and so is the batch 5B from the
+user's playtest. Phase 6A (crime and justice) was added on 26 December 2026 and comes next. Phases 6B and 7, and then 6, follow without stopping, each pushed when it
 passes its tests. Phases 8 and later still need approval.
 Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`. Story details are in `STORY_NOTES.md`.
 
@@ -13,8 +14,11 @@ Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`.
 | 3 | Core mechanics | Everything later costs energy, time, money or space in a bag |
 | 4 | Bigger map and vehicles | Work, encounters and activities need places and roads |
 | 5 | Living streets and random encounters | Fills the map with reasons to stop |
-| 6 | Work, trade and factions | Money now has uses, and the city has people to deal with |
+| 5B | Playtest batch: body, homes, trains, airport | Built. Asked for by the user after playing |
+| 6A | Crime, police and justice; detailed vehicles | Asked for by the user after playing. Wrongs need a full answer |
+| 6B | Shops, looks and real goods | Asked for by the user after playing |
 | 7 | Activities, sport and investigations | Rests on skills, vehicles, items and encounters |
+| 6 | Work, trade and factions | Moved behind phase 7 by the user: open world first |
 | 8 | The Mizan engine | Can weigh a life only when there is much to do right or wrong |
 | 9 | Home, family and calendar | Uses money, needs, trust and the city together |
 | 10 | Dialogue, voices, childhood and youth | Story begins on a finished open world |
@@ -90,7 +94,67 @@ nobody saw stay with the player and do not become rumours.
 
 **You can then:** roam without a goal and come home with a story.
 
-## Phase 6: work, trade and factions
+## Phase 5B: what the user asked for after playing
+
+**Built on 26 December 2026.** Added as separate modules in `scripts/systems/`, so that one can change without breaking another.
+
+- Walking, running, wudu at taps of any height, slipping in rain, falls, ladders and low walls, swimming, cycling, phone in the hand.
+- Health and stamina on screen, health bars over people who are hurt, bruises and blood that can be washed off, and death of adults.
+- Fighting with punches, blocks and dodges, and a training corner.
+- Vehicles hit and run over people. They dent, smoke and burn. Eating and drinking are acted out.
+- 16 homes that can be entered by invitation or by force, a walk-in hospital and five more bazaar shops.
+- A ring railway with seven stations, two trains and a crossing. An airport with a passenger plane, a sightseeing flight and flying
+  lessons. Two boats. Scooter, quad bike, three-wheeler, box truck and sports car.
+
+Different from what may be expected: family and people of the story can be badly hurt but do not die. A person who was killed is
+replaced by somebody new after three days. The trains and planes run only in the open city.
+
+## Phase 6A: crime, police and justice
+
+**Goal:** a wrong has a full answer that you see and play, and does not end in a line of text.
+
+1. Stealing: cars from the street (with or without a driver), umbrellas, food and other things from stalls and people.
+2. Grappling: hold, punch while holding, throw, choke, and break free. The other person can do it too.
+3. Things as weapons: walking stick, umbrella, bat, pan, bottle and what lies about.
+4. Police: officers on foot, police cars with lights, people who raise their hands or run, and searches.
+5. Chases on foot and by car, giving up, hand cuffs, and the ride to the station.
+6. Court as an acted scene in a real courtroom, and prison with days to live through: cell, yard, work, prayer, visits.
+7. More detailed vehicles, and a view from the driver's seat with wheel, dials and mirrors.
+8. A player for short acted scenes, tests and documents.
+
+**You can then:** do wrong, run, be caught, stand before a judge, serve the time and come out to face people.
+
+## Phase 6B: shops, looks and real goods
+
+**Goal:** everything you can buy is a thing you can see, and your looks can change through life.
+
+1. A barber: hair, beard and colour, cut while you sit in the chair.
+2. Clothing shops with a mirror: single pieces and colours, worn at once or taken home.
+3. A mutton shop with cuts on hooks and a counter, halal and clean, and what a bad butcher does.
+4. A model of its own for every fruit, dish and item, on shelves, in the hand and in the bag.
+5. Fast swimming with Shift, which costs breath.
+6. Tests and documents.
+
+## Phase 7: activities, sport and investigations
+
+**Goal:** many things to do for their own sake.
+
+1. Football matches and a tournament, cycling races, and better wrestling and running.
+2. Archery with wind and range, horse riding with trails, and more animals: horses, sheep, goats, dogs, birds, camels.
+3. Fishing, camping, stargazing, kites, photography and table games.
+4. Discovery: inscriptions, journals, viewpoints and hidden charity boxes.
+5. Investigations with clues, testimony and a judgement that can be wrong.
+6. Three long mysteries: the false charity, the bad food, the disputed house.
+7. Qur'an circle, library, gardening and a cat of your own.
+8. Jumu'ah with a khutbah acted out and a full masjid. Reading the Qur'an and other books in the hand, with a close view of the page
+   so that the player can read too.
+9. Rewards that lead back into skills, home, trust and factions, then tests.
+
+**You can then:** spend an evening on one hobby, or follow a mystery for a week.
+
+## Phase 6: work, trade and factions (after phase 7)
+
+Moved behind phase 7 by the user on 26 December 2026: the open world comes first. The number stays, so older notes remain right.
 
 **Goal:** several honest ways to earn, and dishonest ones that are truly tempting.
 
@@ -104,21 +168,6 @@ nobody saw stay with the player and do not become rumours.
 8. Tests for each way of earning, balance and documents.
 
 **You can then:** build a living as a driver, trader, mechanic, cook or something worse.
-
-## Phase 7: activities, sport and investigations
-
-**Goal:** many things to do for their own sake.
-
-1. Football matches and a tournament, cycling races, and better wrestling and running.
-2. Archery with wind and range, and horse riding with trails.
-3. Fishing, camping, stargazing, kites, photography and table games.
-4. Discovery: inscriptions, journals, viewpoints and hidden charity boxes.
-5. Investigations with clues, testimony and a judgement that can be wrong.
-6. Three long mysteries: the false charity, the bad food, the disputed house.
-7. Qur'an circle, library, gardening and a cat of your own.
-8. Rewards that lead back into skills, home, trust and factions, then tests.
-
-**You can then:** spend an evening on one hobby, or follow a mystery for a week.
 
 ## Phase 8: the Mizan engine
 

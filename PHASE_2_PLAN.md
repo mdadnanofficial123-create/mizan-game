@@ -38,7 +38,7 @@ People look like individuals, the player can do much more, and wudu and namaz lo
   person must be asked for forgiveness.
 - Protecting yourself or someone weaker, with only the force needed, is not a sin.
 - Walking away and calming someone down are always possible.
-- No blood and no weapons. Children can only push, block and wrestle in play.
+- No blood and no weapons (changed later on 26 December 2026: see the rules in `GAME_SPEC.md`). Children can only push, block and wrestle in play.
 
 ## Finished when
 

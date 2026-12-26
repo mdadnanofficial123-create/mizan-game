@@ -314,11 +314,12 @@ func _drive() -> void:
 	car.hull.rotation = Vector3.ZERO
 	car.driving = true
 	player.set_frozen(true)
-	var open_air: bool = car.spec["model"] == "motorbike"
+	var open_air: bool = car.open_air()
 	player.model.visible = open_air
 	if open_air:
 		player.model.rotation = Vector3(0, car.rotation.y, 0)
-		player.Postures.apply(player.model, "cycle", 0.2)
+		player.anim.speed_scale = 1.0
+		player.anim.play("moto", 0.2)
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	player.spring_arm.add_excluded_object(car.get_rid())
 	player.yaw = car.rotation.y + PI
@@ -326,7 +327,7 @@ func _drive() -> void:
 	player.spring_arm.spring_length = 6.5
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
-		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. Let go of W and it brakes for people. Press on, and it will not.", 7.0)
+		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)
 
 ## The rider leaves the motorbike without wanting to.
 func thrown_off(push: Vector3) -> void:
@@ -363,7 +364,7 @@ func _stop_driving() -> void:
 			game.sound.motor(-1.0)
 			game.hud.meter("", 0.0)
 			game.sound.play("car_door_close")
-			if car.spec["model"] == "motorbike":
+			if car.open_air():
 				player.Postures.release(player.model)
 				player.model.rotation = Vector3(0, car.rotation.y, 0)
 			if GameState.explore:
@@ -391,7 +392,7 @@ func _physics_process(delta: float) -> void:
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
-		game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.spec["model"] == "motorbike")
+		game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air())
 		if car.state.has("fuel"):
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
 		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)

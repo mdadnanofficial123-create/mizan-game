@@ -508,5 +508,91 @@
    "goods"
   ],
   "haggle": true
+ },
+ "lamps": {
+  "name": "Lamps of Noor",
+  "venue": "lamps",
+  "keeper": "Lamp maker",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "bulb",
+   "torch",
+   "screws"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "copper": {
+  "name": "Copper Alley",
+  "venue": "copper",
+  "keeper": "Coppersmith",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "pots",
+   "ring",
+   "toolbox"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "nuts": {
+  "name": "Nuts and Spices",
+  "venue": "nuts",
+  "keeper": "Spice seller",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "spices",
+   "spice_sack",
+   "dates",
+   "date_box",
+   "honey",
+   "tea"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "toys": {
+  "name": "The Kite Room",
+  "venue": "toys",
+  "keeper": "Toy maker",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "kite",
+   "toy_car",
+   "rope"
+  ],
+  "buys": [],
+  "haggle": true
+ },
+ "soap": {
+  "name": "Soap and Roses",
+  "venue": "soap",
+  "keeper": "Soap maker",
+  "hours": [
+   8,
+   21
+  ],
+  "sells": [
+   "soap",
+   "perfume",
+   "flowers",
+   "scarf"
+  ],
+  "buys": [],
+  "haggle": true
  }
 }

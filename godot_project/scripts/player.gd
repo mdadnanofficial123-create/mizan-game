@@ -321,15 +321,27 @@ func mantle() -> bool:
 	velocity = Vector3.ZERO
 	falling = 0.0
 	frozen = true
-	anim.play("pick_up", 0.1)
-	alive.touch(top["position"] + Vector3(0, 0.02, 0), 0.3, 0.14)
-	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "global_position:y", top["position"].y + 0.05, 0.38)
-	t.tween_property(self, "global_position", top["position"] + Vector3(0, 0.05, 0), 0.26)
+	_haul_up(top["position"] + Vector3(0, 0.05, 0))
+	return true
+
+## Hands on the edge, the weight over them, a knee up, and then standing.
+func _haul_up(to: Vector3) -> void:
+	frozen = true
+	anim.speed_scale = 1.0
+	alive.flow(0.14)
+	anim.play("mantle", 0.0)
+	var from := global_position
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_interval(0.14)
+	t.tween_property(self, "global_position:y", to.y, 0.44).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(self, "global_position:x", lerpf(from.x, to.x, 0.25), 0.44)
+	t.parallel().tween_property(self, "global_position:z", lerpf(from.z, to.z, 0.25), 0.44)
+	t.tween_property(self, "global_position", to, 0.30).set_trans(Tween.TRANS_SINE)
+	t.tween_interval(0.12)
 	t.tween_callback(func() -> void:
 		frozen = false
+		falling = 0.0
 		_play("idle"))
-	return true
 
 func use_ladder(l: Dictionary) -> void:
 	ladder = l
@@ -337,31 +349,34 @@ func use_ladder(l: Dictionary) -> void:
 	_set_focus(null, "")
 	var high: bool = global_position.y > float(l["top"]) * 0.6
 	var out: Vector3 = l["out"]
-	global_position = l["foot"] + Vector3(0, float(l["top"]) - 0.5 if high else 0.1, 0) - out * 0.12
-	model.rotation.y = atan2(out.x, out.z)
-	Postures.apply(model, "carry", 0.2)
+	# Step up to it, or turn and lower yourself over the edge.
+	var hold: Vector3 = l["foot"] + Vector3(0, float(l["top"]) - 0.9 * tall if high else 0.1, 0) - out * 0.12
+	rising = 0.45 if high else 0.25
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "global_position", hold, rising)
+	t.parallel().tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, atan2(out.x, out.z)), rising * 0.8)
+	alive.flow(0.25)
+	anim.play("climb", 0.0)
+	anim.speed_scale = 0.0
 
 func _climb(delta: float) -> void:
 	var way := Input.get_axis("move_back", "move_forward")
 	global_position.y += way * 1.5 * delta
-	stroke += way * delta * 6.0
-	var sk := Look.skeleton_of(model)
-	for side: String in ["L", "R"]:
-		var k := sin(stroke + (0.0 if side == "L" else PI))
-		var x := 0.18 if side == "L" else -0.18
-		Postures.aim(sk, "upper_arm." + side, Vector3(x, 0.55 + 0.45 * k, 0.7))
-		Postures.aim(sk, "forearm." + side, Vector3(-x * 0.3, 0.9, 0.5))
-		Postures.aim(sk, "thigh." + side, Vector3(x * 0.6, -0.75 - 0.3 * k, 0.6 - 0.3 * k))
-		Postures.aim(sk, "shin." + side, Vector3(0, -1, -0.35))
+	# The clip follows the height, so that hands and feet stay on their rungs.
+	if anim.current_animation != "climb":
+		anim.play("climb", 0.0)
+	anim.speed_scale = way * 1.5 / (2.0 * 0.32) * anim.get_animation("climb").length
 	var foot: Vector3 = ladder["foot"]
-	if global_position.y >= foot.y + float(ladder["top"]):
-		_off_ladder(foot + ladder["out"] * 1.35 + Vector3(0, float(ladder["top"]) + 0.08, 0))
+	if global_position.y >= foot.y + float(ladder["top"]) - 0.72 * tall and way > 0.0:
+		var edge: Vector3 = foot + ladder["out"] * 1.05 + Vector3(0, float(ladder["top"]) + 0.08, 0)
+		ladder = {}
+		_haul_up(edge)
 	elif global_position.y < foot.y + 0.03 and way < 0.0:
-		_off_ladder(foot - ladder["out"] * 0.45 + Vector3(0, 0.05, 0))
+		_off_ladder(global_position)
 
 func _off_ladder(at: Vector3) -> void:
 	ladder = {}
-	Postures.release(model)
+	anim.speed_scale = 1.0
 	global_position = at
 	falling = 0.0
 	_play("idle")
@@ -372,7 +387,8 @@ func _leave_water() -> void:
 	swimming = false
 	model.rotation.x = 0.0
 	model.position = Vector3.ZERO
-	Postures.release(model)
+	anim.speed_scale = 1.0
+	_play("idle")
 
 ## Swims while the water is deep enough. Returns true when it moved the player.
 func _swim(delta: float) -> bool:
@@ -387,7 +403,8 @@ func _swim(delta: float) -> bool:
 		stand_up()
 		_set_focus(null, "")
 		splashed.emit()
-		Postures.apply(model, "stand", 0.2)
+		if anim.current_animation == "":
+			Postures.release(model)
 	if Input.is_action_just_pressed("jump") and mantle():
 		return true
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -408,15 +425,14 @@ func _swim(delta: float) -> bool:
 	var flat := clampf(speed / 1.2, 0.0, 1.0)
 	model.rotation.x = lerpf(model.rotation.x, flat * 1.32, delta * 4.0)
 	model.position = Vector3(0, 0.56 * tall * model.rotation.x / 1.32, 0) - Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)) * 0.45 * tall * model.rotation.x / 1.32
-	stroke += delta * (2.2 + speed * 2.0)
-	var sk := Look.skeleton_of(model)
-	for side: String in ["L", "R"]:
-		var a := stroke + (0.0 if side == "L" else PI)
-		var x := 1.0 if side == "L" else -1.0
-		Postures.aim(sk, "upper_arm." + side, Vector3(x * lerpf(0.9, 0.25, flat), lerpf(-0.3, sin(a), flat), lerpf(0.5 + 0.3 * sin(a), cos(a), flat)))
-		Postures.aim(sk, "forearm." + side, Vector3(x * 0.2, lerpf(0.0, sin(a - 0.5), flat), lerpf(1.0, cos(a - 0.5), flat)))
-		Postures.aim(sk, "thigh." + side, Vector3(x * 0.08, -1, 0.22 * sin(a * 2.0) + 0.1))
-		Postures.aim(sk, "shin." + side, Vector3(0, -1, 0.15 * sin(a * 2.0 - 0.6) - 0.1))
+	# Treading water on the spot, breaststroke at ease, and crawl when hurrying.
+	if flat < 0.35:
+		_play("tread")
+		anim.speed_scale = 0.9
+	else:
+		var hurry := speed > 1.75 or (anim.current_animation == "crawl" and speed > 1.55)
+		_play("crawl" if hurry else "breaststroke")
+		anim.speed_scale = speed / (2.1 if hurry else 1.4)
 	_find_focus()
 	return true
 
@@ -472,12 +488,15 @@ func mount(bike: Node3D) -> void:
 	ride.scale = Vector3.ONE * bike_size()
 	ride_speed = 0.0
 	_set_focus(null, "")
-	Postures.apply(model, "cycle", 0.25)
+	pedal = 0.0
+	alive.flow(0.3)
+	anim.play("pedal", 0.0)
+	anim.speed_scale = 0.0
 
 func dismount() -> void:
 	ride = null
 	velocity = Vector3.ZERO
-	Postures.release(model)
+	anim.speed_scale = 1.0
 	model.rotation.z = 0.0
 	_play("idle")
 
@@ -505,12 +524,11 @@ func _cycle(delta: float) -> void:
 	ride.get_node("Back").rotate_x(roll)
 	ride.get_node("Front").rotate_x(roll)
 	ride.get_node("Pedals").rotation.x = pedal
-	var sk := Look.skeleton_of(model)
-	for side: String in ["L", "R"]:
-		var a := pedal + (0.0 if side == "L" else PI)
-		var x := 0.12 if side == "L" else -0.12
-		Postures.aim(sk, "thigh." + side, Vector3(x, -0.62 - 0.28 * cos(a), 0.75 + 0.12 * sin(a)))
-		Postures.aim(sk, "shin." + side, Vector3(0, -1, -0.38 + 0.25 * sin(a)))
+	if anim.current_animation != "pedal":
+		alive.flow(0.2)
+		anim.play("pedal", 0.0)
+	anim.speed_scale = 0.0
+	anim.seek(fposmod(pedal / TAU, 1.0) * anim.get_animation("pedal").length, true)
 
 func _find_focus() -> void:
 	var best: Node = null

@@ -3,6 +3,7 @@ extends RefCounted
 ## Walking and running plant the feet: a foot on the ground moves back exactly as fast as the body moves on.
 
 const Rig := preload("res://scripts/world/rig.gd")
+const Strokes := preload("res://scripts/world/strokes.gd")
 
 ## Every gait, as measured on people: metres per second for a person of 1.76 m, seconds for two steps, the share of
 ## the cycle a foot is on the ground, how wide the joints swing, and how far the arms go.
@@ -73,6 +74,10 @@ static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var clips := _clips(old, body.ends_with("_f"), (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["foot.L"]] as Transform3D).origin.y / float(Rig.info(sk)["H"]))
 	for id: String in clips:
 		lib.add_animation(id, _clip(sk, path, clips[id], id in LOOPS))
+	var H := float(Rig.info(sk)["H"])
+	var hips := (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["hips"]] as Transform3D).origin.y
+	for id: String in Strokes.IDS:
+		lib.add_animation(id, _clip(sk, path, Strokes.frames(id, H, hips / 0.56), true))
 	_libraries[body] = lib
 	return lib
 
@@ -368,6 +373,8 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	# People do not stand like posts: feet a little apart and turned out, elbows loose, more weight on one leg.
 	var easy := {"dip": Vector3(0.010, -0.010, 0), "leg_l": {"to": Vector3(0.042, ankle, 0.012), "knee": Vector3(0.22, 0, 1), "foot": Vector3(0.24, -0.42, 0.9), "toes": Vector3(0.24, -0.05, 1)},
 		"leg_r": {"to": Vector3(-0.052, ankle, -0.012), "knee": Vector3(-0.30, 0, 1), "foot": Vector3(-0.34, -0.42, 0.9), "toes": Vector3(-0.34, -0.05, 1)}}
+	var rap := func(k: float) -> Dictionary:
+		return st.call({"arm_r": {"from": "chest", "to": Vector3(-0.055, 0.045, 0.150 + 0.045 * k), "elbow": Vector3(-0.7, -1, -0.1), "hand": Vector3(0.1, 0.92, 0.25 + 0.35 * k), "palm": Vector3(0.35, -0.2, 0.9 - 0.2 * k), "curl": 0.95}})
 	if not stoop.has("arm_l"):
 		easy["arm_l"] = {"up": Vector3(0.17, -1, -0.06), "fore": Vector3(0.0, -1, 0.30), "curl": 0.34}
 	easy["arm_r"] = {"up": Vector3(-0.17, -1, -0.04), "fore": Vector3(0.0, -1, 0.26), "curl": 0.30}
@@ -465,6 +472,10 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 		"idle": [[0.0, breathe.call(0.0)], [1.6, breathe.call(1.0)], [3.6, breathe.call(0.35)], [5.0, breathe.call(0.0)]],
 		"talk": [[0.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))], [0.7, st.call(say.call(0.11, -0.01, -5.0, -1.0))], [1.4, st.call(say.call(0.06, -0.035, 0.0, -1.0))], [2.2, st.call(say.call(0.10, 0.015, 6.0, -1.0))], [3.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))]],
 		"carry": [[0.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}], [1.5, {"spine": Vector3(-5, 0, 0), "dip": Vector3(0, -0.004, 0), "arm": _carry()}], [3.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}]],
+		"mantle": [[0.0, stand], [0.16, {"dip": Vector3(0, -0.05, 0), "pelvis": Vector3(12, 0, 0), "head": Vector3(-14, 0, 0), "arm": {"from": "chest", "to": Vector3(0.10, 0.09, 0.20), "elbow": Vector3(0.7, -1, 0), "hand": Vector3(0, 0.25, 1), "palm": Vector3(0, -1, 0.3), "curl": 0.35}}],
+			[0.40, {"pelvis": Vector3(24, 0, 4), "spine": Vector3(16, 0, 0), "head": Vector3(-26, 0, 0), "arm": {"from": "chest", "to": Vector3(0.12, -0.13, 0.17), "elbow": Vector3(1, 0.2, -0.6), "hand": Vector3(-0.2, -0.1, 1), "palm": Vector3(0, -1, 0), "curl": 0.1}, "leg_l": {"thigh": Vector3(0.05, -1, 0.12), "shin": Vector3(0, -1, -0.35), "foot": Vector3(0, -0.8, 0.6)}, "leg_r": {"thigh": Vector3(-0.35, -0.35, 0.85), "shin": Vector3(0, -1, -0.4), "foot": Vector3(-0.1, -0.3, 1)}}],
+			[0.66, {"dip": Vector3(0, -0.20, 0.02), "pelvis": Vector3(38, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(-34, 0, 0), "arm_l": {"to": Vector3(0.14, 0.09, 0.22), "elbow": Vector3(1, 0.3, -0.6), "hand": Vector3(0, -0.2, 1), "palm": Vector3(0, -1, 0), "curl": 0.1}, "arm_r": {"from": "chest", "to": Vector3(-0.15, -0.16, 0.12)}, "leg_l": {"to": Vector3(0.06, 0.07, -0.14), "knee": Vector3(0.2, 0, 1), "foot": Vector3(0.1, -0.8, 0.8), "toes": Vector3(0, 0, 1)}, "leg_r": {"to": Vector3(-0.06, 0.045, 0.12), "knee": Vector3(-0.3, 0, 1)}}], [1.0, stand]],
+		"knock": [[0.0, stand], [0.26, rap.call(0.0)], [0.36, rap.call(1.0)], [0.48, rap.call(0.0)], [0.58, rap.call(1.0)], [0.70, rap.call(0.0)], [0.80, rap.call(1.0)], [0.94, rap.call(0.0)], [1.25, stand]],
 		"interact": [[0.0, stand], [0.28, reach], [0.50, reach], [0.85, stand]],
 		"pick_up": [[0.0, stand], [0.35, low], [0.52, hold_low], [0.95, stand]],
 		"crouch": [[0.0, stand], [0.35, low], [1.6, low], [2.0, stand]],

@@ -87,6 +87,8 @@ func taxi() -> bool:
 		game.hud.show_toast("Get off first.")
 		return true
 	GameState.spend(cost.call(ids[i]))
+	game.city.phone.take_out("phone_ear")
+	await game.actions.wait(1.6)
 	await game.rides.quick_trip(place_of(ids[i]), 4.0 + here.distance_to(place_of(ids[i])) / 22.0)
 	game.hud.show_toast(["\"My daughter starts at the college this year,\" the driver says, and says it again at every light.", "The driver plays recitation, low, and drives like a man with nothing to prove.", "\"No charge for the shortcut,\" says the driver, who took the long way."].pick_random(), 5.0)
 	return true

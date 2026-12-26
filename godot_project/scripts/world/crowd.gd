@@ -252,6 +252,10 @@ func _physics_process(delta: float) -> void:
 			n.alive.active = near
 	if tick % 3 == 0:
 		_doors()
+	if tick % 5 == 0:
+		for n: Node3D in all:
+			if n.visible and (n.low or n.global_position.distance_squared_to(player.global_position) < 30.0):
+				n.shape_up()
 	_masjid(delta)
 	if tick % 6 == 0:
 		_follow_day()
@@ -287,8 +291,12 @@ func _follow_day() -> void:
 			out = false
 		if n in jamaah or n.has_meta("scene"):
 			out = true
+		if post.has("near") and out and n.global_position.distance_to(player.global_position) > float(post["near"]):
+			out = false
+		if n.has_meta("dead"):
+			out = n.visible
 		n.shelter(rain > 0.2 and n.get_index() % 5 in [2, 3] and not n in jamaah and not n.busy and not world.is_indoors(n.global_position))
-		if out != n.visible and (jump or n.global_position.distance_to(player.global_position) > 32.0):
+		if out != n.visible and (jump or post.has("near") or n.global_position.distance_to(player.global_position) > 32.0):
 			n.visible = out
 			n.body.get_child(0).set_deferred("disabled", not out)
 

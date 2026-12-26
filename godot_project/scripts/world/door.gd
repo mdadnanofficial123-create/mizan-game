@@ -5,6 +5,9 @@ extends "res://scripts/interactable.gd"
 const Kit := preload("res://scripts/world/kit.gd")
 
 signal moved
+signal knocked
+
+var lock := Callable()  # For a private home: the words of the prompt while it is locked, or "".
 
 var is_open := false
 var automatic := false
@@ -42,12 +45,21 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 		leaf.add_child(body)
 		leaves.append(leaf)
 		shapes.append(cs)
-	used.connect(func(_s: Area3D) -> void: toggle())
+	used.connect(func(_s: Area3D) -> void:
+		if locked() != "":
+			knocked.emit()
+		else:
+			toggle())
 	if open:
 		_place_leaves(1.0, 1.0)
 		is_open = true
 
+func locked() -> String:
+	return "" if is_open or not lock.is_valid() else str(lock.call())
+
 func prompt() -> String:
+	if locked() != "":
+		return locked()
 	return "" if automatic else ("Close the door" if is_open else "Open the door")
 
 ## Where the hand goes: the handle on the side of the person.

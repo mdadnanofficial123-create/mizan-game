@@ -1,0 +1,128 @@
+extends RefCounted
+## A home you can walk into: a living room in front, a kitchen and a bedroom behind it.
+## `side` is the side of the door, as in rooms.gd. The people and the rules of visiting are in systems/homes.gd.
+## `info`: {id, family, who (type), color, roof (gable color or ""), floors}
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Rooms := preload("res://scripts/world/rooms.gd")
+const H := 2.9
+
+static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
+	var yaw := side * PI / 2.0
+	var turn := Basis(Vector3.UP, yaw)
+	var size := Vector2(wide, deep) if side % 2 == 0 else Vector2(deep, wide)
+	var at := func(x: float, y: float, z: float) -> Vector3: return c + turn * Vector3(x, y, z)
+	var tone := Color(info["color"])
+	var paint := Kit.mat(tone)
+	var inner := Kit.mat(Color("efe7d8"))
+	var hw := wide / 2.0
+	var hd := deep / 2.0
+	var i: int = absi(hash(str(info["id"])))
+	var n := Node3D.new()
+	n.position = c
+	n.rotation.y = yaw
+	w.add_child(n)
+	# Outer walls: the door left of the middle and a window beside it.
+	var dx := -hw * 0.45
+	w._wall(at.call(-hw, 0, hd), at.call(hw, 0, hd), H, paint, [Vector2(hw + dx - 0.6, 1.2), Vector2(hw + hw * 0.4 - 0.8, 1.6)], 0.25, 2.2)
+	Kit.box(n, Vector3(1.6, 0.9, 0.25), Vector3(hw * 0.4, 0.45, hd), paint, true)
+	var pane := Kit.box(n, Vector3(1.6, 1.3, 0.04), Vector3(hw * 0.4, 1.55, hd), w.Fittings.glass(), true)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w._wall(at.call(-hw, 0, -hd), at.call(hw, 0, -hd), H, paint)
+	for x: float in [-hw, hw]:
+		w._wall(at.call(x, 0, -hd), at.call(x, 0, hd), H, paint)
+	# Inside: a wall across with two openings, and one between kitchen and bedroom.
+	var mid := -deep * 0.08
+	w._wall(at.call(-hw, 0, mid), at.call(hw, 0, mid), H, inner, [Vector2(hw * 0.35, 1.1), Vector2(hw * 1.45, 1.0)], 0.14, 2.15)
+	w._wall(at.call(0.1, 0, -hd), at.call(0.1, 0, mid), H, inner, [], 0.14)
+	w._flat(size, c, Color("b08d66"), 0.03)
+	Kit.box(n, Vector3(wide + 0.1, 0.12, deep + 0.1), Vector3(0, H + 0.06, 0), inner, true)
+	var top := H + 0.12
+	var floors: float = info.get("floors", 1.0)
+	if floors > 0.0:
+		w._block(c + Vector3(0, top, 0), Vector3(size.x, floors * 2.8, size.y), tone)
+		top += floors * 2.8
+	if str(info.get("roof", "")) != "":
+		Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-hw - 0.5, 0), Vector2(0, 2.8), Vector2(hw + 0.5, 0)]), deep + 0.8), Kit.mat(Color(info["roof"])), Vector3(0, top, 0))
+		Kit.box(n, Vector3(2.0, 0.12, 1.3), Vector3(dx, 2.5, hd + 0.6), Kit.mat(Color(info["roof"])))
+	elif floors > 3.0:
+		w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
+	else:
+		for s: float in [-1.0, 1.0]:
+			Kit.box(n, Vector3(wide + 0.2, 0.4, 0.2), Vector3(0, top + 0.2, s * hd), Kit.mat(tone.darkened(0.1)))
+			Kit.box(n, Vector3(0.2, 0.4, deep), Vector3(s * hw, top + 0.2, 0), Kit.mat(tone.darkened(0.1)))
+	var id: String = info["id"]
+	w.Fittings.door(w, id, at.call(dx, 0, hd), 1.2, 2.2, 1, Kit.mat(Color(["6f4d34", "1f7a78", "7c2f3d", "3f6f8c"][i % 4])), false, false, yaw)
+	_living(w, n, hw, hd, mid, i, at, yaw)
+	_kitchen(n, hw, hd, mid)
+	_bedroom(n, hw, hd, mid, i)
+	var l := OmniLight3D.new()
+	l.position = at.call(0, 2.5, hd * 0.35)
+	l.light_color = Color("ffe6c4")
+	l.light_energy = 1.3
+	l.omni_range = maxf(wide, deep) * 0.8 + 1.0
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 20.0
+	l.distance_fade_length = 6.0
+	w.add_child(l)
+	w.rooms.append(Rect2(c.x - size.x / 2.0, c.z - size.y / 2.0, size.x, size.y))
+	var host: Vector3 = at.call(hw * 0.12, 0.03, hd * 0.42)
+	w.homes[id] = {"id": id, "family": info["family"], "type": info["who"], "door": at.call(dx, 0, hd + 1.0), "in": at.call(dx, 0.03, hd - 1.1), "host": host, "chest": at.call(hw - 0.75, 0, -hd + 1.5), "rect": w.rooms[-1], "guest": at.call(-hw + 0.75, 0.03, hd * 0.1)}
+	var face: Vector3 = at.call(dx, 0, hd) - host
+	w.keepers.append({"id": id, "type": info["who"], "pos": [host.x, 0.03, host.z], "yaw": rad_to_deg(atan2(face.x, face.z)), "from": 0, "to": 24, "near": 30.0, "title": "of the %s family" % info["family"]})
+
+static func _living(w: Node3D, n: Node3D, hw: float, hd: float, mid: float, i: int, at: Callable, yaw: float) -> void:
+	var cloth: Color = [Color("7c2f3d"), Color("3f6f8c"), Color("6f7a3c"), Color("b5733a")][i % 4]
+	var wood := Kit.mat(Color("7a5638"))
+	var z := (hd + mid) / 2.0
+	Kit.box(n, Vector3(hw * 1.1, 0.014, (hd - mid) * 0.62), Vector3(-0.1, 0.045, z), Kit.mat(cloth.lerp(Color("d9c48f"), 0.3)))
+	Kit.box(n, Vector3(hw * 1.1 - 0.4, 0.016, (hd - mid) * 0.62 - 0.4), Vector3(-0.1, 0.046, z), Kit.mat(cloth.lerp(Color("f1e6cc"), 0.6)))
+	# A long seat along the right wall and one by the partition, as in many homes here.
+	for s: Array in [[Vector3(hw - 0.55, 0, z - 0.1), -PI / 2.0, 2.0], [Vector3(-hw + 0.95, 0, mid + 0.6), 0.0, 1.35]]:
+		var q := Node3D.new()
+		q.position = s[0]
+		q.rotation.y = s[1]
+		n.add_child(q)
+		var long: float = s[2]
+		Kit.box(q, Vector3(long, 0.40, 0.78), Vector3(0, 0.20, 0), Kit.mat(cloth.darkened(0.25)), true)
+		Kit.box(q, Vector3(long - 0.06, 0.08, 0.66), Vector3(0, 0.42, 0.05), Kit.mat(cloth))
+		Kit.box(q, Vector3(long, 0.52, 0.2), Vector3(0, 0.66, -0.32), Kit.mat(cloth.darkened(0.1)))
+		for e: float in [-0.5, 0.5]:
+			Kit.blob(q, Vector3(e * (long - 0.4), 0.62, -0.12), Vector3(0.2, 0.17, 0.08), Kit.mat(Color("e9dcc6")), 8, 0.05)
+			var p: Vector3 = s[0] + Basis(Vector3.UP, s[1]) * Vector3(e * long * 0.5, 0, 0.08)
+			w.seats.append({"pos": at.call(p.x, 0.03, p.z), "yaw": yaw + s[1], "high": 0.45})
+	Kit.box(n, Vector3(0.6, 0.05, 1.0), Vector3(hw * 0.36, 0.38, z - 0.1), wood)
+	Kit.block(n, Vector3(0.55, 0.38, 0.95), Vector3(hw * 0.36, 0.19, z - 0.1))
+	for e: Vector2 in [Vector2(-0.24, -0.42), Vector2(0.24, -0.42), Vector2(-0.24, 0.42), Vector2(0.24, 0.42)]:
+		Kit.limb(n, Vector3(hw * 0.36 + e.x, 0, z - 0.1 + e.y), Vector3(hw * 0.36 + e.x, 0.36, z - 0.1 + e.y), 0.025, 0.025, wood, 5)
+	Kit.put(n, Kit.lathe([Vector2(0.0, 0), Vector2(0.09, 0), Vector2(0.11, 0.1), Vector2(0.05, 0.19), Vector2(0, 0.2)], 12), Kit.mat(Color("c98a2e"), 0.3), Vector3(hw * 0.36, 0.405, z))
+	for e: float in [-0.35, -0.2]:
+		Kit.put(n, Kit.lathe([Vector2(0.02, 0), Vector2(0.03, 0.07), Vector2(0, 0.06)], 8), Kit.mat(Color("e9e2cf"), 0.3), Vector3(hw * 0.36 + 0.1, 0.405, z + e))
+	# Books, a picture and a plant.
+	Rooms._shelves(n, Vector3(0.1, 0, mid + 0.32), 1.1, 0.0, [Color("5a3a28"), Color("7c2f3d"), Color("3f5d4c"), Color("33506e")], true)
+	Kit.box(n, Vector3(0.04, 0.6, 0.9), Vector3(-hw + 0.16, 1.7, z), wood)
+	Kit.box(n, Vector3(0.05, 0.5, 0.8), Vector3(-hw + 0.165, 1.7, z), Kit.mat(cloth.lerp(Color("e9dcc6"), 0.5)))
+	Kit.put(n, Kit.lathe([Vector2(0.13, 0), Vector2(0.18, 0.3), Vector2(0, 0.28)], 10), Kit.mat(Color("b5653f")), Vector3(hw - 0.4, 0.03, hd - 0.4))
+	Kit.blob(n, Vector3(hw - 0.4, 0.62, hd - 0.4), Vector3(0.24, 0.36, 0.24), Kit.mat(Color("55803f")), 8, 0.16)
+
+static func _kitchen(n: Node3D, hw: float, hd: float, mid: float) -> void:
+	var long := hw - 0.5
+	Kit.box(n, Vector3(long, 0.86, 0.6), Vector3(-hw / 2.0, 0.43, -hd + 0.45), Kit.mat(Color("d9cfbd")), true)
+	Kit.box(n, Vector3(long + 0.04, 0.05, 0.64), Vector3(-hw / 2.0, 0.885, -hd + 0.45), Kit.mat(Color("6f6a62"), 0.4))
+	Kit.box(n, Vector3(0.6, 0.02, 0.5), Vector3(-hw / 2.0 + 0.5, 0.92, -hd + 0.45), Kit.mat(Color("23272c"), 0.3))
+	Kit.put(n, Kit.lathe([Vector2(0, 0), Vector2(0.14, 0), Vector2(0.15, 0.15), Vector2(0, 0.17)], 12), Kit.mat(Color("8d9499"), 0.3), Vector3(-hw / 2.0 + 0.5, 0.93, -hd + 0.45))
+	Kit.box(n, Vector3(0.45, 0.02, 0.36), Vector3(-hw / 2.0 - 0.6, 0.915, -hd + 0.45), Kit.mat(Color("aeb6ba"), 0.25))
+	Kit.box(n, Vector3(long, 0.55, 0.32), Vector3(-hw / 2.0, 1.95, -hd + 0.3), Kit.mat(Color("c9b28c")))
+	Kit.box(n, Vector3(0.62, 1.8, 0.62), Vector3(-0.35, 0.93, mid - 0.45), Kit.mat(Color("eceeec"), 0.35), true)
+	Kit.box(n, Vector3(0.03, 0.4, 0.04), Vector3(-0.69, 1.15, mid - 0.65), Kit.mat(Color("8d9499"), 0.3))
+
+static func _bedroom(n: Node3D, hw: float, hd: float, mid: float, i: int) -> void:
+	var wood := Kit.mat(Color("7a5638"))
+	var x := 0.1 + 0.95
+	Kit.box(n, Vector3(1.4, 0.34, 2.0), Vector3(x, 0.2, -hd + 1.2), wood, true)
+	Kit.box(n, Vector3(1.34, 0.2, 1.94), Vector3(x, 0.45, -hd + 1.2), Kit.mat(Color("efe9dc")))
+	Kit.box(n, Vector3(1.4, 0.06, 1.25), Vector3(x, 0.565, -hd + 1.52), Kit.mat([Color("6f8aa3"), Color("a86f6a"), Color("7f9a6a")][i % 3]))
+	Kit.blob(n, Vector3(x, 0.6, -hd + 0.5), Vector3(0.36, 0.09, 0.2), Kit.mat(Color("fbf7ea")), 8, 0.03)
+	Kit.box(n, Vector3(0.5, 0.85, 1.0), Vector3(hw - 0.4, 0.43, -hd + 0.8), wood, true)
+	for y: float in [0.2, 0.46, 0.7]:
+		Kit.box(n, Vector3(0.02, 0.2, 0.9), Vector3(hw - 0.66, y, -hd + 0.8), Kit.mat(Color("8f6a48")))

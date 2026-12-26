@@ -29,9 +29,11 @@ A stage has main missions, side missions, daily habits and surprise moral choice
 - In childhood, deeds are scaled down by `deen_scale` and slips are marked not accountable.
 - Tawbah through Mother restores 60% of what was lost. This is redesigned in phase 8.
 - Harm to a person is a ledger entry with `harmed`. Only that person can forgive it (60% returns). `GameState.trust(id)` runs from -100 to 100.
+- Adults can be bruised, bleed and die. Children can never be hurt: they always get clear. Family and story characters do not die. The player
+  never dies in the street but faints and wakes in hospital. A death leads to police and court, and stays in the ledger.
 - Defending yourself or someone weaker costs nothing while it is needed. Hitting someone who is down always costs.
 - Kind acts count once a day for each person, and at most eight a day. A child can never be hit, and a child can only push.
-- **Open city:** energy, food, water and stress run from 0 to 100. Nothing kills. Low energy or too much weight slows the player, and at zero energy
+- **Open city:** energy, food, water and stress run from 0 to 100. Needs never kill. Low energy or too much weight slows the player, and at zero energy
   the player falls asleep for an hour and a half. The pace can be halved or turned off.
 - A missed prayer costs Deen and is owed (`city.qada`) until it is made up on a prayer mat with wudu.
 - Money is recorded as clean, doubtful or wrong. Skills need 8 points for level 1, then 32, 72 and so on.
@@ -53,9 +55,16 @@ All paths are inside `godot_project/`.
 | People, their places and lines | `data/family.json` |
 | Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
 | Life state, saves, memory of choices | `autoload/game_state.gd` |
-| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director` |
+| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director`, `body`, `harm`, `impact`, `wreck`, `meals`, `gym`, `homes`, `trains`, `flights`, `boats`. Each is a module of its own |
 | Encounters | `data/encounters.json`, `scripts/systems/director.gd` |
 | Homes, friends, rumours | `scripts/systems/folk.gd` |
+| Health, stamina, falls | `scripts/systems/body.gd`, `scripts/world/tumble.gd` |
+| Wounds, blood, death | `scripts/systems/harm.gd`, `scripts/world/wounds.gd`, `scripts/ui/harm_bars.gd` |
+| Vehicles hitting people, damage, fire | `scripts/systems/impact.gd`, `wreck.gd` |
+| Homes to visit | `scripts/world/house.gd`, `scripts/systems/homes.gd` |
+| Railway, trains | `scripts/world/railway.gd`, `scripts/systems/trains.gd` |
+| Airport, aeroplanes, boats | `scripts/world/airport.gd`, `scripts/systems/flights.gd`, `boats.gd` |
+| Swimming, climbing, cycling clips | `scripts/world/strokes.gd` |
 | Good works | `scripts/systems/works.gd` |
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
@@ -144,7 +153,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events` or `street`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

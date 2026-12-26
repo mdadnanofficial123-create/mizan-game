@@ -57,12 +57,15 @@ var rng := RandomNumberGenerator.new()
 var wide := false  # The open city: every district. The story keeps to the neighbourhood.
 var venues := {}  # Places you can walk into, or that have somebody to talk to: {name, at, door, keeper, rect}.
 var rooms_mid := {}  # The middle of each room.
+var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spot, out}.
+var barriers: Array[Dictionary] = []  # The poles of the level crossing.
+var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
 var outer := []  # Where the city ends: [west, east, north, south].
 
 func build() -> void:
 	Roads.wide = wide
-	outer = [-214.0, 214.0, -214.0, 334.0] if wide else [-EDGE, EDGE, -EDGE, 143.0]
+	outer = [-224.6, 224.6, -224.6, 344.6] if wide else [-EDGE, EDGE, -EDGE, 143.0]
 	if wide:
 		names.merge(Outskirts.NAMES)
 	rng.seed = 7
@@ -104,7 +107,8 @@ func merge_since(first: int) -> void:
 		mi.material_override = pile["m"]
 		if wide:
 			# Small things are not drawn from far away.
-			mi.visibility_range_end = 125.0 if mesh.get_aabb().size.y < 5.5 and mesh.get_aabb().size.x < 60.0 else 330.0
+			var box := mesh.get_aabb().size
+			mi.visibility_range_end = 125.0 if box.y < 5.5 and maxf(box.x, box.z) < 60.0 else 330.0 + maxf(box.x, box.z) * 0.5
 		add_child(mi)
 	for mi in done:
 		for c in mi.get_children():
@@ -377,10 +381,13 @@ func _ladder(l: Dictionary) -> void:
 
 func _bounds() -> void:
 	if wide:
-		for x: float in [outer[0] - 0.5, outer[1] + 0.5]:
-			Kit.block(self, Vector3(1, 20, 560), Vector3(x, 6, 60))
-		for z: float in [outer[2] - 0.5, outer[3] + 0.5]:
-			Kit.block(self, Vector3(440, 20, 1), Vector3(0, 6, z))
+		# West of the railway lies the airport, south of the river.
+		Kit.block(self, Vector3(1, 20, 580), Vector3(outer[1] + 0.5, 6, 60))
+		Kit.block(self, Vector3(1, 20, 375), Vector3(outer[0] - 0.5, 6, -39))
+		Kit.block(self, Vector3(1, 20, 196), Vector3(-350.5, 6, 247))
+		Kit.block(self, Vector3(127, 20, 1), Vector3(-287, 6, 149.0))
+		Kit.block(self, Vector3(460, 20, 1), Vector3(0, 6, outer[2] - 0.5))
+		Kit.block(self, Vector3(580, 20, 1), Vector3(-62, 6, outer[3] + 0.5))
 		Kit.block(self, Vector3(900, 6, 420), Vector3(0, -3, -110))
 		Kit.block(self, Vector3(900, 1, 60), Vector3(0, -3.5, 122))
 		return

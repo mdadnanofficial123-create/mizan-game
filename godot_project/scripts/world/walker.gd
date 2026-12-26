@@ -26,6 +26,8 @@ var body: StaticBody3D
 var alive: Node
 var turned := 0.0
 var strode := 0.0
+var hurt := false  # Badly hurt: slow, and leaning at every step.
+var low := false  # The solid body has the shape of somebody who lies, bows or sits.
 var brolly: Node3D  # An open umbrella, in the rain.
 
 func dress(kind: String, look: Dictionary) -> void:
@@ -81,6 +83,31 @@ static func umbrella(color: Color, high: float) -> Node3D:
 	Kit.put(n, Kit.lathe([Vector2(0.62, 0), Vector2(0.5, 0.13), Vector2(0.26, 0.23), Vector2(0, 0.28)], 8), Kit.mat(color, 0.7), Vector3(0, high * 1.06, 0.16))
 	return n
 
+## The solid body takes the shape of the pose, so that nobody walks through a person who prays, sits or lies
+## down. Called now and then for people close to the player.
+func shape_up() -> void:
+	var cs := body.get_child(0) as CollisionShape3D
+	var upright: bool = rest_pose == "" and not busy and not has_meta("down")
+	if upright:
+		if low:
+			low = false
+			(cs.shape as BoxShape3D).size = Vector3(0.42, 1.5, 0.42)
+			cs.position = Vector3.ZERO
+			body.position = Vector3(0, 0.75, 0)
+		return
+	var sk := Look.skeleton_of(model)
+	var into := global_transform.affine_inverse() * sk.global_transform
+	var box := AABB(into * sk.get_bone_global_pose(sk.find_bone("hips")).origin, Vector3.ZERO)
+	for b: String in ["head", "chest", "shin.L", "shin.R", "foot.L", "foot.R"]:
+		var i := sk.find_bone(b)
+		if i >= 0:
+			box = box.expand(into * sk.get_bone_global_pose(i).origin)
+	low = true
+	(cs.shape as BoxShape3D).size = Vector3(maxf(box.size.x + 0.2, 0.42), 1.5, maxf(box.size.z + 0.24, 0.42))
+	cs.position = Vector3.ZERO
+	var mid := box.get_center()
+	body.position = Vector3(mid.x, 0.75, mid.z)
+
 ## Called by the crowd every physics step.
 func step(delta: float) -> void:
 	alive.feet_on = visible and anim.is_playing() and crowd != null and crowd.near_eye(global_position)
@@ -102,7 +129,7 @@ func step(delta: float) -> void:
 			arrived.emit()
 		return
 	waiting = null
-	var wanted: float = pace * (1.0 + 0.2 * crowd.rain)
+	var wanted: float = pace * (1.0 + 0.2 * crowd.rain) * (0.55 if hurt else 1.0)
 	if next[1] != null and crossing == null:
 		if crowd.traffic.may_walk(next[1]):
 			crossing = next[1]
@@ -126,7 +153,7 @@ func step(delta: float) -> void:
 		Look.talk(model, false)
 		Moves.stride(anim, gait[0], gait[1])
 		alive.feet_speed = speed
-		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12))
+		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12) + (0.10 * maxf(0.0, sin(anim.current_animation_position / maxf(0.1, anim.current_animation_length) * TAU)) if hurt else 0.0))
 		turned = rotation.y
 	else:
 		play("carry" if brolly and brolly.visible else "idle")

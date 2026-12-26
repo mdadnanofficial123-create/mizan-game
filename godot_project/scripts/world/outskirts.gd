@@ -8,8 +8,12 @@ const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const Districts := preload("res://scripts/world/districts.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
+const Railway := preload("res://scripts/world/railway.gd")
+const Airport := preload("res://scripts/world/airport.gd")
+const House := preload("res://scripts/world/house.gd")
+const FAMILIES := ["Haddad", "Rahman", "Karimi", "Osman", "Yilmaz", "Siddiqui", "Farouk", "Mansour", "Bakri", "Nasser", "Chowdhury", "Aziz", "Sow", "Hakim", "Idrisi", "Malik", "Demir"]
 
-const NAMES := {"Old Quarter": Vector2(-148, -190), "Grand Bazaar": Vector2(-44, -200), "New Town": Vector2(44, -200), "Downtown": Vector2(148, -178), "City Hall": Vector2(178, -118), "The Works": Vector2(148, 30), "West Gardens": Vector2(-148, 0), "Docks": Vector2(148, 176),
+const NAMES := {"Airport": Vector2(-268, 200), "Old Quarter": Vector2(-148, -190), "Grand Bazaar": Vector2(-44, -200), "New Town": Vector2(44, -200), "Downtown": Vector2(148, -178), "City Hall": Vector2(178, -118), "The Works": Vector2(148, 30), "West Gardens": Vector2(-148, 0), "Docks": Vector2(148, 176),
 	"Hill Farm": Vector2(-120, 176), "The Hills": Vector2(0, 285), "Mill Lake": Vector2(-150, 288), "Forest Camp": Vector2(150, 288)}
 const LAKE := Rect2(-182, 262, 62, 44)
 const FIELD := Color("8a9a4e")
@@ -17,10 +21,11 @@ const MEADOW := Color("7d9a52")
 const HILLS := [[0.0, 288.0, 17.0, 27.0], [-46.0, 280.0, 9.0, 20.0], [42.0, 300.0, 10.0, 21.0], [14.0, 262.0, 5.0, 14.0]]
 
 static func build(w: Node3D) -> void:
-	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, _near_rooms]:
+	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, _near_rooms, Airport.build]:
 		var before := w.get_child_count()
 		part.call(w)
 		w.merge_since(before)
+	Railway.build(w)
 	for id: String in ["old_masjid", "west_masjid", "seamen"]:
 		w._place("mat_" + id, w.rooms_mid[id], 2.6, 1.8)
 
@@ -42,6 +47,9 @@ static func _old_quarter(w: Node3D) -> void:
 			var key := Vector2i(i, k)
 			if rooms.has(key):
 				Rooms.build(w, c, 10.0, 10.0, (rooms[key][0] as int + 2) % 4 if key.x in [2, 5] else rooms[key][0], rooms[key][1])
+				continue
+			if key in [Vector2i(1, 1), Vector2i(4, 5), Vector2i(6, 2), Vector2i(1, 4), Vector2i(6, 4)]:
+				_home(w, "old_%d_%d" % [i, k], c, 10.0, 10.0, 0 if (i + k) % 2 == 0 else 2, {"color": tones[(i * 5 + k * 3) % 6], "floors": 0.0 if i == 1 else 1.0})
 				continue
 			# The sixth row is one long run of roofs, joined by planks.
 			var h: float = 4.4 if k == 6 else heights[(i * 3 + k * 5) % 4]
@@ -76,7 +84,7 @@ static func _old_quarter(w: Node3D) -> void:
 	Kit.put(w, Kit.lathe([Vector2(4.2, 0), Vector2(4.0, 1.4), Vector2(3.0, 2.9), Vector2(1.4, 3.9), Vector2(0, 4.4)], 20), Kit.mat(Color("5f8f8a")), m + Vector3(0, 3.6, 0))
 	Kit.put(w, Kit.lathe([Vector2(1.3, 0), Vector2(1.2, 13), Vector2(1.8, 13.4), Vector2(1.8, 14.2), Vector2(0.9, 14.4), Vector2(0.9, 17), Vector2(1.1, 17.2), Vector2(0, 20)], 14), Kit.mat(Color("e6dcc4")), m + Vector3(-6.4, 0, 4.4))
 	Kit.block(w, Vector3(2.4, 14, 2.4), m + Vector3(-6.4, 7, 4.4))
-	w.ladders.append({"foot": Vector3(-198.6, 0, -115.5), "top": 4.4, "out": Vector3(1, 0, 0)})
+	w.ladders.append({"foot": Vector3(-199.45, 0, -115.5), "top": 4.4, "out": Vector3(1, 0, 0)})
 	w._lamp(c + Vector3(0, 4, 0), 1.8, 16.0)
 	for z: float in [-180.0, -116.0]:
 		w._lamp(Vector3(-148, 3.6, z), 1.6, 12.0)
@@ -112,7 +120,9 @@ static func _bazaar(w: Node3D) -> void:
 	var signs := ["Lamps", "Copper", "Slippers", "Silk", "Baskets", "Nuts", "Soap", "Knives", "Tiles", "Rugs"]
 	var rooms := {1: {"id": "gold", "name": "Yaqut Jewellers", "kind": "shop", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "jeweller"}, 2: {"id": "carpets", "name": "Carpets of the East", "kind": "store", "color": "cfae84", "sign": "7c2f3d", "keeper": "trader", "who": "carpet seller"},
 		5: {"id": "sweets", "name": "Sweets of Abu Zayd", "kind": "cafe", "color": "e0cda8", "sign": "b5552e", "keeper": "trader", "who": "sweet maker"}, 8: {"id": "antiques", "name": "Old and Rare", "kind": "shop", "color": "c9a27a", "sign": "5a3a28", "keeper": "elder", "who": "antique seller"},
-		11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 14: {"id": "barber", "name": "Barber Salim", "kind": "office", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
+		0: {"id": "lamps", "name": "Lamps of Noor", "kind": "shop", "color": "d8c09a", "sign": "8a5a3c", "keeper": "man", "who": "lamp maker"}, 4: {"id": "copper", "name": "Copper Alley", "kind": "store", "color": "cfae84", "sign": "9c4a36", "keeper": "elder", "who": "coppersmith"},
+		7: {"id": "nuts", "name": "Nuts and Spices", "kind": "shop", "color": "e0cda8", "sign": "6f7a3c", "keeper": "trader", "who": "spice seller"}, 9: {"id": "toys", "name": "The Kite Room", "kind": "shop", "color": "dcc7a4", "sign": "3d86b3", "keeper": "woman", "who": "toy maker"},
+		13: {"id": "soap", "name": "Soap and Roses", "kind": "shop", "color": "d8c09a", "sign": "8a5a80", "keeper": "sister", "who": "soap maker"}, 11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 14: {"id": "barber", "name": "Barber Salim", "kind": "office", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
 	var n := 0
 	for k in 8:
 		for s: float in [-1.0, 1.0]:
@@ -158,12 +168,12 @@ static func _new_town(w: Node3D) -> void:
 	w._flat(Vector2(32, 16), Vector3(63.7, 0, -165), Color("b5653f"), 0.03)
 	for i in 5:
 		w._flat(Vector2(32, 0.1), Vector3(63.7, 0, -171.0 + i * 3.0), Streets.PAINT, 0.036)
-	Skyline.building(w, Vector3(19.7, 0, -118), Vector3(23, 24, 16), Color("e6e9e8"))
-	w.sign_board(Vector3(19.7, 6.2, -109.9), 0.0, "City Hospital", Vector2(6.0, 1.0), Color("2f8f86"))
+	Rooms.build(w, Vector3(19.7, 0, -118), 23, 16, 0, {"id": "hospital", "name": "City Hospital", "kind": "clinic", "color": "e6e9e8", "sign": "2f8f86", "floors": 6, "keeper": "sister", "who": "ward sister", "hours": [0, 24]})
 	Kit.crescent(w, Vector3(14.6, 6.2, -109.8), 0.5, Kit.mat(Color("c23b2e")))
-	Kit.box(w, Vector3(4, 2.6, 0.1), Vector3(19.7, 1.3, -109.95), Kit.night_mat("clinic_door", Color("6f8f98"), Color("e6f4ff"), 0.8))
-	Rooms.venue(w, "hospital", "City Hospital", Vector3(19.7, 0, -107.6), Vector3(19.7, 0, -106), {"who": "ward sister", "kind": "clinic"})
 	for b: Array in [[Vector3(54, 0, -130), Vector3(13, 18, 14), "cbb39a"], [Vector3(73, 0, -130), Vector3(13, 21, 14), "bcc3c6"], [Vector3(54, 0, -105), Vector3(13, 15, 14), "d3c7b4"], [Vector3(73, 0, -105), Vector3(13, 24, 14), "c4ccd0"]]:
+		if b[0].z < -120.0:
+			_home(w, "flat_%d" % int(b[0].x), b[0], 13.0, 14.0, 0, {"color": b[2], "floors": 5.4})
+			continue
 		Skyline.building(w, b[0], b[1], Color(b[2]))
 		Districts._door(w, b[0] + Vector3(0, 0, 7.02), 0.0)
 	_lawn(w, Vector3(63.7, 0, -117.5), Vector2(30, 7), 3)
@@ -227,7 +237,7 @@ static func _works(w: Node3D) -> void:
 		Loose.crate(w, Vector3(122.0 + i * 1.1, 0, 52.0 + (i % 2) * 0.4), 0.5 + 0.1 * (i % 3))
 	for p: Array in [["van", 122, 12, "e9e6de"], ["van", 137, 12, "d9772f"], ["car", 97.5, 12, "6f7a5c"]]:
 		Streets.parked(w, p[0], Vector3(p[1], 0, p[2]), 0.0, Color(p[3]))
-	w.ladders.append({"foot": Vector3(118.1, 0, 66), "top": 10.0, "out": Vector3(-1, 0, 0)})
+	w.ladders.append({"foot": Vector3(118.95, 0, 66), "top": 10.0, "out": Vector3(-1, 0, 0)})
 
 # --- West Gardens ------------------------------------------------------------
 
@@ -244,6 +254,12 @@ static func _house(w: Node3D, c: Vector3, yaw: float, tone: String, roof: String
 	for p: Vector3 in [Vector3(1.8, 1.6, 4.02), Vector3(-2.2, 4.2, 4.02), Vector3(1.8, 4.2, 4.02), Vector3(-2, 1.6, -4.02), Vector3(2, 4.2, -4.02)]:
 		Kit.box(n, Vector3(1.5, 1.3, 0.06), p, Kit.night_mat("house_window", Color("6b8a99"), Color("ffd596"), 0.9))
 	w._map(c, Vector2(9, 8), Color("8d8a84"))
+
+## One of the homes that can be visited, with the next family name.
+static func _home(w: Node3D, id: String, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
+	var k: int = w.homes.size()
+	info.merge({"id": "home_" + id, "family": FAMILIES[k % FAMILIES.size()], "who": ["man", "woman", "elder", "thobe", "grandmother", "sister"][k % 6]})
+	House.build(w, c, wide, deep, side, info)
 
 static func _west(w: Node3D) -> void:
 	var tones := ["e6dccb", "d9b9a0", "cfd3c4", "e3d3b8", "c9b5a0", "d6dbd8"]
@@ -262,7 +278,10 @@ static func _west(w: Node3D) -> void:
 			for k in 3:
 				for s: float in ([-1.0, 1.0] if deep > 30.0 else [1.0]):
 					var h := c + Vector3(-14.5 + k * 14.5, 0, s * (deep / 2.0 - 7.0) if deep > 30.0 else 0.0)
-					_house(w, h, 0.0 if s > 0.0 else PI, tones[i % 6], roofs[(i * 3) % 4])
+					if i % 2 == 0:
+						_home(w, "west_%d" % i, h, 9.0, 8.0, 0 if s > 0.0 else 2, {"color": tones[i % 6], "roof": roofs[(i * 3) % 4]})
+					else:
+						_house(w, h, 0.0 if s > 0.0 else PI, tones[i % 6], roofs[(i * 3) % 4])
 					w._flat(Vector2(1.6, 5.0), h + Vector3(-2.2 * s, 0, s * 5.6), Color("c9bda2"), 0.03)
 					w._tree(h + Vector3(6.8, 0, -s * 2.0), 2.8)
 					i += 1

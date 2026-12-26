@@ -19,7 +19,7 @@ func _process(delta: float) -> void:
 		shown = 1.0
 		trace = 1.0
 		return
-	var goal: float = clampf((fight.heat - fight.bruise * 0.5) / maxf(1.0, fight.most), 0.0, 1.0)
+	var goal: float = clampf(fight.game.city.harm.health(fight.foe) / 100.0, 0.0, 1.0) if GameState.explore else clampf((fight.heat - fight.bruise * 0.5) / maxf(1.0, fight.most), 0.0, 1.0)
 	shown = lerpf(shown, goal, 1.0 - exp(-delta * 12.0))
 	trace = maxf(shown, move_toward(trace, shown, delta * 0.35))
 	queue_redraw()
@@ -35,6 +35,9 @@ func _draw() -> void:
 	draw_rect(Rect2(x - 2, y - 2, wide + 4, 13), Color(0.04, 0.06, 0.08, 0.7))
 	draw_rect(Rect2(x, y, wide * trace, 9), Color(1, 0.9, 0.8, 0.7))
 	draw_rect(Rect2(x, y, wide * shown, 9), Style.ROSE if fight.opening <= 0.0 else Color("e6c33a"))
+	# How much anger is left: one mark for each step.
+	for i in fight.most:
+		draw_circle(Vector2(x + wide - 6 - i * 13, y - 10), 4.0, Color("e08a2e") if i < fight.heat else Color(0, 0, 0, 0.45), true, -1.0, true)
 	var total := 0.0
 	for k: Array in KEYS:
 		total += font.get_string_size(k[0], 0, -1, 12).x + font.get_string_size(k[1], 0, -1, 12).x + 30

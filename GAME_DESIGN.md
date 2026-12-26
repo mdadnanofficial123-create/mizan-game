@@ -162,7 +162,9 @@ Written after the open world works. More detail is in `STORY_NOTES.md`.
 ## 8. Rules that do not change
 
 - Prophets, angels and the unseen are never depicted.
-- Adult subjects are treated honestly and never shown explicitly. No blood, and nobody can hit a child.
+- Adult subjects are treated honestly and never shown explicitly. Nobody can hurt a child.
+- Changed by the user on 26 December 2026: bruises, blood and the death of adults are allowed, so that a very sinful life can bring real
+  mayhem. Death always has consequences: witnesses, police, court and a claim that stays in the ledger.
 - Hardship is never proof of sin, or wealth proof of good.
 - Adhan and Qur'an come only from a real reciter with permission.
 - A person of knowledge reviews worship, finance, inheritance, marriage and pilgrimage before release.

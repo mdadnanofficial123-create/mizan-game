@@ -81,6 +81,7 @@ static func _counter(n: Node3D, z: float, wide: float, tone: Color) -> void:
 	Kit.box(n, Vector3(wide + 0.1, 0.06, 0.7), Vector3(0, 0.98, z), Kit.mat(Color("d9cfbd"), 0.4))
 
 static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
+	var w := n.get_parent()
 	var wood := Kit.mat(Color("8a6748"))
 	Kit.box(n, Vector3(0.9, 0.06, 0.9), p + Vector3(0, 0.72, 0), wood)
 	Kit.limb(n, p, p + Vector3(0, 0.7, 0), 0.05, 0.05, wood, 6)
@@ -90,6 +91,9 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 		var q := p + (Vector3(s * 0.75, 0, 0) if i < 2 else Vector3(0, 0, s * 0.75))
 		Kit.box(n, Vector3(0.42, 0.05, 0.42), q + Vector3(0, 0.44, 0), Kit.mat(Color("b5552e")))
 		Kit.box(n, Vector3(0.36, 0.42, 0.36), q + Vector3(0, 0.21, 0), wood)
+		if w and "seats" in w:
+			var way := p - q
+			w.seats.append({"pos": n.transform * (q + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + atan2(way.x, way.z), "high": 0.44})
 	Kit.put(n, Kit.lathe([Vector2(0.05, 0), Vector2(0.06, 0.12), Vector2(0, 0.12)], 8), Kit.mat(Color("efe8da")), p + Vector3(0.15, 0.75, 0.1))
 
 static func _shelves(n: Node3D, p: Vector3, long: float, yaw: float, tones: Array, books := false) -> void:
@@ -116,6 +120,7 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 	match kind:
 		"shop":
 			_counter(n, back, minf(hw * 1.2, 4.0), tone)
+			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0, [tone, tone.lightened(0.35), Color("d9a441"), Color("e9e4d6")])
 			for s: float in [-1.0, 1.0]:
 				_shelves(n, Vector3(s * (hw - 0.4), 0, 0.3), hd * 1.3, -s * PI / 2.0, mix)
 		"books":
@@ -168,3 +173,4 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 					for k in 3:
 						Kit.box(n, Vector3(1.3, 1.1, 1.3), Vector3(s * (hw - 1.3), 0.55 + (k % 2) * 1.1, z + (k / 2) * 1.4), Kit.mat([Color("b08d5e"), Color("a17d58"), Color("c0a070")][k]), true)
 			_counter(n, back, 3.0, tone)
+			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0, [tone.lerp(Color("c98a2e"), 0.5), tone, Color("b08d5e")])

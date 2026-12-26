@@ -41,6 +41,14 @@ func _init() -> void:
 	add_child(shape)
 	dress(Color("4f7a8c"))
 
+## The driver is seen: nothing closes them in.
+func open_air() -> bool:
+	return bool(spec.get("open", spec["model"] == "motorbike"))
+
+## Two wheels fall over.
+func two_wheels() -> bool:
+	return spec["model"] in ["motorbike", "scooter"]
+
 func dress(color: Color) -> void:
 	for c in hull.get_children():
 		hull.remove_child(c)
@@ -185,13 +193,13 @@ func _sway(delta: float, turn: float, pull: float) -> void:
 	hull.rotation.z = lerpf(hull.rotation.z, lean, minf(1.0, delta * 6.0))
 	hull.position.y = lerpf(hull.position.y, clampf(-absf(pull) * 0.002, -0.04, 0.0), minf(1.0, delta * 5.0))
 
-## Brakes for people while the driver is not pressing on, and always for children.
+## Always brakes for children. In the open city it does not brake for anybody else.
 func _mind_people() -> void:
 	braking = false
 	var pressing := Input.is_action_pressed("move_forward") if speed >= 0.0 else Input.is_action_pressed("move_back")
 	var way := basis.z * (1.0 if speed >= 0.0 else -1.0)
 	for o: Array in people.call():
-		if pressing and not o[2]:
+		if (pressing or not state.is_empty()) and not o[2]:
 			continue
 		var to: Vector3 = o[0] - global_position
 		var ahead: float = to.dot(way) - float(spec["half"]) - o[1]
