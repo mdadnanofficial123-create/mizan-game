@@ -209,6 +209,7 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 			_counter(n, back, 3.0, tone)
 			for s: float in [-1.0, 1.0]:
 				_shelves(n, Vector3(s * (hw - 0.4), 0, -hd * 0.3), hd * 0.9, -s * PI / 2.0, [Color("3b4046"), Color("c2453c"), Color("8d9499"), Color("e6c33a")])
+			Kit.block(n, Vector3(0.62, 0.8, 0.62), Vector3(hw - 1.4, 0.4, hd - 1.2))
 			for i in 4:
 				Kit.put(n, Kit.lathe([Vector2(0.18, 0), Vector2(0.33, 0.0), Vector2(0.33, 0.2), Vector2(0.18, 0.2)], 14), Kit.mat(Color("22252a")), Vector3(hw - 1.4, i * 0.2, hd - 1.2))
 			Kit.box(n, Vector3(1.4, 0.9, 0.6), Vector3(-hw + 1.2, 0.45, hd - 1.4), Kit.mat(Color("c23b2e"), 0.4), true)

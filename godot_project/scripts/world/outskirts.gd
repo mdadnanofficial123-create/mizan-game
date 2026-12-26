@@ -97,6 +97,8 @@ static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
 	Kit.put(w, Kit.lathe([Vector2(r - 0.36, 0.36), Vector2(0, 0.36)], 16), Kit.water_mat(Vector2(0.2, 0.1), 0.01), c).set_meta("keep", true)
 	Kit.put(w, Kit.lathe([Vector2(0.4, 0), Vector2(0.25, 1.3), Vector2(1.0, 1.6), Vector2(0.9, 1.7), Vector2(0, 1.6)], 14), Kit.mat(Color("cfc5b2")), c)
 	Kit.block(w, Vector3(r * 1.7, 0.9, r * 1.7), c + Vector3(0, 0.45, 0))
+	Kit.block(w, Vector3(r * 2.0, 0.5, r), c + Vector3(0, 0.25, 0))
+	Kit.block(w, Vector3(r, 0.5, r * 2.0), c + Vector3(0, 0.25, 0))
 	var p := CPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 1.0

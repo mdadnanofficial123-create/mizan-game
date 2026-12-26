@@ -9,6 +9,7 @@ const Massing := preload("res://scripts/world/massing.gd")
 const Facade := preload("res://scripts/world/facade.gd")
 const Flora := preload("res://scripts/world/flora.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
 const Outskirts := preload("res://scripts/world/outskirts.gd")
 const Halls := preload("res://scripts/world/halls.gd")
 const Roads := preload("res://scripts/world/roads.gd")
@@ -404,9 +405,16 @@ func _park(c: Vector3) -> void:
 		Kit.box(swing, Vector3(0.5, 0.05, 0.25), Vector3(0, -1.8, 0), Kit.mat(Color("2b2f33")))
 		for s: float in [-0.22, 0.22]:
 			Kit.limb(swing, Vector3(s, -1.8, 0), Vector3(s, 0, 0), 0.012, 0.012, Kit.mat(CONCRETE), 4)
-	Kit.box(self, Vector3(1.0, 1.5, 1.0), g + Vector3(2.6, 0.75, 1.6), Kit.mat(Color("3d86b3")), true)
-	var slide := Kit.box(self, Vector3(0.8, 0.08, 2.9), g + Vector3(2.6, 0.75, -0.1), Kit.mat(GOLD, 0.4), true)
-	slide.rotation.x = -0.54
+	Joinery.stamp(self, "slide", g + Vector3(2.6, 0.24, 1.4), 0.0, Joinery.slide).position.y = 0.03
+	Kit.block(self, Vector3(1.1, 1.44, 1.1), g + Vector3(2.6, 0.72, 1.4))
+	var chute := StaticBody3D.new()
+	var plank := CollisionShape3D.new()
+	plank.shape = BoxShape3D.new()
+	(plank.shape as BoxShape3D).size = Vector3(0.7, 0.1, 2.75)
+	chute.position = g + Vector3(2.6, 0.70, -0.35)
+	chute.rotation.x = -0.43
+	chute.add_child(plank)
+	add_child(chute)
 	# Cats' corner, bin and the lost toy's spot.
 	Kit.put(self, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.26, 0.1), Vector2(0.2, 0.08), Vector2(0, 0.06)], 12), Kit.mat(Color("5b8fb0")), Vector3(-28.4, 0.03, 12.6))
 	for i in 3:

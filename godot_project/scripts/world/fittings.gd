@@ -42,7 +42,7 @@ static func build(world: Node3D) -> void:
 		Kit.box(world, Vector3(2.6, 3.2, 0.06), Vector3(x, 1.6, -11.5), glass(), true)
 	for x: float in [9.9, 16.1]:
 		Kit.box(world, Vector3(2.6, 1.9, 0.05), Vector3(x, 1.65, 7.5), glass())
-	_shelf(world, Vector3(-24.65, 0, -13.3), Vector3(0.4, 1.8, 1.3), wood)
+	_shelf(world, Vector3(-24.65, 0, -13.3), Vector3(0.4, 1.8, 1.3))
 	_fridge(world, white)
 	_wardrobe(world, wood)
 	# Shop.
@@ -55,23 +55,22 @@ static func build(world: Node3D) -> void:
 	Kit.box(world, Vector3(0.3, 0.02, 0.22), Vector3(16.1, 1.01, 10.0), Kit.mat(Color("fbf7ea")))
 	Kit.put(world, Kit.lathe([Vector2(0.09, 0), Vector2(0.09, 0.16), Vector2(0, 0.16)], 12), Kit.mat(Color("d9a441"), 0.4), Vector3(16.1, 1.0, 10.35))
 	# Masjid.
-	_shelf(world, Vector3(26.2, 0, -19.0), Vector3(0.4, 1.8, 1.8), wood)
+	_shelf(world, Vector3(26.2, 0, -19.0), Vector3(0.4, 1.8, 1.8))
 	world.props["swing"].lid = world.swings[0]
 	# Light switches.
 	for at: Array in [["light_living", Vector3(-11.7, 1.2, -9.14)], ["light_bedroom", Vector3(-18.4, 1.2, -14.6)], ["light_kitchen", Vector3(-16.3, 1.2, -14.6)], ["light_bathroom", Vector3(-10.84, 1.2, -16.4)], ["light_masjid", Vector3(21.6, 1.2, -11.67)]]:
 		Kit.box(world, Vector3(0.1, 0.14, 0.03), at[1], white)
 		world.props[at[0]].lamps.assign(world.room_lights[at[0]])
 
-static func _shelf(world: Node3D, pos: Vector3, size: Vector3, m: Material) -> void:
-	Kit.box(world, size, pos + Vector3(0, size.y / 2.0, 0), m, true)
+## A case for copies of the Qur'an along a side wall. `size` is depth, height, length.
+static func _shelf(world: Node3D, pos: Vector3, size: Vector3) -> void:
 	var out := signf(-pos.x) if pos.x > 0.0 else 1.0
-	for row in 3:
-		for i in 6:
-			Kit.box(world, Vector3(0.1, 0.32, 0.12), pos + Vector3(out * (size.x / 2.0), 0.55 + row * 0.45, (i - 2.5) * 0.17), Kit.mat([Color("1f7a78"), Color("7c2f3d"), Color("d9a441")][(i + row) % 3]))
+	var n := Joinery.stamp(world, "quran case %s" % size, pos + Vector3(0, 0.03, 0), out * PI / 2.0, func(q: Node3D) -> void: Joinery.quran_case(q, Vector3(size.z, size.y + 0.15, size.x)))
+	n.set_meta("inside", true)
 
 ## A hollow cabinet with a hinged front that `scripts/props.gd` swings open.
 static func _cupboard(world: Node3D, id: String, pos: Vector3, size: Vector3, m: Material, inside: Material) -> Node3D:
-	Kit.block(world, size, pos + Vector3(0, size.y / 2.0, 0))
+	Kit.block(world, size + Vector3(0, 0, 0.12), pos + Vector3(0, size.y / 2.0, 0.06))  # The door stands out in front.
 	var t := 0.04
 	for s: float in [-1.0, 1.0]:
 		Kit.box(world, Vector3(t, size.y, size.z), pos + Vector3(s * (size.x - t) / 2.0, size.y / 2.0, 0), m)

@@ -293,7 +293,7 @@ static func shove_things(who: CharacterBody3D, force: float) -> void:
 		var thing := hit.get_collider() as RigidBody3D
 		if thing:
 			thing.sleeping = false
-			thing.apply_impulse(-hit.get_normal() * force * minf(1.0, thing.mass / 3.0) + Vector3(0, 0.15, 0), hit.get_position() - thing.global_position)
+			thing.apply_impulse(-hit.get_normal() * force * minf(2.0, thing.mass / 3.0) + Vector3(0, 0.15, 0), hit.get_position() - thing.global_position)
 
 # --- Climbing and swimming ---------------------------------------------------
 

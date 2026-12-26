@@ -13,8 +13,8 @@ The batch from the user's playtest (5B) is built: body, blood, fighting, homes, 
 Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
 Every building of the city can now be entered.
 Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges,
-most furniture. Being done: the last simple pieces, and furniture you can walk through.
-Next, in this order: detailed furniture and interiors, voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
+furniture and equipment in every room. All furniture that stands in a room now stops you.
+Next, in this order: voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, breakable fences, poles and signs. Then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
@@ -112,6 +112,10 @@ WHAT WORKS TODAY
 - Furniture has real parts: sofas with cushions and seams, turned table legs, panelled cupboards and doors, kitchens with
   sink, stove, hood and tiles, beds with posts and bedding, bookcases, lamps, woven rugs, curtains, pictures, shop counters
   and racks, hospital beds, wheelchairs, desks with computers. Rooms have skirting, mouldings, beams or coffers.
+- Qur'an bookcases with arches and gold-banded copies, carved folding stands, a carved minbar, shoe racks, barber chairs and
+  mirrors, gym machines, a boxing ring with padded corners, medicine cases, drips and curtains, a cold meat counter,
+  flower buckets, a doorman's desk, letter boxes and a playground slide.
+- Furniture is solid in all 105 rooms. A test looks for pieces one can walk through.
 - No sign is covered by another object: a test looks at all 140.
 - Three covered overbridges with stairs over busy roads, an arched footbridge over the river (it used to be closed), and
   stone sides with lamps on the road bridges.
@@ -169,6 +173,8 @@ WHAT WORKS TODAY
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
 KNOWN GAPS
+- Still simple: market stalls, garage tools, store crates, robes and cloth rolls at the tailor.
+- The frame rate has not been measured since the furniture was rebuilt.
 - Court and prison are still text and choices only. People do not yet raise their hands. Phase 6A changes this.
 - Vehicles are simple outside and have no view from inside yet. Nobody else can be seen riding the trains.
 - Flying was tested by a bot and seen in pictures. How the stick feels is not known. Only one helicopter and one small

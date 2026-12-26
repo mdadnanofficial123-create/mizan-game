@@ -172,10 +172,8 @@ static func _prayer_corner(w: Node3D) -> void:
 		Kit.put(w, Kit.extrude(PackedVector2Array([Vector2(-0.24, 0), Vector2(0.24, 0), Vector2(0.24, 0.5), Vector2(0, 0.78), Vector2(-0.24, 0.5)]), 0.006), Kit.mat(Color("d9c48f")), Vector3(x, 0.046, -11.35)).rotation.x = -PI / 2.0
 	frame(w, Vector3(-22.4, 1.9, -14.4), 0.0, Vector2(1.5, 0.55), Color("1b2a3a"), "بِسْمِ اللَّهِ")
 	# Folding stand with a Qur'an.
-	var wood := Kit.mat(Color("7a5638"))
-	for s: float in [-1.0, 1.0]:
-		Kit.box(w, Vector3(0.34, 0.02, 0.3), Vector3(-23.6 + s * 0.1, 0.2, -12.6), wood).rotation.z = s * 0.6
-		Kit.box(w, Vector3(0.16, 0.012, 0.24), Vector3(-23.6 + s * 0.085, 0.27, -12.6), Kit.mat(Color("fbf7ea"))).rotation.z = s * 0.35
+	var stand := Joinery.stamp(w, "rehal", Vector3(-23.6, 0.03, -12.6), PI, func(q: Node3D) -> void: Joinery.rehal(q))
+	stand.set_meta("inside", true)
 
 static func _bedroom(w: Node3D) -> void:
 	Furnish.put(w, "bedSingle", Vector3(-24.1, 0.03, -18.75), 0.0, 1.25, {"carpet": "4f7a8c"})

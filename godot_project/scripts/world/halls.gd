@@ -5,6 +5,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
+const Equipment := preload("res://scripts/world/equipment.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const X := -430.0
@@ -102,10 +103,7 @@ static func _flat(w: Node3D, p: Vector3, yaw: float, tone: Color, arched := fals
 	n.rotation.y = yaw
 	w.add_child(n)
 	Kit.box(n, Vector3(1.24, 2.3, 0.08), Vector3(0, 1.15, 0.0), Kit.mat(tone.darkened(0.35)))
-	Kit.box(n, Vector3(1.02, 2.14, 0.08), Vector3(0, 1.08, 0.03), Kit.mat(tone))
-	for y: float in [0.62, 1.55]:
-		Kit.box(n, Vector3(0.7, 0.62, 0.03), Vector3(0, y, 0.075), Kit.mat(tone.lightened(0.1)))
-	Kit.blob(n, Vector3(0.4, 1.05, 0.12), Vector3.ONE * 0.035, Kit.mat(Color("d9a441"), 0.3), 8)
+	Joinery.stamp(n, "flat door %s" % tone, Vector3(0, 1.08, 0.04), 0.0, func(q: Node3D) -> void: Joinery.door_leaf(q, Vector3(1.02, 2.14, 0.08), tone, 1.0))
 	Kit.box(n, Vector3(0.9, 0.02, 0.5), Vector3(0, 0.045, 0.45), Kit.mat(Color("8a6a4a")))
 	if arched:
 		var a := Kit.put(n, Kit.lathe([Vector2(0.62, -0.05), Vector2(0.62, 0.05), Vector2(0, 0.05)], 20), Kit.mat(Color("1f7a78")), Vector3(0, 2.3, -0.01))
@@ -118,6 +116,7 @@ static func _lift(w: Node3D, p: Vector3, yaw: float) -> void:
 	n.rotation.y = yaw
 	w.add_child(n)
 	Kit.box(n, Vector3(1.5, 2.4, 0.08), Vector3(0, 1.2, 0), Kit.mat(Color("7d858a"), 0.4))
+	Kit.block(n, Vector3(1.5, 2.4, 0.24), Vector3(0, 1.2, 0))
 	for s: float in [-1.0, 1.0]:
 		Kit.box(n, Vector3(0.6, 2.15, 0.06), Vector3(s * 0.31, 1.08, 0.04), Kit.mat(Color("c9ced2"), 0.22))
 	Kit.box(n, Vector3(0.12, 0.2, 0.03), Vector3(0.92, 1.15, 0.03), Kit.mat(Color("2a2f34"), 0.3))
@@ -155,9 +154,8 @@ static func _stair(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(1.8, 2.4, 0.08), c + Vector3(0, 1.2, 5.36), Kit.mat(Color("5a3a28")))
 	for s: float in [-0.42, 0.42]:
 		Kit.box(w, Vector3(0.6, 1.5, 0.04), c + Vector3(s, 1.4, 5.32), Kit.night_mat("hall_door", Color("bfd8de"), Color("2a3140"), 0.4))
-	for i in 12:
-		Kit.box(w, Vector3(0.05, 0.22, 0.3), c + Vector3(3.84, 1.1 + int(i / 4.0) * 0.26, 3.75 + (i % 4) * 0.34), Kit.mat(Color("a8b0b4"), 0.35))
-		Kit.box(w, Vector3(0.055, 0.02, 0.2), c + Vector3(3.835, 1.15 + int(i / 4.0) * 0.26, 3.75 + (i % 4) * 0.34), Kit.mat(Color("2a2f34")))
+	Joinery.stamp(w, "letter boxes", c + Vector3(3.79, 0.0, 4.26), -PI / 2.0, Equipment.letter_boxes)
+	Kit.block(w, Vector3(0.2, 1.8, 1.5), c + Vector3(3.8, 0.9, 4.26))
 	Interiors._plant(w, c + Vector3(-3.4, 0.03, 4.8))
 	Kit.box(w, Vector3(0.05, 0.7, 1.0), c + Vector3(-3.85, 1.6, 0.6), Kit.mat(Color("b08d5e")))
 	for i in 4:
@@ -177,9 +175,9 @@ static func _tower(w: Node3D, c: Vector3) -> void:
 	for x: float in [-2.2, 0.0, 2.2]:
 		_lift(w, c + Vector3(x, 0.03, -6.26), 0.0)
 	var desk := c + Vector3(-5.2, 0, -2.6)
-	Kit.box(w, Vector3(3.2, 1.1, 0.8), desk + Vector3(0, 0.55, 0), Kit.mat(Color("33424c"), 0.4), true)
-	Kit.box(w, Vector3(3.3, 0.05, 0.9), desk + Vector3(0, 1.12, 0), Kit.mat(Color("e9e4d8"), 0.25))
-	Kit.box(w, Vector3(0.5, 0.34, 0.03), desk + Vector3(0.8, 1.35, -0.1), Kit.mat(Color("1d2126"), 0.3))
+	Joinery.stamp(w, "open reception", desk + Vector3(0, 0.03, 0), 0.0, func(q: Node3D) -> void: Equipment.reception(q, 3.2))
+	Kit.block(w, Vector3(3.2, 1.1, 0.8), desk + Vector3(0, 0.55, 0))
+	Joinery.stamp(w, "computer", desk + Vector3(0.8, 1.148, -0.05), PI, Joinery.computer)
 	w.keepers.append({"id": "tower_guard", "type": "elder", "pos": [desk.x, 0.03, desk.z - 0.9], "yaw": 0.0, "from": 0, "to": 24, "title": "doorman", "near": 60})
 	for z: float in [1.6, 4.4]:
 		var s := c + Vector3(5.0, 0, z)
@@ -188,8 +186,7 @@ static func _tower(w: Node3D, c: Vector3) -> void:
 		Kit.block(f, Vector3(2.4, 0.42, 0.85), Vector3(0, 0.21, 0))
 		for x: float in [-0.6, 0.6]:
 			w.seats.append({"pos": s + Vector3(x, 0.03, 0.05 if yaw == 0.0 else -0.05), "yaw": yaw, "high": 0.42})
-	Kit.box(w, Vector3(1.1, 0.05, 0.6), c + Vector3(5.0, 0.4, 3.0), Kit.mat(WOOD), true)
-	Kit.box(w, Vector3(0.9, 0.38, 0.4), c + Vector3(5.0, 0.2, 3.0), Kit.mat(Color("5a3a28")))
+	Joinery.stamp(w, "lobby table", c + Vector3(5.0, 0.03, 3.0), 0.0, func(d: Node3D) -> void: Joinery.table(d, Vector3(1.1, 0.42, 0.6), WOOD))
 	for x: float in [-7.2, 7.2]:
 		Interiors._plant(w, c + Vector3(x, 0.03, -5.4))
 		Interiors._plant(w, c + Vector3(x, 0.03, 5.6))

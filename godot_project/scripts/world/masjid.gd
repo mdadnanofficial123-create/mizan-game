@@ -2,6 +2,8 @@ extends RefCounted
 ## Masjid An-Noor: prayer hall with mihrab and minbar, a screened women's area, and the wudu area.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Joinery := preload("res://scripts/world/joinery.gd")
+const Equipment := preload("res://scripts/world/equipment.gd")
 
 const TILE := Color("1f7a78")
 const GOLD := Color("d9a441")
@@ -69,20 +71,43 @@ static func _mihrab(w: Node3D, c: Vector3) -> void:
 
 ## Five steps up to the speaker's seat.
 static func _minbar(w: Node3D, c: Vector3) -> void:
-	var wood := Kit.mat(Color("6b452b"), 0.6)
-	var light := Kit.mat(Color("8f6440"), 0.6)
-	for i in 5:
-		Kit.box(w, Vector3(0.9, 0.24 * (i + 1), 0.34), c + Vector3(0, 0.12 * (i + 1), 2.0 - i * 0.34), light)
 	Kit.block(w, Vector3(1.1, 1.4, 2.2), c + Vector3(0, 0.7, 1.15))
-	Kit.box(w, Vector3(0.9, 1.2, 0.6), c + Vector3(0, 0.6, 0.3), light)
+	Joinery.stamp(w, "minbar", c + Vector3(0, 0.21, 0), 0.0, _pulpit).set_meta("inside", true)
+
+## The pulpit itself, 0.2 m over the floor of `c` so that the block above stays its only collision.
+static func _pulpit(n: Node3D) -> void:
+	var down := -0.17
+	var dark := Color("6b452b")
+	var light := Color("8f6440")
+	for i in 5:
+		Joinery._wood(n, Vector3(0.9, 0.24 * (i + 1), 0.34), Vector3(0, 0.12 * (i + 1) + down, 2.0 - i * 0.34), light)
+		Joinery._wood(n, Vector3(0.9, 0.03, 0.38), Vector3(0, 0.24 * (i + 1) + down, 2.02 - i * 0.34), dark)
+		Joinery._box(n, Vector3(0.5, 0.008, 0.36), Vector3(0, 0.24 * (i + 1) + 0.018 + down, 2.02 - i * 0.34), Color("7c2f3d"), 0.95, 8)
+	Joinery._wood(n, Vector3(0.9, 1.2, 0.6), Vector3(0, 0.6 + down, 0.3), light)
+	Joinery.cushion(n, Vector3(0.72, 0.1, 0.46), Vector3(0, 1.25 + down, 0.28), Color("7c2f3d"), 0.42)
 	for s: float in [-1.0, 1.0]:
+		# The side: a frame along the steps, filled with panels, and a handrail on turned rods.
 		for i in 5:
-			Kit.box(w, Vector3(0.06, 0.24 * (i + 1) + 0.5, 0.36), c + Vector3(s * 0.48, 0.12 * (i + 1) + 0.25, 2.0 - i * 0.34), wood)
-			Kit.box(w, Vector3(0.07, 0.05, 0.36), c + Vector3(s * 0.48, 0.24 * (i + 1) + 0.5, 2.0 - i * 0.34), Kit.mat(GOLD, 0.35))
+			var high := 0.24 * (i + 1)
+			var z := 2.0 - i * 0.34
+			var side := Joinery._node(n, Vector3(s * 0.47, 0, z), s * PI / 2.0)
+			Joinery._wood(side, Vector3(0.34, high + 0.06, 0.05), Vector3(0, high / 2.0 + down, 0), dark)
+			for k in i + 1:
+				Joinery.front(side, Vector2(0.32, 0.225), Vector3(0, 0.12 + k * 0.24 + down, 0.03), light, "")
+				Joinery._box(side, Vector3(0.075, 0.075, 0.008), Vector3(0, 0.12 + k * 0.24 + down, 0.04), GOLD, 0.35, 0).rotation.z = PI / 4.0
+			for e: float in [-0.085, 0.085]:
+				Joinery._turned(side, [Vector2(0.016, 0), Vector2(0.011, 0.05), Vector2(0.018, 0.2), Vector2(0.011, 0.36), Vector2(0.016, 0.42), Vector2(0, 0.42)], Vector3(e, high + down - e * s * 0.0, 0), light)
+		Kit.limb(n, Vector3(s * 0.47, 0.60 + down, 2.22), Vector3(s * 0.47, 1.72 + down, 0.56), 0.032, 0.032, Kit.mat(dark, 0.5), 12)
+		Joinery._turned(n, [Vector2(0.05, 0), Vector2(0.05, 0.62), Vector2(0.065, 0.66), Vector2(0.03, 0.7), Vector2(0.055, 0.78), Vector2(0, 0.86)], Vector3(s * 0.47, down, 2.24), dark)
 		for z: float in [0.02, 0.58]:
-			Kit.box(w, Vector3(0.07, 1.9, 0.07), c + Vector3(s * 0.46, 2.1, z), wood)
-	Kit.box(w, Vector3(1.1, 0.12, 0.76), c + Vector3(0, 3.05, 0.3), wood)
-	Kit.put(w, Kit.lathe([Vector2(0.42, 0), Vector2(0.36, 0.2), Vector2(0, 0.55)], 8), Kit.mat(TILE, 0.4), c + Vector3(0, 3.1, 0.3))
+			Joinery._turned(n, [Vector2(0.045, 0), Vector2(0.045, 0.1), Vector2(0.028, 0.14), Vector2(0.034, 0.9), Vector2(0.028, 1.6), Vector2(0.05, 1.68), Vector2(0.05, 1.8), Vector2(0, 1.8)], Vector3(s * 0.46, 1.2 + down, z), dark)
+	for k in 3:
+		Joinery._wood(n, Vector3(1.06 + k * 0.06, 0.05, 0.72 + k * 0.06), Vector3(0, 3.02 + k * 0.05 + down, 0.3), dark if k % 2 == 0 else light)
+	for z: float in [0.0, 0.62]:
+		Kit.put(n, Kit.arch_wall(0.98, 0.42, 0.04, [Vector3(0, 0.78, 0.34)]), Kit.mat(light, 0.6), Vector3(0, 2.6 + down, z)).set_meta("skin", 4)
+	Kit.put(n, Kit.lathe([Vector2(0.44, 0), Vector2(0.44, 0.08), Vector2(0.40, 0.2), Vector2(0.28, 0.42), Vector2(0.10, 0.62), Vector2(0.03, 0.74), Vector2(0, 0.76)], 28), Kit.mat(TILE, 0.4), Vector3(0, 3.15 + down, 0.3))
+	Joinery._turned(n, [Vector2(0.45, 0.06), Vector2(0.46, 0.085), Vector2(0.45, 0.11)], Vector3(0, 3.15 + down, 0.3), GOLD, 0.3, 28)
+	Kit.crescent(n, Vector3(0, 4.0 + down, 0.3), 0.09, Kit.mat(GOLD, 0.3))
 
 static func _walls(w: Node3D, c: Vector3, hx: float, hz: float) -> void:
 	var tile := Kit.mat(TILE, 0.45)
@@ -124,11 +149,7 @@ static func _walls(w: Node3D, c: Vector3, hx: float, hz: float) -> void:
 	w.add_child(l)
 	# Book stands.
 	for i in 2:
-		var r := c + Vector3(6.4, 0, 0.4 + i * 0.9)
-		for s: float in [-1.0, 1.0]:
-			var leaf := Kit.box(w, Vector3(0.36, 0.42, 0.03), r + Vector3(0, 0.2, s * 0.07), Kit.mat(Color("8f6440")))
-			leaf.rotation.x = s * 0.6
-			Kit.box(w, Vector3(0.24, 0.02, 0.17), r + Vector3(0, 0.36, s * 0.09), Kit.mat(Color("f7f3e8"))).rotation.x = -s * 0.5
+		Joinery.stamp(w, "rehal", c + Vector3(6.4, 0.045, 0.4 + i * 0.9), PI, func(q: Node3D) -> void: Joinery.rehal(q)).set_meta("inside", true)
 
 static func _writing(w: Node3D, pos: Vector3, text: String, size: Vector2) -> void:
 	Kit.box(w, Vector3(size.x + 0.1, size.y + 0.1, 0.03), pos, Kit.mat(GOLD, 0.35))
@@ -201,18 +222,8 @@ static func _outside(w: Node3D, c: Vector3, h: float, hx: float, hz: float) -> v
 	Kit.put(w, Kit.lathe([Vector2(1.1, 0), Vector2(0.8, 1.2), Vector2(0, 2.4)], 12), tile, t + Vector3(0, 13, 0))
 	Kit.crescent(w, t + Vector3(0, 15.7, 0), 0.22, Kit.mat(GOLD, 0.3))
 	# Shoe racks on both sides of the door.
-	var wood := Kit.mat(Color("8a6748"))
 	for x: float in [16.5, 21.9]:
-		var r := Vector3(x, 0, -10.95)
-		Kit.block(w, Vector3(1.6, 0.9, 0.36), r + Vector3(0, 0.45, 0))
-		for y: float in [0.06, 0.42, 0.78]:
-			Kit.box(w, Vector3(1.6, 0.04, 0.36), r + Vector3(0, y, 0), wood)
-			for i in 6:
-				if (i * 7 + int(y * 10) + int(x)) % 4 != 0:
-					for s: float in [-0.05, 0.05]:
-						Kit.blob(w, r + Vector3(-0.66 + i * 0.26 + s, y + 0.06, 0.02), Vector3(0.036, 0.045, 0.12), Kit.mat([Color("23272c"), Color("6b452b"), Color("8d9499"), Color("3d4654"), Color("a3463f")][(i + int(y * 5)) % 5]), 7)
-		for s: float in [-0.8, 0.8]:
-			Kit.box(w, Vector3(0.05, 0.9, 0.36), r + Vector3(s, 0.45, 0), wood)
+		Joinery.stamp(w, "shoe rack 1.6", Vector3(x, 0.02, -10.95), 0.0, func(q: Node3D) -> void: Joinery.shoe_rack(q, 1.6))
 
 ## Taps along the west wall under a roof. The women's side is to the north, behind screens.
 static func wudu_area(w: Node3D, c: Vector3) -> void:
@@ -262,7 +273,7 @@ static func tap(w: Node3D, at: Vector3, turn := 0.0, women := false) -> Dictiona
 	Kit.limb(n, p + Vector3(-0.25, 0, 0), p + Vector3(-0.27, -0.09, 0), 0.024, 0.02, steel, 8)
 	Kit.limb(n, p + Vector3(-0.12, 0, 0), p + Vector3(-0.12, 0.09, 0), 0.012, 0.012, steel, 6)
 	Kit.box(n, Vector3(0.03, 0.02, 0.13), p + Vector3(-0.12, 0.1, 0), steel)
-	Kit.put(n, Kit.lathe([Vector2(0.2, 0), Vector2(0.17, 0.06), Vector2(0.16, 0.26), Vector2(0.21, 0.3), Vector2(0.21, 0.35), Vector2(0, 0.35)], 14), Kit.mat(Color("c8c5bc"), 0.6), Vector3(-0.86, 0.0, 0))
+	Joinery.stamp(n, "wash stool", Vector3(-0.86, 0, 0), 0.0, Equipment.wash_stool)
 	_bar_of_soap(n, Vector3(-0.12, 1.02, 0.35))
 	var t := {"seat": n.transform * Vector3(-0.86, 0, 0), "yaw": PI / 2 + turn, "high": 0.35, "stream": stream(n, p + Vector3(-0.275, -0.09, 0), 0.66), "women": women}
 	w.taps.append(t)

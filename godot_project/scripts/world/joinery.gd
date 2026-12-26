@@ -102,7 +102,23 @@ static func stamp(parent: Node, key: String, at: Vector3, yaw: float, make_it: C
 		mi.mesh = part[0] if Kit.building else Kit.real(part[0])
 		mi.material_override = part[1]
 		n.add_child(mi)
+	if at.y < 0.2 and not key.begins_with("open ") and not key.begins_with("home shell") and not key.begins_with("shell") and not key.begins_with("house "):
+		_solid(n, key)
+	elif key.begins_with("house sofa") or key.begins_with("house fridge"):
+		_solid(n, key)
 	return n
+
+## Whatever stands on the floor stops people. A chair only as high as its seat, so that one can sit on it.
+static func _solid(n: Node3D, key: String) -> void:
+	var box := AABB()
+	for i in n.get_child_count():
+		var b := Kit.bounds((n.get_child(i) as MeshInstance3D).mesh)
+		box = b if i == 0 else box.merge(b)
+	if box.size.y < 0.3 or box.position.y > 0.4 or box.size.x > 14.0:
+		return
+	if key.contains("chair") or key.contains("seat"):
+		box = AABB(box.position + Vector3(0.03, 0, 0.03), Vector3(box.size.x - 0.06, minf(box.end.y, 0.44) - box.position.y, box.size.z - 0.06))
+	Kit.block(n, box.size, box.get_center())
 
 ## All pieces under a node joined into one mesh for each kind of surface: [[mesh, material], ...].
 static func weld(root: Node3D) -> Array:
@@ -558,6 +574,8 @@ static func pendant(n: Node3D, drop: float, kind: String) -> void:
 
 static func pot_plant(n: Node3D, high: float, r: float, pot := Color("b5653f")) -> void:
 	var h := high * 0.36
+	if high > 0.6:
+		Kit.block(n, Vector3(r * 2.7, high * 0.8, r * 2.7), Vector3(0, high * 0.4, 0))
 	_turned(n, [Vector2(r * 0.62, 0), Vector2(r * 0.70, h * 0.08), Vector2(r * 0.94, h * 0.78), Vector2(r * 1.06, h * 0.80), Vector2(r * 1.06, h), Vector2(r * 0.92, h), Vector2(r * 0.9, h * 0.88), Vector2(0, h * 0.88)], Vector3.ZERO, pot, 0.75, 22)
 	_turned(n, [Vector2(r * 0.8, 0), Vector2(r * 0.95, 0.02), Vector2(r * 0.9, 0.022), Vector2(0, 0.012)], Vector3.ZERO, pot.darkened(0.1), 0.75, 22)
 	load("res://scripts/world/flora.gd").bush(n, Vector3(0, h + (high - h) * 0.5, 0), Vector3(r * 1.35, (high - h) * 0.52, r * 1.35))
@@ -980,6 +998,187 @@ static func door_leaf(n: Node3D, size: Vector3, c: Color, side: float) -> void:
 		_box(q, Vector3(0.045, 0.2, 0.008), Vector3(hx, 1.05 - size.y / 2.0, 0.014), BRASS, 0.3, 0)
 		_rod(q, Vector3(hx, 1.08 - size.y / 2.0, 0.01), Vector3(hx, 1.08 - size.y / 2.0, 0.055), 0.009, BRASS, 0.3)
 		_rod(q, Vector3(hx, 1.08 - size.y / 2.0, 0.055), Vector3(hx - signf(hx) * 0.11, 1.075 - size.y / 2.0, 0.055), 0.010, BRASS, 0.3)
+
+# --- Masjid, barber, playground ----------------------------------------------
+
+## A copy of the Qur'an standing on a shelf: a dark cover with gold bands and a medal on the spine.
+static func _mushaf(n: Node3D, at: Vector3, s: Vector3, c: Color) -> void:
+	_box(n, s, at + Vector3(0, s.y / 2.0, 0), c, 0.55, 0)
+	var z := s.z / 2.0 + 0.0012
+	for k: float in [0.07, 0.13, 0.87, 0.93]:
+		_box(n, Vector3(s.x * 0.96, 0.004, 0.002), at + Vector3(0, s.y * k, z), BRASS, 0.3, 0)
+	_box(n, Vector3(s.x * 0.62, s.x * 0.62, 0.002), at + Vector3(0, s.y * 0.5, z), BRASS, 0.3, 0).rotation.z = PI / 4.0
+	_box(n, Vector3(s.x * 0.34, s.x * 0.34, 0.003), at + Vector3(0, s.y * 0.5, z), c, 0.55, 0).rotation.z = PI / 4.0
+
+## The bookcase for copies of the Qur'an: arched bays between turned columns, a cornice with a crest, cupboards below.
+static func quran_case(n: Node3D, s: Vector3, wood := WALNUT) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash(s)
+	var bays := maxi(1, roundi(s.x / 0.8))
+	var w := (s.x - 0.1) / bays
+	var low := 0.5
+	case(n, Vector3(s.x, low, s.z), wood, ["door", "door"] if bays == 1 else range(bays * 2).map(func(_i: int) -> String: return "door"), 0.07, BRASS)
+	_wood(n, Vector3(s.x - 0.02, s.y - low - 0.1, 0.014), Vector3(0, (s.y + low - 0.1) / 2.0, -s.z / 2.0 + 0.01), wood.darkened(0.2))
+	for i in bays + 1:
+		var x := -s.x / 2.0 + 0.05 + i * w
+		_wood(n, Vector3(0.05, s.y - low - 0.1, s.z - 0.05), Vector3(x, (s.y + low - 0.1) / 2.0, -0.02), wood)
+		_turned(n, [Vector2(0.034, 0), Vector2(0.034, 0.05), Vector2(0.02, 0.07), Vector2(0.024, 0.12), Vector2(0.019, (s.y - low) * 0.45), Vector2(0.026, (s.y - low) * 0.5), Vector2(0.019, (s.y - low) * 0.55), Vector2(0.018, s.y - low - 0.2), Vector2(0.034, s.y - low - 0.15), Vector2(0.034, s.y - low - 0.1), Vector2(0, s.y - low - 0.1)], Vector3(x, low, s.z / 2.0 - 0.035), wood.lightened(0.06))
+	var covers := [Color("14503f"), Color("1a4a5c"), Color("5c1f2b"), Color("1f3350"), Color("14503f")]
+	var rows := maxi(2, int((s.y - low - 0.25) / 0.36))
+	var room := (s.y - low - 0.22) / rows
+	for i in bays:
+		var x0 := -s.x / 2.0 + 0.08 + i * w
+		for k in rows:
+			var y := low + 0.005 + k * room
+			if k > 0:
+				_wood(n, Vector3(w - 0.05, 0.02, s.z - 0.07), Vector3(x0 + w / 2.0 - 0.03, y - 0.01, -0.02), wood)
+				_box(n, Vector3(w - 0.05, 0.006, 0.004), Vector3(x0 + w / 2.0 - 0.03, y - 0.01, s.z / 2.0 - 0.053), BRASS, 0.35, 0)
+			var x := x0 + 0.01
+			var c: Color = covers[(i + k * 2) % covers.size()]
+			while x < x0 + w - 0.12:
+				if luck.randf() < 0.1:
+					x += 0.05
+					continue
+				var thick := luck.randf_range(0.038, 0.052)
+				_mushaf(n, Vector3(x + thick / 2.0, y, -0.03), Vector3(thick, minf(room - 0.05, 0.25 + 0.02 * (k % 2)), 0.18), c)
+				x += thick + 0.003
+		Kit.put(n, Kit.arch_wall(w - 0.03, 0.26, 0.03, [Vector3(0, w - 0.12, 0.2)]), Kit.mat(wood.lightened(0.05), 0.6), Vector3(x0 + w / 2.0 - 0.03, s.y - 0.36, s.z / 2.0 - 0.03)).set_meta("skin", 4)
+	for k in 4:
+		_wood(n, Vector3(s.x + 0.02 + k * 0.03, 0.026, s.z + 0.01 + k * 0.025), Vector3(0, s.y - 0.09 + k * 0.026, 0), wood.lightened(0.04 * (k % 2)))
+	_box(n, Vector3(s.x + 0.03, 0.012, 0.004), Vector3(0, s.y - 0.1, s.z / 2.0 + 0.004), BRASS, 0.3, 0)
+	Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-s.x * 0.3, 0), Vector2(s.x * 0.3, 0), Vector2(s.x * 0.16, 0.05), Vector2(0.06, 0.09), Vector2(0, 0.17), Vector2(-0.06, 0.09), Vector2(-s.x * 0.16, 0.05)]), 0.03), Kit.mat(wood.lightened(0.05), 0.6), Vector3(0, s.y + 0.01, s.z / 2.0 - 0.03)).set_meta("skin", 4)
+
+## A folding stand of two carved boards that cross, with an open copy of the Qur'an. The reader sits at -Z.
+static func rehal(n: Node3D, high := 0.34, wood := Color("7a5030")) -> void:
+	for s: float in [-1.0, 1.0]:
+		var board := _node(n, Vector3(0, high * 0.52, 0))
+		board.rotation.z = s * 0.72
+		var long := high * 1.30
+		_wood(board, Vector3(0.016, long * 0.72, 0.26), Vector3(0, long * 0.12, 0), wood)
+		for z: float in [-0.095, 0.095]:  # Feet with an arch between them.
+			_wood(board, Vector3(0.016, long * 0.3, 0.07), Vector3(0, -long * 0.37, z), wood)
+		for z: float in [-0.1, 0.1]:
+			_box(board, Vector3(0.020, long * 0.6, 0.007), Vector3(0, long * 0.1, z), BRASS, 0.35, 0)
+		for k: float in [-0.06, 0.24]:
+			_box(board, Vector3(0.020, 0.075, 0.075), Vector3(0, long * k, 0), wood.lightened(0.16), 0.6, 0).rotation.x = PI / 4.0
+			_box(board, Vector3(0.023, 0.035, 0.035), Vector3(0, long * k, 0), BRASS, 0.35, 0).rotation.x = PI / 4.0
+	var y := high * 1.0
+	for s: float in [-1.0, 1.0]:
+		var side := _node(n, Vector3(s * 0.012, y - 0.035, 0))
+		side.rotation.z = s * 0.52
+		_box(side, Vector3(0.19, 0.008, 0.27), Vector3(s * 0.09, 0.0, 0), Color("14503f"), 0.6, 0)
+		cushion(side, Vector3(0.178, 0.024, 0.25), Vector3(s * 0.089, 0.014, 0), Color("fbf4df"), 0.42, 0)
+		for e: float in [-1.0, 1.0]:  # A gold frame round the lines.
+			_box(side, Vector3(0.135, 0.0008, 0.003), Vector3(s * 0.09, 0.0268, e * 0.095), BRASS, 0.4, 0)
+			_box(side, Vector3(0.003, 0.0008, 0.19), Vector3(s * 0.09 + e * 0.067, 0.0268, 0), BRASS, 0.4, 0)
+		for i in 11:
+			_box(side, Vector3(0.112 if i != 10 else 0.07, 0.0008, 0.0045), Vector3(s * 0.09, 0.0268, -0.080 + i * 0.016), Color("4a4038"), 0.9, 0)
+	_box(n, Vector3(0.006, 0.002, 0.30), Vector3(0.0, y - 0.012, 0.03), Color("a3263b"), 0.8, 8)
+
+static func shoe_rack(n: Node3D, long: float) -> void:
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-0.15, 0.15]:
+			_turned(n, [Vector2(0.02, 0), Vector2(0.024, 0.86), Vector2(0.03, 0.88), Vector2(0.012, 0.9), Vector2(0.024, 0.93), Vector2(0, 0.95)], Vector3(x * (long / 2.0 - 0.02), 0, z), OAK)
+	for k in 3:
+		for i in 5:
+			_wood(n, Vector3(long - 0.04, 0.016, 0.052), Vector3(0, 0.09 + k * 0.32 + i * 0.012, 0.13 - i * 0.065), OAK)
+		for i in int(long / 0.27):
+			if (i * 7 + k * 5) % 4 == 3:
+				continue
+			for s: float in [-0.055, 0.055]:
+				var c: Color = [Color("23272c"), Color("6b452b"), Color("8d9499"), Color("3d4654"), Color("a3463f"), Color("c9a878")][(i + k * 3) % 6]
+				var q := _node(n, Vector3(-long / 2.0 + 0.18 + i * 0.27 + s, 0.13 + k * 0.32, 0.0))
+				q.rotation.x = 0.18
+				cushion(q, Vector3(0.082, 0.018, 0.26), Vector3(0, 0, 0), c.darkened(0.45), 0.45, 0)
+				if (i + k) % 3 == 0:  # Sandals, else shoes.
+					for e: float in [-1.0, 1.0]:
+						_rod(q, Vector3(e * 0.036, 0.01, 0.02), Vector3(0, 0.035, 0.06), 0.006, c, 0.7)
+					_rod(q, Vector3(-0.036, 0.012, -0.06), Vector3(0.036, 0.012, -0.06), 0.006, c, 0.7)
+				else:
+					Kit.blob(q, Vector3(0, 0.026, 0.055), Vector3(0.040, 0.034, 0.075), Kit.mat(c, 0.5), 14)
+					_turned(q, [Vector2(0.039, 0), Vector2(0.041, 0.035), Vector2(0.037, 0.062), Vector2(0.031, 0.058), Vector2(0, 0.012)], Vector3(0, 0.005, -0.065), c, 0.5, 14).scale = Vector3(1, 1, 1.45)
+					for e in 3:
+						_box(q, Vector3(0.03, 0.003, 0.005), Vector3(0, 0.056 - e * 0.004, 0.012 + e * 0.02), Color("f1eee6"), 0.8, 0)
+
+## A mirror with bulbs over a shelf with drawers, bottles and brushes. Stands with its back at -Z.
+static func barber_station(n: Node3D, wood := WALNUT) -> void:
+	var at := _node(n, Vector3(0, 0, 0.03))
+	case(at, Vector3(1.4, 0.86, 0.4), wood, ["drawers", "door", "drawers"], 0.08, BRASS)
+	_box(at, Vector3(1.46, 0.03, 0.44), Vector3(0, 0.875, 0.01), Color("e6e2da"), 0.25, 5)
+	_box(at, Vector3(1.1, 1.15, 0.015), Vector3(0, 1.58, -0.19), Color("b9ccd4"), 0.05, 0)
+	for s: float in [-1.0, 1.0]:
+		_wood(at, Vector3(0.09, 1.33, 0.04), Vector3(s * 0.59, 1.58, -0.18), wood)
+		_wood(at, Vector3(1.27, 0.09, 0.04), Vector3(0, 1.58 + s * 0.62, -0.18), wood)
+		for k in 5:
+			Kit.blob(at, Vector3(s * 0.59, 1.1 + k * 0.24, -0.14), Vector3.ONE * 0.028, Kit.mat(Color("fff0cf"), 0.3, false, 1.3), 12)
+	for i in 7:
+		var x := -0.6 + i * 0.13 + (0.3 if i > 3 else 0.0)
+		_turned(at, [Vector2(0.026, 0), Vector2(0.028, 0.10), Vector2(0.012, 0.125), Vector2(0.012, 0.15), Vector2(0.016, 0.155), Vector2(0.016, 0.175), Vector2(0, 0.18)], Vector3(x, 0.89, -0.09), [Color("3d86b3"), Color("6f9a45"), Color("c98a2e"), Color("e6e2da")][i % 4], 0.15, 16)
+	_turned(at, [Vector2(0.035, 0), Vector2(0.038, 0.1), Vector2(0.033, 0.1), Vector2(0, 0.02)], Vector3(0.05, 0.89, 0.02), Color("9fd0dc"), 0.1, 16)
+	for k in 4:
+		_rod(at, Vector3(0.05, 0.92, 0.02), Vector3(0.05 + cos(k * 1.6) * 0.035, 1.08, 0.02 + sin(k * 1.6) * 0.03), 0.005, [DARK, STEEL, Color("8a5a2c"), DARK][k], 0.4)
+	for s: float in [-1.0, 1.0]:  # Scissors.
+		_box(at, Vector3(0.13, 0.004, 0.011), Vector3(-0.1, 0.893, 0.1), STEEL, 0.15, 0).rotation.y = s * 0.22
+	for i in 3:
+		_box(at, Vector3(0.24, 0.026, 0.16), Vector3(0.52, 0.905 + i * 0.027, 0.08), [Color("f7f6f1"), Color("bcd7d2"), Color("f7f6f1")][i], 0.95, 8)
+
+## A barber's chair, on a round foot with a pump, a footrest and a headrest. The sitter looks to +Z.
+static func barber_chair(n: Node3D, c: Color) -> void:
+	_turned(n, [Vector2(0.33, 0), Vector2(0.33, 0.015), Vector2(0.27, 0.05), Vector2(0.09, 0.075), Vector2(0.075, 0.1), Vector2(0.075, 0.24), Vector2(0.05, 0.25), Vector2(0.05, 0.36), Vector2(0, 0.36)], Vector3.ZERO, STEEL, 0.18, 32)
+	_box(n, Vector3(0.42, 0.045, 0.44), Vector3(0, 0.375, 0), STEEL.darkened(0.2), 0.3, 0)
+	cushion(n, Vector3(0.52, 0.13, 0.52), Vector3(0, 0.455, 0.02), c, 0.42)
+	var back := cushion(n, Vector3(0.50, 0.60, 0.11), Vector3(0, 0.83, -0.27), c, 0.42)
+	back.rotation.x = -0.12
+	for k in 3:
+		_box(n, Vector3(0.40, 0.006, 0.006), Vector3(0, 0.68 + k * 0.14, -0.2 - k * 0.017), c.darkened(0.35), 0.8, 0)
+	cushion(n, Vector3(0.26, 0.15, 0.09), Vector3(0, 1.24, -0.33), c, 0.45)
+	for s: float in [-1.0, 1.0]:
+		_rod(n, Vector3(s * 0.07, 1.05, -0.33), Vector3(s * 0.07, 1.2, -0.35), 0.008, STEEL, 0.2)
+		_rod(n, Vector3(s * 0.29, 0.40, -0.16), Vector3(s * 0.31, 0.68, -0.16), 0.014, STEEL, 0.2)
+		_rod(n, Vector3(s * 0.29, 0.40, 0.16), Vector3(s * 0.31, 0.68, 0.16), 0.014, STEEL, 0.2)
+		cushion(n, Vector3(0.075, 0.05, 0.44), Vector3(s * 0.31, 0.70, 0.0), c, 0.45)
+		_rod(n, Vector3(s * 0.15, 0.36, 0.2), Vector3(s * 0.15, 0.14, 0.44), 0.012, STEEL, 0.2)
+	_box(n, Vector3(0.38, 0.02, 0.15), Vector3(0, 0.14, 0.47), STEEL, 0.25, 0).rotation.x = -0.3
+	_rod(n, Vector3(0.07, 0.2, 0.0), Vector3(0.38, 0.3, 0.06), 0.011, STEEL, 0.2)
+	Kit.blob(n, Vector3(0.39, 0.303, 0.062), Vector3.ONE * 0.022, Kit.mat(DARK, 0.4), 12)
+
+## A playhouse on posts with a ladder, a roof and a curved slide that runs to -Z.
+static func slide(n: Node3D) -> void:
+	var red := Color("c2453c")
+	var blue := Color("3d86b3")
+	var yellow := Color("d9a441")
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			_turned(n, [Vector2(0.05, 0), Vector2(0.05, 2.5), Vector2(0.065, 2.52), Vector2(0.03, 2.58), Vector2(0, 2.6)], Vector3(x, 0, z), blue, 0.45, 16)
+	for i in 8:
+		_wood(n, Vector3(0.96, 0.04, 0.115), Vector3(0, 1.42, -0.42 + i * 0.12), OAK)
+	for s: float in [-1.0, 1.0]:
+		_rod(n, Vector3(s * 0.5, 2.1, -0.5), Vector3(s * 0.5, 2.1, 0.5), 0.022, red)
+		for i in 6:
+			_rod(n, Vector3(s * 0.5, 1.45, -0.36 + i * 0.145), Vector3(s * 0.5, 2.1, -0.36 + i * 0.145), 0.011, red)
+		var half := _box(n, Vector3(0.78, 0.03, 1.4), Vector3(s * 0.33, 2.74, 0), red, 0.5, 0)
+		half.rotation.z = -s * 0.5
+		_rod(n, Vector3(s * 0.26, 0, 1.0), Vector3(s * 0.26, 2.1, 0.5), 0.024, yellow)
+	for i in 5:
+		_rod(n, Vector3(-0.26, 0.28 + i * 0.28, 1.0 - (0.28 + i * 0.28) * 0.238), Vector3(0.26, 0.28 + i * 0.28, 1.0 - (0.28 + i * 0.28) * 0.238), 0.018, STEEL)
+	# The chute: steep, then level near the ground, with raised sides.
+	var last := Vector2(-0.5, 1.44)
+	for i in 14:
+		var t := (i + 1) / 14.0
+		var p := Vector2(-0.5 - 2.5 * t, 0.26 + 1.18 * pow(1.0 - t, 1.7))
+		var mid := (p + last) / 2.0
+		var long := p.distance_to(last) + 0.015
+		var lean := atan2(last.y - p.y, last.x - p.x)
+		var bed_ := _box(n, Vector3(0.62, 0.025, long), Vector3(0, mid.y, mid.x), yellow, 0.25, 0)
+		bed_.rotation.x = -lean
+		for s: float in [-1.0, 1.0]:
+			var edge := _box(n, Vector3(0.035, 0.16, long), Vector3(s * 0.32, mid.y + 0.06, mid.x), yellow.darkened(0.06), 0.3, 0)
+			edge.rotation.x = -lean
+			_rod(n, Vector3(s * 0.32, last.y + 0.145, last.x), Vector3(s * 0.32, p.y + 0.145, p.x), 0.024, yellow.lightened(0.1), 0.3)
+		last = p
+	for z: float in [-1.7, -2.8]:
+		for s: float in [-1.0, 1.0]:
+			_rod(n, Vector3(s * 0.4, 0, z), Vector3(s * 0.3, 0.26 + 1.18 * pow(1.0 - (-z - 0.5) / 2.5, 1.7), z), 0.022, blue)
 
 # --- Instead of the simple models --------------------------------------------
 

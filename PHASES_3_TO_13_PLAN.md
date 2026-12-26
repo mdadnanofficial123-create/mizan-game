@@ -171,11 +171,11 @@ Added after that. Textures start now, directly after the draw distance:
   First batch done: 13 textures of our own (tools/make_textures.py) on walls, roofs, floors, roads and lawns.
 - [ ] Real shapes, not blocks with pictures on them (User): buildings with frames, ledges, balconies and soft edges, trees with
   branches and leaves, thick natural grass, objects with more detail. Group by group, with the frame rate measured, and
-  simpler versions far away. Done: trees, grass, windows, building shapes, bridges, soft edges. Open: furniture, goods, vehicles.
+  simpler versions far away. Done: trees, grass, windows, building shapes, bridges, soft edges. Furniture and equipment too. Open: market stalls, garage, goods, vehicles.
 - [x] A good mix of building shapes, not one block with other balconies and ledges (User): L and U shapes, stepped towers,
   round corners, courtyards, domes, arcades, pitched and flat roofs.
 - [x] A detailed overbridge (User). Three over roads, and the footbridge over the river is open.
-- [ ] Detailed furniture and interior decoration in homes, shops and halls (User).
+- [x] Detailed furniture and interior decoration in homes, shops and halls (User). All of it is solid, checked by `tests/solid.gd`.
 - [ ] Before drawing the bigger map, study the maps of GTA, Assassin's Creed and Red Dead Redemption online, for
   inspiration only (User).
 - [ ] When the map grows (User): curved roads, bends, winding alleys and uneven blocks as in a real city, not a grid.
