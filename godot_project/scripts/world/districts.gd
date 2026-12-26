@@ -103,7 +103,7 @@ static func _fuel(w: Node3D) -> void:
 	Streets.parked(w, "car", Vector3(73, 0, -64), 0.3, Color("b98a3c"))
 	w._place("fuel", c + Vector3(-7.4, 0, 2), 2.2, 2.2)
 
-## West: the school opens in phase 5. Until then it is a fenced plot with a court.
+## West: the school opens in phase 4. Until then it is a fenced plot with a court.
 static func _school_plot(w: Node3D) -> void:
 	w._flat(Vector2(36, 27), Vector3(-63.7, 0, -19.7), Color("8f9a62"), 0.02)
 	w._flat(Vector2(15, 11), Vector3(-72, 0, -19), Color("b5653f"), 0.03)
@@ -126,7 +126,7 @@ static func _school_plot(w: Node3D) -> void:
 	for x: float in [-60.0, -50.0]:
 		w._tree(Vector3(x, 0, -13), 3.2)
 
-## East: the shopping street of phase 5. Shutters are down for now.
+## East: the shopping street, opened in a later phase. Shutters are down for now.
 static func _east_side(w: Node3D) -> void:
 	for b: Array in [[Vector3(63.7, 0, -28.5), Vector3(36, 8.5, 9), "cfc3b0"], [Vector3(63.7, 0, -11), Vector3(36, 7, 8), "bcc3c4"]]:
 		Skyline.building(w, b[0], b[1], Color(b[2]))

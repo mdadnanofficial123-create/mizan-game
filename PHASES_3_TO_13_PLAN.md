@@ -1,0 +1,198 @@
+# Plan for phases 3 to 13: open world first
+
+Status: draft of 26 December 2026. **Waiting for the user's review. Nothing here has been built.**
+Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`. Story details are in `STORY_NOTES.md`.
+
+## The order, and why
+
+| Phase | Name | Why here |
+|---|---|---|
+| 1 | Modern world | Built |
+| 2 | Characters, actions and worship | Built |
+| 3 | Core mechanics | Everything later costs energy, time, money or space in a bag |
+| 4 | Bigger map and vehicles | Work, encounters and activities need places and roads |
+| 5 | Living streets and random encounters | Fills the map with reasons to stop |
+| 6 | Work, trade and factions | Money now has uses, and the city has people to deal with |
+| 7 | Activities, sport and investigations | Rests on skills, vehicles, items and encounters |
+| 8 | The Mizan engine | Can weigh a life only when there is much to do right or wrong |
+| 9 | Home, family and calendar | Uses money, needs, trust and the city together |
+| 10 | Dialogue, voices, childhood and youth | Story begins on a finished open world |
+| 11 | Adulthood and pilgrimage | Needs work, marriage, debts and travel |
+| 12 | Elderhood, departure and lineage | Needs a whole life behind it |
+| 13 | Final graphics, sound and release | Last, so nothing is polished twice |
+
+**Open-world block: phases 3 to 9. Story block: phases 10 to 12.** No new chapters or main missions are written before
+phase 10. The childhood that exists stays playable and tested.
+
+**Where you play until then:** Explore mode becomes **Open city**, an adult life with its own save. Mechanics
+that suit a child also work in childhood.
+
+**Written down from the start:** phase 3 begins recording each act with its axis, who was affected and who saw it. Phase 8 can then
+use it without rebuilding earlier phases.
+
+## Phase 3: core mechanics
+
+**Goal:** a normal day has choices, because energy, time, money and space are limited.
+
+1. Open city mode with its own save slot, and a clock that slows in talks and near the end of a prayer time.
+2. Energy, hunger, thirst, stress and temper, with quiet signs instead of many bars. Sleep, naps and missed prayers.
+3. Inventory: pockets, bag, storage at home, weight, using, giving, dropping, and food that spoils.
+4. Money and shops: buy, sell, haggle, wrong change, bills, and a record of where money came from.
+5. Fridge and cooking, with ten first recipes and effects.
+6. Phone and journal: messages, map, camera, leads, promises and debts.
+7. Skills that grow by doing, and hands-on repair tasks.
+8. Climbing low walls and ladders, swimming, and carrying or pushing together.
+9. The record of deeds by axis, tests, frame rate and documents.
+
+**You can then:** live a day as an adult: sleep, eat, shop, cook, repair, keep promises, and run short of time.
+
+## Phase 4: bigger map and vehicles
+
+**Goal:** driving somewhere is enjoyable, and there is somewhere to go.
+
+1. Loading the map in parts, so that it can grow without losing speed.
+2. Old Quarter and Grand Bazaar, with rooftops, lanes and shops to enter.
+3. Downtown and suburbs, with bank, clinic, library, school, barber and cafes to enter.
+4. Dockyard, industrial belt, highways and countryside with farms and hills.
+5. Vehicle handling: grip, weight, brakes, damage, rain and mud, for bicycle, motorbike, car and van.
+6. Fuel or charging, tyre wear, garage, repair, paint, upgrades, buying and selling, parking.
+7. Traffic rules, police stops, fines, and quiet near the masjid.
+8. Taxi and bus travel between districts, map with your own marks, viewpoints, tests and frame rate.
+
+**You can then:** buy a vehicle, look after it and explore seven kinds of place.
+
+## Phase 5: living streets and random encounters
+
+**Goal:** no two trips across the city are the same.
+
+1. The event director: place, hour, weather, history, quiet stretches and no early repeats.
+2. Weather, and how it changes roads, crowds and prices.
+3. People with their own homes, jobs, friends and routes, who pass on news.
+4. The first twenty encounters on roads and streets.
+5. Twenty more in markets, homes, on the phone and in the countryside.
+6. Witnesses, cameras and rumours. Trust changes prices, greetings and help.
+7. Good works: food bank, first aid, blood donation, trees, visiting the sick.
+8. Tests that run every encounter through every way out.
+
+**You can then:** roam without a goal and come home with a story.
+
+## Phase 6: work, trade and factions
+
+**Goal:** several honest ways to earn, and dishonest ones that are truly tempting.
+
+1. Job board and short jobs: courier, taxi, shop, kitchen, garage, farm, dock night shift.
+2. Contracts with deadlines, fragile goods, escorts and time trials.
+3. Prices that move with supply and news, buying low and selling high, and licences.
+4. Five factions with standing, favours, conflicts and doors that open or close.
+5. Bank, rent, bills, tax, debt, and interest loans beside lawful ones.
+6. The shadow network: fast cash, forged papers, and the difficulty of leaving.
+7. Your own stall, then a business with staff who must be paid.
+8. Tests for each way of earning, balance and documents.
+
+**You can then:** build a living as a driver, trader, mechanic, cook or something worse.
+
+## Phase 7: activities, sport and investigations
+
+**Goal:** many things to do for their own sake.
+
+1. Football matches and a tournament, cycling races, and better wrestling and running.
+2. Archery with wind and range, and horse riding with trails.
+3. Fishing, camping, stargazing, kites, photography and table games.
+4. Discovery: inscriptions, journals, viewpoints and hidden charity boxes.
+5. Investigations with clues, testimony and a judgement that can be wrong.
+6. Three long mysteries: the false charity, the bad food, the disputed house.
+7. Qur'an circle, library, gardening and a cat of your own.
+8. Rewards that lead back into skills, home, trust and factions, then tests.
+
+**You can then:** spend an evening on one hobby, or follow a mystery for a week.
+
+## Phase 8: the Mizan engine
+
+**Goal:** you feel which way a life leans without reading a number.
+
+1. The five axes drawn from everything recorded since phase 3.
+2. The scale symbol, and inside signs in posture, sound, sleep and prayer focus.
+3. Signs around you: greetings, doors, invitations, silence. Private wrongs never reach people who cannot know.
+4. The ledger of people's rights, with justice, claims and choices that return years later.
+5. Temptation that grows with fatigue, anger, greed and screens.
+6. Tawbah as a quest: recognise, stop, give back, live with the memory.
+7. Fiqh switches for each disputed matter, and the reflection that explains.
+8. Two test lives, one good and one bad, that can both turn around.
+
+## Phase 9: home, family and calendar
+
+**Goal:** a year has a shape, and somebody waits for you at home.
+
+1. Civil and Hijri calendars, with Jumu'ah each week.
+2. Your own home: rent or buy, furnish, host guests, keep a budget.
+3. Friendship, courtship within its limits, nikah and walimah.
+4. Married life: shared plans, arguments, listening, trust.
+5. Children who copy your habits, and parents who grow old.
+6. Ramadan with suhoor, fasting, iftar and taraweeh, then Eid al-Fitr.
+7. Dhul Hijjah, choosing and sharing the qurbani, and Eid al-Adha.
+8. A full tested year, married and single.
+
+## Phase 10: dialogue, voices, childhood and youth
+
+The open world is complete. Now the chapters are refined.
+
+1. Writing rules for adults, one rewritten mission first, for the user to check.
+2. Personality and dialogue for every named character, and types for passers-by.
+3. Voices: temporary ones, then one family member to check, then all.
+4. Childhood as a short prologue, with the broken window story.
+5. Youth: school, bicycle crews, wagers against honest work, the rival friend, the parent's scare.
+6. Older saves continue. Birth to 17 is tested as a boy and a girl.
+
+## Phase 11: adulthood and pilgrimage
+
+1. Career paths that grow out of phase 6.
+2. The Partner's Ledger. 3. The Inheritance Split. 4. The Pilgrimage Call: savings, debts and permits.
+5. Umrah and Hajj as a separate journey, reviewed by a person of knowledge.
+6. Hardcore mode, and birth to 44 tested on each path.
+
+## Phase 12: elderhood, departure and lineage
+
+1. An older body, hikmah in dialogue, and mentoring.
+2. Estranged children, an old rival, debts and forgiveness.
+3. Waqf: clinic, library, well or masjid wing that changes the city.
+4. The will, the last days, the janazah and who comes to it.
+5. The ledger and the reflection.
+6. Lineage: play as your child in the city you left behind.
+
+## Phase 13: final graphics, sound and release
+
+Materials, lighting, animation, final voices and sounds, controller, comfort settings, photo mode, graphics settings,
+performance on weaker computers, a full religious review, and tests with people who have never seen the game.
+
+## How each phase works
+
+1. I explain the phase and the user approves it.
+2. It is built in small steps. Bots replay the whole game after each one, and every step is committed and pushed.
+3. The user plays it. We fix what feels wrong and correct the next plan.
+
+A phase is finished when its bots pass, older saves open, the frame rate stays above 60 on the main computer, and the user has played it.
+
+## Things to watch
+
+| Risk | How we handle it |
+|---|---|
+| Too much to build | Each phase is playable alone, and we can stop or reorder after any of them |
+| Many shallow features | A feature must connect to at least two others, or it waits |
+| Chores instead of play | Needs create choices, not constant refilling. They can be made gentler |
+| A large map with nothing in it | Places are filled in phases 4 and 5 before more land is added |
+| Slow frame rate | The map is loaded in parts before it grows |
+| Mistakes in religious content | Review after phases 8, 9, 10, 11 and 12, as well as before release |
+
+## Decisions for the user
+
+The suggestion is used unless the user says otherwise.
+
+| Before phase | Question | Suggestion |
+|---|---|---|
+| 3 | Play the open world as an adult first? | Yes, in Open city with its own save |
+| 3 | How strict are hunger and tiredness? | Moderate, with a gentler setting |
+| 4 | Countryside with desert? | Farmland and dry hills, because the first wish was no desert |
+| 8 | May low barakah cause illness or breakdowns? | No. It changes how far money and food stretch |
+| 8 | Is the Deen number hidden until the end? | Yes |
+| 10 | Where do final voices come from? | Decide after hearing temporary ones |
+| 11 | Is Hajj playable? | Yes, as a guided journey |

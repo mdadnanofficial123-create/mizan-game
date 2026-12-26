@@ -1,100 +1,10 @@
-# Plan for phases 2 to 6
+# Story notes
 
-Status: draft, widened on 26 December 2026 after the user asked for better characters, more actions and voices. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md. Phase 2 is built; its plan is PHASE_2_PLAN.md.
-Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 5 is played.
+Ideas and rules for the story, written on 26 December 2026 before the plan became open world first. They still count, but
+the order of building is in `PHASES_3_TO_13_PLAN.md`, and `GAME_DESIGN.md` wins where they differ. The systems named
+here (phone, money, vehicles, calendar, marriage) are now built earlier, in phases 3 to 9.
 
-## How we move from phase to phase
-
-1. I explain the phase and you approve it.
-2. I build it in small steps, each playable and saved in git.
-3. The bots play the whole game so far, not only the new part.
-4. You play it, and we fix what feels wrong.
-   The progress files are updated after every step, not only at the end of a phase.
-5. The plan for the next phase is corrected with what we learned. Then it starts.
-
-## What each phase needs from the ones before
-
-| Phase | Needs | Leaves ready for later |
-|---|---|---|
-| 1 World | - | Places, indoor areas, doors and usable objects, subtitle dialogue, minimap, life stages kept in data, save version, deed memory |
-| 2 Characters | Home, masjid, wudu area, wardrobe, walking people | Models, actions and prayer system used by every age |
-| 3 Consequences | Deed memory (1), posture and prayer focus (2) | Trust, signs, tawbah, events that return years later |
-| 4 Adult tone | Consequences to replace the lecturing text (3) | Writing rules, voices, finished childhood prologue |
-| 5 Youth | All of the above | Phone, fasting, school friends, the path chosen at 17 |
-| 6 Adulthood | Friends and path from 5 | Career, family, wealth and debts for old age |
-
----
-
-# Phase 2: characters, actions and worship
-
-**Goal:** people look like individuals, the player can do much more, and wudu and namaz look natural, correct and calm.
-It is built in three parts, and each part is played before the next.
-
-## 2A: characters
-
-- **New models** for all four ages, men and women: shaped faces with eyes that blink and look, eyebrows and mouths that
-  move, real hands, several hair and beard styles, different builds.
-- **New skeleton:** neck, shoulders, hands, thumb, index finger and grouped fingers, toes.
-  The index finger is separate because tashahhud needs it.
-- **Clothes in layers:** cap, scarf, thobe, abaya, shirt, trousers, jacket, shoes. Each comes off or changes separately,
-  with an animation for putting on a cap. The wardrobe from phase 1 uses them.
-- **Clothing that bends.** The dress is one stiff shape today and would cut through the legs in sujud.
-- **Choose how you look** when starting a life: skin, face, hair, clothes colours.
-
-## 2B: actions
-
-- **Better everyday movement:** walk, run, turn, talk, pick up, carry, crouch, climb low walls. Hands reach for doors and
-  objects, and the player really sits on sofas, benches and chairs.
-- **Action wheel** on one key: greet, shake hands, hug, wave, sit, give, help up, make dua, comfort, tidy.
-- **Attack and defend:** strike, push, block, dodge, and hold someone back. Children can only push and wrestle in play.
-  - It works on anyone, but it is never free. Hitting without cause costs Deen and trust, witnesses react, people run or
-    call for help, and the harmed person must be asked for forgiveness.
-  - Protecting yourself or someone weaker with only the force needed is not treated as a sin.
-  - Walking away and calming someone down are always possible, and can take more courage.
-  - No blood and no weapons. The rules are checked by a person of knowledge.
-- **Sport:** football, wrestling and running, where strength is trained with rules and respect. Archery, swimming and
-  horse riding can follow.
-
-## 2C: worship
-
-- **Wudu at the taps,** with running water: intention and Bismillah, hands, mouth, nose, face, arms to the
-  elbows, wiping the head and ears, feet to the ankles. Washing is shown three times when learning, right side first.
-- **Namaz:** the correct number of rak'ahs for each prayer, smooth movement between postures, the first and final
-  tashahhud, and salam. Hands rest on the knees in ruku. Forehead, nose, palms, knees and toes touch the ground in sujud.
-- **Congregation:** the imam moves first and the rows follow just after.
-- **Prayer focus (khushu):** measured by not rushing, as now, but shown by breathing, sound and camera, not text.
-
-## Length of prayer
-
-Five full prayers a day would be long. The first prayer of each life stage is played in full. After that the player may
-choose the full prayer or a shorter view that shows the opening and the ending. Both count the same.
-
-## Order of work
-
-1. One new adult with face, hands and layered clothes. **Check with you** before the rest.
-2. All ages, men and women, and choosing your look. The city's people get the new models.
-3. Everyday movement and the action wheel.
-4. Attack and defend, and sport. **Check with you.**
-5. Wudu on one adult. **Check with you.**
-6. One full two-rak'ah prayer. **Check with you.**
-7. Wudu and prayer for all ages, then the congregation and testing.
-
-## Finished when
-
-- Every prayer has the right rak'ahs and postures for every age, for men and women.
-- No hands, feet or clothes visibly pass through the body or the floor.
-- Ten people standing together all look different.
-- Striking someone without cause always has a consequence, and defending someone does not count as a sin.
-- You are happy with a full wudu and a full prayer.
-
-## Needed first
-
-- **Blender** 5.3 is installed on the main computer. It can be run without a window through `blender-launcher.exe`.
-- **A person of knowledge** to check postures, wording and differences between schools and between men and women.
-
----
-
-# Phase 3: Mizan consequences
+# For phase 8: Mizan consequences
 
 **Goal:** the player feels which way their life is leaning without reading a number.
 
@@ -131,13 +41,6 @@ Today, one talk with Mother restores 60% of all lost points. This becomes: stop,
 what was taken from someone. Proposed rule: sincere tawbah can clear the deed fully, but a person's trust returns slowly.
 A person of knowledge should confirm this.
 
-## Order of work
-
-1. Deed memory and trust, using childhood choices.
-2. Scale symbol and inside signs. **Check with you.**
-3. People's reactions and echoes.
-4. New tawbah, then two test lives, one good and one bad. **Check with you.**
-
 ## Finished when
 
 - Someone watching two lives without the scale can tell which is which.
@@ -146,7 +49,7 @@ A person of knowledge should confirm this.
 
 ---
 
-# Phase 4: adult tone and voices
+# For phase 10: adult tone and voices
 
 **Goal:** it feels like a serious life drama for adults, not a lesson for children.
 
@@ -191,14 +94,6 @@ A person of knowledge should confirm this.
 - Speakers face each other, with a closer camera during conversations.
 - Settings for text size, subtitles, minimap and guidance markers.
 
-## Order of work
-
-1. Rewrite one mission in the new style. **Check with you** before the rest.
-2. Dialogue for every character, and menus.
-3. The two-day prologue and the start at 14.
-4. A way to continue older childhood saves, by age.
-5. Voices for one family member. **Check with you.** Then all characters.
-
 ## Finished when
 
 - Two or three adults who have not seen it play the prologue and do not call it a children's game.
@@ -207,7 +102,7 @@ A person of knowledge should confirm this.
 
 ---
 
-# Phase 5: youth (14-17)
+# For phase 10: youth (14-17)
 
 **Goal:** the first full stage of an accountable life. Eight days, two for each year.
 
@@ -244,15 +139,7 @@ Six main missions, six side missions, and eight surprise moments.
 
 ## Ending
 
-At 17 the player chooses university, a trade, or the family's work. Friends, trust and habits carry into phase 6.
-
-## Order of work
-
-1. Older player and family, and the change from childhood to youth.
-2. School and shopping street. **Check with you.**
-3. Phone, then ages 14 and 16.
-4. Fasting, Ramadan and Eid, age 15. **Check with you.**
-5. Age 17, side missions and the ending.
+At 17 the player chooses university, a trade, or the family's work. Friends, trust and habits carry into adulthood.
 
 ## Finished when
 
@@ -261,9 +148,9 @@ At 17 the player chooses university, a trade, or the family's work. Friends, tru
 
 ---
 
-# Phase 6: adulthood (18-44)
+# For phase 11: adulthood (18-44)
 
-**Goal:** the largest part of the game: work, marriage, family, wealth and worship under real pressure.
+**Goal:** work, marriage, family, wealth and worship under real pressure.
 It covers 27 years through nine key days, so there is no gap before old age at 45.
 It is built in two halves, and each half is played before the next starts.
 
@@ -290,54 +177,8 @@ It is built in two halves, and each half is played before the next starts.
   able to go. Not affording it is never a failure.
 - **Old choices return:** the friend from school, an unpaid debt, someone you helped.
 
-## Order of work
-
-1. Money and the three paths. **Check with you.**
-2. Marriage and home life.
-3. Play 6A from birth to 30. **Check with you.**
-4. Children, parents, zakat and Eid al-Adha.
-5. Umrah and Hajj. **Check with you.**
-6. Play 6B from birth to 44.
-
 ## Finished when
 
 - Each path, married and single, reaches 44 without getting stuck.
 - An honest life can be poor and at peace, and a dishonest life can be rich and uneasy.
 - Hajj is reviewed by a person of knowledge before it is called finished.
-
----
-
-# Things that could cause problems later
-
-| Problem | How we avoid it |
-|---|---|
-| Later phases break earlier ones | Bots replay the whole game after every step |
-| Saves stop working | Saves get a version number in phase 1, and each phase converts older ones |
-| Childhood is written into the code | Phase 1 moves ages, days, places and people into data |
-| Too much choice to build | Choices branch, then meet again. Memory and trust carry the difference |
-| Religious mistakes | Review at the end of phases 2, 3, 5 and 6, not only before release |
-| Phase 6 grows too big | Two halves. Hajj can move to its own phase if needed |
-
-# Your decisions
-
-Nothing here stops phase 1. The suggestion is used unless you say otherwise.
-
-| Before phase | Question | Suggestion |
-|---|---|---|
-| 2 | Which school's way of praying is shown? | You choose with your reviewer. Others can be added later |
-| 2 | May the player strike anyone, or only defend? | Anyone, but always with consequences |
-| 4 | Where do final voices come from? | Decide after hearing the temporary ones: voice actors, a paid AI voice service, or free computer voices |
-| 2 | Who reviews the religious content? | Someone you trust, found during phase 1 |
-| 3 | Hide the points number completely? | Yes, until the life review |
-| 4 | Shorten childhood to two days? | Yes |
-| 5 | Are boys' and girls' stories different? | Same main story, some different scenes |
-| 6 | Is Hajj playable or a short scene? | Playable |
-
-# Ideas for later
-
-Suggestions that have no fixed phase yet. Each needs the user's yes before it enters a phase.
-
-- **Phase 7:** teach a grandchild, tell your life back through places on the map, leave a lasting charity (sadaqah jariyah).
-- **Phase 8:** controller support, photo mode, graphics settings, difficulty and reading aids, a trailer view of the city.
-- **Any time:** adopt a street cat, garden on the balcony, cook meals step by step, collect family recipes and photos,
-  Qur'an circle with progress kept over a lifetime, library, a shop of your own.

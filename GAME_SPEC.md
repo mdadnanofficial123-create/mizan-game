@@ -7,16 +7,19 @@ What the game is and how it is built. For progress and the next step, see PROJEC
 A 3D Muslim life simulation for adults, in a fictional modern city in a Muslim-majority country. The player lives
 one whole life, from the adhan at birth to janazah and the Book of Deeds, balancing good deeds against sins.
 
+This file describes what exists now. The full design is in `GAME_DESIGN.md`, and the order of building is in
+`PHASES_3_TO_13_PLAN.md`.
+
 ## Life stages
 
 | Stage | Ages | Built in | Themes |
 |---|---|---|---|
-| Childhood | 7-10 | Working now. Becomes a short prologue in phase 4 | Honesty, helping elders, sharing, learning prayer |
-| Youth | 14-17 | Phase 5 | Accountability, school, friends, phone, Ramadan |
-| Adulthood | 18-44 | Phase 6 | Work, halal income, marriage, parents, zakat, Hajj |
-| Old age | 45 and over | Phase 7 | Mentoring, forgiveness, debts, a will, departure |
+| Childhood | 7-10 | Working now. Becomes a short prologue in phase 10 | Honesty, helping elders, sharing, learning prayer |
+| Youth | 14-17 | Phase 10 | Accountability, school, friends, phone, Ramadan |
+| Adulthood | 18-44 | Phase 11 | Work, halal income, marriage, parents, zakat, Hajj |
+| Old age | 45 and over | Phase 12 | Mentoring, forgiveness, debts, a will, departure |
 
-`CHAPTERS.json` still lists the older ages 22-28 for adulthood. This changes in phase 6.
+`CHAPTERS.json` still lists the older ages 22-28 for adulthood. This changes in phase 11.
 
 A stage has main missions, side missions, daily habits and surprise moral choices.
 
@@ -24,7 +27,7 @@ A stage has main missions, side missions, daily habits and surprise moral choice
 
 - **Deen** runs from -100 to +100 and starts at 0. **Barakah** runs from 0 to 100 and starts at 50. **Coins** are money.
 - In childhood, deeds are scaled down by `deen_scale` and slips are marked not accountable.
-- Tawbah through Mother restores 60% of what was lost. This is redesigned in phase 3.
+- Tawbah through Mother restores 60% of what was lost. This is redesigned in phase 8.
 - Harm to a person is a ledger entry with `harmed`. Only that person can forgive it (60% returns). `GameState.trust(id)` runs from -100 to 100.
 - Defending yourself or someone weaker costs nothing while it is needed. Hitting someone who is down always costs.
 - Kind acts count once a day for each person, and at most eight a day. A child can never be hit, and a child can only push.

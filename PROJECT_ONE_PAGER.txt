@@ -5,9 +5,10 @@ Last updated: 26 December 2026
 NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
-Next: the user plays phases 1 and 2, then phase 3 (mizan consequences) is explained and approved.
-Waiting for: the user to play, a person of knowledge to check the worship and the rules on force,
-and an adhan recording.
+The game plan was widened on 26 December 2026. It now has 13 phases, with the open world before the story.
+Next: the user reviews the new plan. Then phase 3 (core mechanics) gets its own detailed plan.
+Waiting for: the user's approval of the plan and phase 3, the user to play phases 1 and 2, a person of
+knowledge to check the worship and the rules on force, and an adhan recording.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -15,15 +16,22 @@ Godot 4.7.2. You are born to the adhan, grow up, grow old and die, and your comm
 prays your janazah. Your choices tilt the mizan, people remember them, and tawbah is
 always open. Life ends with the Book of Deeds and a reflection toward Jannah.
 
-THE EIGHT PHASES
-1. Modern world              BUILT         PHASE_1_PLAN.md
-2. Characters and actions    BUILT         PHASE_2_PLAN.md
-3. Mizan consequences        Planned       PHASES_2_TO_6_PLAN.md
-4. Adult tone and voices     Planned       same file
-5. Youth (14-17)             Planned       same file
-6. Adulthood (18-44)         Planned       same file
-7. Old age and departure     Not planned in detail yet
-8. Final graphics and sound  Not planned in detail yet
+THE THIRTEEN PHASES
+1.  Modern world                            BUILT      PHASE_1_PLAN.md
+2.  Characters, actions and worship         BUILT      PHASE_2_PLAN.md
+    Open world                                         PHASES_3_TO_13_PLAN.md
+3.  Core mechanics                          In review
+4.  Bigger map and vehicles                 In review
+5.  Living streets and random encounters    In review
+6.  Work, trade and factions                In review
+7.  Activities, sport and investigations    In review
+8.  The Mizan engine                        In review
+9.  Home, family and calendar               In review
+    Story
+10. Dialogue, voices, childhood and youth   In review
+11. Adulthood and pilgrimage                In review
+12. Elderhood, departure and lineage        In review
+13. Final graphics, sound and release       In review
 Each phase is explained and approved before it starts, and played before the next one.
 
 PHASE 2 STEPS
@@ -85,7 +93,7 @@ KNOWN GAPS
   rules on force are not checked by a person of knowledge.
 - The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
   knowledge, with the rest.
-- The beard rule in the menu does nothing until phase 5.
+- The beard rule in the menu does nothing until phase 8.
 
 DECISIONS MADE
 - Modern fictional city, not a desert. For adults, not children.
@@ -93,7 +101,7 @@ DECISIONS MADE
   middle of the screen except pause and life review.
 - Every place gets working doors and objects to use.
 - Reading Qur'an gives a little Barakah once a day in each place. Value needs review.
-- Signs and people show the consequences. The points number will be hidden (phase 3).
+- Signs and people show the consequences. The points number will be hidden (phase 8).
 - Hardship is never shown as proof of sin, or wealth as proof of good.
 - User asked for: walking people, bigger map, vehicles to use, clothes to change, an attack
   button, better characters, and a voice and dialogue for every character.
@@ -101,13 +109,16 @@ DECISIONS MADE
 - One day of play is one year of childhood. Childhood slips are "not accountable".
 - Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
 - 26 Dec 2026: build all of phase 2 without stopping for approval, and push finished work to GitHub.
+- 26 Dec 2026: the game is one third simulator and two thirds open world, following the user's master design.
+- 26 Dec 2026: open-world mechanics come first, with side activities and random encounters. Chapters and
+  missions are refined afterwards.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
   and point values.
 - An adhan recording we may use, as godot_project/assets/audio/adhan.mp3.
-- Choices for later phases are listed at the end of PHASES_2_TO_6_PLAN.md.
+- Choices for later phases are listed at the end of PHASES_3_TO_13_PLAN.md.
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
@@ -119,7 +130,9 @@ PROJECT_ONE_PAGER.txt     Progress, decisions and next step (this page)
 GAME_SPEC.md              What the game is, its rules, and how the code is organised
 PHASE_1_PLAN.md           Phase 1 in detail
 PHASE_2_PLAN.md           Phase 2 in detail
-PHASES_2_TO_6_PLAN.md     Later phases in detail
+GAME_DESIGN.md            The full design: every system, district, activity and chapter
+PHASES_3_TO_13_PLAN.md    The order of building, phase by phase
+STORY_NOTES.md            Story and writing ideas for phases 8, 10 and 11
 CLAUDE.md                 Working rules for Claude, including keeping these files current
 _archive/before_phase1    The project before the first version. Older versions are in git
 
@@ -143,3 +156,4 @@ HISTORY
 26 Dec 2026     Phase 2 steps 1 and 2: eight new bodies built in code, with faces, hands and layered clothes, used by everyone.
 26 Dec 2026     Phase 2 steps 3 and 4: movement with planted feet, sitting, crouching, choosing your look, cap and scarf acted out.
 26 Dec 2026     Phase 2 steps 5 to 10: action wheel, attack and defend with consequences, wrestling and a race, wudu with full counts, whole prayers behind an imam, four new test bots.
+26 Dec 2026     Game plan widened to 13 phases from the user's master design. Open world first, story after.

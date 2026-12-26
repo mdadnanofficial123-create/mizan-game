@@ -1,7 +1,7 @@
 # Phase 2 plan: characters, actions and worship
 
 Status: 10 of 10 steps finished. Started 26 December 2026. The user approved all steps in one go.
-Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_2_TO_6_PLAN.md.
+Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_3_TO_13_PLAN.md.
 
 ## Goal
 

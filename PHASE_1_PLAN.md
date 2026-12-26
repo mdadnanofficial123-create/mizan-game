@@ -1,12 +1,14 @@
 # Phase 1 plan: the modern world
 
+Note: later phases were renumbered on 26 December 2026. Numbers above 2 in this file follow the old plan.
+
 Status: steps 1 to 13 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking
 people, a bigger map, proper traffic, vehicles to use, and clothes to change. Steps 4 to 13 are new or reordered and
 were approved the same day, to be built in one go.
 
 ## Roadmap
 
-Phases 2 to 6 are planned in PHASES_2_TO_6_PLAN.md.
+This is the old list. The current one is in PHASES_3_TO_13_PLAN.md.
 
 1. **Modern world** (this plan)
 2. Characters, actions and worship: new character models, more actions, full wudu and namaz
