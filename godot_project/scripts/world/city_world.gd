@@ -40,6 +40,7 @@ var spawn := Vector3(-20.0, 0.1, -16.4)
 var rooms: Array[Rect2] = []
 var blocks := []  # Closed buildings: {at, size}. halls.gd gives each of them a way in.
 var signs := []  # Boards with writing: {pos, yaw, size, text, both}.
+var clad := []  # Bare walls on a ground floor: [from, to, outward, height, colour]. facade.gd covers them.
 var hung := []  # Those doors with their colour, until they are set into a wall.
 var fronts := []  # Their front doors: {at, yaw, high, kind}.
 var halls := {}  # The insides that they share, by kind.
@@ -317,6 +318,7 @@ func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1, tone := Color(
 
 func _windows() -> void:
 	var before := get_child_count()
+	Facade.cover(self)
 	Facade.hang(self)
 	merge_since(before)
 	Facade.windows(self, panes, pane_looks)

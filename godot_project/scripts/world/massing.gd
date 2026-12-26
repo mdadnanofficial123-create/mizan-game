@@ -623,31 +623,19 @@ static func _roof(w: Node3D, c: Vector3, poly: PackedVector2Array, y: float, kin
 			for i in mini(spots.size(), 7):
 				var p := c + Vector3(spots[i].x, y, spots[i].y)
 				match i:
-					0:  # The hut over the stairs, with a door.
-						Kit.box(w, Vector3(2.0, 2.2, 2.0), p + Vector3(0, 1.1, 0), wall)
-						Kit.box(w, Vector3(2.4, 0.12, 2.4), p + Vector3(0, 2.26, 0), trim)
-						Kit.box(w, Vector3(0.85, 1.8, 0.05), p + Vector3(0, 0.95, 1.02), Kit.mat(Color("5d6b72"), 0.6))
+					0:
+						Facade.on_roof(w, "roof_hut", p, 0.0, color, Vector3(2.1, 2.4, 2.1))
 					1:
-						Kit.put(w, Kit.lathe([Vector2(0, 0.45), Vector2(0.72, 0.45), Vector2(0.75, 0.5), Vector2(0.75, 0.85), Vector2(0.71, 0.9), Vector2(0.75, 0.95), Vector2(0.75, 1.3), Vector2(0.71, 1.35), Vector2(0.75, 1.4), Vector2(0.72, 1.7), Vector2(0.3, 1.95), Vector2(0.28, 2.05), Vector2(0, 2.05)], 18), Kit.mat([Color("e8e8e4"), Color("33383c"), Color("4b7fa6")][luck % 3], 0.6), p)
-						for e: Vector2 in [Vector2(-0.45, -0.45), Vector2(0.45, -0.45), Vector2(0.45, 0.45), Vector2(-0.45, 0.45)]:
-							Kit.box(w, Vector3(0.08, 0.46, 0.08), p + Vector3(e.x, 0.23, e.y), Kit.mat(Color("5d6b72"), 0.6))
+						Facade.on_roof(w, "roof_tank", p, luck % 4 * 1.57, color, Vector3(1.4, 2.0, 1.4))
 					2, 5:
-						Facade.cooler(w, p + Vector3(-0.5, 0.37, 0), 0.0)
-						Facade.cooler(w, p + Vector3(0.6, 0.37, 0), 0.0)
+						Facade.on_roof(w, "roof_cooler", p, luck % 2 * PI, color, Vector3(1.6, 1.1, 0.8))
 					3:
-						for k in 2:
-							Kit.put(w, Kit.lathe([Vector2(0.09, 0), Vector2(0.09, 0.7), Vector2(0.17, 0.72), Vector2(0.17, 0.84), Vector2(0.03, 0.95), Vector2(0, 0.95)], 12), Kit.mat(Color("9aa0a4"), 0.5), p + Vector3(k * 0.5, 0, 0))
-					4:  # Solar panels.
-						for k in 2:
-							var panel := Kit.box(w, Vector3(1.0, 0.05, 1.7), p + Vector3(k * 1.08 - 0.54, 0.62, 0), Kit.mat(Color("1f3350"), 0.2))
-							panel.rotation.x = 0.5
-						Kit.box(w, Vector3(2.0, 0.05, 0.05), p + Vector3(0, 0.95, -0.6), Kit.mat(Color("9aa0a4"), 0.5))
-						for k: float in [-0.95, 0.95]:
-							Kit.box(w, Vector3(0.05, 0.95, 0.05), p + Vector3(k, 0.47, -0.6), Kit.mat(Color("9aa0a4"), 0.5))
+						Facade.on_roof(w, "roof_vents", p, luck % 3, color)
+					4:
+						Facade.on_roof(w, "roof_solar", p, 0.0, color, Vector3(2.0, 1.2, 1.5))
 					6:
-						var dish := Kit.put(w, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0.03), Vector2(0.36, 0.11), Vector2(0.45, 0.2), Vector2(0.43, 0.2), Vector2(0.34, 0.12), Vector2(0.18, 0.045), Vector2(0, 0.02)], 18), Kit.mat(Color("e2e2de"), 0.6), p + Vector3(0, 0.9, 0))
-						dish.rotation = Vector3(0.9, 0.6, 0)
-						Kit.limb(w, p, p + Vector3(0, 0.9, 0), 0.03, 0.03, Kit.mat(Color("9aa0a4"), 0.5), 6)
+						Facade.on_roof(w, "roof_dish", p, luck % 5 * 0.2, color)
+						Facade.on_roof(w, "roof_aerial", p + Vector3(0.9, 0, 0.3), luck % 5, color)
 		"terrace":
 			if not near:
 				return

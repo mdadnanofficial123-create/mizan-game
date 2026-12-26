@@ -105,10 +105,10 @@ static var _bays := {}
 
 ## One window and the wall round it, or a door, a shutter, a field of a glass front. `place` is the middle of the window on the
 ## wall behind, and its basis may be stretched to fit the front.
-static func bay(w: Node3D, kind: String, place: Transform3D, tone: Color, skin: int) -> void:
-	w.bays.append([kind, place, trim_of(tone), tone, skin, -1])
+static func bay(w: Node3D, kind: String, place: Transform3D, tone: Color, skin: int, trim := Color.TRANSPARENT) -> void:
+	w.bays.append([kind, place, trim if trim.a > 0.0 else trim_of(tone), tone, skin, -1])
 	var at: Array = [0.0, 0.0, 1.0, 1.0]
-	if kind.ends_with("_door"):
+	if kind.trim_suffix("_door") in STYLES and kind.ends_with("_door"):
 		at = GLASS["door"]
 	elif kind.begins_with("shop"):
 		at = GLASS["shop"]
@@ -128,9 +128,49 @@ static func bay_mesh(kind: String, plain: bool) -> ArrayMesh:
 		file.free()
 	return _bays["%s_%s" % [kind, "far" if plain else "near"]]
 
+const PROUD := 0.3  # How much of its depth a section keeps that lies on a wall instead of in it.
+
+## Covers the bare walls of the ground floors with windows and plain sections, but not where the next house stands close.
+static func cover(w: Node3D) -> void:
+	for wall: Array in w.clad:
+		var a: Vector3 = wall[0]
+		var b: Vector3 = wall[1]
+		var out: Vector3 = wall[2]
+		var tone: Color = wall[4]
+		var long := a.distance_to(b)
+		var along := (b - a) / long
+		var many := maxi(1, roundi((long - 0.6) / 2.6))
+		var wide := minf((long - 0.6) / many, 3.0)
+		var from := (long - wide * many) / 2.0
+		var skin := Kit.skin_for(tone, 0.9, false, Vector3(9, 9, 9))
+		var free := func(p: Vector3) -> bool:
+			var q := Vector2(p.x + out.x * 0.7, p.z + out.z * 0.7)
+			return not w.rooms.any(func(r: Rect2) -> bool: return r.grow(0.1).has_point(q)) and not w.blocks.any(func(o: Dictionary) -> bool: return Rect2(o["at"].x - o["size"].x / 2.0, o["at"].z - o["size"].z / 2.0, o["size"].x, o["size"].z).has_point(q))
+		var turn := Basis(Vector3.UP.cross(out), Vector3.UP, out)
+		var deep := DEEP * PROUD
+		for s: float in [from / 2.0, long - from / 2.0]:
+			var p := a + along * s
+			if free.call(p):
+				var mi := Kit.box(w, Vector3(from, wall[3], deep), p + out * deep / 2.0 + Vector3(0, wall[3] / 2.0, 0), Kit.mat(tone))
+				mi.rotation.y = atan2(out.x, out.z)
+				mi.set_meta("skin", skin)
+		for k in many:
+			var p := a + along * (from + wide * (k + 0.5))
+			if not free.call(p):
+				continue
+			var luck := absi(hash(p.snapped(Vector3.ONE * 0.1)))
+			bay(w, "low_window" if luck % 3 > 0 else "blank", Transform3D(turn.scaled_local(Vector3(wide / 2.6, wall[3] / 3.1, PROUD)), p + Vector3(0, 1.7 * wall[3] / 3.1, 0) + out * 0.012), tone, skin)
+	w.clad.clear()
+
+## Things on a roof, as modelled in Blender. `solid` is the box that stops people.
+static func on_roof(w: Node3D, kind: String, p: Vector3, yaw: float, tone: Color, solid := Vector3.ZERO) -> void:
+	bay(w, kind, Transform3D(Basis(Vector3.UP, yaw), p), tone, Kit.skin_for(tone, 0.9, false, Vector3(9, 9, 9)))
+	if solid != Vector3.ZERO:
+		Kit.block(w, solid, p + Vector3(0, solid.y / 2.0, 0))
+
 ## Every front door takes the place of the nearest section on the ground floor, so that each door in a wall can be opened.
 static func hang(w: Node3D) -> void:
-	var low: Array = w.bays.filter(func(b: Array) -> bool: return b[1].origin.y < 2.6)
+	var low: Array = w.bays.filter(func(b: Array) -> bool: return b[1].origin.y < 2.6 and not b[0].begins_with("front") and not b[0].begins_with("fascia"))
 	var gone := []
 	for d: Array in w.hung:
 		var f: Dictionary = d[0]
@@ -161,7 +201,7 @@ static func hang(w: Node3D) -> void:
 
 static func draw_bays(w: Node3D) -> void:
 	# Close by with all the detail; from there on the light version, which also makes the shadows close by.
-	for pass_: Array in [[24.0, false, 0.0, NEAR], [70.0, true, NEAR, 190.0], [70.0, true, 0.0, NEAR]]:
+	for pass_: Array in [[24.0, false, 0.0, NEAR], [70.0, true, NEAR, 0.0], [70.0, true, 0.0, 90.0]]:
 		var plain: bool = pass_[1]
 		var shadow: bool = plain and pass_[2] == 0.0
 		var groups := {}
@@ -185,13 +225,12 @@ static func draw_bays(w: Node3D) -> void:
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = mm
 			node.material_override = Kit.worn(Kit.painted(0.9))
+			node.set_meta("bays", "shadow" if shadow else ("far" if plain else "near"))
 			node.visibility_range_begin = pass_[2]
 			node.visibility_range_begin_margin = 2.0 if pass_[2] > 0.0 else 0.0
 			node.visibility_range_end = pass_[3]
-			node.visibility_range_end_margin = 20.0 if plain and not shadow else 2.0
+			node.visibility_range_end_margin = 2.0 if pass_[3] > 0.0 else 0.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if plain and not shadow:
-				node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			w.add_child(node)
 
 ## Rain pipes for a plain block of a house.
@@ -229,17 +268,10 @@ static func cooler(w: Node3D, at: Vector3, yaw: float) -> void:
 ## Vents, a dish and an aerial.
 static func roof_things(w: Node3D, c: Vector3, size: Vector3) -> void:
 	var luck := absi(hash(Vector2i(c.x, c.z)))
-	var metal := Kit.mat(Color("9aa0a4"), 0.5)
-	for i in 2 + luck % 3:
-		var p := c + Vector3(size.x * (-0.36 + 0.17 * i), 0, size.z * (0.34 if i % 2 == 0 else -0.36))
-		Kit.put(w, Kit.lathe([Vector2(0.09, 0), Vector2(0.09, 0.7), Vector2(0.17, 0.72), Vector2(0.17, 0.84), Vector2(0.03, 0.95), Vector2(0, 0.95)], 12), metal, p)
-	var dish := Kit.put(w, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0.03), Vector2(0.36, 0.11), Vector2(0.45, 0.2), Vector2(0.43, 0.2), Vector2(0.34, 0.12), Vector2(0.18, 0.045), Vector2(0, 0.02)], 18), Kit.mat(Color("e2e2de"), 0.6), c + Vector3(size.x * 0.38, 1.0, size.z * 0.36))
-	dish.rotation = Vector3(0.9, 0.6, 0)
-	Kit.limb(w, c + Vector3(size.x * 0.38, 0, size.z * 0.36), c + Vector3(size.x * 0.38, 1.0, size.z * 0.36), 0.03, 0.03, metal, 6)
+	var tone := Color("bdb7ab")
+	on_roof(w, "roof_vents", c + Vector3(size.x * -0.33, 0, size.z * 0.34), luck % 3, tone)
+	on_roof(w, "roof_dish", c + Vector3(size.x * 0.38, 0, size.z * 0.36), luck % 2 * 0.4, tone)
 	if luck % 2 == 0:
-		var a := c + Vector3(-size.x * 0.1, 0, size.z * 0.3)
-		Kit.limb(w, a, a + Vector3(0, 3.2, 0), 0.025, 0.018, metal, 6)
-		for i in 6:
-			var long := 0.75 - i * 0.07
-			Kit.limb(w, a + Vector3(-long / 2.0, 2.9, i * 0.16 - 0.3), a + Vector3(long / 2.0, 2.9, i * 0.16 - 0.3), 0.007, 0.007, metal, 4)
-		Kit.limb(w, a + Vector3(0, 2.9, -0.35), a + Vector3(0, 2.9, 0.6), 0.012, 0.012, metal, 4)
+		on_roof(w, "roof_aerial", c + Vector3(-size.x * 0.1, 0, size.z * 0.3), luck % 5, tone)
+	else:
+		on_roof(w, "roof_solar", c + Vector3(size.x * 0.05, 0, size.z * 0.3), 0.0, tone)

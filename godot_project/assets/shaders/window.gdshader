@@ -42,8 +42,11 @@ void fragment() {
 	vec3 c = at + ray * (0.12 / -ray.z);
 	float open = mix(0.02, 0.62, rnd(6.0));
 	float drawn = step(rnd(7.0), 0.78);
-	float cloth = drawn * step(open, abs(c.x)) * step(abs(c.x), 0.75);
-	float folds = 0.72 + 0.28 * sin(c.x * 58.0 + sin(c.y * 2.0 + mine * 20.0));
+	float away = fwidth(at.x) + 0.002;
+	float cloth = drawn * smoothstep(open - away, open + away, abs(c.x)) * step(abs(c.x), 0.75);
+	// Far away the folds are finer than a dot of the screen: there they melt into one tone, or they would flicker.
+	float fine = 1.0 - smoothstep(0.6, 2.2, fwidth(at.x) * 58.0);
+	float folds = 0.72 + 0.28 * fine * sin(c.x * 58.0 + sin(c.y * 2.0 + mine * 20.0));
 	vec3 fabric = mix(vec3(0.78, 0.74, 0.66), mix(vec3(0.55, 0.22, 0.2), vec3(0.25, 0.4, 0.42), rnd(8.0)), step(0.6, rnd(9.0)));
 	vec3 seen = mix(room * daylight, fabric * folds * 0.24, cloth);
 	float home = step(mine, 0.4) * smoothstep(mine, mine + 0.35, night);
@@ -58,9 +61,11 @@ void fragment() {
 	EMISSION = seen * (1.0 - night) * (1.0 - mirror) + lit * home * (0.75 + 0.5 * rnd(11.0));
 	// The sky in the glass. Clouds pass over it with the place on the wall.
 	EMISSION += mix(vec3(0.42, 0.55, 0.68), vec3(0.75, 0.83, 0.9), clamp(at.y * 0.4 + 0.5 + rnd(12.0) * 0.2, 0.0, 1.0)) * mirror * (1.0 - night) * 0.45;
-	if (max(abs(at.x) / 0.7, abs(at.y) / 0.75) > 0.945) { // The frame, for when the real one is too far away to be drawn.
-		ALBEDO = vec3(0.45, 0.45, 0.44);
-		EMISSION *= 0.0;
-		ROUGHNESS = 0.7;
-	}
+	// The frame, for when the real one is too far away to be drawn.
+	float rim = max(abs(at.x) / 0.7, abs(at.y) / 0.75);
+	float soft = max(fwidth(rim), 0.001);
+	float edge = smoothstep(0.945 - soft, 0.945 + soft, rim);
+	ALBEDO = vec3(0.45, 0.45, 0.44) * edge;
+	EMISSION *= 1.0 - edge;
+	ROUGHNESS = mix(0.05, 0.7, edge);
 }

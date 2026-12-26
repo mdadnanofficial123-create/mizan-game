@@ -80,6 +80,7 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 	var coat := paint(color)
 	var wheels := Wheels.new()
 	wheels.name = "Wheels"
+	var broad: bool = SIZE.has(kind) and SIZE[kind].x > 1.2
 	for id: String in all:
 		var mi := MeshInstance3D.new()
 		mi.name = id
@@ -89,6 +90,8 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 		if id.begins_with("wheel"):
 			mi.set_meta("wheel", true)
 			Kit.fade_far(mi, 160.0, 20.0)
+			if broad:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			wheels.add(mi, mi.mesh.get_aabb().size.y / 2.0)
 			continue
 		if id == "body_glass":
@@ -99,6 +102,10 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 			Kit.fade_far(mi, 50.0, 8.0)
 		car.add_child(mi)
 	car.add_child(wheels)
+	if broad:  # One plain block under the car makes the shadow that four detailed wheels made before.
+		var under := Kit.box(car, Vector3(SIZE[kind].x * 0.86, 0.45, SIZE[kind].z * 0.8), Vector3(0, 0.26, 0), coat)
+		under.name = "Under"
+		under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if driven and SIZE.has(kind):
 		_light(car, kind)
 	return car

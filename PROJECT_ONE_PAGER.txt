@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 26 December 2026
+Last updated: 27 December 2026
 
 NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
@@ -195,8 +195,13 @@ WHAT WORKS TODAY
   Vehicles are modelled from scratch, because the present ones are too basic. Only size and driving stay.
 - Built 26 December: houses are put together from wall sections modelled in Blender (tools/blender/bays.py): windows set back in the
   wall in 5 styles, balcony doors, front doors, roller shutters, barred windows, office and glass fronts. Every front door in such a wall
-  is a real one. 121-146 fps in most places, 97 at two crossings near the start. Still to come: the blank ground-floor walls
-  of shops, their shop fronts, the roofs, the insides, and special buildings (masjid, station, airport).
+  is a real one. Shops have painted wooden fronts, bare ground-floor walls got windows, and roofs got stair huts, tanks, solar panels,
+  dishes, vents and coolers. Still to come: the insides and special buildings (masjid, station, airport).
+- User, 27 December 2026: shadows flicker, the light is poor and far buildings look bad; the sun must move steadily; more clouds.
+  Done: shadow edges no longer breathe while walking, reach 170 m instead of 60, and sun and moon turn a hair in every frame (tests/sky.gd:
+  never more than 0.14 degrees in 0.01 hour). New sky with drifting clouds, sunrise, sunset, stars, Milky Way, shooting stars, moving moon.
+  Wall sections now stay up to any distance. Speed 1080p: 76-145 fps before the last savings, 85-93 at the two busiest crossings after them.
+  Still open: the towers of the far city are the old plain ones, and houses still change to their light version at 42 m in one step.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
   doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. Human models with MPFB come after that.

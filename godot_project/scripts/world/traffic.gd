@@ -152,6 +152,8 @@ func _signal(n: Vector2i, from: Vector2i) -> void:
 		for m: Node in head.get_children() + [get_child(-3)]:
 			if m is GeometryInstance3D:
 				Kit.fade_far(m, 170.0, 30.0)
+				if m in lamps:
+					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
 
 func _light(j: Dictionary, from: Vector2i) -> String:

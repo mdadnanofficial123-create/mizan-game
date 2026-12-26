@@ -238,12 +238,125 @@ def office(p):
         groove(p, y0 - .42); groove(p, y1 + .30)
         for s in (-1, 1): p.box((.012, 3.1, .004), (s * (X - .006), -.15, T + .001), hexa("8d8a84"), 0, 0)
 
+# --- The front of a shop you can walk into. These lie on the wall: z = 0 is its face, y = 0 the ground.
+def pilaster(p, x, w, top):
+    p.box((w, top - .30, .06), (x, .15 + top / 2 - .15, .03), WHITE, 4, .006); p.box((w + .04, .30, .09), (x, .15, .045), WHITE, 4, .01)
+    p.box((w + .05, .05, .10), (x, top - .10, .05), WHITE, 4, .01); p.box((w + .02, .06, .08), (x, top - .03, .04), WHITE, 4, .008)
+    if not p.plain:
+        for k in (-1, 0, 1): p.box((w * .13, top - .80, .012), (x + k * w * .27, .10 + top / 2, .064), WHITE, 4, .005)
+def front_window(p):
+    """Round a shop window of 2.2 m, from .8 to 2.4 m high."""
+    y0, y1, hx = .80, 2.40, 1.10
+    p.box((2 * hx, y0, .035), (0, y0 / 2, .018), WHITE, 4, .004)
+    if not p.plain:
+        for x in (-.72, 0, .72): panel(p, x, .45, .64, .50, WHITE, 4, .035, .012)
+        p.box((2 * hx, .12, .06), (0, .06, .03), WHITE, 4, .008)
+    p.box((2 * hx + .10, .055, .17), (0, y0 + .01, .055), WHITE, 4, .012)
+    p.box((2 * hx, .07, .07), (0, y1 - .02, .02), WHITE, 4, .01)
+    for x in (-hx + .03, hx - .03): p.box((.06, y1 - y0, .20), (x, (y0 + y1) / 2, -.04), WHITE, 4, .008)
+    for x in (-hx / 3, hx / 3): p.box((.035, y1 - y0, .06), (x, (y0 + y1) / 2, -.11), WHITE, 4, .006)
+    p.box((2 * hx, .035, .055), (0, 2.02, -.11), WHITE, 4, .006)
+    for s in (-1, 1): pilaster(p, s * (hx + .075), .15, 2.62)
+def front_door(p):
+    """Round an open doorway of 2.2 x 2.4 m."""
+    for s in (-1, 1):
+        pilaster(p, s * 1.20, .20, 2.62); p.box((.05, 2.4, .25), (s * 1.085, 1.2, -.08), WHITE, 4, .006)
+        if p.plain: continue
+        p.box((.05, .13, .06), (s * 1.20, 1.98, .09), IRON, 0, .01); p.turned([(0, -.09), (.05, -.08), (.055, .07), (.03, .10), (0, .10)], (s * 1.20, 2.02, .16), hexa("f6e6c0"), sides=12)
+    p.box((2.2, .06, .25), (0, 2.38, -.08), WHITE, 4, .008); p.box((2.24, .03, .34), (0, .045, -.03), hexa("8b8d8c"), 2, .006)
+def fascia(p):
+    """The long board above a shop front, 1 m wide here and stretched to fit."""
+    prof = [(0, 0), (0, .075), (.03, .085), (.055, .05), (.09, .05), (.60, .05), (.64, .075), (.68, .13), (.72, .15), (.75, .15), (.75, 0)]
+    p.sweep(simple(prof) if p.plain else [(-x, y) for x, y in prof], [(-.5, 2.62, 0), (.5, 2.62, 0)], WHITE, 4)
+
+# --- On the roofs. The middle stands on the roof at y = 0.
+def roof_hut(p):
+    """The hut over the stairs, with a steel door and a lamp."""
+    p.box((2.1, 2.3, 2.1), (0, 1.15, 0), WHITE, 15, .01); p.box((2.5, .14, 2.5), (0, 2.36, 0), WHITE, 1, .02); p.box((2.3, .05, 2.3), (0, 2.45, 0), hexa("77736b"), 2, .01)
+    p.box((1.06, 1.98, .06), (0, 1.03, 1.05), hexa("4a5359"), 7, .008); p.box((.90, 1.86, .05), (0, 1.0, 1.075), hexa("6d7f88"), 7, .008); p.box((1.2, .12, .4), (0, .06, 1.25), hexa("a5a198"), 1, .015)
+    if p.plain: return
+    for y in (.52, 1.42): panel(p, 0, y, .66, .70, hexa("6d7f88"), 7, 1.10, .008)
+    p.tube([(.34, 1.0, 1.10), (.34, 1.0, 1.15), (.22, 1.0, 1.15)], .012, STEEL, 7); p.box((.16, .11, .09), (0, 2.16, 1.10), IRON, 0, .02); p.box((.13, .07, .06), (0, 2.13, 1.14), hexa("f6e6c0"), 0, .02)
+    for s in (-1, 1):
+        for y in (.95, 1.10, 1.25, 1.40): p.box((.03, .02, .62), (s * 1.06, y, 0), hexa("5a6166"), 7, .004, Matrix.Rotation(-s * .5, 4, "Z"))
+        p.box((.03, .60, .70), (s * 1.045, 1.18, 0), hexa("2c3134"), 0, .004)
+    p.tube([(1.0, 2.4, -.9), (1.12, 2.3, -.9), (1.12, .1, -.9)], .035, hexa("8d8f8d"), 7, 8)
+def roof_tank(p):
+    """A water tank of plastic on a steel stand."""
+    c = hexa("2f3437"); ring = [(.70, .55), (.755, .60)]
+    for k in range(5): ring += [(.755, .66 + k * .20), (.725, .69 + k * .20), (.725, .74 + k * .20), (.755, .77 + k * .20)]
+    ring += [(.755, 1.66), (.70, 1.78), (.45, 1.92), (.30, 1.96), (.30, 2.03), (.27, 2.06)]
+    p.turned([(.755, .55), (.755, 1.66), (.30, 2.0)] if p.plain else ring, (0, 0, 0), c, 0, 12 if p.plain else 28)
+    st = hexa("6b7175")
+    for x in (-.52, .52):
+        p.box((.07, .07, 1.5), (x, .50, 0), st, 7, .006)
+        for z in (-.52, .52):
+            p.box((.06, .50, .06), (x, .25, z), st, 7, .006); p.box((.16, .02, .16), (x, .01, z), st, 7, .004)
+    if p.plain: return
+    for z in (-.52, 0, .52): p.box((1.4, .05, .07), (0, .525, z), st, 7, .006)
+    for s in (-1, 1): p.tube([(s * .52, .05, .52), (-s * .52, .46, .52)], .012, st, 7)
+    p.tube([(.70, .66, 0), (.92, .66, 0), (.92, .04, 0), (1.5, .04, 0)], .025, hexa("b9bcbd"), 7, 8); p.turned([(0, 0), (.045, 0), (.045, .05), (0, .05)], (.86, .66, 0), hexa("a83a30"), 0, 10)
+    p.tube([(-.72, 1.6, .1), (-.84, 1.62, .1), (-.84, .04, .1)], .018, hexa("b9bcbd"), 7, 8)
+def roof_solar(p):
+    """Two panels on a frame that lean to the sun, with a small tank for hot water."""
+    fr, tilt = hexa("aeb4b7"), Matrix.Rotation(.55, 4, "X")
+    for s in (-1, 1):
+        at = Vector((s * .54, .62, .1)); p.box((1.02, .05, 1.72), at, fr, 7, .006, tilt); up = tilt @ Vector((0, 1, 0))
+        p.box((.95, .012, 1.64), at + up * .024, hexa("16253f"), 0, .003, tilt)
+        if not p.plain:
+            for i in range(1, 6): p.box((.006, .004, 1.64), at + up * .031 + Vector((-.475 + i * .158, 0, 0)), hexa("7c8da3"), 7, 0, tilt)
+            for i in range(1, 10): p.box((.95, .004, .005), at + up * .031 + tilt @ Vector((0, 0, -.82 + i * .164)), hexa("7c8da3"), 7, 0, tilt)
+    for x in (-1.0, 0, 1.0):
+        p.box((.04, 1.02, .04), (x, .51, -.62), fr, 7, .004); p.box((.04, .20, .04), (x, .10, .80), fr, 7, .004); p.box((.04, .04, 1.5), (x, .03, .08), fr, 7, .004)
+    flat = Matrix.Rotation(math.pi / 2, 4, "Z"); p.turned([(.0, -.85), (.17, -.84), (.21, -.80), (.21, .80), (.17, .84), (0, .85)], (0, 1.24, -.62), hexa("d9dcdc"), 7, 10 if p.plain else 20, flat)
+    if not p.plain: p.tube([(.7, 1.05, -.62), (.7, .9, -.45), (.7, .82, -.36)], .016, hexa("b87b4a"), 7)
+def roof_dish(p):
+    turn = Matrix.Rotation(1.0, 4, "X") @ Matrix.Rotation(.3, 4, "Z"); at = Vector((0, .95, 0)); n = 10 if p.plain else 26
+    p.turned([(.06, -.03), (.25, .015), (.40, .09), (.50, .17), (.51, .18), (.49, .185), (.38, .115), (.24, .04), (.05, 0)], at, hexa("d6d8d6"), 7, n, turn)
+    p.tube([(0, 0, 0), (0, .80, -.02), at], .03, hexa("8d9396"), 7, 8)
+    if p.plain: return
+    p.box((.34, .03, .34), (0, .015, 0), hexa("8d9396"), 7, .006); tip = at + turn @ Vector((0, .52, 0))
+    for k in range(3): a = math.tau * k / 3; p.tube([at + turn @ Vector((math.cos(a) * .46, .15, math.sin(a) * .46)), tip], .008, hexa("8d9396"), 7)
+    p.turned([(0, -.06), (.03, -.06), (.045, .04), (.03, .08), (0, .08)], tip, hexa("3a3f42"), 0, 10, turn)
+def roof_vents(p):
+    """Two pipes with caps, and a wind-driven fan."""
+    m = hexa("9aa0a2")
+    for x, h in ((-.45, .75), (-.05, 1.0)):
+        p.turned([(.0, 0), (.15, 0), (.15, .04), (.09, .07), (.09, h), (0, h)], (x, 0, 0), m, 7, 8 if p.plain else 16); p.turned([(0, h + .06), (.19, h + .04), (.18, h + .07), (.05, h + .16), (0, h + .17)], (x, 0, 0), m, 7, 8 if p.plain else 16)
+        if not p.plain: [p.tube([(x + math.cos(a) * .10, h - .06, math.sin(a) * .10), (x + math.cos(a) * .13, h + .07, math.sin(a) * .13)], .008, m, 7) for a in (0, 2.1, 4.2)]
+    p.turned([(0, 0), (.26, 0), (.26, .05), (.17, .12), (.17, .42), (0, .42)], (.6, 0, 0), m, 7, 8 if p.plain else 18)
+    if p.plain: p.turned([(0, .42), (.2, .46), (.27, .60), (.2, .74), (0, .78)], (.6, 0, 0), m, 7, 8); return
+    for k in range(18):
+        a = math.tau * k / 18; q = [(math.cos(a + t * .5) * r + .6, .43 + .33 * t, math.sin(a + t * .5) * r) for t, r in ((0, .19), (.25, .255), (.5, .275), (.75, .255), (1, .16))]; p.tube(q, .018, m, 7, 4)
+    p.turned([(0, .75), (.17, .75), (.12, .80), (0, .82)], (.6, 0, 0), m, 7, 16)
+def roof_aerial(p):
+    m = hexa("9aa0a2"); p.tube([(0, 0, 0), (0, 3.1, 0)], .025, m, 7, 6); p.tube([(0, 2.85, -.40), (0, 2.85, .75)], .013, m, 7, 4)
+    for i in range(7 if not p.plain else 4): z = -.32 + i * (.16 if not p.plain else .32); l = .42 - i * .03; p.tube([(-l, 2.86, z), (l, 2.86, z)], .008, m, 7, 4)
+    if p.plain: return
+    p.box((.24, .02, .24), (0, .01, 0), m, 7, .004)
+    for k in range(3): a = math.tau * k / 3; p.tube([(0, 2.2, 0), (math.cos(a) * 1.0, .02, math.sin(a) * 1.0)], .004, hexa("5a6063"), 0, 3)
+def roof_cooler(p):
+    """A cooling machine for a whole house: two fans in a case."""
+    c, d = hexa("d4d6d2"), hexa("2c3134"); p.box((1.7, .95, .8), (0, .62, 0), c, 7, .02)
+    for x in (-.7, .7): p.box((.10, .14, .7), (x, .07, 0), hexa("6b7175"), 7, .006)
+    for x in (-.42, .42):
+        p.turned([(0, 1.09), (.36, 1.09), (.37, 1.13), (.33, 1.135), (.32, 1.10), (0, 1.10)], (x, 0, 0), d, 0, 10 if p.plain else 24)
+        if p.plain: continue
+        for r in (.10, .18, .26, .33): p.tube([(x + math.cos(math.tau * k / 20) * r, 1.14, math.sin(math.tau * k / 20) * r) for k in range(21)], .006, hexa("8d9396"), 7, 4)
+        for k in range(4): a = math.pi * k / 4; p.tube([(x - math.cos(a) * .35, 1.145, -math.sin(a) * .35), (x + math.cos(a) * .35, 1.145, math.sin(a) * .35)], .007, hexa("8d9396"), 7, 4)
+    if p.plain: return
+    for i in range(14): p.box((1.5, .018, .03), (0, .26 + i * .055, .41), hexa("9fa5a5"), 7, 0, Matrix.Rotation(.6, 4, "X"))
+    p.box((1.54, .80, .01), (0, .62, .402), d, 0, 0); p.tube([(.86, .4, -.2), (1.05, .4, -.2), (1.05, .05, -.2), (1.6, .05, -.2)], .035, hexa("3a3f42"), 0, 8)
+
 LOW_WINDOW, DOOR = -.75, -1.46
 BAYS = {}
 for name, f in (("modern", modern), ("classic", classic), ("shutters", shutters), ("arched", arched), ("grille", grille)):
     BAYS[name] = lambda p, f=f: f(p, LOW_WINDOW); BAYS[name + "_door"] = lambda p, f=f: f(p, DOOR)
 BAYS.update({"entry_wood": lambda p: door(p, hexa("7a4f33")), "entry_green": lambda p: door(p, hexa("3d6355")), "shutter": shutter, "shop_green": lambda p: shop(p, "2f6b52"), "shop_red": lambda p: shop(p, "9c3b32"), "shop_blue": lambda p: shop(p, "2f587f"),
-    "low_window": low_window, "blank": blank, "glass": glass, "office": office})
+    "low_window": low_window, "blank": blank, "glass": glass, "office": office,
+    "front_window": front_window, "front_door": front_door, "fascia": fascia})
+ROOF = {"roof_hut": roof_hut, "roof_tank": roof_tank, "roof_solar": roof_solar, "roof_dish": roof_dish, "roof_vents": roof_vents, "roof_aerial": roof_aerial, "roof_cooler": roof_cooler}
+BAYS.update(ROOF)
 
 def main(out, blend):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -253,7 +366,7 @@ def main(out, blend):
     nt.links.new(vc.outputs[0], gamma.inputs[0]); nt.links.new(gamma.outputs[0], pr.inputs["Base Color"]); info = {}
     for i, (name, f) in enumerate(BAYS.items()):
         for plain in (False, True):
-            p = Piece(name + ("_far" if plain else "_near"), plain); f(p); ob, info[p.name] = p.finish(); ob["row"] = i
+            p = Piece(name + ("_far" if plain else "_near"), plain); f(p); ob, info[p.name] = p.finish(name not in ROOF); ob["row"] = i
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
     for ob in bpy.data.objects: ob.location = (ob["row"] * 3.2, 0 if ob.name.endswith("near") else 5, 1.7)
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)

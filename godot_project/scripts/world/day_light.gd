@@ -51,8 +51,17 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	sun.add_to_group("sun")
 	sun.set_meta("day", self)
 	sun.shadow_enabled = load("res://scripts/options.gd").on("shadows")
-	sun.directional_shadow_max_distance = 60.0
-	sun.light_angular_distance = 0.6
+	# One reach at all times: when it changes, all shadows swim. An angular size above zero makes edges that breathe while you walk.
+	sun.light_angular_distance = 0.0
+	sun.shadow_blur = 1.8
+	sun.directional_shadow_max_distance = 170.0
+	sun.directional_shadow_split_1 = 0.07
+	sun.directional_shadow_split_2 = 0.2
+	sun.directional_shadow_split_3 = 0.46
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.75
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.6
 	apply(PrayerClock.hour)
 
 ## Light that bounces from sunlit ground and walls, reflections, and the tone of a camera. LIGHT_TEST leaves parts out.
@@ -82,7 +91,7 @@ var room := 0.0
 var room_shown := 0.0
 
 func _process(delta: float) -> void:
-	# The sun moves in steps too small to see. Rain clouds and lightning count at once.
+	# The colours change in steps too small to see. Rain clouds and lightning count at once.
 	var now := Vector4(PrayerClock.hour, gloom, mist, flash)
 	var cam := get_viewport().get_camera_3d()
 	if cam and is_room.is_valid():
@@ -93,11 +102,31 @@ func _process(delta: float) -> void:
 	if sun and (absf(now.x - shown.x) > 0.004 or absf(now.y - shown.y) + absf(now.z - shown.z) > 0.002 or now.w != shown.w):
 		shown = now
 		apply(PrayerClock.hour)
-	# High up the air is thin, and the city lies clear below, with its shadows.
+	elif sun:
+		_turn(PrayerClock.hour)
+	# High up the air is thin, and the city lies clear below.
 	var high := clampf((cam.global_position.y - 15.0) / 60.0, 0.0, 1.0) if cam else 0.0
 	env.fog_density = fog * lerpf(1.0, 0.35, high)
-	if sun and absf(sun.directional_shadow_max_distance - lerpf(60.0, 260.0, high)) > 4.0:
-		sun.directional_shadow_max_distance = lerpf(60.0, 260.0, high)
+
+var by_moon := false
+
+static func _sun_at(h: float) -> Vector3:
+	var up := (h - 6.0) / 12.4 * PI
+	return Vector3(cos(up) * 0.9, sin(up), 0.45).normalized()
+
+## The moon rises when the sun goes down, and takes the same way over the city.
+static func _moon_at(h: float) -> Vector3:
+	var up := fposmod(h - 17.8, 24.0) / 12.6 * PI
+	return Vector3(cos(up) * 0.9, sin(up), 0.55).normalized()
+
+## Turns the light. It happens in every frame, a hair at a time: in steps, all shadows would jerk three times a second.
+func _turn(h: float) -> void:
+	var dir := _sun_at(h)
+	var moon := _moon_at(h)
+	sky.set_shader_parameter("sun_dir", dir)
+	sky.set_shader_parameter("moon_dir", moon)
+	var source := Vector3(moon.x, maxf(moon.y, 0.2), moon.z).normalized() if by_moon else Vector3(dir.x, maxf(dir.y, 0.12), dir.z).normalized()
+	sun.look_at_from_position(source * 40.0, Vector3.ZERO, Vector3.UP if absf(source.y) < 0.99 else Vector3.RIGHT)
 
 func apply(h: float) -> void:
 	var i := 0
@@ -113,19 +142,15 @@ func apply(h: float) -> void:
 	var top: Color = mix_c.call(1)
 	var hor: Color = mix_c.call(2)
 	var night: float = lerpf(a[6], b[6], k)
-	var up := (h - 6.0) / 12.4 * PI
-	var dir := Vector3(cos(up) * 0.9, sin(up), 0.45).normalized()
-	var moon := Vector3(-0.35, 0.36, -0.8).normalized()
 	sky.set_shader_parameter("top", top)
 	sky.set_shader_parameter("horizon", hor)
 	sky.set_shader_parameter("sun_glow", mix_c.call(3))
-	sky.set_shader_parameter("sun_dir", dir)
-	sky.set_shader_parameter("moon_dir", moon)
 	sky.set_shader_parameter("night", night)
-	var source := moon if night > 0.5 else Vector3(dir.x, maxf(dir.y, 0.12), dir.z).normalized()
-	sun.look_at_from_position(source * 40.0, Vector3.ZERO, Vector3.UP if absf(source.y) < 0.99 else Vector3.RIGHT)
+	by_moon = night > 0.5
+	_turn(h)
 	sun.light_color = mix_c.call(3)
-	sun.light_energy = lerpf(a[4], b[4], k)
+	# Between sun and moon the light goes out softly and comes back from the other side.
+	sun.light_energy = lerpf(a[4], b[4], k) * smoothstep(0.0, 0.22, absf(night - 0.5))
 	env.ambient_light_color = top.lerp(hor, 0.55).lightened(0.12)
 	env.ambient_light_energy = lerpf(a[5], b[5], k)
 	env.fog_light_color = hor

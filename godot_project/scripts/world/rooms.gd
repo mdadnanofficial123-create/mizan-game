@@ -33,6 +33,11 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	w._wall(at.call(-hw, -hd), at.call(hw, -hd), H, paint)
 	for x: float in [-hw, hw]:
 		w._wall(at.call(x, -hd), at.call(x, hd), H, paint)
+	if info["kind"] not in ["masjid", "store"]:
+		var stone := Color(info.get("color", "d8cdb8"))
+		w.clad.append([at.call(-hw - 0.125, -hd - 0.125), at.call(hw + 0.125, -hd - 0.125), turn * Vector3(0, 0, -1), H, stone])
+		for s: float in [-1.0, 1.0]:
+			w.clad.append([at.call(s * (hw + 0.125), -hd - 0.125), at.call(s * (hw + 0.125), hd + 0.125), turn * Vector3(s, 0, 0), H, stone])
 	w._flat(size, c, Color(info.get("floor", "bfa98a")), 0.03)
 	# Tiles where things get wet or dirty, carpet where people sit on the ground, and boards everywhere else.
 	var under := 13 if info["kind"] in ["ward", "butcher", "barber", "flowers", "cafe", "food", "grocer", "pharmacy"] else (8 if info["kind"] in ["madrasa", "masjid"] else (2 if info["kind"] in ["station", "gym", "depot", "works"] else 4))
@@ -56,6 +61,15 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	else:
 		w.Skyline.roof(w, c + Vector3(0, top, 0), Vector3(size.x, 0, size.y))
 	var tone := Color(info.get("sign", "2f7d6b"))
+	if not info.get("plain", false) and info["kind"] != "masjid":  # The front in painted wood round the door and the windows.
+		var trim := tone.lerp(Color("4a4a48"), 0.25)
+		w.Facade.bay(w, "front_door", Transform3D(turn, at.call(0, hd + 0.125)), body, 0, trim)
+		if wide >= 6.5:
+			var ww := 2.2 if wide >= 9.0 else hw - 1.95
+			var mid := 3.0 if wide >= 9.0 else 1.5 + ww / 2.0
+			for x: float in [-mid, mid]:
+				w.Facade.bay(w, "front_window", Transform3D(turn.scaled_local(Vector3(ww / 2.2, 1, 1)), at.call(x, hd + 0.125)), body, 0, trim)
+		w.Facade.bay(w, "fascia", Transform3D(turn.scaled_local(Vector3(minf(wide, 8.8), 1, 1)), at.call(0, hd + 0.115)), body, 0, trim)
 	if not info.get("plain", false):
 		var hung: Vector2 = info.get("sign_at", Vector2(0.2, 3.0))  # How far out and how high.
 		w.sign_board(at.call(0, hd + hung.x) + Vector3(0, hung.y, 0), yaw, info["name"], Vector2(minf(wide * 0.68, info["name"].length() * 0.40 + 0.8), 0.6), tone)

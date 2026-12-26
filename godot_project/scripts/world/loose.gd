@@ -42,8 +42,21 @@ static func make(w: Node3D, at: Vector3, shape: Shape3D, kilos: float, lift := 0
 	cs.shape = shape
 	b.add_child(cs)
 	w.add_child(b)
+	_thin.call_deferred(b)
 	w.loose.append(b)
 	return b
+
+## Small things are not seen from the next street, and one piece of each is enough for its shadow.
+static func _thin(b: Variant) -> void:
+	if not is_instance_valid(b):
+		return
+	var first := true
+	for m: Node in (b as Node).get_children():
+		if m is GeometryInstance3D:
+			Kit.fade_far(m, 110.0, 15.0)
+			if not first:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			first = false
 
 static func cone(w: Node3D, at: Vector3) -> RigidBody3D:
 	var shape := ConvexPolygonShape3D.new()

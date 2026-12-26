@@ -32,6 +32,9 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	w._wall(at.call(-hw, 0, -hd), at.call(hw, 0, -hd), H, paint)
 	for x: float in [-hw, hw]:
 		w._wall(at.call(x, 0, -hd), at.call(x, 0, hd), H, paint)
+	w.clad.append([at.call(-hw - 0.125, 0, -hd - 0.125), at.call(hw + 0.125, 0, -hd - 0.125), turn * Vector3(0, 0, -1), H, tone])
+	for s: float in [-1.0, 1.0]:
+		w.clad.append([at.call(s * (hw + 0.125), 0, -hd - 0.125), at.call(s * (hw + 0.125), 0, hd + 0.125), turn * Vector3(s, 0, 0), H, tone])
 	# Inside: a wall across with two openings, and one between kitchen and bedroom.
 	var mid := -deep * 0.08
 	w._wall(at.call(-hw, 0, mid), at.call(hw, 0, mid), H, inner, [Vector2(hw * 0.35, 1.1), Vector2(hw * 1.45, 1.0)], 0.14, 2.15)

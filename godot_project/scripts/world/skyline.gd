@@ -42,11 +42,11 @@ static func roof(w: Node3D, c: Vector3, size: Vector3) -> void:
 		Kit.box(w, Vector3(0.2, 0.6, size.z), c + Vector3(s * size.x / 2.0, 0.3, 0), wall)
 	var x := size.x * 0.25
 	var z := size.z * 0.2
-	Kit.box(w, Vector3(2.2, 2.1, 2.2), c + Vector3(-x, 1.05, -z), wall)
-	Kit.put(w, Kit.lathe([Vector2(0.75, 0), Vector2(0.75, 1.3), Vector2(0.3, 1.55), Vector2(0, 1.55)], 12), Kit.mat(Color("e8e8e4"), 0.6), c + Vector3(x, 0.4, -z))
-	for i in 3:
-		load("res://scripts/world/facade.gd").cooler(w, c + Vector3(x * 0.2 + i * 1.3 - 1.3, 0.35, z), 0.0)
-	load("res://scripts/world/facade.gd").roof_things(w, c, size)
+	var tone := Color("bdb7ab")
+	w.Facade.on_roof(w, "roof_hut", c + Vector3(-x, 0, -z), 0.0, tone, Vector3(2.1, 2.4, 2.1))
+	w.Facade.on_roof(w, "roof_tank", c + Vector3(x, 0, -z), 0.0, tone, Vector3(1.4, 2.0, 1.4))
+	w.Facade.on_roof(w, "roof_cooler", c + Vector3(x * 0.2, 0, z), 0.0, tone, Vector3(1.6, 1.1, 0.8))
+	w.Facade.roof_things(w, c, size)
 
 ## `yaw` turns the open side (+Z) of the balcony.
 static func balcony(w: Node3D, c: Vector3, yaw: float, plant: bool) -> void:
