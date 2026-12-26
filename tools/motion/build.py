@@ -1,0 +1,109 @@
+"""Makes the game's recorded clips out of motion files.
+
+    python tools/motion/build.py             every clip of recipes.json whose recording is in third_party/motion/
+    python tools/motion/build.py walk talk   only these
+    python tools/motion/build.py --proof     writes its own motion files, fits them and checks the result
+
+See README.md in this folder.
+"""
+import json
+import os
+import sys
+
+import numpy as np
+
+import bvh
+import fit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+RAW = os.path.join(ROOT, "third_party", "motion")
+GAME = os.path.join(ROOT, "godot_project", "assets", "ready", "motion")
+FIXTURE = os.path.join(ROOT, "godot_project", "tests", "fixtures", "motion")
+PROOF = {
+    "walk": {"file": "synthetic_walk.bvh", "kind": "gait"},
+    "idle": {"file": "synthetic_stand.bvh", "kind": "loop", "least": 3, "most": 7},
+    "wave": {"file": "synthetic_wave.bvh", "kind": "once"},
+}
+
+
+def save(folder, name, clip, credit):
+    os.makedirs(folder, exist_ok=True)
+    clip = {"credit": credit, **clip}
+    with open(os.path.join(folder, name + ".json"), "w", newline="\n") as f:
+        json.dump(clip, f, separators=(",", ":"))
+        f.write("\n")
+
+
+def make(clips, raw, out, tpose, credit):
+    done, failed, seen = {}, [], {}
+    for name, r in clips.items():
+        path = os.path.join(raw, r["file"])
+        try:
+            if path not in seen:
+                seen = {path: bvh.read(path)}
+            clip, facts = fit.clip(seen[path], r, r.get("tpose", tpose))
+        except Exception as e:  # One bad recording must not stop the others. It is named at the end.
+            failed.append("%s (%s): %s" % (name, r["file"], e))
+            continue
+        save(out, name, clip, r.get("credit", credit))
+        done[name] = (clip, facts)
+        print("%-14s %5.2f s  feet slid up to %4.1f %% of a leg, now %.1f%s%s" % (name, facts["seconds"], 100 * facts["slid_before"], 100 * facts["slid_after"],
+              "  steps %.2f legs" % facts["trip"] if "trip" in facts else "", "  seam %.2f" % facts["seam"] if "seam" in facts else ""))
+    return done, failed
+
+
+def check(done):
+    """The proof knows what it put in, so it can tell whether the same came out."""
+    import synthetic as s
+    bad = []
+
+    def want(ok, text):
+        print(("ok    " if ok else "WRONG ") + text)
+        if not ok:
+            bad.append(text)
+    clip, facts = done["walk"]
+    legs = s.THIGH + s.SHIN
+    want(abs(facts["seconds"] - s.WALK["seconds"]) < 0.02, "a pair of steps takes %.3f s, made with %.3f" % (facts["seconds"], s.WALK["seconds"]))
+    trip = s.WALK["seconds"] * s.WALK["speed"] / legs
+    want(abs(facts["trip"] - trip) < 0.02 * trip, "it goes %.3f legs far, made with %.3f" % (facts["trip"], trip))
+    want(facts["slid_before"] > 0.6 * s.SLIDE / legs, "the feet did slide in the recording (%.1f %%)" % (100 * facts["slid_before"]))
+    rows = np.array(clip["rows"]).reshape(-1, clip["wide"])
+    want(np.abs(rows[0] - rows[-1]).max() < 0.002, "the last frame is the first again")
+    for side, col in (("left", 23), ("right", 46)):
+        place, down = rows[:, col:col + 3], rows[:, col + 10] > 0.5
+        speed = np.diff(place[:, 2]) * (len(rows) - 1)
+        held = (rows[1:, col + 10] > 0.99) & (rows[:-1, col + 10] > 0.99)
+        want(np.abs(speed[held] + facts["trip"]).max() < 0.02, "the %s foot goes back exactly with the ground while it is down" % side)
+        want(abs(down.mean() - s.WALK["ground"]) < 0.12, "the %s foot is down %.0f %% of the time, made with %.0f" % (side, 100 * down.mean(), 100 * s.WALK["ground"]))
+        want(np.ptp(place[held.nonzero()[0], 1]) < 0.001 and place[:, 1].max() > 0.02, "and stays on the floor, and is lifted in between")
+    rows = np.array(done["idle"][0]["rows"]).reshape(-1, done["idle"][0]["wide"])
+    want(np.abs(rows[0] - rows[-1]).max() < 0.01, "standing comes round without a jump")
+    rows = np.array(done["wave"][0]["rows"]).reshape(-1, done["wave"][0]["wide"])
+    want(rows[:, 46 + 11 + 3 + 1].max() > 0.9 and rows[:, 23 + 11 + 3 + 1].max() < -0.5, "the right hand waves, the left one hangs")
+    return bad
+
+
+def main(args):
+    if "--proof" in args:
+        import synthetic
+        raw = os.path.join(HERE, "proof")
+        synthetic.make(raw)
+        done, failed = make(PROOF, raw, FIXTURE, 0, "made by tools/motion/synthetic.py")
+        failed += check(done) if len(done) == len(PROOF) else []
+    else:
+        with open(os.path.join(HERE, "recipes.json"), encoding="utf-8") as f:
+            book = json.load(f)
+        clips = {k: v for k, v in book["clips"].items() if not args or k in args or k.split(".")[0] in args}
+        here = {k: v for k, v in clips.items() if os.path.exists(os.path.join(RAW, v["file"]))}
+        if len(here) < len(clips):
+            print("No recording yet for: " + ", ".join(sorted(set(clips) - set(here))))
+        done, failed = make(here, RAW, GAME, book["tpose"], book["credit"])
+    for text in failed:
+        print("FAILED " + text)
+    print("%d clips made, %d failed" % (len(done), len(failed)))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

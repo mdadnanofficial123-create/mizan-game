@@ -18,3 +18,7 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.blend1
+
+# Motion recordings: raw files stay out, only the fitted clips are kept
+third_party/motion/
+tools/motion/proof/

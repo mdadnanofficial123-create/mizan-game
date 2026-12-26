@@ -3,6 +3,7 @@ extends RefCounted
 
 const Moves := preload("res://scripts/world/moves.gd")
 const Rig := preload("res://scripts/world/rig.gd")
+const Recorded := preload("res://scripts/world/recorded.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
 const DOWN := Vector3(0, -1, 0)
@@ -156,7 +157,8 @@ static func mirrored(p: Dictionary) -> Dictionary:
 static func apply(model: Node3D, id: String, seconds := 0.7, base := "") -> void:
 	take(model, pose(id, base), seconds)
 
-static func take(model: Node3D, p: Dictionary, seconds := 0.5) -> void:
+## `by` names a recorded movement that leads there, such as "sit_down". Without a recording the way is worked out.
+static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void:
 	var sk := Look.skeleton_of(model)
 	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if anim:
@@ -180,7 +182,16 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5) -> void:
 	for i in sk.get_bone_count():
 		now.append(sk.get_bone_global_pose(i))
 	var from_ends := Rig.ends(d, now)
+	var known := Recorded.way(model, by) if by != "" else null
+	var path := str(model.get_path_to(sk))
 	var move := func(k: float) -> void:
+		if known and k < 1.0:
+			var b := Recorded.bent(known, sk, path, k, from, goal["turn"], start, goal["hips"])
+			Rig.limbs(d, b["turn"], b["hips"], Rig.between(from_ends, goal["ends"], smoothstep(0.0, 1.0, k), k, d["H"]), 2)
+			for i in used:
+				sk.set_bone_pose_rotation(i, b["turn"][i])
+			sk.set_bone_pose_position(hips, b["hips"])
+			return
 		# The trunk leads. Arms, hands and head arrive a little later, as they do in life.
 		var turn := from.duplicate() as Array
 		for n in used.size():

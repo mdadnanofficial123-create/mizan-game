@@ -134,6 +134,7 @@ All paths are inside `godot_project/`.
 | Wrestling and the race | `scripts/sport.gd` |
 | People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
+| Recorded movements | `scripts/world/recorded.gd` lays clips from `assets/ready/motion/*.json` over the worked out ones of the same name, clip by clip; switches in `data/motion.json`. Made by one command, `python tools/motion/build.py`, from BVH files (`tools/motion/README.md`). There are no recorded clips in the game yet. `--proof` and `tests/recorded.gd` (headless) check it all with synthetic files |
 | Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
 | Seats | `scripts/seats.gd` |
 
