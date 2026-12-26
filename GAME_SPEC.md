@@ -93,7 +93,8 @@ All paths are inside `godot_project/`.
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
-| Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. `behind(at)` tells how much wall stands before a sound and `veil` makes it soft and dull; engines that go on belong to the group `hum`. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
+| Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. `behind(at)` tells how much wall stands before a sound and `veil` makes it soft and dull; engines that go on belong to the group `hum`. `_step_back` lowers the city for a voice, a loud sound close by and the adhan. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
+| Layers of sound | `scripts/systems/layers.gd` says how much is heard of rain on roofs, cars and the umbrella, tyres by speed, ground and wet, wind by height and speed, people close by and the far city by the hour (`BUSY`). The loops in `assets/audio/layers/` are made from noise by `tools/make_layers.py`. Bot `layers` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
 | Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
@@ -211,7 +212,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `handling`, `acoustics` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `handling`, `acoustics`, `layers` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

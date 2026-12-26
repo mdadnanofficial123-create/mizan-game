@@ -290,6 +290,13 @@
     "notes": "Sound files made by tools/make_audio.py from CC0 recordings. Sources in godot_project/assets/audio/CREDITS.md"
   },
   {
+    "id": "audio_layers",
+    "blender_name": "",
+    "export_path": "godot_project/assets/audio/layers/",
+    "dimensions_m": [],
+    "notes": "Loops for rain on roofs, cars and umbrellas, tyres, wind and the far city. Made from noise by tools/make_layers.py, nothing recorded"
+  },
+  {
     "id": "tex_plaster",
     "export_path": "godot_project/assets/textures/plaster.png",
     "notes": "Own work, made by tools/make_textures.py"
