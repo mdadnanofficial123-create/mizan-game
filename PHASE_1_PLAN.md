@@ -5,8 +5,6 @@ because the new places needed them.
 
 ## Roadmap
 
-This replaces the five-phase plan in GAME_SPEC.md and PROJECT_ONE_PAGER.txt.
-
 Phases 2 to 6 are planned in PHASES_2_TO_6_PLAN.md.
 
 1. **Modern world** (this plan)
@@ -45,9 +43,9 @@ The area grows from about 40 x 40 m to about 70 x 70 m.
 
 ## Story changes
 
-Four of the ten missions are rewritten. Number of steps and points stay the same.
+Four of the ten missions are rewritten (done). Number of steps and points stay the same.
 
-| Today | Becomes |
+| Desert version | City version |
 |---|---|
 | Return Yusuf's wooden camel | Return the model car his father sent from abroad, found in the park |
 | Fetch water from the well | Fill the drinking-water bottle at the station for Mother |
@@ -65,8 +63,7 @@ Smaller text changes:
 
 Small pieces of groundwork that would be costly to add later. The player will not notice them.
 
-- **Life stages in data.** Ages, days, title cards, people and the player model are read from data. Today the
-  code allows only childhood.
+- **Life stages in data.** Ages, days, title cards, people and the player model are read from data.
 - **Save version.** Each save records its version, so later phases can convert it.
 - **Deed memory.** Each choice is saved with a fixed id and who it affected, not only its display text.
 - **Indoor areas.** The way of entering the home is reused for the school and workplaces.
@@ -76,7 +73,7 @@ Small pieces of groundwork that would be costly to add later. The player will no
 
 Each step leaves the game playable and gets its own git commit.
 
-1. **Groundwork and layout.** The preparation above, then plain blocks for streets, buildings and all
+1. **Groundwork and layout. Built.** The preparation above, then plain blocks for streets, buildings and all
    mission places. **Check with you:** screenshots of the layout before any detail is added.
 2. **Streets and sky.** Roads, pavements, lights, cars, skyline, city haze and city sound.
 3. **Masjid and wudu area.**
@@ -122,3 +119,8 @@ Each step leaves the game playable and gets its own git commit.
 - **Speed.** A city has far more objects than a desert. Windows and repeated parts are drawn in batches,
   and frame rate is measured from step 2 onwards.
 - **Furniture style.** If the Kenney pieces do not match, I will build simple ones instead.
+
+## Progress notes
+
+- **Step 1, 26 December 2026.** Built and committed. All five bots pass. 375 to 405 frames per second at 1080p.
+  The indoor camera was checked in the home, shop and masjid. The layout is waiting for the user's approval.

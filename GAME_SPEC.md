@@ -1,37 +1,74 @@
-Title: Working Title "Mizan" (3D Life & Honor Sim)
+# Mizan: game spec
 
-Premise: Start as a young child; live a fulfilling life by balancing good deeds vs. sins.
+What the game is and how it is built. For progress and the next step, see PROJECT_ONE_PAGER.txt.
 
-Core Mechanic: honor_score float from -100.0 (left / bad deeds) to +100.0 (right / good deeds), starting at 0.0.
+## Premise
 
-Chapter & Aging Progression:
-- Ch 1: Childhood (Age 7–10) — Family courtyard & neighborhood; honesty, helping elders, sharing.
-- Ch 2: Youth / School (Age 14–17) — School & market; peer pressure, standing up for others, discipline.
-- Ch 3: Early Adulthood (Age 22–28) — Work & responsibility; fair dealing, charity, anger control.
-- Ch 4: Elder / Legacy (Age 45–60+) — Community leadership; mentorship, forgiveness, peace.
-Each chapter contains: 2–3 Main Missions, 2–3 Side Missions, Daily Activities (repeatable habits), and Random Encounters (quick moral choices).
+A 3D Muslim life simulation for adults, in a fictional modern city in a Muslim-majority country. The player lives
+one whole life, from the adhan at birth to janazah and the Book of Deeds, balancing good deeds against sins.
 
-Vertical Slice v0.1 Scope: 1 neighborhood courtyard (courtyard.tscn), 3D player, interactive good/bad deed triggers, and horizontal Honor Slider UI.
+## Life stages
 
-Conventions: 1 Blender unit = 1 meter, Y-up in Godot, .glb exports go to godot_project/assets/ready/.
+| Stage | Ages | Built in | Themes |
+|---|---|---|---|
+| Childhood | 7-10 | Working now. Becomes a short prologue in phase 4 | Honesty, helping elders, sharing, learning prayer |
+| Youth | 14-17 | Phase 5 | Accountability, school, friends, phone, Ramadan |
+| Adulthood | 18-44 | Phase 6 | Work, halal income, marriage, parents, zakat, Hajj |
+| Old age | 45 and over | Phase 7 | Mentoring, forgiveness, debts, a will, departure |
 
+`CHAPTERS.json` still lists the older ages 22-28 for adulthood. This changes in phase 6.
 
----
-# Phase plan (updated 2026-12-26)
+A stage has main missions, side missions, daily habits and surprise moral choices.
 
-Phase 1, built: birth and childhood (ages 7 to 10, one day per year). Boy or girl, name, fiqh ruleset, single-life option,
-adhan and aqeeqah scene, desert quarter with house, masjid, animals and family, five daily prayers with wudu and guided
-salah, 10 missions, 3 encounters, a daily greeting and reflection, tawbah, saves, childhood review.
-Phase 2: youth (14 to 17). Accountability begins, school and market, Ramadan with suhoor and iftar, Eid al-Fitr, grooming choices.
-Phase 3: adulthood. Halal work and haram shortcuts, marriage, zakat, Eid al-Adha and qurbani, Umrah, Hajj.
-Phase 4: elderhood. Mentoring, waqf, clearing debts, wasiyyah.
-Phase 5: departure. Janazah salah, the Book of Deeds, legacy to children.
+## Rules of the game
 
-Where things live
-- Missions and choices: godot_project/CHAPTERS.json. A step has `at` (a place id), `prompt`, `hint`, and optionally `options`, `lesson`, `carry`, `drop`, `collect`.
-- Rules, ages, family, adhan and lesson text: godot_project/data/*.json
-- Deen is HonorManager.honor_score. Everything else about a life is in autoload/game_state.gd.
-- Childhood deeds are scaled by `deen_scale` in data/life_stages.json, and slips are marked not accountable.
-- Tests: set PLAN to good, bad, walk or save, then run Godot with `--headless --path godot_project -s tests/play.gd`.
+- **Deen** runs from -100 to +100 and starts at 0. **Barakah** runs from 0 to 100 and starts at 50. **Coins** are money.
+- In childhood, deeds are scaled down by `deen_scale` and slips are marked not accountable.
+- Tawbah through Mother restores 60% of what was lost. This is redesigned in phase 3.
+- The player picks a fiqh ruleset (Strict, Moderate or Custom) for matters scholars differ on.
+- Hardship is never shown as proof of sin, or wealth as proof of good. Both can be tests.
+- Prophets and angels are never depicted.
 
-Needs a person of knowledge to review before release: Arabic text, transliteration, translations, and all point values.
+A person of knowledge must review the Arabic, transliteration, translations and point values before release.
+
+## Where things live
+
+All paths are inside `godot_project/`.
+
+| What | Where |
+|---|---|
+| Missions, choices, points | `CHAPTERS.json` |
+| Ages, title cards, clothes, player model, homes | `data/life_stages.json` |
+| People, their places and lines | `data/family.json` |
+| Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
+| Life state, saves, memory of choices | `autoload/game_state.gd` |
+| Prayer times | `autoload/prayer_clock.gd` |
+| Deen score | `scripts/honor_manager.gd` |
+| The neighbourhood | `scripts/world/city_world.gd` |
+| Main scene, connecting places to actions | `scripts/courtyard.gd` |
+| Prayer postures | `scripts/salah.gd`, `scripts/world/postures.gd` |
+
+## How missions are written
+
+- A step has `at` (a place id), `prompt` and `hint`, and may have `options`, `lesson`, `carry`, `drop` or `collect`.
+- A mission has `who`: the people it affects.
+- Every choice has a fixed `id`. Text may change, but ids must not, because saves and later events refer to them.
+- Place ids are registered in `places` by `city_world.gd`, and by `courtyard.gd` for people.
+
+## Saves
+
+- Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
+- `tests/fixtures/save_v1.json` is a real save from the desert version. Keep it, and add one for each new version.
+
+## Conventions
+
+- 1 Blender unit is 1 metre. Y is up in Godot. The qibla is north (-Z).
+- Finished `.glb` files go in `assets/ready/`, with their origin at the bottom centre.
+- Keep scripts short, each with one job.
+
+## Tests
+
+- **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save` or `start`, then run Godot with
+  `--headless --path godot_project -s tests/play.gd`. They can all run at the same time.
+- **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
+  Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

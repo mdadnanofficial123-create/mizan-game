@@ -1,6 +1,6 @@
 # Plan for phases 2 to 6
 
-Status: draft for approval. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md.
+Status: draft. Each phase is approved separately, just before it starts. Written 26 December 2026. Phase 1 is in PHASE_1_PLAN.md.
 Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 5 is played.
 
 ## How we move from phase to phase
@@ -9,6 +9,7 @@ Phases 7 (old age and departure) and 8 (final graphics) are planned after phase 
 2. I build it in small steps, each playable and saved in git.
 3. The bots play the whole game so far, not only the new part.
 4. You play it, and we fix what feels wrong.
+   The progress files are updated after every step, not only at the end of a phase.
 5. The plan for the next phase is corrected with what we learned. Then it starts.
 
 ## What each phase needs from the ones before

@@ -1,60 +1,86 @@
 MIZAN - PROJECT ONE-PAGER
+START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
-Status: Phase 1 of 5 built and bot-tested. Not yet played through by a person.
+
+NOW
+Phase 1 of 8 (modern world), step 1 of 8 finished.
+Next: step 2, streets, sky, traffic and city sound.
+Waiting for: your OK on the rough city layout.
 
 THE GAME
-A 3D Islamic life simulation set in the desert, made in Godot 4.7.2. You are born a boy
-or girl to the adhan, grow up, grow old and die, and your community prays your janazah.
-Good deeds raise Deen and Barakah, haram lowers them, and tawbah repairs part of the
-loss. Life ends with the Book of Deeds and a reflection toward Jannah.
+A 3D Islamic life simulation for adults, set in a fictional modern city, made in
+Godot 4.7.2. You are born to the adhan, grow up, grow old and die, and your community
+prays your janazah. Your choices tilt the mizan, people remember them, and tawbah is
+always open. Life ends with the Book of Deeds and a reflection toward Jannah.
 
-THE PLAN
-1. Birth and childhood (7-10)  BUILT
-2. Youth (14-17)               NEXT. Accountability begins, school, market, Ramadan,
-                               Eid al-Fitr, beard and grooming choices
-3. Adulthood                   Halal work and haram temptations, marriage, zakat,
-                               Eid al-Adha and qurbani, Umrah, Hajj
-4. Old age                     Mentoring, waqf, clearing debts, writing a will
-5. Departure                   Janazah salah, Book of Deeds, legacy to children
+THE EIGHT PHASES
+1. Modern world              IN PROGRESS   PHASE_1_PLAN.md
+2. Movement and worship      Planned       PHASES_2_TO_6_PLAN.md
+3. Mizan consequences        Planned       same file
+4. Adult tone, prologue      Planned       same file
+5. Youth (14-17)             Planned       same file
+6. Adulthood (18-44)         Planned       same file
+7. Old age and departure     Not planned in detail yet
+8. Final graphics and sound  Not planned in detail yet
+Each phase is explained and approved before it starts, and played before the next one.
 
-DONE SO FAR (PHASE 1)
-- Menu: boy or girl, name, fiqh ruleset (Strict, Moderate, Custom), single-life option.
-- Birth scene: adhan as text, naming, aqeeqah, and one of three family homes.
-- Desert world: house, masjid, fountain, well, stall, palms, camels, sheep, goats,
-  day and night. Family: Mother, Father, Grandfather, and a friend, Yusuf.
-- Worship: wudu lesson, Al-Fatihah lesson, five daily prayers with guided postures.
-- 10 missions, 3 surprise moral choices, a daily greeting and evening reflection.
-- Deen, Barakah, coins, tawbah through Mother, a save each morning, childhood review.
-- Fixed from the original project: WASD and run, character facing, sunken ground,
-  and checklist missions that could not be completed.
+PHASE 1 STEPS
+[x] 1. Groundwork and rough layout
+[ ] 2. Streets, sky, traffic and city sound
+[ ] 3. Masjid and wudu area
+[ ] 4. Home interior
+[ ] 5. Shop, water station and park, with cats and passers-by
+[ ] 6. Story text (the four city missions are already done)
+[ ] 7. Menu and birth scene
+[ ] 8. Testing and clean-up, then you play it
+
+WHAT WORKS TODAY
+- Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
+  prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
+- A rough city: home, masjid and shop you can walk into, wudu taps, water station, park,
+  road works. Plain shapes for now.
+- Life stages come from data, saves have a version, and every choice is remembered with
+  who it affected. Saves from the desert version still open.
+- All five test bots pass. 375 to 405 frames per second at 1080p on the main computer,
+  measured on the rough layout.
+- Not yet played through by a person.
+
+KNOWN GAPS
+- Still desert: birth room (step 7), sky and wind sound (step 2), old world script (step 8).
+- The menu and childhood ending say youth comes in "phase two". It is now phase 5 (step 7).
+- The road worker stands there all night (step 5).
+- Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
+- The beard rule in the menu does nothing until phase 5.
 
 DECISIONS MADE
-- One day of play is one year of childhood.
-- Childhood slips lower the score but are marked "not accountable".
+- Modern fictional city, not a desert. For adults, not children.
+- Signs and people show the consequences. The points number will be hidden (phase 3).
+- Hardship is never shown as proof of sin, or wealth as proof of good.
+- New skeleton in phase 2, before any youth or adult content. Realistic graphics come last.
+- One day of play is one year of childhood. Childhood slips are "not accountable".
 - Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
-- The look is stylised 3D to match the existing characters, not photographic.
 
-STILL OPEN
-- Adhan sound: add a recording we may use, as godot_project/assets/audio/adhan.mp3.
-- A person of knowledge must review the Arabic, translations and point values.
-- Realistic portrait cards for life events are planned but not started.
-- The beard trimming rule is in the menu but does nothing until phase 2.
-- There is no git. The original scenes, scripts and settings are in
-  _archive/before_phase1.
+NEEDED FROM YOU
+- Before phase 2: Blender installed (not found on the main computer).
+- Before phase 2: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
+  and point values.
+- An adhan recording we may use, as godot_project/assets/audio/adhan.mp3.
+- Choices for later phases are listed at the end of PHASES_2_TO_6_PLAN.md.
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
 E interact, Esc pause. Gold markers show where you are needed.
 
-WHERE THINGS ARE
-GAME_SPEC.md                     Original spec, phase plan, technical notes
-godot_project/CHAPTERS.json      Missions, choices and their points
-godot_project/data/              Fiqh rules, ages, family, adhan and lesson text
-godot_project/autoload/          Life state, saves, prayer clock
-godot_project/scripts/           Gameplay, world and screens
-godot_project/tests/play.gd      Bots that play the game (good, bad, walk, save, start)
+WHICH FILE HOLDS WHAT
+PROJECT_ONE_PAGER.txt     Progress, decisions and next step (this page)
+GAME_SPEC.md              What the game is, its rules, and how the code is organised
+PHASE_1_PLAN.md           Phase 1 in detail
+PHASES_2_TO_6_PLAN.md     Later phases in detail
+CLAUDE.md                 Working rules for Claude, including keeping these files current
+_archive/before_phase1    The project before the first version. Older versions are in git
 
-TO PICK UP AGAIN
-Read this page, then GAME_SPEC.md. Play phase 1 and note what feels wrong, fix that,
-then start phase 2.
+HISTORY
+25-26 Dec 2026  First version: birth and childhood in a desert quarter.
+26 Dec 2026     Project put on GitHub (private). New eight-phase plan.
+26 Dec 2026     Phase 1 step 1: rough modern city replaces the desert.

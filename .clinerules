@@ -1,3 +1,5 @@
+Read PROJECT_ONE_PAGER.txt first for progress, and keep it updated as described in CLAUDE.md.
+
 Always read GAME_SPEC.md and ASSET_MANIFEST.json before creating scenes or assets.
 
 Export all .glb files to godot_project/assets/ready/ with origin at bottom-center (z=0 in Blender).
