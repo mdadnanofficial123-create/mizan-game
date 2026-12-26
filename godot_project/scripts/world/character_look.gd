@@ -1,5 +1,6 @@
 extends RefCounted
-## Dresses the existing rigs: recolours clothes, adds a hijab and long dress, or a kufi cap.
+## Dresses the existing rigs: recolours skin, hair and clothes, and adds a hijab and long dress, a
+## thobe, a beard, headwear, an apron, glasses or a bag.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const HEAD_RADIUS := {"child": 0.15, "young_adult": 0.142, "adult": 0.146, "elder": 0.146}
@@ -10,30 +11,91 @@ static func apply(model: Node3D, kind: String, look: Dictionary) -> void:
 		return
 	var female: bool = look.get("female", false)
 	var tint := {}
-	for key: String in ["top", "trim", "pants"]:
+	for key: String in ["top", "trim", "pants", "skin", "hair"]:
 		if look.has(key):
 			tint[key] = Color(str(look[key]))
 	if female and tint.has("top"):
 		tint["pants"] = tint["top"]
 		tint["trim"] = tint["top"]
+	if look.has("thobe"):
+		for key: String in ["top", "trim", "pants", "lapel", "belt"]:
+			tint[key] = Color(str(look["thobe"]))
+	if look.has("bag"):
+		tint["bag"] = Color(str(look["bag"]))
+		tint["bag2"] = tint["bag"].darkened(0.25)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if not mi.mesh or mi.get_parent() is BoneAttachment3D:
 			continue
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name
-			if tint.has(n):
+			if female and n == "hair":
+				mi.set_surface_override_material(i, _hidden())
+			elif tint.has(n):
 				mi.set_surface_override_material(i, Kit.mat(tint[n]))
-			elif n in ["bag", "bag2"] or (female and n == "hair"):
+			elif n in ["bag", "bag2"]:
 				mi.set_surface_override_material(i, _hidden())
 	var r: float = HEAD_RADIUS[kind]
 	if female:
 		_hijab(skeleton, r, Color(str(look.get("scarf", "#e9dcc6"))))
 		_dress(skeleton, kind, tint.get("top", Color("3f5d7a")))
-	elif look.has("kufi"):
+		if look.get("glasses", false):
+			_glasses(skeleton, r)
+		return
+	if look.has("thobe"):
+		_dress(skeleton, kind, tint["top"])
+	if look.get("beard", "") != "":
+		_beard(skeleton, r, str(look["beard"]), tint.get("hair", Color("2c1f18")))
+	if look.has("apron"):
+		_apron(skeleton, Color(str(look["apron"])))
+	if look.get("head", "") in ["cap", "turban"]:
+		_headwear(skeleton, model, r, look["head"], Color(str(look["head_color"])))
+	elif look.get("head", "") == "kufi" or look.has("kufi"):
 		var top := _head_top(skeleton, model)
 		var cap := Kit.lathe([Vector2(r * 0.93, 0), Vector2(r * 0.95, r * 0.5), Vector2(r * 0.8, r * 0.66), Vector2(0, r * 0.74)], 14)
 		var head_z := skeleton.get_bone_global_rest(skeleton.find_bone("head")).origin.z * 1.35
-		Kit.put(_attach(skeleton, "head", Vector3(0, top - r * 0.62, head_z - r * 0.08)), cap, Kit.mat(Color(str(look["kufi"]))))
+		Kit.put(_attach(skeleton, "head", Vector3(0, top - r * 0.62, head_z - r * 0.08)), cap, Kit.mat(Color(str(look.get("kufi", look.get("head_color", "#f4efe4"))))))
+
+static func _headwear(sk: Skeleton3D, model: Node3D, r: float, kind: String, color: Color) -> void:
+	var top := _head_top(sk, model)
+	var z := sk.get_bone_global_rest(sk.find_bone("head")).origin.z * 1.35
+	var n := _attach(sk, "head", Vector3(0, top - r * 0.62, z - r * 0.08))
+	n.name = "Headwear"
+	if kind == "cap":
+		Kit.put(n, Kit.lathe([Vector2(r * 1.0, -r * 0.12), Vector2(r * 1.02, r * 0.3), Vector2(r * 0.8, r * 0.62), Vector2(0, r * 0.76)], 16), Kit.mat(color))
+		Kit.put(n, Kit.lathe([Vector2(r * 0.72, -r * 0.02), Vector2(r * 0.72, r * 0.05), Vector2(0, r * 0.07)], 14), Kit.mat(color.darkened(0.2)), Vector3(0, -r * 0.1, r * 1.02)).scale = Vector3(1, 1, 0.9)
+	else:
+		for i in 3:
+			var wrap := Kit.put(n, Kit.lathe([Vector2(r * 0.6, -r * 0.18), Vector2(r * (1.14 - i * 0.07), -r * 0.1), Vector2(r * (1.18 - i * 0.07), r * 0.1), Vector2(r * 0.6, r * 0.24)], 16), Kit.mat(color.darkened(i * 0.05)), Vector3(0, i * r * 0.24, 0))
+			wrap.rotation = Vector3(0.12 - i * 0.05, 0, 0.13 * (1 if i % 2 == 0 else -1))
+		Kit.put(n, Kit.lathe([Vector2(r * 0.8, 0), Vector2(r * 0.6, r * 0.3), Vector2(0, r * 0.4)], 14), Kit.mat(color.darkened(0.12)), Vector3(0, r * 0.45, 0))
+
+static func _beard(sk: Skeleton3D, r: float, kind: String, color: Color) -> void:
+	var neck := sk.get_bone_global_rest(sk.find_bone("head")).origin
+	var n := _attach(sk, "head", neck + Vector3(0, r * 0.98, 0))
+	var long: float = {"short": 0.34, "full": 0.5, "long": 0.8}[kind]
+	var m := Kit.mat(color)
+	Kit.blob(n, Vector3(0, -r * (0.56 + long * 0.45), r * 0.52), Vector3(r * 0.6, r * long, r * 0.42), m, 12)
+	for s: float in [-1.0, 1.0]:
+		Kit.blob(n, Vector3(s * r * 0.6, -r * 0.5, r * 0.5), Vector3(r * 0.16, r * 0.3, r * 0.18), m, 9)
+		Kit.blob(n, Vector3(s * r * 0.17, -r * 0.3, r * 0.93), Vector3(r * 0.2, r * 0.06, r * 0.08), m, 7)
+
+static func _glasses(sk: Skeleton3D, r: float) -> void:
+	var n := _attach(sk, "head", sk.get_bone_global_rest(sk.find_bone("head")).origin + Vector3(0, r * 1.05, r * 1.02))
+	var m := Kit.mat(Color("22252a"), 0.4)
+	for s: float in [-1.0, 1.0]:
+		var ring := TorusMesh.new()
+		ring.inner_radius = r * 0.17
+		ring.outer_radius = r * 0.22
+		ring.rings = 14
+		ring.ring_segments = 5
+		Kit.put(n, ring, m, Vector3(s * r * 0.32, 0, 0)).rotation.x = PI / 2.0
+	Kit.box(n, Vector3(r * 0.22, r * 0.05, r * 0.05), Vector3.ZERO, m)
+
+static func _apron(sk: Skeleton3D, color: Color) -> void:
+	var hips := sk.get_bone_global_rest(sk.find_bone("hips")).origin
+	var m := Kit.mat(color)
+	Kit.box(_attach(sk, "hips", hips), Vector3(0.42, 0.5, 0.03), Vector3(0, -0.15, 0.17), m)
+	Kit.box(_attach(sk, "chest", hips), Vector3(0.3, 0.34, 0.03), Vector3(0, 0.3, 0.185), m)
 
 static func skeleton_of(model: Node3D) -> Skeleton3D:
 	var found := model.find_children("*", "Skeleton3D", true, false)

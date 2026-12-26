@@ -47,6 +47,7 @@ All paths are inside `godot_project/`.
 | The neighbourhood | `scripts/world/city_world.gd` |
 | Home and furniture | `scripts/world/home.gd`, `furnish.gd`, `tv_screen.gd`, `wall_clock.gd` (same folder) |
 | Road grid, streets, traffic | `scripts/world/roads.gd`, `streets.gd`, `traffic.gd`, `car.gd` (same folder) |
+| People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
@@ -83,7 +84,8 @@ All paths are inside `godot_project/`.
 
 ## Tests
 
-- **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects` or `city`, then run Godot with
+- **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
+  `people` or `paths`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

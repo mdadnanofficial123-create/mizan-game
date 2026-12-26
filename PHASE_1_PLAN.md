@@ -134,7 +134,7 @@ Each step leaves the game playable and gets its own git commit.
    **Check with you:** screenshots of the new screens.
 3. **Streets and sky. Built.** Roads, pavements, lights, cars, skyline, city haze and city sound.
 4. **Home, properly furnished.** Built. Everything under Home above. **Check with you.**
-5. **Walking people** with different looks, and the family's daily routine. **Check with you.**
+5. **Walking people** Built. with different looks, and the family's daily routine. **Check with you.**
 6. **Bigger map** Built. with its districts and the full-screen map. **Check with you:** the layout first, then the detail.
 7. **Traffic on every main road,** Built. with lights, crossings and safe braking.
 8. **Vehicles you can use,** and Explore mode. **Check with you.**
@@ -215,3 +215,9 @@ Each step leaves the game playable and gets its own git commit.
   the road works has no traffic. A seventh test bot, city, watches 50 seconds of traffic: no overlap, nobody enters on
   red, all 6 test cars stopped. The bots now use Godot's fixed clock, so all seven finish in about 35 seconds. Frame
   rate at 1080p: average 206 to 261, slowest 1% never under 124.
+- **Step 5, 26 December 2026.** Built: pavements.gd finds the way over pavements and crossings, walker.gd moves
+  anyone, crowd.gd runs the strangers. 12 kinds of people differ in skin, hair, beard, headwear, thobe, abaya, scarf,
+  bag, height and build. They wait for the lights, pass on the right, answer a salam in words that fit them, and those
+  near the masjid walk there after the adhan and pray together. Mother, Father, Grandfather, Yusuf and the road worker
+  follow a day, and stay put while a mission needs them. New bots: people and paths. Faces and bodies still come from
+  the four simple models until phase 2.

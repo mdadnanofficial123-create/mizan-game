@@ -124,6 +124,42 @@ func _initialize() -> void:
 		quit()
 		return
 	g.hud.visible = false
+	if group == "people":
+		g.hud.visible = false
+		var line: Array = g.crowd.strangers.filter(func(n: Node3D) -> bool: return not n.has_meta("post"))
+		g.crowd.set_physics_process(false)
+		for i in 16:
+			var n: Node3D = line[i]
+			n.visible = true
+			n.settle_down()
+			n.global_position = Vector3(-62 + (i % 8) * 0.95, 0.02, -62 if i < 8 else -63.6)
+			n.rotation.y = 0.0
+		look(Vector3(-58.7, 1.7, -57.4), Vector3(-58.7, 0.95, -62))
+		await wait(0.4)
+		await snap("people_row")
+		look(Vector3(-61.2, 1.65, -60.3), Vector3(-60.6, 1.45, -62))
+		await wait(0.2)
+		await snap("people_close")
+		g.crowd.set_physics_process(true)
+		for n: Node3D in line:
+			g.crowd._wander(n)
+		clock.running = true
+		look(Vector3(-7, 2.4, 9), Vector3(4, 1.0, -7))
+		await wait(6.0)
+		await snap("people_street")
+		look(Vector3(47, 2.0, 7.0), Vector3(58, 1.2, 13))
+		await wait(0.5)
+		await snap("people_market")
+		look(Vector3(-22.5, 1.6, 15), Vector3(-19.6, 0.7, 11.2))
+		await wait(0.3)
+		await snap("people_bench")
+		clock.hour = 12.24
+		await wait(48.0)
+		look(Vector3(24, 2.2, -12.4), Vector3(18.4, 0.8, -17.5))
+		await wait(0.5)
+		await snap("people_masjid")
+		quit()
+		return
 	if group == "fps":
 		await fps(g)
 		quit()

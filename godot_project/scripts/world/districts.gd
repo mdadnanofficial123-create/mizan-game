@@ -56,7 +56,7 @@ static func _garden_street(w: Node3D) -> void:
 		Skyline.balcony(w, Vector3(-64, 4.2 + f * 3.1, -45.5), 0.0, f % 2 == 0)
 
 static func _apartments(w: Node3D) -> void:
-	for b: Array in [[Vector3(-28, 0, -75), Vector3(11, 17, 13), "bcc3c6"], [Vector3(-11, 0, -75), Vector3(11, 15, 13), "d3c7b4"], [Vector3(-19.7, 0, -52), Vector3(26, 11, 11), "cbb39a"]]:
+	for b: Array in [[Vector3(-28, 0, -75), Vector3(11, 17, 13), "bcc3c6"], [Vector3(-11.6, 0, -75), Vector3(11, 15, 13), "d3c7b4"], [Vector3(-19.7, 0, -52), Vector3(26, 11, 11), "cbb39a"]]:
 		Skyline.building(w, b[0], b[1], Color(b[2]))
 	for i in 3:
 		_shopfront(w, Vector3(-28 + i * 8.3, 0, -46.45), 0.0, 7.4, ["Bakery", "Barber", "Tailor"][i], [Color("b5552e"), Color("3f6f8c"), Color("6b7f4a")][i])
@@ -141,7 +141,7 @@ static func _east_side(w: Node3D) -> void:
 static func _small_houses(w: Node3D) -> void:
 	var tones := ["e3d3b8", "d9b9a0", "cfd3c4", "e6dccb", "c9b5a0", "d8c4b0"]
 	for i in 6:
-		var x := -77.0 + (i % 3) * 13.2
+		var x := -77.3 + (i % 3) * 12.4
 		var north := i < 3
 		var c := Vector3(x, 0, 12.0 if north else 27.5)
 		Skyline.building(w, c, Vector3(9.5, 6.4, 8.0), Color(tones[i]))

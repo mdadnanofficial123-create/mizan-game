@@ -1,42 +1,77 @@
-extends Node3D
-## A family member: dressed rig, idle animation, turns to face the player when near.
-
-const Look := preload("res://scripts/world/character_look.gd")
-const Kit := preload("res://scripts/world/kit.gd")
+extends "res://scripts/world/walker.gd"
+## A family member or neighbour from the story. Follows the day written in the people file and
+## stays in place while a mission needs them.
 
 var id := ""
 var data: Dictionary = {}
-var model: Node3D
-var home := Transform3D.IDENTITY
-var home_yaw := 0.0
-var watch: Node3D
+var home := Transform3D.IDENTITY  # Where to stand again after a prayer.
 var line := 0
-var busy := false
+var stop := {}
 
 func setup(npc_id: String, info: Dictionary) -> void:
 	id = npc_id
 	data = info
 	name = npc_id.capitalize()
-	model = (load("res://assets/ready/characters/%s.glb" % data["model"]) as PackedScene).instantiate()
-	add_child(model)
-	Look.apply(model, data["model"], data)
-	position = Vector3(data["pos"][0], data["pos"][1], data["pos"][2])
-	home_yaw = deg_to_rad(float(data["yaw"]))
-	rotation.y = home_yaw
-	home = transform
+	dress(data["model"], data)
 	var tag := Kit.label(self, data["name"], Vector3(0, 1.6 if data["model"] == "child" else 2.08, 0), 40)
 	tag.name = "Tag"
-	Kit.block(self, Vector3(0.45, 1.5, 0.45), Vector3(0, 0.75, 0))
-	Look.idle(model)
+	pace = {"elder": 0.95, "child": 1.5}.get(data["model"], 1.35)
+	_stand(data)
 
 func next_line() -> String:
 	var lines: Array = data["lines"]
 	line += 1
 	return lines[(line - 1) % lines.size()]
 
-func _process(delta: float) -> void:
-	if busy or watch == null:
+func stop_for(hour: float) -> Dictionary:
+	var now := data
+	for s: Dictionary in data.get("day", []):
+		if hour >= float(s["from"]):
+			now = data if s.get("base", false) else s
+	return now
+
+func _stand(s: Dictionary) -> void:
+	stop = s
+	position = Vector3(s["pos"][0], s["pos"][1], s["pos"][2])
+	home_yaw = deg_to_rad(float(s["yaw"]))
+	rotation.y = home_yaw
+	settle_down()
+	_show(not s.get("away", false))
+
+func _show(on: bool) -> void:
+	visible = on
+	for c: CollisionShape3D in body.get_children():
+		c.set_deferred("disabled", not on)
+
+## Moves on with the day. `jump` skips the walk, after sleep or a rest on the bench.
+func follow(hour: float, needed: bool, jump: bool) -> void:
+	if busy:
 		return
-	var to := watch.global_position - global_position
-	var yaw := atan2(to.x, to.z) if to.length() < 4.5 else home_yaw
-	rotation.y = lerp_angle(rotation.y, yaw, delta * 4.0)
+	var s := stop_for(hour)
+	if needed:
+		# Someone who has gone home comes back when a mission needs them.
+		if not visible or stop.get("away", false):
+			_stand(data)
+		return
+	if is_same(s, stop):
+		return
+	if jump:
+		_stand(s)
+		return
+	if not route.is_empty():
+		return
+	var points := []
+	for p: Array in stop["way"]:
+		points.append([Vector3(p[0], 0, p[1]), null])
+	var from := Vector3(stop["way"][-1][0], 0, stop["way"][-1][1])
+	var to := Vector3(s["way"][-1][0], 0, s["way"][-1][1])
+	points.append_array(crowd.paths.route(from, to))
+	for i in range(s["way"].size() - 1, -1, -1):
+		points.append([Vector3(s["way"][i][0], 0, s["way"][i][1]), null])
+	points.append([Vector3(s["pos"][0], s["pos"][1], s["pos"][2]), null])
+	_show(true)
+	stop = s
+	home_yaw = deg_to_rad(float(s["yaw"]))
+	go(points)
+	if s.get("away", false):
+		arrived.connect(func() -> void: _show(not stop.get("away", false)), CONNECT_ONE_SHOT)

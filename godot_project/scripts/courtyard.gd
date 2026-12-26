@@ -5,6 +5,7 @@ extends Node3D
 const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Npc := preload("res://scripts/npc.gd")
+const Crowd := preload("res://scripts/world/crowd.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Props := preload("res://scripts/props.gd")
 const Missions := preload("res://scripts/missions.gd")
@@ -25,6 +26,7 @@ var salah: Node
 var props: Node
 var sound: Node
 var people := {}
+var crowd: Node3D
 var markers := {}
 var spots := {}
 var carried: Node3D
@@ -51,6 +53,12 @@ func _ready() -> void:
 	_people()
 	_spots()
 	_objects()
+	crowd = Crowd.new()
+	add_child(crowd)
+	crowd.needed = func() -> Array: return missions.active_places()
+	crowd.setup(world, player, people)
+	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
+	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
 	hud.setup_map(world, player, people, goals)
 	player.dress(GameState.stage()["player_model"], GameState.stage()["look"][GameState.profile["gender"]])
 	player.focus_changed.connect(_on_focus)
@@ -120,7 +128,7 @@ func _objects() -> void:
 
 ## Everyone the traffic must stop for: [position, radius].
 func _road_users() -> Array:
-	return [[player.global_position, 0.4]]
+	return [[player.global_position, 0.4]] + crowd.on_road()
 
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:
@@ -136,6 +144,11 @@ func _process(_delta: float) -> void:
 	sound.indoors = player.indoors
 	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
 	var active := goals()
+	for id: String in people:
+		var at: Vector3 = people[id].global_position
+		world.places[id]["pos"] = at
+		spots[id].position = at
+		markers[id].position = Vector3(at.x, markers[id].position.y, at.z)
 	for id: String in markers:
 		var m: Node3D = markers[id]
 		m.visible = id in active and not busy
@@ -176,6 +189,8 @@ func _prompt_for(id: String) -> String:
 	if missions.hands_full_at(id):
 		return "Your hands are full"
 	if people.has(id):
+		if not people[id].visible:
+			return ""
 		return "Talk to " + str(people[id].data["name"])
 	match id:
 		"wudu_area": return "" if GameState.wudu or not GameState.wudu_learned else "Make wudu"
@@ -234,6 +249,14 @@ func show_carried(item: String) -> void:
 
 func _talk(id: String) -> void:
 	var n: Node3D = people[id]
+	n.busy = true
+	n.play("talk")
+	await _speak(id, n)
+	n.busy = false
+	if n.route.is_empty():
+		n.settle_down()
+
+func _speak(id: String, n: Node3D) -> void:
 	var faults := GameState.open_faults()
 	if id == "mother" and faults.size() > 0:
 		var pick: int = await popup.ask("Mother", "She can tell something is on your heart. \"Whatever it is, Allah loves those who turn back to Him.\"",
@@ -279,10 +302,12 @@ func _pray(id: String, prayer: Dictionary) -> void:
 	for n: Node3D in rows:
 		Postures.release(n.model)
 		Look.show_stick(n.model, true)
-		if n != player:
+		if people.values().has(n):
 			n.transform = n.home
+			n.visible = n.get_meta("shown")
 			n.busy = false
 			n.get_node("Tag").visible = true
+	crowd.rows_done()
 	player.yaw = old[0]
 	player.pitch = old[1]
 	player.spring_arm.spring_length = old[2]
@@ -313,11 +338,16 @@ func _line_up(id: String) -> Array:
 	for who: String in seats:
 		var n: Node3D = people[who]
 		n.busy = true
+		n.home = n.transform
+		n.crossing = null
+		n.set_meta("shown", n.visible)
+		n.visible = true
 		Look.show_stick(n.model, false)
 		n.global_position = origin + seats[who]
 		n.rotation.y = PI
 		n.get_node("Tag").visible = false
 		rows.append(n)
+	rows.append_array(crowd.stand_in_rows())
 	return rows
 
 func _rest() -> void:
@@ -401,6 +431,7 @@ func _review() -> void:
 func _on_prayer_started(p: Dictionary) -> void:
 	hud.refresh_tasks()
 	sound.adhan()
+	crowd.call_to_prayer()
 	hud.adhan(p["id"])
 
 func _on_prayer_missed(p: Dictionary) -> void:

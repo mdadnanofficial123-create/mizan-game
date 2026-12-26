@@ -8,6 +8,7 @@ signal moved
 
 var is_open := false
 var automatic := false
+var held := false  # Someone else is walking through.
 var leaves: Array[Node3D] = []
 var shapes: Array[CollisionShape3D] = []
 var width := 1.4
@@ -61,7 +62,7 @@ func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
-	var near := global_position.distance_to(player.global_position) < 2.6
+	var near := global_position.distance_to(player.global_position) < 2.6 or held
 	if near != is_open:
 		_move(near, 1.0)
 

@@ -34,7 +34,7 @@ func setup(engine_sound: AudioStream = null) -> void:
 	var paints := [Color("c9ccd0"), Color("33506e"), Color("e9e6de"), Color("7a2f34"), Color("23272c"), Color("6f7a5c"), Color("b98a3c"), Color("4f7a8c")]
 	for i in 3:
 		var leg := i * 5
-		add_car("bus", Color("2f7d6b"), BUS_ROUTE[leg], BUS_ROUTE[leg + 1], 4.0)["bus"] = true
+		add_car("bus", Color("2f7d6b"), BUS_ROUTE[leg], BUS_ROUTE[leg + 1], 4.0)
 	var lanes := []
 	for e: Array in Roads.edges():
 		if Roads.open(e[0], e[1]):
@@ -61,7 +61,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float) -> 
 	cs.position.y = 1.0
 	body.add_child(cs)
 	node.add_child(body)
-	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": false, "route": [], "goal": -1.0,
+	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
 		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false}
 	c["next"] = _choose(c)
 	cars.append(c)

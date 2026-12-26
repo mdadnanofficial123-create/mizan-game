@@ -4,8 +4,8 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 
 static func build(w: Node3D) -> void:
-	for b: Array in [[Vector3(-29.9, 0, -14.5), Vector3(8, 9.5, 11), "cdb8a4"], [Vector3(-24, 0, -29), Vector3(19, 13, 9), "d2cdc3"], [Vector3(-9, 0, -29), Vector3(8, 10, 9), "b8c0c2"],
-		[Vector3(18, 0, -30), Vector3(22, 12, 8), "cdbfaa"], [Vector3(28.2, 0, 18), Vector3(11, 13, 12), "c2c7c9"], [Vector3(13, 0, 25.5), Vector3(14, 10, 12), "d2c0ab"]]:
+	for b: Array in [[Vector3(-29.3, 0, -14.5), Vector3(8, 9.5, 11), "cdb8a4"], [Vector3(-24, 0, -29), Vector3(19, 13, 9), "d2cdc3"], [Vector3(-10, 0, -29), Vector3(7.4, 10, 9), "b8c0c2"],
+		[Vector3(18, 0, -29.2), Vector3(22, 12, 8), "cdbfaa"], [Vector3(28.2, 0, 18), Vector3(11, 13, 12), "c2c7c9"], [Vector3(13, 0, 25.5), Vector3(14, 10, 12), "d2c0ab"]]:
 		building(w, b[0], b[1], Color(b[2]))
 	roof(w, Vector3(-16, 12.6, -14.5), Vector3(18.3, 0, 11.3))
 	roof(w, Vector3(13, 9.8, 12), Vector3(10.2, 0, 9.2))

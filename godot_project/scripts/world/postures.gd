@@ -13,6 +13,8 @@ const TABLE := {
 		"upper": Vector3(0.7, 0.18, 0.45), "fore": Vector3(-0.1, -0.62, 0.78)},
 	"sit": {"hip": "sit", "thigh": Vector3(0.14, -0.06, 1), "shin": Vector3(0, -0.02, -1), "foot": Vector3(0, -0.4, -1),
 		"upper": Vector3(0.12, -0.95, 0.3), "fore": Vector3(-0.08, -0.42, 0.9)},
+	"bench": {"hip": "bench", "thigh": Vector3(0.1, -0.05, 1), "shin": Vector3(0, -1, 0.05), "foot": Vector3(0, -0.35, 1),
+		"upper": Vector3(0.12, -0.95, 0.3), "fore": Vector3(-0.12, -0.3, 0.95)},
 	"salam_right": {"base": "sit", "turn": -62.0},
 	"salam_left": {"base": "sit", "turn": 62.0},
 	"dua": {"base": "sit", "head": 14.0, "upper": Vector3(0.12, -0.9, 0.4), "fore": Vector3(-0.22, 0.45, 0.85)},
@@ -63,6 +65,7 @@ static func apply(model: Node3D, pose_name: String, seconds := 0.7) -> void:
 	var goal := rest_pos
 	match spec.get("hip", ""):
 		"kneel": goal.y += (height - knee + 0.05) - height
+		"bench": goal.y += knee + 0.06 - height
 		"sit": goal.y += 0.17 - height
 	var start := sk.get_bone_pose_position(hips)
 	tween.tween_method(func(k: float) -> void: sk.set_bone_pose_position(hips, start.lerp(goal, k)), 0.0, 1.0, seconds)

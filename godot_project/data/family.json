@@ -1,12 +1,18 @@
 {
-  "mother": {"name": "Mother", "model": "young_adult", "pos": [-15.3, 0, -12.5], "yaw": 20, "female": true, "top": "#3f5d7a", "scarf": "#e9dcc6",
-    "lines": ["Say Bismillah before you eat, and Alhamdulillah after.", "Your grandfather lights up when you greet him first.", "When you hear the adhan, leave what is in your hands."]},
-  "father": {"name": "Father", "model": "adult", "pos": [14.6, 0, -8.6], "yaw": 160, "top": "#eadfc8", "trim": "#1f7a78", "pants": "#cdbf9f", "kufi": "#f4efe4",
-    "lines": ["Stand straight in the row, shoulder to shoulder.", "Do not hurry your sujud. Let every limb be still.", "Honest scales weigh more than gold, my dear."]},
-  "grandfather": {"name": "Grandfather", "model": "elder", "pos": [-12.2, 0, 9.0], "yaw": 150, "kufi": "#7a4e45",
-    "lines": ["I was your age when this whole street was fields.", "A good word is charity. It costs nothing and it lasts.", "Fajr is hard for the young and sweet for the old."]},
-  "yusuf": {"name": "Yusuf", "model": "child", "pos": [-14.0, 0, 15.0], "yaw": 150, "top": "#5c8a4e", "trim": "#e9b44c", "pants": "#6b5a45", "kufi": "#f4efe4",
-    "lines": ["Race you to the swings!", "A cat followed me all the way home yesterday.", "My father comes home before Eid, inshaAllah."]},
-  "worker": {"name": "Road worker", "model": "adult", "pos": [28.6, 0, 1.6], "yaw": 250, "top": "#e8762c", "trim": "#e6e04a", "pants": "#3d4654",
-    "lines": ["Mind the edge there, it is deep.", "Three children, and all of them want new shoes.", "Assalamu alaykum, little neighbour."]}
+  "mother": {"name": "Mother", "model": "young_adult", "pos": [-15.3, 0, -12.5], "yaw": 20, "way": [[-14, -10.4], [-14, -7.8], [-14, -5]], "female": true, "top": "#3f5d7a", "scarf": "#e9dcc6",
+    "lines": ["Say Bismillah before you eat, and Alhamdulillah after.", "Your grandfather lights up when you greet him first.", "When you hear the adhan, leave what is in your hands."],
+    "day": [{"from": 9.5, "pos": [59.6, 0, 10.4], "yaw": 10, "way": [[59.6, 5]]}, {"from": 13.2, "base": true}, {"from": 16.2, "pos": [-14.4, 0, 22.4], "yaw": 240, "way": [[-15.6, 21.4], [-15.6, 5]]}, {"from": 17.7, "base": true}]},
+  "father": {"name": "Father", "model": "adult", "pos": [14.6, 0, -8.6], "yaw": 160, "way": [[14.6, -5]], "top": "#eadfc8", "trim": "#1f7a78", "pants": "#cdbf9f", "kufi": "#f4efe4",
+    "lines": ["Stand straight in the row, shoulder to shoulder.", "Do not hurry your sujud. Let every limb be still.", "Honest scales weigh more than gold, my dear."],
+    "day": [{"from": 7.2, "pos": [67, 0, 20.3], "yaw": 180, "way": [[63.5, 20.4], [63.5, 15.5], [61.8, 14.4], [61.8, 5]]}, {"from": 11.4, "base": true}, {"from": 13.3, "pos": [67, 0, 20.3], "yaw": 180, "way": [[63.5, 20.4], [63.5, 15.5], [61.8, 14.4], [61.8, 5]]}, {"from": 14.8, "base": true},
+      {"from": 16.4, "pos": [-15.6, 0, -11.0], "yaw": 40, "way": [[-14, -10.4], [-14, -7.8], [-14, -5]]}, {"from": 17.7, "base": true}, {"from": 20.4, "pos": [-15.6, 0, -11.0], "yaw": 40, "way": [[-14, -10.4], [-14, -7.8], [-14, -5]]}]},
+  "grandfather": {"name": "Grandfather", "model": "elder", "pos": [-12.2, 0, 9.0], "yaw": 150, "way": [[-12.2, 5]], "kufi": "#7a4e45",
+    "lines": ["I was your age when this whole street was fields.", "A good word is charity. It costs nothing and it lasts.", "Fajr is hard for the young and sweet for the old."],
+    "day": [{"from": 11.5, "pos": [16.6, 0, -9.0], "yaw": 200, "way": [[16.6, -5]]}, {"from": 13.0, "base": true}, {"from": 17.6, "pos": [16.6, 0, -9.0], "yaw": 200, "way": [[16.6, -5]]}, {"from": 20.2, "pos": [-18.6, 0, -10.7], "yaw": 90, "way": [[-14, -10.5], [-14, -7.8], [-14, -5]]}]},
+  "yusuf": {"name": "Yusuf", "model": "child", "pos": [-14.0, 0, 15.0], "yaw": 150, "way": [[-14, 5]], "top": "#5c8a4e", "trim": "#e9b44c", "pants": "#6b5a45", "kufi": "#f4efe4",
+    "lines": ["Race you to the swings!", "A cat followed me all the way home yesterday.", "My father comes home before Eid, inshaAllah."],
+    "day": [{"from": 7.8, "pos": [-56, 0, -11.5], "yaw": 0, "way": [[-56, -5]]}, {"from": 12.8, "base": true}, {"from": 16.3, "pos": [-56.5, 0, 56.4], "yaw": 200, "way": [[-56.5, 44.5]]}, {"from": 18.0, "base": true}, {"from": 20.0, "pos": [-51, 0, -45.2], "yaw": 0, "away": true, "way": [[-51, -44.5]]}]},
+  "worker": {"name": "Road worker", "model": "adult", "pos": [28.6, 0, 1.6], "yaw": 250, "way": [[28.6, 5]], "top": "#e8762c", "trim": "#e6e04a", "pants": "#3d4654",
+    "lines": ["Mind the edge there, it is deep.", "Three children, and all of them want new shoes.", "Assalamu alaykum, little neighbour."],
+    "day": [{"from": 0.0, "pos": [44.5, 0, 28], "yaw": 0, "away": true, "way": [[44.5, 27]]}, {"from": 6.6, "base": true}, {"from": 17.2, "pos": [44.5, 0, 28], "yaw": 0, "away": true, "way": [[44.5, 27]]}]}
 }

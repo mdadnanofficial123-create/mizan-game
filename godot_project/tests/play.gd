@@ -132,7 +132,7 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city"] else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people"] else 16.0
 	if plan == "start":
 		await start()
 		gs.clear_save()
@@ -145,6 +145,8 @@ func _initialize() -> void:
 		"objects": await objects()
 		"walk": await walk()
 		"city": await city()
+		"people": await strangers()
+		"paths": await paths()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -318,6 +320,108 @@ func dialogue() -> void:
 	await tap(KEY_2)
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
+
+## No wall, tree or post stands where people walk.
+func paths() -> void:
+	var g := current_scene
+	var c: Node3D = g.crowd
+	await settle()
+	# Static things on any pavement line would make people walk through them.
+	var blocked := []
+	var skip := [g.player.get_rid()]
+	for n: Node3D in c.everyone():
+		skip.append(n.body.get_rid())
+	for car: Dictionary in g.world.traffic.cars:
+		skip.append(car["node"].find_children("*", "AnimatableBody3D", true, false)[0].get_rid())
+	var ball := SphereShape3D.new()
+	ball.radius = 0.2
+	var map: AStar3D = c.paths.map
+	for i in map.get_point_ids():
+		for k in map.get_point_connections(i):
+			var a := map.get_point_position(i)
+			var b := map.get_point_position(k)
+			var side: Vector3 = Vector3(-(b - a).z, 0, (b - a).x).normalized() * 0.4
+			for step in int(a.distance_to(b) / 0.3):
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = ball
+				q.exclude = skip
+				q.transform.origin = a.move_toward(b, step * 0.3) + side + Vector3(0, 1.0, 0)
+				if not g.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+					var at := q.transform.origin.snappedf(1.0)
+					if not at in blocked:
+						blocked.append(at)
+	check(blocked.is_empty(), "pavements are clear %s" % str(blocked))
+
+## People keep apart and out of the way of cars, the family follows its day,
+## strangers answer a greeting and pray together after the adhan.
+func strangers() -> void:
+	var g := current_scene
+	var c: Node3D = g.crowd
+	await settle()
+	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
+	c.needed = Callable()
+	clock.running = false
+	g.player.global_position = Vector3(-20, 0.1, 15)
+	# The family follows its day.
+	clock.hour = 9.4
+	await physics_frame
+	await physics_frame
+	clock.hour = 9.51
+	var close := 0
+	var touched := 0
+	var moved := {}
+	var was := {}
+	for i in 4200:
+		await physics_frame
+		var out: Array = c.everyone().filter(func(n: Node3D) -> bool: return n.visible)
+		for n: Node3D in out:
+			moved[n] = float(moved.get(n, 0.0)) + n.global_position.distance_to(was.get(n, n.global_position))
+			was[n] = n.global_position
+			if n.crossing != null:
+				for car: Dictionary in g.world.traffic.cars:
+					var to: Vector3 = n.global_position - car["node"].position
+					if absf(to.dot(car["node"].basis.z)) < car["half"] and absf(to.dot(car["node"].basis.x)) < car["wide"]:
+						touched += 1
+		if i % 10 == 0:
+			for a in out.size():
+				for b in range(a + 1, out.size()):
+					if out[a].speed > 0.2 and out[b].speed > 0.2 and out[a].global_position.distance_to(out[b].global_position) < 0.3:
+						close += 1
+	var walkers: Array = c.strangers.filter(func(n: Node3D) -> bool: return not n.has_meta("post") and n.visible)
+	var stuck: Array = walkers.filter(func(n: Node3D) -> bool: return moved.get(n, 0.0) < 8.0)
+	check(walkers.size() >= 25 and stuck.is_empty(), "%d people walk about, %d stuck" % [walkers.size(), stuck.size()])
+	check(touched == 0, "no car touches a person (%d)" % touched)
+	check(close < 20, "people keep apart (%d of 420 looks)" % close)
+	var mother: Node3D = g.people["mother"]
+	for i in 3600:
+		if mother.route.is_empty():
+			break
+		await physics_frame
+	check(mother.global_position.distance_to(Vector3(59.6, 0, 10.4)) < 1.0, "Mother walked to the market (%s)" % mother.global_position)
+	# Greeting a stranger with E.
+	var who: Node3D = c.strangers[8]
+	g.player.global_position = who.global_position + Vector3(0.2, 0.1, 1.0)
+	for i in 6:
+		await physics_frame
+	check(g.player.focus == c.greeter, "a stranger can be greeted")
+	await tap(KEY_E)
+	await process_frame
+	check(popup.visible and popup.count == 1, "the stranger answers")
+	await settle()
+	# After the adhan.
+	g.player.global_position = Vector3(3, 0.1, 5)
+	clock.hour = 12.24
+	clock.running = true
+	var most := 0
+	var prayed := false
+	for i in 4800:
+		await physics_frame
+		most = maxi(most, c.jamaah.size())
+		if c.prayer_step >= 4:
+			prayed = true
+			break
+	var inside: Array = c.jamaah.filter(func(n: Node3D) -> bool: return g.world.is_indoors(n.global_position))
+	check(prayed and inside.size() >= 3, "%d of %d people pray in the masjid after the adhan" % [inside.size(), most])
 
 ## Traffic keeps moving, never overlaps, obeys red lights and stops for the player. The city lights up at night.
 func city() -> void:
