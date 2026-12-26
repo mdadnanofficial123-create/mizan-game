@@ -12,7 +12,7 @@ var path := PackedVector2Array()  # From the player to the goal, in metres on th
 var left := 0.0
 var turn := "straight"  # straight, left, right, back, or there
 var turn_in := 0.0
-var links: Array = []  # Every open road once, as [from, to].
+var links: Array = []  # Every open road once, as [from, to]. Empty until the game starts.
 var wait := 0.0
 var on: bool:
 	get: return goal != Vector3.INF
@@ -56,15 +56,9 @@ func _physics_process(delta: float) -> void:
 static func flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
-## The closest point on any road: [distance, point, road].
+## The closest point on any road: [distance, point, road, metres after its beginning].
 func _on_road(p: Vector2) -> Array:
-	var best := [INF, p, []]
-	for e: Array in links:
-		var q := Geometry2D.get_closest_point_to_segment(p, flat(Roads.at(e[0])), flat(Roads.at(e[1])))
-		var far := q.distance_to(p)
-		if far < best[0]:
-			best = [far, q, e]
-	return best
+	return Roads.net().closest(p)
 
 func road_far(at: Vector3) -> float:
 	if links.is_empty():
@@ -87,7 +81,9 @@ func find() -> void:
 		return
 	var middle: Array[Vector2] = []
 	if a[2] != b[2]:
-		middle = _over(a[1], a[2], b[1], b[2], wheels)
+		middle = _over(a, b, wheels)
+	else:
+		middle.assign(a[2].between(a[3], b[3]))
 	var out: Array[Vector2] = [here, a[1]]
 	out.append_array(middle)
 	out.append(b[1])
@@ -98,15 +94,20 @@ func find() -> void:
 			path.append(q)
 	_measure()
 
-## The shortest way from one road to another. Turning round costs something extra for a car.
-func _over(from: Vector2, road_a: Array, to: Vector2, road_b: Array, wheels: bool) -> Array[Vector2]:
+## The shortest way from one place on a road to another, both from _on_road(). Turning round costs something extra for a car.
+func _over(start_at: Array, end_at: Array, wheels: bool) -> Array[Vector2]:
+	var road_a: Roads.Graph.Way = start_at[2]
+	var road_b: Roads.Graph.Way = end_at[2]
 	var ahead := Vector2(sin(facing()), cos(facing()))
 	var cost := {}
 	var came := {}
 	var open_list: Array = []
-	for n: Vector2i in road_a:
+	for n: Vector2i in [road_a.a, road_a.b]:
 		var at := flat(Roads.at(n))
-		cost[n] = at.distance_to(from) + (45.0 if wheels and (at - from).normalized().dot(ahead) < -0.3 else 0.0)
+		var to_it: Vector2 = at - start_at[1]
+		if not road_a.straight and to_it != Vector2.ZERO:  # On a bend the road sets off another way than its end lies.
+			to_it = flat(road_a.heading(start_at[3])) * (-1.0 if n == road_a.a else 1.0)
+		cost[n] = (start_at[3] if n == road_a.a else road_a.long - start_at[3]) + (45.0 if wheels and to_it.normalized().dot(ahead) < -0.3 else 0.0)
 		open_list.append(n)
 	while not open_list.is_empty():
 		var best := 0
@@ -115,30 +116,36 @@ func _over(from: Vector2, road_a: Array, to: Vector2, road_b: Array, wheels: boo
 				best = i
 		var n: Vector2i = open_list[best]
 		open_list.remove_at(best)
-		for d in Roads.DIRS:
-			var m := n + d
-			if not Roads.open(n, m):
-				continue
-			var c: float = cost[n] + Roads.at(n).distance_to(Roads.at(m)) + (9.0 if came.has(n) and n - came[n] != d else 0.0)  # Fewer bends are easier to follow.
+		for m in Roads.neighbours(n):
+			var c: float = cost[n] + Roads.net().way(n, m).long
+			if came.has(n) and Roads.heading(came[n], n, Roads.length(came[n], n)).dot(Roads.heading(n, m)) < 0.8:
+				c += 9.0  # Fewer bends are easier to follow.
 			if c < float(cost.get(m, INF)) - 0.01:
 				cost[m] = c
 				came[m] = n
 				if not open_list.has(m):
 					open_list.append(m)
-	var last: Vector2i = road_b[0]
+	var last: Vector2i = road_b.a
 	var best_cost := INF
-	for n: Vector2i in road_b:
-		var c := float(cost.get(n, INF)) + flat(Roads.at(n)).distance_to(to)
+	for n: Vector2i in [road_b.a, road_b.b]:
+		var c: float = float(cost.get(n, INF)) + (end_at[3] if n == road_b.a else road_b.long - end_at[3])
 		if c < best_cost:
 			best_cost = c
 			last = n
 	var out: Array[Vector2] = []
 	if best_cost == INF:
 		return out
-	var walk: Variant = last
-	while walk != null:
-		out.push_front(flat(Roads.at(walk)))
-		walk = came.get(walk)
+	var stops: Array[Vector2i] = [last]
+	while came.has(stops[0]):
+		stops.push_front(came[stops[0]])
+	# The nodes, and between them the bends of the roads.
+	out.append_array(road_a.between(start_at[3], 0.0 if stops[0] == road_a.a else road_a.long))
+	for i in stops.size():
+		out.append(flat(Roads.at(stops[i])))
+		if i + 1 < stops.size():
+			var w := Roads.net().way(stops[i], stops[i + 1])
+			out.append_array(w.between(0.0, w.long))
+	out.append_array(road_b.between(0.0 if last == road_b.a else road_b.long, end_at[3]))
 	return out
 
 ## How far it still is, and what comes next.

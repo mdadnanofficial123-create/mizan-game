@@ -4,6 +4,7 @@ extends RefCounted
 ## The road lies 12 cm below the pavement, so that houses and people stay at the height they have in the present city.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Graph := preload("res://scripts/world/road_graph.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const DEEP := -0.12
 const KERB := 0.18
@@ -45,22 +46,8 @@ func key(p: Vector2) -> Vector2i:
 	return Vector2i((p / tile).floor())
 
 func _curve(line: Array) -> void:
-	var p := PackedVector2Array()
-	for q: Array in line:
-		p.append(Vector2(q[0], q[1]))
-	var out := PackedVector2Array()
-	for i in p.size() - 1:
-		var a := p[maxi(i - 1, 0)]
-		var d := p[mini(i + 2, p.size() - 1)]
-		var many := maxi(1, roundi(p[i].distance_to(p[i + 1]) / STEP))
-		for k in many:
-			out.append(p[i].cubic_interpolate_in_time(p[i + 1], a, d, float(k) / many, p[i].distance_to(p[i + 1]), -a.distance_to(p[i]) if i > 0 else -1.0, p[i].distance_to(p[i + 1]) + (p[i + 1].distance_to(d) if i + 2 < p.size() else 1.0)))
-	out.append(p[-1])
-	var m := PackedFloat32Array([0.0])
-	for i in out.size() - 1:
-		m.append(m[i] + out[i].distance_to(out[i + 1]))
-	curves.append(out)
-	marks.append(m)
+	curves.append(Graph.curve(line))
+	marks.append(Graph.measure(curves[-1]))
 
 func long(i: int) -> float:
 	return marks[i][-1]
@@ -73,26 +60,11 @@ func point(i: int, s: float) -> Vector2:
 func heading(i: int, s: float) -> Vector2:
 	return (point(i, s + 1.0) - point(i, s - 1.0)).normalized()
 
-## How far the junction reaches into each road: past the place where the edges of two neighbours meet, and round the corner.
 func _trim(n: int) -> void:
-	var list: Array = arms[n]
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["way"] as Vector2).angle() < (b["way"] as Vector2).angle())
-	for a: Dictionary in list:
-		a["trim"] = 1.5 if list.size() < 3 else 4.0
-	if list.size() > 1:
-		for i in list.size():
-			var a: Dictionary = list[i]
-			var b: Dictionary = list[(i + 1) % list.size()]
-			var turn := fposmod((a["way"] as Vector2).angle_to(b["way"]), TAU)
-			if turn > 2.9 or turn < 0.1:
-				continue
-			var hit: Variant = Geometry2D.line_intersects_line(right(a["way"]) * a["half"], a["way"], -right(b["way"]) * b["half"], b["way"])
-			if hit != null:
-				var round_ := maxf(a["walk"], b["walk"]) + 1.6
-				a["trim"] = maxf(a["trim"], (hit as Vector2).dot(a["way"]) + round_)
-				b["trim"] = maxf(b["trim"], (hit as Vector2).dot(b["way"]) + round_)
-	for a: Dictionary in list:
-		a["trim"] = minf(a["trim"], long(a["edge"]) * 0.46)
+	for a: Dictionary in arms[n]:
+		a["long"] = long(a["edge"])
+	Graph.trim(arms[n])
+	for a: Dictionary in arms[n]:
 		trims[a["edge"]][a["end"]] = a["trim"]
 
 ## Shares a road between the tiles it runs through.

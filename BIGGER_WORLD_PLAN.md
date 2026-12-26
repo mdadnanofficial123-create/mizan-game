@@ -1,7 +1,7 @@
 # The bigger world: plan
 
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
-districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) is approved by the user as well
+districts, desert and names stand. Step 1 of part 8 is built; step 2 is next. The layout of Mecca (part 10) is approved by the user as well
 ("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
@@ -203,11 +203,34 @@ The island is built from the same pieces as the city, through the same functions
 Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
 and fails when one kind is missing.
 
+### Step 1: built and tested, 27 December 2026
+
+`scripts/world/road_graph.gd` holds roads as lines that may bend and meet at any angle; `roads.gd` answers from it with the same functions
+as before. Traffic, the guide, police (parking), the director, halls and the lights for the player's car use it.
+
+- **City unchanged.** Old and new code were recorded and compared: every road and lane, 60 s of 32 cars, the poles of all lights, walkers' routes and
+  300 routes of the guide, for the neighbourhood and for the whole city. No difference above 2 mm.
+- **Roads of the island.** `tests/roads.gd` reads all 1,419 roads from `streets.json` (about 0.1 s) and lets traffic and the guide loose in Crescent
+  Heights and around Glass Bay: cars stay on their lanes, turns stay on the tarmac, nothing jumps or stands in anything else. The guide finds the way to six districts in about 25 ms.
+- **Bots.** `city`, `drive`, `travel`, `motor`, `guide`, `paths`, `rides` and `save` pass, and all scripts load. The other bots have not run on this change.
+- **Not tested.** No bot checks the fine for the player who runs a red light, though that code changed a little. The proof scene of part 6 shares its curves with the new net now and was not driven again.
+- The island is used by the test only. **Nothing in the game shows or uses the island yet.**
+
+Different from the plan, and still open:
+
+- Pavements and the building of streets (`pavements.gd`, `streets.gd`) still know only straight roads of the grid. They come with step 2, together with the ground they need.
+- 39 pairs of junctions are joined by two different roads. The second one gets a node in its middle, because a road is known by its two ends.
+- A few streets leave a junction almost side by side. No junction reaches farther than 24 m into a road, and traffic takes no hairpins. Such corners need a look when their tile is built.
+- Cars that are far away move to a random road of the whole net. On the island few of these lie near the player, so only 8 to 14 cars were within 110 m, against 22 in the city.
+  Step 2 must choose among near roads.
+- Setting up all traffic lights of the island at once takes about 0.3 s. In step 2 they belong to the tiles.
+
 ## 9. Risks
 
 - **Sameness.** Nearly 5,000 buildings from one kit can look alike. Each district needs a few forms of its own and hand-made landmarks.
 - **Emptiness.** Land without anything to do is worse than none. A district opens only with shops, people and some errands in it.
 - **Bots.** Many tests know places by coordinates and expect everything to be loaded. They need a way to ask for a tile.
+- **Not tested.** No bot checks the fine for the player who runs a red light, though that code changed a little. The proof scene of part 6 shares its curves with the new net now and was not driven again.
 - **Other work.** Physics, people, vehicles and sound are changed in other sessions at the same time. Step 1 touches files they use, so it needs a moment
   when they are merged.
 
