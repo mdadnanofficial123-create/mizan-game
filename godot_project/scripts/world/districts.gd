@@ -42,6 +42,11 @@ static func _row(w: Node3D, c: Vector3, wide: float, deep: float, side: int, hig
 		Rooms.build(w, c + Vector3(i * wide, 0, 0), wide - 0.25, deep, side, info)
 
 static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34")) -> void:
+	w.fronts.append({"at": pos, "yaw": yaw})
+	w.hung.append([w.fronts[-1], color])  # Set into the wall by Facade.hang(), when all the walls are known.
+
+## A plain door on a wall that is not made of sections.
+static func flat_door(w: Node3D, pos: Vector3, yaw: float, color: Color) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation.y = yaw
@@ -49,7 +54,6 @@ static func _door(w: Node3D, pos: Vector3, yaw: float, color := Color("6f4d34"))
 	Kit.box(n, Vector3(1.2, 2.2, 0.08), Vector3(0, 1.1, 0.05), Kit.mat(color))
 	Kit.box(n, Vector3(1.5, 0.1, 0.8), Vector3(0, 2.4, 0.4), Kit.mat(Color("cfc9bd")))
 	Kit.box(n, Vector3(1.6, 0.14, 0.6), Vector3(0, 0.07, 0.35), Kit.mat(Color("bdb7ab")))
-	w.fronts.append({"at": pos, "yaw": yaw})
 
 ## North-west: older flats round a shared yard, reached by alleys.
 static func _garden_street(w: Node3D) -> void:

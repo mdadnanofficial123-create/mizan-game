@@ -396,6 +396,17 @@
     "notes": "Windows, balconies, coolers and flower boxes of all houses. Made with tools/blender/pieces.py, source tools/blender/pieces.blend. Own work"
   },
   {
+    "id": "wall_sections",
+    "blender_name": "modern_near ... office_far",
+    "export_path": "godot_project/assets/ready/building/bays.glb",
+    "dimensions_m": [
+      2.6,
+      3.1,
+      0.3
+    ],
+    "notes": "Wall sections of all houses: windows, balcony doors, front doors, shutters, shop fronts, glass. Made with tools/blender/bays.py, source tools/blender/bays.blend. Own work"
+  },
+  {
     "id": "vehicles",
     "blender_name": "body, body_glass, driver, wheel0...",
     "export_path": "godot_project/assets/ready/vehicles/*.glb",

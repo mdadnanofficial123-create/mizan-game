@@ -40,6 +40,7 @@ var spawn := Vector3(-20.0, 0.1, -16.4)
 var rooms: Array[Rect2] = []
 var blocks := []  # Closed buildings: {at, size}. halls.gd gives each of them a way in.
 var signs := []  # Boards with writing: {pos, yaw, size, text, both}.
+var hung := []  # Those doors with their colour, until they are set into a wall.
 var fronts := []  # Their front doors: {at, yaw, high, kind}.
 var halls := {}  # The insides that they share, by kind.
 var insides := {}  # Named places inside rooms with a purpose, by room: {what: [{pos, yaw}]}.
@@ -64,6 +65,7 @@ var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop
 var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),
 	"Fuel station": Vector2(63, -60), "East Side": Vector2(63.7, -19.5), "Market": Vector2(63.7, 17), "City Park": Vector2(-24, 57), "Football pitch": Vector2(-62.5, 66), "Library": Vector2(20, 66), "Garden Street": Vector2(-63, -63), "Riverside": Vector2(0, 97)}
 var panes: Array[Transform3D] = []
+var bays := []  # Sections of wall: [kind, place, colour of the trimmings, colour of the wall, texture of the wall]
 var porches := []  # Balconies: [kind, place, colour]
 var pane_looks := []  # Beside `panes`: [style, colour of the house, whether people come near]
 var rng := RandomNumberGenerator.new()
@@ -314,14 +316,17 @@ func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1, tone := Color(
 			y += step
 
 func _windows() -> void:
+	var before := get_child_count()
+	Facade.hang(self)
+	merge_since(before)
 	Facade.windows(self, panes, pane_looks)
 
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
-	Kit.box(self, size, c + Vector3(0, size.y / 2.0, 0), Kit.mat(color), solid)
-	var near := solid or c.length() < 200.0
-	_panes(c, size, 1.7, 3.1, color, near)
-	if near:
-		Facade.dress(self, c, size, color)
+	if size.y >= 2.6 and (solid or c.length() < 200.0):
+		Massing.build(self, c, size, color, "plain", true, 0.0, solid)
+	else:
+		Kit.box(self, size, c + Vector3(0, size.y / 2.0, 0), Kit.mat(color), solid)
+		_panes(c, size, 1.7, 3.1, color, false)
 	if c.y == 0.0:
 		_map(c, Vector2(size.x, size.z), Color("8d8a84"))
 		if solid:

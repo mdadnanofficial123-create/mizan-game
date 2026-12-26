@@ -23,6 +23,7 @@ static func trim_of(tone: Color) -> Color:
 # --- Windows -----------------------------------------------------------------
 
 static func windows(w: Node3D, panes: Array, looks: Array) -> void:
+	draw_bays(w)
 	var glass := {}
 	var frames := {}
 	var extras := {}
@@ -94,56 +95,110 @@ static func unit(style: Variant, plain := false) -> ArrayMesh:
 		file.free()
 	return _units["%s_%s" % [style, "far" if plain else "near"]]
 
-# --- Walls and roofs ---------------------------------------------------------
+# --- Sections of wall ---------------------------------------------------------
 
-## Ledges, a cornice, corner stones and rain pipes for a plain block of a house.
-static func dress(w: Node3D, c: Vector3, size: Vector3, tone: Color) -> void:
-	if size.y < 2.5:
+const DEEP := 0.2  # How far the glass lies behind the face of the wall. As T in tools/blender/bays.py.
+const STYLES := ["modern", "classic", "shutters", "arched", "grille"]
+## Where the glass of a section is: middle in x and y, and its size against a plain window.
+const GLASS := {"door": [0.0, -0.355, 1.0, 1.473], "glass": [0.0, 0.08, 1.8, 1.547], "office": [0.0, 0.03, 1.714, 1.187], "low_window": [0.0, 0.0, 0.786, 0.827], "shop": [0.0, -0.19, 1.629, 1.24]}
+static var _bays := {}
+
+## One window and the wall round it, or a door, a shutter, a field of a glass front. `place` is the middle of the window on the
+## wall behind, and its basis may be stretched to fit the front.
+static func bay(w: Node3D, kind: String, place: Transform3D, tone: Color, skin: int) -> void:
+	w.bays.append([kind, place, trim_of(tone), tone, skin, -1])
+	var at: Array = [0.0, 0.0, 1.0, 1.0]
+	if kind.ends_with("_door"):
+		at = GLASS["door"]
+	elif kind.begins_with("shop"):
+		at = GLASS["shop"]
+	elif GLASS.has(kind):
+		at = GLASS[kind]
+	elif not kind in STYLES:
 		return
-	var luck := absi(hash(Vector2i(c.x, c.z)))
-	var trim := Kit.mat(trim_of(tone))
-	var ring := func(y: float, high: float, out: float) -> void:
-		Kit.box(w, Vector3(size.x + out * 2.0, high, size.z + out * 2.0), c + Vector3(0, y, 0), trim).set_meta("skin", 1)
-	ring.call(size.y - 0.10, 0.16, 0.30)
-	ring.call(size.y - 0.25, 0.14, 0.20)
-	ring.call(size.y - 0.38, 0.12, 0.10)
-	if c.y > 0.0:
-		ring.call(0.08, 0.16, 0.10)
-	elif size.y > 6.0:
-		ring.call(3.22, 0.16, 0.13)
-		ring.call(3.10, 0.08, 0.07)
-	if size.y > 9.0 and luck % 3 != 0:
-		var y := 6.32
-		while y < size.y - 2.0:
-			ring.call(y, 0.09, 0.05)
-			y += 3.1
-	# Dentils under the cornice of older houses.
-	if luck % 3 == 1:
-		for side in 4:
-			var turn := Basis(Vector3.UP, side * PI / 2.0)
-			var wide := size.x if side % 2 == 0 else size.z
-			var deep := size.z if side % 2 == 0 else size.x
-			var count := int(wide / 0.55)
-			for i in count:
-				var mi := Kit.box(w, Vector3(0.18, 0.14, 0.16), c + turn * Vector3((i - (count - 1) / 2.0) * 0.55, size.y - 0.50, deep / 2.0 + 0.08), trim)
-				mi.basis = turn
-				mi.set_meta("skin", 1)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			var corner := c + Vector3(sx * size.x / 2.0, 0, sz * size.z / 2.0)
-			if luck % 2 == 0:  # Corner stones, long and short in turn.
-				var y := 0.2 if c.y > 0.0 else 1.1
-				var i := 0
-				while y < size.y - 0.75:
-					var long := 0.62 if i % 2 == 0 else 0.40
-					var short := 0.40 if i % 2 == 0 else 0.62
-					Kit.box(w, Vector3(long, 0.36, short), corner + Vector3(-sx * (long / 2.0 - 0.05), y + 0.18, -sz * (short / 2.0 - 0.05)), trim).set_meta("skin", 1)
-					y += 0.40
-					i += 1
-	# Rain pipes.
+	w.bays[-1][5] = w.panes.size()
+	w.panes.append((place * Transform3D(Basis.IDENTITY, Vector3(at[0], at[1], 0))).scaled_local(Vector3(at[2], at[3], 1.0)))
+	w.pane_looks.append([MODERN, tone, false])
+
+static func bay_mesh(kind: String, plain: bool) -> ArrayMesh:
+	if _bays.is_empty():
+		var file := (load("res://assets/ready/building/bays.glb") as PackedScene).instantiate()
+		for mi: MeshInstance3D in file.find_children("*", "MeshInstance3D", true, false):
+			_bays[String(mi.name)] = mi.mesh
+		file.free()
+	return _bays["%s_%s" % [kind, "far" if plain else "near"]]
+
+## Every front door takes the place of the nearest section on the ground floor, so that each door in a wall can be opened.
+static func hang(w: Node3D) -> void:
+	var low: Array = w.bays.filter(func(b: Array) -> bool: return b[1].origin.y < 2.6)
+	var gone := []
+	for d: Array in w.hung:
+		var f: Dictionary = d[0]
+		var out := Vector3(sin(f["yaw"]), 0, cos(f["yaw"]))
+		var best := []
+		var score := 2.2
+		for b: Array in low:
+			var t: Transform3D = b[1]
+			var way: Vector3 = f["at"] - t.origin
+			way.y = 0.0
+			if b[0].begins_with("entry") or t.basis.z.normalized().dot(out) < 0.95 or absf(way.dot(out)) > 0.6 or way.length() > score:
+				continue
+			score = way.length()
+			best = b
+		if best.is_empty():
+			w.Districts.flat_door(w, f["at"], f["yaw"], d[1])
+			continue
+		best[0] = "entry_green" if (d[1] as Color).g > (d[1] as Color).r else "entry_wood"
+		f["at"] = Vector3(best[1].origin.x, f["at"].y, best[1].origin.z) + out * (DEEP - 0.02)
+		if best[5] >= 0:
+			gone.append(best[5])
+	gone.sort()
+	gone.reverse()
+	for i: int in gone:
+		w.panes.remove_at(i)
+		w.pane_looks.remove_at(i)
+	w.hung.clear()
+
+static func draw_bays(w: Node3D) -> void:
+	# Close by with all the detail; from there on the light version, which also makes the shadows close by.
+	for pass_: Array in [[24.0, false, 0.0, NEAR], [70.0, true, NEAR, 190.0], [70.0, true, 0.0, NEAR]]:
+		var plain: bool = pass_[1]
+		var shadow: bool = plain and pass_[2] == 0.0
+		var groups := {}
+		for b: Array in w.bays:
+			var o: Vector3 = (b[1] as Transform3D).origin
+			(groups.get_or_add([Vector2i(floori(o.x / pass_[0]), floori(o.z / pass_[0])), b[0]], []) as Array).append(b)
+		for key: Array in groups:
+			var list: Array = groups[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = bay_mesh(key[1], plain)
+			mm.instance_count = list.size()
+			for i in list.size():
+				var trim: Color = list[i][2]
+				var wall: Color = list[i][3]
+				mm.set_instance_transform(i, list[i][1])
+				mm.set_instance_color(i, trim)
+				mm.set_instance_custom_data(i, Color(wall.r / maxf(trim.r, 0.02), wall.g / maxf(trim.g, 0.02), wall.b / maxf(trim.b, 0.02), list[i][4]))
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = mm
+			node.material_override = Kit.worn(Kit.painted(0.9))
+			node.visibility_range_begin = pass_[2]
+			node.visibility_range_begin_margin = 2.0 if pass_[2] > 0.0 else 0.0
+			node.visibility_range_end = pass_[3]
+			node.visibility_range_end_margin = 20.0 if plain and not shadow else 2.0
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if plain and not shadow:
+				node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			w.add_child(node)
+
+## Rain pipes for a plain block of a house.
+static func pipes(w: Node3D, c: Vector3, size: Vector3, tone: Color) -> void:
 	var metal := Kit.mat(tone.darkened(0.25), 0.5)
 	for s: float in [-1.0, 1.0]:
-		var p := c + Vector3(s * (size.x / 2.0 - 0.95), 0, s * (size.z / 2.0 + 0.09))
+		var p := c + Vector3(s * (size.x / 2.0 - 0.25), 0, s * (size.z / 2.0 + 0.08))
 		Kit.limb(w, p + Vector3(0, 0.15, 0), p + Vector3(0, size.y - 0.45, 0), 0.05, 0.05, metal, 8)
 		Kit.box(w, Vector3(0.24, 0.24, 0.18), p + Vector3(0, size.y - 0.55, 0), metal)
 		var y := 1.6

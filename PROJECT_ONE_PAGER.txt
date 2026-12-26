@@ -193,6 +193,10 @@ WHAT WORKS TODAY
   Interiors belong to the building work (user, 26 December 2026): furniture and all things indoors remade as realistic Blender models,
   and the big empty rooms made smaller, divided or filled with things that belong there.
   Vehicles are modelled from scratch, because the present ones are too basic. Only size and driving stay.
+- Built 26 December: houses are put together from wall sections modelled in Blender (tools/blender/bays.py): windows set back in the
+  wall in 5 styles, balcony doors, front doors, roller shutters, barred windows, office and glass fronts. Every front door in such a wall
+  is a real one. 121-146 fps in most places, 97 at two crossings near the start. Still to come: the blank ground-floor walls
+  of shops, their shop fronts, the roofs, the insides, and special buildings (masjid, station, airport).
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
   doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. Human models with MPFB come after that.

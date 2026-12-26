@@ -2,8 +2,8 @@ extends SceneTree
 ## Pictures of whole buildings and streets, always from the same places, to compare versions.
 ## godot --path godot_project --resolution 1280x720 -s tests/blocks.gd    Env: SHOT_DIR, TAG, ONLY (numbers)
 
-const VIEWS := [[Vector3(-10, 1.7, 30), Vector3(-34, 7, 12)], [Vector3(10, 1.7, -30), Vector3(40, 9, -52)], [Vector3(42, 1.7, 0), Vector3(66, 9, 24)], [Vector3(84, 1.7, 40), Vector3(108, 10, 64)],
-	[Vector3(-84, 1.7, -78), Vector3(-104, 4, -100)], [Vector3(-42, 1.7, 48), Vector3(-66, 8, 66)], [Vector3(2, 1.7, 84), Vector3(24, 12, 110)], [Vector3(126, 1.7, 0), Vector3(150, 16, -24)], [Vector3(0, 32, 40), Vector3(60, 4, 90)]]
+const VIEWS := [[Vector3(35, 1.7, 40), Vector3(66, 7, 24)], [Vector3(44, 1.7, -36), Vector3(24, 6, -62)], [Vector3(42, 1.7, 0), Vector3(66, 9, 24)], [Vector3(84, 1.7, 40), Vector3(108, 7, 64)],
+	[Vector3(-84, 1.7, -78), Vector3(-104, 4, -100)], [Vector3(-3, 1.7, 40), Vector3(-30, 5, 20)], [Vector3(124, 1.7, 8), Vector3(108, 7, 24)], [Vector3(126, 1.7, 0), Vector3(150, 16, -24)], [Vector3(0, 32, 40), Vector3(60, 4, 90)]]
 
 func _initialize() -> void:
 	await process_frame

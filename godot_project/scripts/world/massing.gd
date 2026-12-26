@@ -25,7 +25,7 @@ static var last_shape := ""
 
 ## `kind` is a list in SHAPES or the name of one shape. `near` is false for the far city: no small pieces there.
 ## `ground` is how high the full plot is built over before the shape begins.
-static func build(w: Node3D, c: Vector3, size: Vector3, color: Color, kind: String, near := true, ground := -1.0) -> void:
+static func build(w: Node3D, c: Vector3, size: Vector3, color: Color, kind: String, near := true, ground := -1.0, solid := true) -> void:
 	var luck := absi(hash(Vector2i(roundi(c.x * 2.0), roundi(c.z * 2.0))) * 7 + 3)
 	var shape: String = SHAPES[kind][luck % SHAPES[kind].size()] if SHAPES.has(kind) else kind
 	var h := size.y
@@ -39,11 +39,7 @@ static func build(w: Node3D, c: Vector3, size: Vector3, color: Color, kind: Stri
 		g = 3.4 if c.y == 0.0 and h > 5.5 else 0.0
 	var parts := _parts(shape, size, g, luck)
 	for p: Dictionary in parts:
-		_part(w, c, p, size, color, luck, near)
-	if near and shape in ["hip", "vault"]:
-		pass
-	if near and c.y == 0.0 and h > 6.0 and not shape in ["round", "chamfer", "hex"]:
-		Kit.box(w, Vector3(size.x + 0.12, 0.7, size.z + 0.12), c + Vector3(0, 0.35, 0), Kit.mat(Color("8f8a81")))
+		_part(w, c, p, size, color, luck, near, solid)
 
 # --- Outlines ----------------------------------------------------------------
 
@@ -171,13 +167,15 @@ static func _parts(shape: String, size: Vector3, g: float, luck: int) -> Array:
 			out.append({"poly": _rect(-hx + 1.7, -hz + 1.7, hx - 1.7, hz - 1.7), "y0": maxf(top, 0.0), "y1": h - 0.25, "roof": "none"})
 			out.append({"poly": all, "y0": h - 0.35, "y1": h, "roof": "flat", "blind": true, "columns": maxf(top, 0.0)})
 			return out
+		"plain":
+			return [{"poly": all, "y0": 0.0, "y1": h, "roof": "none"}]
 		"hip", "vault", "dome", "domes", "room":
 			return [{"poly": all, "y0": 0.0, "y1": h, "roof": shape}]
 	return [{"poly": all, "y0": 0.0, "y1": h, "roof": "flat"}]
 
 # --- One part ----------------------------------------------------------------
 
-static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Color, luck: int, near: bool) -> void:
+static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Color, luck: int, near: bool, solid := true) -> void:
 	var poly: PackedVector2Array = p["poly"]
 	var y0: float = p["y0"]
 	var y1: float = p["y1"]
@@ -186,23 +184,46 @@ static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Co
 	if Geometry2D.is_polygon_clockwise(poly):
 		poly.reverse()
 	var walls := Kit.mat(color)
-	prism(w, c, poly, y0, y1, walls, near, Kit.mat(Color("a9a49a").lerp(color, 0.2)))
+	var roof_mat := Kit.mat(Color("a9a49a").lerp(color, 0.2))
+	# Close to the player the wall is put together from sections, with the windows set back in it.
+	var inner := PackedVector2Array()
+	if near and not p.has("blind") and p["roof"] != "cap" and y1 - y0 >= 2.6:
+		var all := Geometry2D.offset_polygon(poly, -Facade.DEEP, Geometry2D.JOIN_MITER)
+		if all.size() == 1:
+			inner = all[0]
+			if Geometry2D.is_polygon_clockwise(inner):
+				inner.reverse()
+	if inner.is_empty():
+		prism(w, c, poly, y0, y1, walls, near and solid, roof_mat)
+	else:
+		var skin := Kit.skin_for(color, 0.9, false, Vector3(9, 9, 9))
+		prism(w, c, inner, y0, y1, walls, false)
+		w.get_child(w.get_child_count() - 1).set_meta("skin", skin)
+		_lid(w, c, poly, y1, roof_mat)
+		if c.y + y0 > 0.0:
+			_lid(w, c, poly, y0, roof_mat, Vector3.DOWN)
+		if solid:
+			_solid(w, c, poly, y0, y1)
+		_sections(w, c, poly, y0, y1, color, skin, walls)
 	var trim := Kit.mat(Facade.trim_of(color))
-	if not p.has("blind"):
+	if not p.has("blind") and inner.is_empty():
 		_windows(w, c, poly, y0, y1, color, near)
 	if not near:
 		_roof(w, c, poly, y1, p["roof"], color, luck, false)
 		return
 	if y1 - y0 > 2.4 and p["roof"] != "cap":
 		moulding(w, c, poly, y1, CORNICE, trim)
-		var y := y0 + 3.22
+		var step: float = _floors(y1 - y0)[1] if not inner.is_empty() else STEP
+		var y := y0 + step + 0.12
 		var every := 1 if luck % 3 != 0 else 100
 		var i := 0
 		while y < y1 - 2.0:
 			if i == 0 or every == 1:
 				moulding(w, c, poly, y, BAND if i == 0 else STRING, trim)
-			y += STEP
+			y += step
 			i += 1
+		if poly.size() == 4 and luck % 2 == 1 and p["roof"] in ["flat", "none"] and size.x * size.z < _area(poly) * 1.05:
+			Facade.pipes(w, c, Vector3(size.x, y1, size.z), color)
 		if poly.size() == 4 and luck % 2 == 0:
 			_corner_stones(w, c, poly, y0 if y0 > 0.0 else 0.8, y1 - 0.6, trim)
 	if p.has("fins"):
@@ -212,6 +233,125 @@ static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Co
 	if p.has("columns"):
 		_colonnade(w, c, poly, p["columns"], y0, trim)
 	_roof(w, c, poly, y1, p["roof"], color, luck, true)
+
+## How many floors of windows fit in a height, and how high each is.
+static func _floors(h: float) -> Array:
+	var rows := maxi(1, ceili((h - 2.61) / STEP))
+	return [rows, minf(STEP, h / rows)]
+
+static func _area(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in poly.size():
+		sum += poly[i].cross(poly[(i + 1) % poly.size()])
+	return absf(sum) / 2.0
+
+## A flat sheet over an outline.
+static func _lid(w: Node3D, c: Vector3, poly: PackedVector2Array, y: float, m: Material, way := Vector3.UP) -> void:
+	var v := PackedVector3Array()
+	var idx := Geometry2D.triangulate_polygon(poly)
+	for i in range(0, idx.size(), 3):
+		var t := [poly[idx[i]], poly[idx[i + 1]], poly[idx[i + 2]]]
+		if ((t[1] - t[0]).cross(t[2] - t[0]) < 0.0) == (way.y > 0.0):
+			t.reverse()
+		for k: Vector2 in t:
+			v.append(Vector3(k.x, y, k.y))
+	var n := PackedVector3Array()
+	n.resize(v.size())
+	n.fill(way)
+	Kit.put(w, Kit.shaped(v, n), m, c).set_meta("skin", 2)
+
+## What people and cars run into: the outline, a floor and a roof, without any of the small things.
+static func _solid(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float, y1: float) -> void:
+	var v := PackedVector3Array()
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		for p: Vector3 in [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y1, b.y), Vector3(a.x, y0, a.y), Vector3(b.x, y1, b.y), Vector3(a.x, y1, a.y)]:
+			v.append(p)
+	for k: int in Geometry2D.triangulate_polygon(poly):
+		v.append(Vector3(poly[k].x, y1, poly[k].y))
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(v)
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	var body := StaticBody3D.new()
+	body.position = c
+	body.add_child(cs)
+	w.add_child(body)
+
+## Covers a wall with sections of one window and one floor each, as modelled in Blender. Only what is left at sharp corners and
+## under the roof is plain wall.
+static func _sections(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float, y1: float, tone: Color, skin: int, walls: Material) -> void:
+	var house := absi(hash(Vector2i(roundi(c.x), roundi(c.z))))
+	var style: String = Facade.STYLES[Facade.style_for(c)]
+	var tall := y1 - y0 > 12.0
+	if tall:
+		style = ["glass", "glass", "office", style][house % 4]
+	var floors := _floors(y1 - y0)
+	var rows: int = floors[0]
+	var step: float = floors[1]
+	var many: int = [0, 2, 3, 4, 0, 3][absi(hash(Vector2i(roundi(c.x) + 5, roundi(c.z)))) % 6]
+	var street := c.y + y0 < 0.1
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var count := poly.size()
+	for i in count:
+		var a := poly[i]
+		var b := poly[(i + 1) % count]
+		var long := a.distance_to(b)
+		var d := (b - a) / long
+		var out := Vector3(d.y, 0, -d.x)
+		var before := (a - poly[(i - 1 + count) % count]).normalized()
+		var after := (poly[(i + 2) % count] - b).normalized()
+		var m0 := 0.5 if d.dot(before) < 0.8 else 0.0
+		var m1 := 0.5 if d.dot(after) < 0.8 else 0.0
+		var room := long - m0 - m1
+		var many_x := maxi(1 if room > 1.35 else 0, roundi(room / 2.6))
+		var wide := minf(room / maxi(many_x, 1), 3.1)
+		if many_x > 0:  # What is too wide for the sections goes to the corners.
+			var rest := (room - wide * many_x) / 2.0
+			m0 += rest
+			m1 += rest
+		var plain := func(x0: float, x1: float, low: float, high: float) -> void:
+			if x1 - x0 < 0.01 or high - low < 0.01:
+				return
+			var p := a + d * x0
+			var q := a + d * x1
+			var t := [Vector3(p.x, low, p.y), Vector3(q.x, low, q.y), Vector3(q.x, high, q.y), Vector3(p.x, high, p.y)]
+			var order := [0, 1, 2, 0, 2, 3]
+			if ((t[2] as Vector3) - t[0]).cross((t[1] as Vector3) - t[0]).dot(out) < 0.0:
+				order.reverse()
+			for k: int in order:
+				v.append(t[k])
+				n.append(out)
+		if many_x == 0:
+			plain.call(0.0, long, y0, y1)
+			continue
+		plain.call(0.0, m0, y0, y1)
+		plain.call(long - m1, long, y0, y1)
+		plain.call(m0, long - m1, y0 + step * rows, y1)
+		var grid := Basis(Vector3.UP.cross(out), Vector3.UP, out).scaled_local(Vector3(wide / 2.6, step / STEP, 1.0))
+		var luck := absi(hash(Vector3i(roundi(c.x), roundi(c.z), i)))
+		for row in rows:
+			var y := y0 + step * row + 1.7 * step / STEP
+			for k in many_x:
+				var p := a + d * (m0 + wide * (k + 0.5))
+				var place := Transform3D(grid, c + Vector3(p.x, y, p.y) - out * (Facade.DEEP - 0.02))
+				var own := absi(hash(Vector3i(luck % 1000, k, row)))
+				var kind := style
+				if street and row == 0:
+					kind = ["low_window", "low_window", "shutter", "low_window", "blank"][own % 5]
+				elif not tall and many > 0 and long > 4.0 and c.y + y > 3.6 and (k + luck) % many == 0:
+					kind = style + "_door"
+					w.porches.append(["lived" if own % 3 == 0 else "balcony", Transform3D(grid.orthonormalized(), place.origin + out * (Facade.DEEP - 0.02) - Vector3(0, 1.45 * step / STEP, 0)), Facade.trim_of(tone)])
+				elif not tall and c.y + y > 3.0 and own % 9 == 0:
+					w.porches.append(["cooler", Transform3D(grid.orthonormalized(), place.origin + out * (Facade.DEEP + 0.24) - Vector3(0, 1.22, 0)), Color.WHITE])
+				elif not tall and c.y + y > 3.0 and own % 9 == 1:
+					w.porches.append(["flowers", Transform3D(grid.orthonormalized(), place.origin + out * (Facade.DEEP + 0.13) - Vector3(0, 0.66, 0)), Color.WHITE])
+				Facade.bay(w, kind, place, tone, skin)
+	if v.size() > 0:
+		Kit.put(w, Kit.shaped(v, n), walls, c).set_meta("skin", skin)
 
 ## Walls round an outline, with a lid. Where the outline bends only a little, the wall is smooth.
 static func prism(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float, y1: float, m: Material, solid: bool, lid: Material = null) -> void:
@@ -357,8 +497,8 @@ static func _corner_stones(w: Node3D, c: Vector3, poly: PackedVector2Array, low:
 		var y := low
 		var i := 0
 		while y < high - 0.36:
-			var long := 0.62 if i % 2 == 0 else 0.40
-			var short := 1.02 - long
+			var long := 0.54 if i % 2 == 0 else 0.36
+			var short := 0.90 - long
 			Kit.box(w, Vector3(long, 0.36, short), c + Vector3(p.x - s.x * (long / 2.0 - 0.05), y + 0.18, p.y - s.y * (short / 2.0 - 0.05)), m).set_meta("skin", 1)
 			y += 0.40
 			i += 1

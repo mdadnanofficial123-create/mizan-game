@@ -15,6 +15,10 @@ varying vec3 tint;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = floor(COLOR.a * 255.0 / 12.0 + 0.5);
+	if (kind > 14.5) { // The open wall of a wall section: colour and texture of the house it belongs to.
+		COLOR.rgb *= INSTANCE_CUSTOM.rgb;
+		kind = floor(INSTANCE_CUSTOM.a + 0.5);
+	}
 	tint = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), COLOR.rgb));
 }
 

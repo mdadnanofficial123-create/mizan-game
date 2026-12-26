@@ -19,17 +19,16 @@ func _initialize() -> void:
 	g.add_child(cam)
 	cam.far = 1500
 	var spots := []
-	for i in g.world.panes.size():
-		var t: Transform3D = g.world.panes[i]
-		var look: Array = g.world.pane_looks[i]
-		if not look[2] or t.origin.y < 4.5 or t.origin.y > 6.5 or t.origin.length() > 260.0:
+	for b: Array in g.world.bays:
+		var t: Transform3D = b[1]
+		if t.origin.y > 6.5 and not b[0] in ["glass", "office"] or t.origin.length() > 260.0:
 			continue
-		if not spots.any(func(s: Array) -> bool: return s[1] == look[0] or s[0].origin.distance_to(t.origin) < 25.0):
+		if not spots.any(func(s: Array) -> bool: return s[1] == b[0] or s[0].origin.distance_to(t.origin) < 6.0):
 			var from := t.origin + t.basis.z.normalized() * 13.0
 			from.y = 1.7
 			var ray := PhysicsRayQueryParameters3D.create(from, t.origin + t.basis.z.normalized() * 1.6)
 			if g.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-				spots.append([t, look[0]])
+				spots.append([t, b[0]])
 	for k in spots.size():
 		var t: Transform3D = spots[k][0]
 		var z := t.basis.z.normalized()
@@ -45,5 +44,5 @@ func _initialize() -> void:
 			cam.make_current()
 			await process_frame
 			await process_frame
-			root.get_texture().get_image().save_png("%s/st_%d%s_%s.png" % [OS.get_environment("SHOT_DIR"), spots[k][1], v[0], OS.get_environment("TAG")])
+			root.get_texture().get_image().save_png("%s/st_%s%s_%s.png" % [OS.get_environment("SHOT_DIR"), spots[k][1], v[0], OS.get_environment("TAG")])
 	quit()
