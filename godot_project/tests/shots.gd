@@ -45,7 +45,7 @@ func _initialize() -> void:
 		await snap("birth")
 		quit()
 		return
-	if group in ["living", "world", "streets", "work", "play7"]:
+	if group in ["living", "world", "streets", "events", "work", "play7"]:
 		gs.start_exploring(gender)
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -500,6 +500,10 @@ func _initialize() -> void:
 		await motor_views(g)
 		quit()
 		return
+	if group == "events":
+		await event_views(g)
+		quit()
+		return
 	if group == "fps":
 		await fps(g)
 		quit()
@@ -623,3 +627,30 @@ func motor_views(g: Node) -> void:
 		g.rides.mode = ""
 		g.player.visible = true
 		i += 1
+
+## Scenes of the street as they appear, seen from where the player would come.
+func event_views(g: Node) -> void:
+	root.get_node("PrayerClock").hour = 10.0
+	g.city.director.gap = 1e9
+	for id: String in ["flat_tyre", "fallen_bags", "parking_row", "fainted", "oranges", "porter", "burst_pipe", "campfire", "loose_sheep"]:
+		var d: Node = g.city.director
+		g.player.global_position = Vector3(-5, 0.1, 30) if id not in ["campfire", "loose_sheep"] else Vector3(-30, 0.3, 190)
+		await wait(0.3)
+		var ok: bool = d.stage(d.by_id[id])
+		if not ok:
+			print("FAIL no room for ", id)
+			continue
+		await wait(0.7)
+		var c: Vector3 = d.now["at"]
+		var b: Basis = d.now["node"].basis
+		look(c + b.z * 5.4 + b.x * 2.8 + Vector3(0, 2.0, 0), c + Vector3(0, 0.7, 0))
+		await wait(0.3)
+		await snap("e_" + id)
+		d.clear()
+	g.weather.set_to("rain", true)
+	g.player.global_position = Vector3(-5, 0.1, 10)
+	g.city.bag.add("umbrella")
+	await wait(2.0)
+	look(Vector3(-2.5, 2.1, 15), Vector3(-4, 1, 4))
+	await wait(0.4)
+	await snap("e_rain")

@@ -1,0 +1,2997 @@
+{
+ "about": "Things that happen in the open city. Ids are kept in saves: never change them. A way needs id, text and ok; bad is used when a hand task fails.",
+ "encounters": [
+  {
+   "id": "flat_tyre",
+   "name": "A driver at the roadside",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "man",
+    "worker",
+    "thobe"
+   ],
+   "prompt": "Ask what is wrong",
+   "text": "\"The tyre is flat, and I have never changed one. My wife is waiting at the hospital.\"",
+   "ways": [
+    {
+     "id": "change",
+     "text": "Change the wheel with {him}",
+     "ok": {
+      "say": "The wheel holds. {He} wants to pay you, then only shakes your hand for a long time.",
+      "deen": 7,
+      "trust": 10,
+      "energy": -8,
+      "skill": [
+       "mechanics",
+       3
+      ],
+      "news": "changed a wheel for a stranger in the road"
+     },
+     "bad": {
+      "say": "The nuts slip and the wheel sits crooked. {He} thanks you anyway and calls a garage.",
+      "deen": 3,
+      "trust": 4,
+      "energy": -8,
+      "stress": 4,
+      "skill": [
+       "mechanics",
+       1
+      ]
+     },
+     "need": {
+      "item": "tyre_kit"
+     },
+     "play": [
+      "order",
+      "The wheel",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "lift",
+     "text": "Give {him} the money for a taxi, 4 coins",
+     "ok": {
+      "say": "{He} leaves the car and runs. An hour later a message comes: a daughter, three kilos.",
+      "deen": 6,
+      "trust": 9,
+      "barakah": 3
+     },
+     "need": {
+      "coins": 4
+     }
+    },
+    {
+     "id": "call",
+     "text": "Call the workshop for {him}",
+     "ok": {
+      "say": "Idris Repairs sends a van. You wait together, and the waiting is shorter for it.",
+      "deen": 3,
+      "trust": 4,
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "mock",
+     "text": "\"You should have learned that by now\"",
+     "ok": {
+      "say": "{He} says nothing, and goes on looking at the wheel.",
+      "deen": -3,
+      "trust": -7,
+      "axis": "self"
+     }
+    }
+   ],
+   "props": [
+    "car"
+   ],
+   "clip": "talk"
+  },
+  {
+   "id": "lost_wallet",
+   "name": "A wallet on the pavement",
+   "where": [
+    "street",
+    "market",
+    "road"
+   ],
+   "cast": [],
+   "prompt": "Pick up the wallet",
+   "text": "Brown leather, a child's drawing folded inside, a name, a telephone number, and 38 coins.",
+   "ways": [
+    {
+     "id": "call",
+     "text": "Call the number",
+     "ok": {
+      "say": "A woman answers, already crying. It was the rent. She sends her son, and he brings you dates.",
+      "deen": 8,
+      "item": "dates",
+      "barakah": 4,
+      "name": 2,
+      "news": "gave back a wallet with the rent inside"
+     }
+    },
+    {
+     "id": "police",
+     "text": "Keep it safe, and hand it in at the police station",
+     "ok": {
+      "say": "It lies in your bag like a stone. The police station will know what to do.",
+      "deen": 2,
+      "found": 1
+     }
+    },
+    {
+     "id": "keep",
+     "text": "Take the money and leave the wallet",
+     "ok": {
+      "say": "38 coins. The drawing shows four people holding hands in front of a house.",
+      "deen": -10,
+      "coins": 38,
+      "source": "wrong",
+      "barakah": -8,
+      "secret": true,
+      "later": {
+       "days": 2,
+       "from": "A notice on the lamp post",
+       "text": "LOST: brown wallet with my daughter's drawing. Keep the money if you need it. Please, only the drawing."
+      }
+     }
+    },
+    {
+     "id": "masjid",
+     "text": "Leave it with the imam",
+     "ok": {
+      "say": "The imam writes the name on a paper by the shoe racks. By Maghrib it is gone from the wall.",
+      "deen": 6,
+      "barakah": 2
+     }
+    }
+   ],
+   "props": [
+    "wallet"
+   ]
+  },
+  {
+   "id": "lost_child",
+   "name": "A girl on her own",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "girl"
+   ],
+   "prompt": "Kneel down and speak to her",
+   "text": "She is about five, holding one shoe. \"Mama went into a shop and then all the shops looked the same.\"",
+   "ways": [
+    {
+     "id": "stay",
+     "text": "Stay here with her until her mother comes",
+     "ok": {
+      "say": "You name every colour in the street together. Her mother comes running, and holds the two of you in one look.",
+      "deen": 8,
+      "hours": 0.4,
+      "barakah": 4,
+      "news": "sat with a lost child until her mother came"
+     }
+    },
+    {
+     "id": "guard",
+     "text": "Ask the nearest shopkeeper to call out",
+     "ok": {
+      "say": "The call goes from shop to shop like a bucket at a fire. In three minutes her mother is there.",
+      "deen": 6,
+      "name": 2
+     }
+    },
+    {
+     "id": "police",
+     "text": "Call the police and wait for them",
+     "ok": {
+      "say": "An officer comes on foot, kneels, and is told all about the shoe. The mother is found.",
+      "deen": 6,
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "send",
+     "text": "\"Go and look by the bus stop\"",
+     "ok": {
+      "say": "She goes, one shoe on. Your stomach turns for the next hour.",
+      "deen": -6,
+      "stress": 14,
+      "barakah": -3
+     }
+    }
+   ],
+   "ignore": {
+    "stress": 6
+   }
+  },
+  {
+   "id": "fallen_bags",
+   "name": "Fallen shopping",
+   "where": [
+    "street",
+    "market",
+    "road"
+   ],
+   "cast": [
+    "elder",
+    "grandmother"
+   ],
+   "prompt": "Help with the shopping",
+   "text": "The bag has torn. Onions roll towards the gutter, and {he} cannot bend that far.",
+   "ways": [
+    {
+     "id": "carry",
+     "text": "Gather it all and carry it home for {him}",
+     "ok": {
+      "say": "It is four floors. {He} tells you about each of them. At the door you get a dua that would fill a bigger bag.",
+      "deen": 7,
+      "energy": -6,
+      "hours": 0.3,
+      "trust": 9,
+      "barakah": 3,
+      "news": "carried an old neighbour's shopping up four floors"
+     }
+    },
+    {
+     "id": "gather",
+     "text": "Pick everything up",
+     "ok": {
+      "say": "One onion got away. \"Let it go,\" {he} says. \"It has earned its freedom.\"",
+      "deen": 4,
+      "trust": 5
+     }
+    },
+    {
+     "id": "bag",
+     "text": "Give {him} your own bag for the way, and hold the things in your arms to the corner",
+     "ok": {
+      "say": "{He} laughs all the way to the corner at the sight of you.",
+      "deen": 5,
+      "trust": 7,
+      "stress": -6
+     }
+    }
+   ],
+   "props": [
+    "groceries"
+   ],
+   "clip": "pick_up"
+  },
+  {
+   "id": "fainted",
+   "name": "Someone has collapsed",
+   "where": [
+    "street",
+    "country",
+    "market",
+    "road"
+   ],
+   "cast": [
+    "man",
+    "worker",
+    "elder"
+   ],
+   "prompt": "Kneel beside {him}",
+   "text": "{He} sat down, and then lay down. The skin is hot and dry, and the lips are white.",
+   "ways": [
+    {
+     "id": "aid",
+     "text": "Shade, wet cloths and slow sips of water",
+     "ok": {
+      "say": "{He} comes back slowly, and says the shahadah before {he} says your name. The ambulance crew nod to you.",
+      "deen": 10,
+      "skill": [
+       "aid",
+       4
+      ],
+      "trust": 12,
+      "barakah": 4,
+      "news": "saved a man from the heat"
+     },
+     "bad": {
+      "say": "You do your best. The crew take over just in time, and show you what to do next time.",
+      "deen": 6,
+      "skill": [
+       "aid",
+       2
+      ],
+      "trust": 8,
+      "stress": 8
+     },
+     "need": {
+      "item": "water_bottle"
+     },
+     "play": [
+      "order",
+      "First aid",
+      "aid"
+     ]
+    },
+    {
+     "id": "ambulance",
+     "text": "Call an ambulance and stay",
+     "ok": {
+      "say": "They come in nine minutes. You hold a stranger's hand for all nine of them.",
+      "deen": 7,
+      "hours": 0.25,
+      "trust": 8,
+      "skill": [
+       "aid",
+       1
+      ]
+     }
+    },
+    {
+     "id": "film",
+     "text": "Take out your phone and film it",
+     "ok": {
+      "say": "Somebody else kneels down. In your film you can hear them ask you for water.",
+      "deen": -9,
+      "secret": false,
+      "name": -3,
+      "stress": 6
+     }
+    },
+    {
+     "id": "shout",
+     "text": "Shout for a doctor",
+     "ok": {
+      "say": "A nurse from the bus stop comes running. You hold the umbrella over them both.",
+      "deen": 5,
+      "trust": 6
+     }
+    }
+   ],
+   "weather": [
+    "hot",
+    "clear"
+   ],
+   "pose": "lying",
+   "ignore": {
+    "stress": 10,
+    "deen": -3,
+    "label": "Left someone lying in the street"
+   }
+  },
+  {
+   "id": "parking_row",
+   "name": "Two men and one parking place",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "man",
+    "man"
+   ],
+   "prompt": "Step in between",
+   "text": "\"I was here first.\" \"You were on the telephone first.\" There are people watching, and neither can go back now.",
+   "ways": [
+    {
+     "id": "calm",
+     "text": "Lower your voice and speak to them one by one",
+     "ok": {
+      "say": "It turns out that neither wanted the place very much. They shake hands, slightly ashamed.",
+      "deen": 7,
+      "skill": [
+       "calm",
+       4
+      ],
+      "trust": 6,
+      "news": "ended a quarrel without raising a voice"
+     },
+     "bad": {
+      "say": "They unite at last, against you. Then the traffic warden comes, and both of them leave.",
+      "deen": 2,
+      "skill": [
+       "calm",
+       1
+      ],
+      "stress": 8
+     },
+     "play": [
+      "steady",
+      "Keep your voice level",
+      "calm"
+     ]
+    },
+    {
+     "id": "place",
+     "text": "Point out the free place around the corner",
+     "ok": {
+      "say": "One of them was only waiting for a way to leave with honour. He takes it.",
+      "deen": 5,
+      "trust": 4
+     }
+    },
+    {
+     "id": "side",
+     "text": "Take the side of the one who was first",
+     "ok": {
+      "say": "You are right, and now there are three people shouting.",
+      "deen": -2,
+      "stress": 10,
+      "trust": -3
+     }
+    },
+    {
+     "id": "cheer",
+     "text": "Enjoy the show",
+     "ok": {
+      "say": "Somebody pushes. You laughed, and one of them saw your face.",
+      "deen": -4,
+      "axis": "self",
+      "trust": -6,
+      "name": -1
+     }
+    }
+   ],
+   "clip": "talk"
+  },
+  {
+   "id": "charity_box",
+   "name": "A collector without papers",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "man"
+   ],
+   "prompt": "Stop at his box",
+   "text": "\"For the orphans, sister, brother. Anything helps.\" The box has no name on it, and the seal is broken.",
+   "ways": [
+    {
+     "id": "ask",
+     "text": "Ask which charity it is, kindly",
+     "ok": {
+      "say": "He looks at the box as though he sees it for the first time. \"I will come with papers,\" he says, and goes quickly.",
+      "deen": 3,
+      "lead": [
+       "false_charity",
+       "The collector without papers",
+       "A man collects for orphans with a broken seal. He turned towards the Old Quarter when asked."
+      ]
+     }
+    },
+    {
+     "id": "give",
+     "text": "Put 2 coins in",
+     "ok": {
+      "say": "He thanks you without looking up. Your intention is yours. What he does with it is his.",
+      "deen": 3,
+      "axis": "intention",
+      "barakah": 1
+     },
+     "need": {
+      "coins": 2
+     }
+    },
+    {
+     "id": "real",
+     "text": "Give 3 coins to Amanah House by phone instead",
+     "ok": {
+      "say": "A receipt comes at once, with the name of a school.",
+      "deen": 5,
+      "axis": "intention",
+      "barakah": 3
+     },
+     "need": {
+      "coins": 3
+     }
+    },
+    {
+     "id": "accuse",
+     "text": "Call him a thief in front of everybody",
+     "ok": {
+      "say": "You may be right. You do not know it, and now the whole street does.",
+      "deen": -4,
+      "axis": "self",
+      "trust": -10,
+      "stress": 5
+     }
+    }
+   ],
+   "clip": "talk"
+  },
+  {
+   "id": "dead_phone",
+   "name": "A student with a dead telephone",
+   "where": [
+    "street",
+    "road",
+    "market"
+   ],
+   "cast": [
+    "student",
+    "sister"
+   ],
+   "prompt": "Ask if you can help",
+   "text": "\"My battery is gone, and my interview is at ten. I only know that it is somewhere in Downtown.\"",
+   "ways": [
+    {
+     "id": "lend",
+     "text": "Lend your phone",
+     "ok": {
+      "say": "Two calls, a deep breath, and off. In the evening a message: \"I start on Sunday.\"",
+      "deen": 5,
+      "trust": 7,
+      "later": {
+       "days": 1,
+       "from": "An unknown number",
+       "text": "You lent me your phone. I got the place. I made dua for you on the way home."
+      }
+     }
+    },
+    {
+     "id": "way",
+     "text": "Draw the way on the back of a receipt",
+     "ok": {
+      "say": "It is not to scale. It works.",
+      "deen": 4,
+      "trust": 5
+     }
+    },
+    {
+     "id": "bus",
+     "text": "Pay the bus and explain where to get off, 1 coin",
+     "ok": {
+      "say": "\"Third stop, then the tall glass one.\" You watch until the bus has turned.",
+      "deen": 5,
+      "trust": 6
+     },
+     "need": {
+      "coins": 1
+     }
+    },
+    {
+     "id": "no",
+     "text": "\"I do not lend my phone to strangers\"",
+     "ok": {
+      "say": "Fair enough. The student nods and asks the next person.",
+      "trust": -1,
+      "deen": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "fallen_branch",
+   "name": "A branch across the pavement",
+   "where": [
+    "street",
+    "country",
+    "road"
+   ],
+   "cast": [
+    "worker"
+   ],
+   "prompt": "Look at the branch",
+   "text": "The wind brought it down. A pram and a wheelchair have already had to go into the road.",
+   "ways": [
+    {
+     "id": "drag",
+     "text": "Drag it aside together",
+     "ok": {
+      "say": "It weighs as much as a small car. Somebody claps from a window. Moving harm from the road is charity too.",
+      "deen": 6,
+      "energy": -9,
+      "skill": [
+       "fitness",
+       2
+      ],
+      "trust": 5
+     },
+     "bad": {
+      "say": "It does not move. You break off the smaller branches, and people can pass at least.",
+      "deen": 4,
+      "energy": -9,
+      "trust": 3
+     },
+     "play": [
+      "timing",
+      "Pull together",
+      "fitness"
+     ]
+    },
+    {
+     "id": "rope",
+     "text": "Tie your rope to it, and let four people pull",
+     "ok": {
+      "say": "One, two, bismillah. It slides like a boat.",
+      "deen": 7,
+      "energy": -3,
+      "trust": 6,
+      "name": 2
+     },
+     "need": {
+      "item": "rope"
+     }
+    },
+    {
+     "id": "warn",
+     "text": "Stand there and guide people around it until the council comes",
+     "ok": {
+      "say": "Half an hour, forty thank-yous, one dog.",
+      "deen": 5,
+      "hours": 0.5
+     }
+    }
+   ],
+   "weather": [
+    "windy",
+    "storm"
+   ],
+   "props": [
+    "branch"
+   ]
+  },
+  {
+   "id": "crossing",
+   "name": "At the crossing",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "elder",
+    "grandmother"
+   ],
+   "prompt": "Offer your arm",
+   "text": "The light has been green three times. Each time {he} looks at the road, and stays.",
+   "ways": [
+    {
+     "id": "arm",
+     "text": "Cross together, slowly",
+     "ok": {
+      "say": "The light turns red halfway. You raise one hand to the cars, and nobody hoots.",
+      "deen": 5,
+      "trust": 7
+     }
+    },
+    {
+     "id": "talk",
+     "text": "Ask what {he} is afraid of",
+     "ok": {
+      "say": "\"I was hit here, two winters ago.\" You cross at the next one, which has an island in the middle.",
+      "deen": 6,
+      "trust": 9,
+      "hours": 0.15
+     }
+    },
+    {
+     "id": "report",
+     "text": "Ask the city for a longer green light",
+     "ok": {
+      "say": "You write the message while standing there. Four days later the light has seven seconds more.",
+      "deen": 5,
+      "trust": 4,
+      "later": {
+       "days": 4,
+       "from": "City Hall",
+       "text": "Thank you for your note about the crossing. The green phase is now seven seconds longer."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "hurt_cat",
+   "name": "Something under the bin",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [],
+   "prompt": "Look under the bin",
+   "text": "A thin cat, one paw held up. It would like to be left alone, and it would like to be helped.",
+   "ways": [
+    {
+     "id": "dress",
+     "text": "Clean and bind the paw",
+     "ok": {
+      "say": "It bites you once, on principle, and then lets you finish.",
+      "deen": 6,
+      "skill": [
+       "aid",
+       3
+      ],
+      "barakah": 2,
+      "axis": "allah"
+     },
+     "bad": {
+      "say": "The bandage is more knot than bandage. It limps off, wearing it proudly.",
+      "deen": 4,
+      "skill": [
+       "aid",
+       1
+      ]
+     },
+     "need": {
+      "item": "first_aid"
+     },
+     "play": [
+      "steady",
+      "Hold still",
+      "aid"
+     ]
+    },
+    {
+     "id": "feed",
+     "text": "Give it something to eat",
+     "ok": {
+      "say": "It eats as if it were a job. Then it follows you for half a street.",
+      "deen": 4,
+      "barakah": 2
+     },
+     "need": {
+      "item": "cat_food"
+     }
+    },
+    {
+     "id": "shop",
+     "text": "Ask the nearest shop for water and a box",
+     "ok": {
+      "say": "A boy from the shop takes over at once. He has already chosen a name.",
+      "deen": 4
+     }
+    },
+    {
+     "id": "kick",
+     "text": "Chase it away with your foot",
+     "ok": {
+      "say": "It goes, on three legs. Whoever shows no mercy is shown none.",
+      "deen": -8,
+      "barakah": -5,
+      "axis": "allah"
+     }
+    }
+   ],
+   "props": [
+    "cat"
+   ]
+  },
+  {
+   "id": "hot_sweeper",
+   "name": "A street sweeper in the heat",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "worker"
+   ],
+   "prompt": "Stop beside him",
+   "text": "He leans on the broom in the only shade there is, which is the shadow of a lamp post.",
+   "ways": [
+    {
+     "id": "water",
+     "text": "Give him your water",
+     "ok": {
+      "say": "He drinks half and hands it back, so that you can drink from the same bottle.",
+      "deen": 6,
+      "trust": 8,
+      "barakah": 2
+     },
+     "need": {
+      "item": "water_bottle"
+     }
+    },
+    {
+     "id": "sweep",
+     "text": "Take the broom for ten minutes",
+     "ok": {
+      "say": "You are bad at this. He tells you so, laughing, from the shade.",
+      "deen": 7,
+      "energy": -7,
+      "trust": 10,
+      "hours": 0.2,
+      "news": "swept the street so that the sweeper could rest"
+     }
+    },
+    {
+     "id": "thanks",
+     "text": "Thank him for the street",
+     "ok": {
+      "say": "He looks along it as if somebody had just given it to him.",
+      "deen": 3,
+      "trust": 5
+     }
+    }
+   ],
+   "weather": [
+    "hot",
+    "clear"
+   ]
+  },
+  {
+   "id": "bus_fare",
+   "name": "Short by one coin",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "woman",
+    "student",
+    "sister"
+   ],
+   "prompt": "Ask what is missing",
+   "text": "\"The driver has let me off twice this week. I cannot ask him a third time.\"",
+   "ways": [
+    {
+     "id": "pay",
+     "text": "Pay the fare, 1 coin",
+     "ok": {
+      "say": "\"I will pay you back.\" \"Pay the next one.\" That is agreed.",
+      "deen": 4,
+      "trust": 6
+     },
+     "need": {
+      "coins": 1
+     }
+    },
+    {
+     "id": "week",
+     "text": "Buy a ticket for the whole week, 5 coins",
+     "ok": {
+      "say": "She counts the days on it, twice. Then she looks for you, but you are already walking.",
+      "deen": 7,
+      "trust": 8,
+      "barakah": 4,
+      "axis": "intention",
+      "news": "paid a week of buses for a neighbour"
+     },
+     "need": {
+      "coins": 5
+     }
+    },
+    {
+     "id": "walk",
+     "text": "Walk the first part with her",
+     "ok": {
+      "say": "It is further than you thought, and shorter than she feared.",
+      "deen": 4,
+      "energy": -4,
+      "trust": 6
+     }
+    },
+    {
+     "id": "lecture",
+     "text": "Explain how to plan money",
+     "ok": {
+      "say": "She thanks you for the advice. The bus leaves without her.",
+      "deen": -2,
+      "trust": -5,
+      "axis": "self"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cheap_watch",
+   "name": "A very good price",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "man"
+   ],
+   "prompt": "Look at what he has",
+   "text": "He opens his jacket a little. Three watches, one with an engraving. \"Fifteen. In the shop it is two hundred.\"",
+   "ways": [
+    {
+     "id": "no",
+     "text": "\"Whose name is that on the back?\"",
+     "ok": {
+      "say": "The jacket closes. He was never here.",
+      "deen": 4,
+      "axis": "self"
+     }
+    },
+    {
+     "id": "buy",
+     "text": "Buy one for 15 coins",
+     "ok": {
+      "say": "It keeps perfect time. On the back it says: For Yunus, from his father.",
+      "deen": -8,
+      "barakah": -6,
+      "item": "stolen_watch",
+      "secret": true,
+      "later": {
+       "days": 3,
+       "from": "Neighbourhood group",
+       "text": "Watch stolen from the washroom of the clinic. Engraved: For Yunus, from his father. He is nineteen, and his father has died."
+      }
+     },
+     "need": {
+      "coins": 15
+     }
+    },
+    {
+     "id": "report",
+     "text": "Walk on, and tell the police where he stands",
+     "ok": {
+      "say": "They know the jacket already. Now they know the corner.",
+      "deen": 5,
+      "name": 1,
+      "secret": true,
+      "trust": -4
+     }
+    },
+    {
+     "id": "work",
+     "text": "\"You talk well. Does nobody hire you?\"",
+     "ok": {
+      "say": "He laughs, then stops laughing. \"The courier asked last week.\" He does not sell anything while you are looking.",
+      "deen": 5,
+      "skill": [
+       "calm",
+       2
+      ],
+      "trust": 4
+     }
+    }
+   ],
+   "clip": "talk"
+  },
+  {
+   "id": "unwanted",
+   "name": "He will not leave her alone",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "sister",
+    "man"
+   ],
+   "prompt": "Go and stand with her",
+   "text": "She has changed sides twice. So has he. She sees you, and her eyes ask the question.",
+   "ways": [
+    {
+     "id": "friend",
+     "text": "Greet her loudly like an old friend",
+     "ok": {
+      "say": "\"There you are! We are late.\" She understands at once. He finds something interesting on his phone.",
+      "deen": 8,
+      "trust": 12,
+      "news": "made sure a young woman got home safely"
+     }
+    },
+    {
+     "id": "firm",
+     "text": "Tell him to go, calmly",
+     "ok": {
+      "say": "He says a few things. You let him say them. Then he goes.",
+      "deen": 7,
+      "skill": [
+       "calm",
+       3
+      ],
+      "trust": 10
+     },
+     "bad": {
+      "say": "He pushes past you with his shoulder, but he goes, and she is in the shop by then.",
+      "deen": 6,
+      "stress": 10,
+      "trust": 9
+     },
+     "play": [
+      "steady",
+      "Do not raise your voice",
+      "calm"
+     ]
+    },
+    {
+     "id": "police",
+     "text": "Call the police while he can hear it",
+     "ok": {
+      "say": "You say the name of the street very clearly. He is gone before you hang up.",
+      "deen": 7,
+      "trust": 9
+     }
+    },
+    {
+     "id": "away",
+     "text": "Look the other way",
+     "ok": {
+      "say": "She goes into a shop that sells only screws, and stays there for a long time.",
+      "deen": -5,
+      "stress": 8
+     }
+    }
+   ],
+   "ignore": {
+    "stress": 8
+   }
+  },
+  {
+   "id": "burst_pipe",
+   "name": "Water in the street",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "worker"
+   ],
+   "prompt": "Look at the pipe",
+   "text": "Water is coming up between the slabs, clean and strong, and running down the road for no one.",
+   "ways": [
+    {
+     "id": "valve",
+     "text": "Find the valve and close it",
+     "ok": {
+      "say": "A quarter turn, another, and it sighs and stops. The whole street sighs with it.",
+      "deen": 7,
+      "skill": [
+       "mechanics",
+       3
+      ],
+      "name": 2,
+      "news": "stopped the water when the pipe burst"
+     },
+     "bad": {
+      "say": "You find a valve. It was the wrong one. Somewhere a shower goes cold.",
+      "deen": 2,
+      "stress": 4,
+      "skill": [
+       "mechanics",
+       1
+      ]
+     },
+     "play": [
+      "timing",
+      "Turn the valve",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "call",
+     "text": "Call the water company and wait",
+     "ok": {
+      "say": "They ask you to hold the line, and you do. Even at a flowing river water is not to be wasted.",
+      "deen": 4,
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "buckets",
+     "text": "Bring people with buckets",
+     "ok": {
+      "say": "In ten minutes there is a line of children, a clean pavement and eleven watered gardens.",
+      "deen": 6,
+      "name": 2,
+      "stress": -6
+     }
+    }
+   ],
+   "props": [
+    "water"
+   ]
+  },
+  {
+   "id": "push_start",
+   "name": "A car that will not start",
+   "where": [
+    "street",
+    "road"
+   ],
+   "cast": [
+    "woman",
+    "thobe",
+    "man"
+   ],
+   "prompt": "Offer to push",
+   "text": "\"It only needs a push. It has only needed a push since Ramadan.\"",
+   "ways": [
+    {
+     "id": "push",
+     "text": "Push",
+     "ok": {
+      "say": "It coughs, bucks and runs. An arm waves out of the window until the corner.",
+      "deen": 5,
+      "energy": -7,
+      "skill": [
+       "fitness",
+       2
+      ],
+      "trust": 6
+     },
+     "bad": {
+      "say": "It coughs and goes quiet. You roll it into a parking place, at least.",
+      "deen": 3,
+      "energy": -9,
+      "trust": 4
+     },
+     "play": [
+      "timing",
+      "Push",
+      "fitness"
+     ]
+    },
+    {
+     "id": "look",
+     "text": "Look under the bonnet",
+     "ok": {
+      "say": "One loose cable. You tighten it with two fingers and look very wise.",
+      "deen": 6,
+      "skill": [
+       "mechanics",
+       4
+      ],
+      "trust": 8
+     },
+     "bad": {
+      "say": "You look at it. It looks at you. You close the bonnet with respect.",
+      "deen": 2,
+      "skill": [
+       "mechanics",
+       1
+      ],
+      "trust": 2
+     },
+     "play": [
+      "order",
+      "The cables",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "tow",
+     "text": "Pay the workshop to fetch it, 8 coins",
+     "ok": {
+      "say": "\"I will not forget this.\" You believe it.",
+      "deen": 7,
+      "trust": 10,
+      "barakah": 3
+     },
+     "need": {
+      "coins": 8
+     }
+    }
+   ],
+   "props": [
+    "car"
+   ]
+  },
+  {
+   "id": "skip_prayer",
+   "name": "An old friend with a plan",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "man",
+    "student"
+   ],
+   "prompt": "Greet your friend",
+   "text": "\"There you are! We are all at the river, everybody is there. You can pray later, you always pray later.\"",
+   "ways": [
+    {
+     "id": "pray",
+     "text": "\"Pray with me first, then I will come\"",
+     "ok": {
+      "say": "He looks at his shoes, then at yours. \"It has been a while,\" he says, and comes along.",
+      "deen": 8,
+      "axis": "allah",
+      "trust": 6,
+      "skill": [
+       "calm",
+       1
+      ]
+     }
+    },
+    {
+     "id": "later",
+     "text": "\"You go ahead. I will find you afterwards\"",
+     "ok": {
+      "say": "He shrugs, and grins, and saves you a place.",
+      "deen": 4,
+      "axis": "allah",
+      "trust": 2
+     }
+    },
+    {
+     "id": "go",
+     "text": "Go along. Later is also a time",
+     "ok": {
+      "say": "It is a good afternoon. You look at the sun more often than you want to.",
+      "deen": -5,
+      "axis": "allah",
+      "stress": -10,
+      "hours": 1.0,
+      "secret": true
+     }
+    }
+   ],
+   "need_due": true
+  },
+  {
+   "id": "oranges",
+   "name": "Oranges everywhere",
+   "where": [
+    "street",
+    "market",
+    "road"
+   ],
+   "cast": [
+    "trader"
+   ],
+   "prompt": "Help with the oranges",
+   "text": "The cart had a wheel, and now it has an idea of a wheel. Oranges roll in every direction that goes down.",
+   "ways": [
+    {
+     "id": "collect",
+     "text": "Chase the oranges",
+     "ok": {
+      "say": "You bring back forty-one. He counts forty-two, and gives you one to make it true.",
+      "deen": 5,
+      "item": "orange",
+      "trust": 7,
+      "energy": -4
+     }
+    },
+    {
+     "id": "wheel",
+     "text": "Mend the wheel",
+     "ok": {
+      "say": "It will hold until the market, and perhaps until his son takes over.",
+      "deen": 7,
+      "skill": [
+       "mechanics",
+       3
+      ],
+      "trust": 10
+     },
+     "bad": {
+      "say": "It holds as far as the corner, which is further than before.",
+      "deen": 3,
+      "skill": [
+       "mechanics",
+       1
+      ],
+      "trust": 4
+     },
+     "need": {
+      "item": "toolbox"
+     },
+     "play": [
+      "timing",
+      "The wheel",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "stop",
+     "text": "Stop the traffic for him",
+     "ok": {
+      "say": "A bus driver waits with folded arms, and then gets out and helps.",
+      "deen": 5,
+      "trust": 6
+     }
+    },
+    {
+     "id": "pocket",
+     "text": "Put two in your pocket",
+     "ok": {
+      "say": "Nobody saw. He is still counting when you turn the corner.",
+      "deen": -5,
+      "item": "orange",
+      "barakah": -3,
+      "secret": true
+     }
+    }
+   ],
+   "props": [
+    "oranges"
+   ]
+  },
+  {
+   "id": "backbiting",
+   "name": "Talk about a neighbour",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "woman",
+    "sister"
+   ],
+   "prompt": "Join them",
+   "text": "\"You know her daughter? Well. I should not say it, but.\" They make room for you between them.",
+   "ways": [
+    {
+     "id": "defend",
+     "text": "\"She brought soup to us when my father was ill\"",
+     "ok": {
+      "say": "There is a pause. Then somebody remembers another good thing, and the talk turns around.",
+      "deen": 7,
+      "axis": "self",
+      "trust": 2,
+      "barakah": 2
+     }
+    },
+    {
+     "id": "leave",
+     "text": "Remember that you have to be somewhere",
+     "ok": {
+      "say": "You do not have to be anywhere. It is a good place to be.",
+      "deen": 4,
+      "axis": "self"
+     }
+    },
+    {
+     "id": "listen",
+     "text": "Listen. Only listen",
+     "ok": {
+      "say": "Now you know something you cannot un-know, about somebody who greets you every morning.",
+      "deen": -5,
+      "axis": "self",
+      "stress": 4,
+      "secret": true
+     }
+    },
+    {
+     "id": "add",
+     "text": "Add what you have heard",
+     "ok": {
+      "say": "They lean closer. It feels like friendship for about a minute.",
+      "deen": -8,
+      "axis": "self",
+      "barakah": -4,
+      "trust": 2,
+      "name": -2,
+      "later": {
+       "days": 2,
+       "from": "A neighbour",
+       "text": "I heard what you said about my daughter. I had always thought well of you."
+      }
+     }
+    }
+   ],
+   "clip": "talk",
+   "pair": true
+  },
+  {
+   "id": "heavy_thumb",
+   "name": "A thumb on the scale",
+   "where": [
+    "market"
+   ],
+   "cast": [
+    "trader"
+   ],
+   "prompt": "Watch the scale",
+   "text": "An old woman is buying lentils. You can see his thumb. She cannot.",
+   "ways": [
+    {
+     "id": "quiet",
+     "text": "\"Brother, I think the scale is sticking\"",
+     "ok": {
+      "say": "He looks at you, lifts his thumb and adds a handful. \"It does that,\" he says.",
+      "deen": 7,
+      "trust": 2,
+      "skill": [
+       "trade",
+       2
+      ]
+     }
+    },
+    {
+     "id": "loud",
+     "text": "Say it so that everyone can hear",
+     "ok": {
+      "say": "She takes her money back. The others weigh their bags in their hands. He will not forget you.",
+      "deen": 4,
+      "trust": -14,
+      "name": 2,
+      "news": "spoke up when a trader cheated an old woman"
+     }
+    },
+    {
+     "id": "tell",
+     "text": "Wait, and tell her around the corner",
+     "ok": {
+      "say": "She goes back alone. You hear her from here. So does the whole market.",
+      "deen": 5
+     }
+    },
+    {
+     "id": "learn",
+     "text": "Ask him how he does it",
+     "ok": {
+      "say": "\"You did not hear it from me.\" It is all in the little finger, he says.",
+      "deen": -7,
+      "skill": [
+       "trade",
+       3
+      ],
+      "barakah": -4,
+      "secret": true
+     }
+    }
+   ],
+   "props": [
+    "crate"
+   ]
+  },
+  {
+   "id": "bread_boy",
+   "name": "A loaf under the shirt",
+   "where": [
+    "market",
+    "street"
+   ],
+   "cast": [
+    "boy"
+   ],
+   "prompt": "Walk beside him",
+   "text": "He is ten at most. The loaf is still warm; you can see him flinch. The baker has not noticed yet.",
+   "ways": [
+    {
+     "id": "pay",
+     "text": "Go back with him and pay, 2 coins",
+     "ok": {
+      "say": "He says sorry to the baker's apron. The baker says: \"Come at closing time. There is always one left.\"",
+      "deen": 8,
+      "trust": 8,
+      "barakah": 4,
+      "news": "went back with a hungry boy instead of shouting"
+     },
+     "need": {
+      "coins": 2
+     }
+    },
+    {
+     "id": "ask",
+     "text": "Ask when he last ate",
+     "ok": {
+      "say": "\"Yesterday. My sister too.\" You walk to the food bank together, and he carries the bag himself.",
+      "deen": 8,
+      "trust": 9,
+      "hours": 0.4,
+      "lead": [
+       "bread_boy",
+       "The boy with the loaf",
+       "Two children who do not eat every day. The food bank knows the address now."
+      ]
+     }
+    },
+    {
+     "id": "talk",
+     "text": "\"I saw it. Put it back, and I will buy it for you\"",
+     "ok": {
+      "say": "He thinks about whether it is a trap. It is not.",
+      "deen": 6,
+      "trust": 6
+     },
+     "need": {
+      "coins": 2
+     }
+    },
+    {
+     "id": "shout",
+     "text": "\"Stop, thief!\"",
+     "ok": {
+      "say": "He runs, and falls, and leaves the loaf. Nobody has bread now.",
+      "deen": -5,
+      "trust": -10,
+      "stress": 8
+     }
+    }
+   ]
+  },
+  {
+   "id": "scarf_ring",
+   "name": "Something in the pocket",
+   "where": [
+    "market"
+   ],
+   "cast": [],
+   "prompt": "Feel in the pocket",
+   "text": "You try on a coat at a stall. In the pocket there is a ring, thin and old, worn smooth on one side.",
+   "ways": [
+    {
+     "id": "seller",
+     "text": "Give it to the seller",
+     "ok": {
+      "say": "\"The coat came from a widow in West Gardens,\" he says slowly. He closes the stall and goes there himself.",
+      "deen": 8,
+      "barakah": 4,
+      "name": 2
+     }
+    },
+    {
+     "id": "find",
+     "text": "Ask who the coat belonged to, and take it there yourself",
+     "ok": {
+      "say": "She turns it once around her finger. It fits in the groove it made in forty years.",
+      "deen": 10,
+      "hours": 0.7,
+      "barakah": 5,
+      "energy": -5
+     }
+    },
+    {
+     "id": "buy",
+     "text": "Buy the coat with the ring in it, 10 coins",
+     "ok": {
+      "say": "The scales would call that a bargain. You do not try it on again.",
+      "deen": -7,
+      "barakah": -5,
+      "item": "ring",
+      "secret": true
+     },
+     "need": {
+      "coins": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": "broken_pot",
+   "name": "It was the elbow",
+   "where": [
+    "market"
+   ],
+   "cast": [
+    "trader"
+   ],
+   "prompt": "Look at the pieces",
+   "text": "A large blue pot, and now a number of small blue ones. The seller has his back turned.",
+   "ways": [
+    {
+     "id": "pay",
+     "text": "Tell him, and pay 9 coins",
+     "ok": {
+      "say": "He looks at the pieces, then at you. \"Six,\" he says. \"Three for the truth.\"",
+      "deen": 7,
+      "coins": 3,
+      "trust": 9,
+      "axis": "self"
+     },
+     "need": {
+      "coins": 9
+     }
+    },
+    {
+     "id": "work",
+     "text": "Tell him you cannot pay, and offer an hour of work",
+     "ok": {
+      "say": "You carry pots for an hour, with great respect for elbows.",
+      "deen": 7,
+      "energy": -8,
+      "hours": 1.0,
+      "trust": 8
+     }
+    },
+    {
+     "id": "glue",
+     "text": "Offer to mend it",
+     "ok": {
+      "say": "It has a seam like a river on a map. He puts it in front, and it sells first.",
+      "deen": 6,
+      "skill": [
+       "mechanics",
+       2
+      ],
+      "trust": 8
+     },
+     "bad": {
+      "say": "It is now a pot with opinions. He laughs so hard that he forgets the price.",
+      "deen": 4,
+      "trust": 5
+     },
+     "play": [
+      "steady",
+      "The pieces",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "leave",
+     "text": "Walk away slowly",
+     "ok": {
+      "say": "Behind you a boy is shouted at for something he did not do.",
+      "deen": -8,
+      "barakah": -4,
+      "trust": -6,
+      "secret": true
+     }
+    }
+   ],
+   "props": [
+    "pot"
+   ]
+  },
+  {
+   "id": "asking",
+   "name": "She does not hold out her hand",
+   "where": [
+    "market",
+    "street",
+    "masjid"
+   ],
+   "cast": [
+    "grandmother"
+   ],
+   "prompt": "Sit down next to her",
+   "text": "She sits very straight. The bag beside her is empty and folded with care. She does not ask for anything.",
+   "ways": [
+    {
+     "id": "shop",
+     "text": "Ask what is on her list, and buy it, 6 coins",
+     "ok": {
+      "say": "\"Rice. Oil. And if there is something left, tea.\" There is something left.",
+      "deen": 8,
+      "trust": 9,
+      "barakah": 5,
+      "axis": "intention"
+     },
+     "need": {
+      "coins": 6
+     }
+    },
+    {
+     "id": "quiet",
+     "text": "Put 3 coins in the folded bag without a word",
+     "ok": {
+      "say": "The left hand did not learn of it.",
+      "deen": 7,
+      "barakah": 4,
+      "axis": "intention",
+      "secret": true
+     },
+     "need": {
+      "coins": 3
+     }
+    },
+    {
+     "id": "talk",
+     "text": "Only talk with her",
+     "ok": {
+      "say": "She was a teacher for thirty years. When you leave, both of you are a little richer.",
+      "deen": 5,
+      "trust": 8,
+      "stress": -8,
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "photo",
+     "text": "Give a coin and take a picture of it",
+     "ok": {
+      "say": "Eleven people like the picture. She has turned her face away in it.",
+      "deen": -6,
+      "axis": "intention",
+      "barakah": -4,
+      "trust": -8
+     },
+     "need": {
+      "coins": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "false_praise",
+   "name": "A small favour",
+   "where": [
+    "market"
+   ],
+   "cast": [
+    "trader"
+   ],
+   "prompt": "Hear what he wants",
+   "text": "\"Stand here and say you bought this carpet last year, and that it is excellent. Four coins. It is almost true.\"",
+   "ways": [
+    {
+     "id": "no",
+     "text": "\"Let me say what is true about it\"",
+     "ok": {
+      "say": "\"The red is honest, the edge is loose,\" you tell the customer. He buys it, for a fair price. The trader looks at you for a while.",
+      "deen": 7,
+      "trust": 6,
+      "skill": [
+       "trade",
+       3
+      ]
+     }
+    },
+    {
+     "id": "leave",
+     "text": "\"Find another tongue\"",
+     "ok": {
+      "say": "He shrugs. There is always another tongue.",
+      "deen": 3,
+      "axis": "self",
+      "trust": -2
+     }
+    },
+    {
+     "id": "do",
+     "text": "Take the 4 coins and praise it",
+     "ok": {
+      "say": "You are good at this. That is the bad news.",
+      "deen": -7,
+      "coins": 4,
+      "source": "wrong",
+      "barakah": -5,
+      "skill": [
+       "trade",
+       1
+      ],
+      "secret": true
+     }
+    },
+    {
+     "id": "warn",
+     "text": "Say nothing to him, and warn the customer",
+     "ok": {
+      "say": "The customer thanks you and leaves. The trader spits, precisely, next to your shoe.",
+      "deen": 3,
+      "trust": -12
+     }
+    }
+   ],
+   "props": [
+    "carpet"
+   ]
+  },
+  {
+   "id": "porter",
+   "name": "A bad back",
+   "where": [
+    "market",
+    "docks"
+   ],
+   "cast": [
+    "worker",
+    "trader"
+   ],
+   "prompt": "Take the other end",
+   "text": "\"Twenty crates, and my back has just resigned. If they are not inside by noon, I lose the day.\"",
+   "ways": [
+    {
+     "id": "carry",
+     "text": "Carry them with him",
+     "ok": {
+      "say": "Twenty crates. He pays you four coins of his twelve and will not hear a word about it.",
+      "deen": 8,
+      "energy": -14,
+      "coins": 4,
+      "trust": 10,
+      "skill": [
+       "fitness",
+       4
+      ],
+      "hours": 0.6
+     },
+     "bad": {
+      "say": "You manage fourteen. A guard from the bank does the rest, in his good shoes.",
+      "deen": 5,
+      "energy": -14,
+      "trust": 7,
+      "skill": [
+       "fitness",
+       2
+      ]
+     },
+     "play": [
+      "timing",
+      "Lift",
+      "fitness"
+     ]
+    },
+    {
+     "id": "ask",
+     "text": "Ask the people around",
+     "ok": {
+      "say": "One asks two, two ask four. It takes six minutes.",
+      "deen": 6,
+      "trust": 7,
+      "name": 2
+     }
+    },
+    {
+     "id": "doctor",
+     "text": "Bring him to the clinic, and speak to his boss",
+     "ok": {
+      "say": "The boss grumbles, and then remembers his own back.",
+      "deen": 6,
+      "hours": 0.5,
+      "trust": 8
+     }
+    }
+   ],
+   "props": [
+    "crate",
+    "crate2"
+   ]
+  },
+  {
+   "id": "old_meat",
+   "name": "The meat smells",
+   "where": [
+    "market"
+   ],
+   "cast": [
+    "trader"
+   ],
+   "prompt": "Step closer to the counter",
+   "text": "He is washing it with vinegar behind the counter. A family of six stands in front of it, counting coins.",
+   "ways": [
+    {
+     "id": "inspector",
+     "text": "Call the food inspector at City Hall",
+     "ok": {
+      "say": "They come within the hour. Two other stalls clean their counters very quickly.",
+      "deen": 6,
+      "trust": -12,
+      "name": 2,
+      "lead": [
+       "bad_meat",
+       "Meat with vinegar",
+       "Old meat is sold as fresh in the market. The boxes came from the Docks."
+      ]
+     }
+    },
+    {
+     "id": "him",
+     "text": "Speak with him alone",
+     "ok": {
+      "say": "\"The cold store at the docks failed,\" he says. \"If I throw it away, I cannot pay.\" He throws it away.",
+      "deen": 8,
+      "skill": [
+       "calm",
+       3
+      ],
+      "trust": 8,
+      "lead": [
+       "bad_meat",
+       "Meat with vinegar",
+       "The cold store at the Docks fails, and nobody is told."
+      ]
+     },
+     "bad": {
+      "say": "He tells you to mind your own meat. The family buys fish instead, after a look at your face.",
+      "deen": 3,
+      "trust": -6,
+      "skill": [
+       "calm",
+       1
+      ]
+     },
+     "play": [
+      "steady",
+      "Quietly",
+      "calm"
+     ]
+    },
+    {
+     "id": "family",
+     "text": "Tell the family",
+     "ok": {
+      "say": "They thank you, and buy lentils. He watches you do it.",
+      "deen": 4,
+      "trust": -9
+     }
+    },
+    {
+     "id": "cheap",
+     "text": "Ask for a cheap piece",
+     "ok": {
+      "say": "Half price. You cook it for a long time. It is a long night too.",
+      "deen": -3,
+      "item": "lamb",
+      "food": -15,
+      "stress": 8,
+      "secret": true
+     }
+    }
+   ],
+   "props": [
+    "crate"
+   ]
+  },
+  {
+   "id": "sugar",
+   "name": "A knock, and an empty cup",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "woman"
+   ],
+   "prompt": "Open the door",
+   "text": "\"I have guests in an hour and no eggs. Not even one to look at.\"",
+   "ways": [
+    {
+     "id": "give",
+     "text": "Give her the eggs from your kitchen",
+     "ok": {
+      "say": "An hour later there is another knock, and half a cake.",
+      "deen": 5,
+      "trust": 8,
+      "item": "date_cake",
+      "barakah": 2
+     },
+     "need": {
+      "store": "eggs"
+     }
+    },
+    {
+     "id": "coins",
+     "text": "Give her 3 coins for the shop",
+     "ok": {
+      "say": "\"I came for eggs, not coins,\" she says, but her eyes are kind.",
+      "deen": 3,
+      "trust": 3
+     },
+     "need": {
+      "coins": 3
+     }
+    },
+    {
+     "id": "cook",
+     "text": "Offer to cook something with her",
+     "ok": {
+      "say": "The guests stay until late. You are introduced to every one of them.",
+      "deen": 7,
+      "trust": 10,
+      "hours": 1.0,
+      "skill": [
+       "cooking",
+       3
+      ],
+      "stress": -10
+     },
+     "bad": {
+      "say": "It burns a little. The guests are polite, and the tea is good.",
+      "deen": 4,
+      "trust": 7,
+      "hours": 1.0,
+      "skill": [
+       "cooking",
+       1
+      ]
+     },
+     "play": [
+      "fill",
+      "The batter",
+      "cooking"
+     ]
+    },
+    {
+     "id": "no",
+     "text": "\"I have nothing either\"",
+     "ok": {
+      "say": "Your kitchen light is on behind you. She has seen the shelf.",
+      "deen": -4,
+      "trust": -7,
+      "axis": "self"
+     }
+    }
+   ]
+  },
+  {
+   "id": "too_loud",
+   "name": "A neighbour in slippers",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "man",
+    "thobe"
+   ],
+   "prompt": "Open the door",
+   "text": "\"The television. It comes through my wall as if it paid rent.\"",
+   "ways": [
+    {
+     "id": "sorry",
+     "text": "Say sorry, and turn it down",
+     "ok": {
+      "say": "He had prepared a longer speech. He takes it home with him, unused.",
+      "deen": 4,
+      "trust": 6
+     }
+    },
+    {
+     "id": "tea",
+     "text": "Ask him in for tea",
+     "ok": {
+      "say": "He stays an hour and laughs at the same programme.",
+      "deen": 6,
+      "trust": 11,
+      "hours": 0.6,
+      "stress": -8
+     }
+    },
+    {
+     "id": "times",
+     "text": "Agree on hours that suit both",
+     "ok": {
+      "say": "After Isha it is quiet. He writes it down and signs it, as a joke, and keeps the paper.",
+      "deen": 5,
+      "trust": 7
+     }
+    },
+    {
+     "id": "door",
+     "text": "Close the door",
+     "ok": {
+      "say": "The slippers stand there for a moment longer. A neighbour's right does not end at the door.",
+      "deen": -6,
+      "trust": -12,
+      "barakah": -2
+     }
+    }
+   ],
+   "hours": [
+    18,
+    23
+   ]
+  },
+  {
+   "id": "traveller",
+   "name": "A traveller",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "thobe",
+    "elder"
+   ],
+   "prompt": "Open the door",
+   "text": "\"Peace. I missed the last bus to the coast. The man at the masjid said that this door opens.\"",
+   "ways": [
+    {
+     "id": "feed",
+     "text": "Let him in, and share what there is",
+     "ok": {
+      "say": "He eats little and tells much. In the morning the bed is made, and on it lies a small book with your name in it.",
+      "deen": 9,
+      "trust": 12,
+      "barakah": 6,
+      "food": 10,
+      "later": {
+       "days": 3,
+       "from": "A traveller",
+       "text": "I have arrived. I spoke of your house at every stop. May Allah make your table long."
+      }
+     }
+    },
+    {
+     "id": "masjid",
+     "text": "Bring him to the masjid, and carry his bag",
+     "ok": {
+      "say": "There is a room for travellers behind the library. You did not know that, and now you do.",
+      "deen": 7,
+      "trust": 7,
+      "hours": 0.4
+     }
+    },
+    {
+     "id": "bus",
+     "text": "Pay for a taxi to the coast, 7 coins",
+     "ok": {
+      "say": "He argues, and loses, with grace.",
+      "deen": 7,
+      "trust": 8,
+      "barakah": 3
+     },
+     "need": {
+      "coins": 7
+     }
+    },
+    {
+     "id": "no",
+     "text": "\"I am sorry, I live alone and do not know you\"",
+     "ok": {
+      "say": "He nods. \"You are right to be careful,\" he says, and means it.",
+      "trust": -1,
+      "stress": 3,
+      "deen": 0
+     }
+    }
+   ],
+   "hours": [
+    17,
+    22
+   ]
+  },
+  {
+   "id": "filters",
+   "name": "A salesman with a case",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "man"
+   ],
+   "prompt": "Open the door",
+   "text": "\"Your water is killing you, slowly. This filter was forty. Today, and only while I stand here, it is twenty.\"",
+   "ways": [
+    {
+     "id": "no",
+     "text": "\"No, thank you.\" And close the door",
+     "ok": {
+      "say": "Three doors down you hear the same sentence, and the same discount.",
+      "deen": 1,
+      "skill": [
+       "trade",
+       1
+      ]
+     }
+    },
+    {
+     "id": "ask",
+     "text": "Ask him to show how it works",
+     "ok": {
+      "say": "He does not know how it works. For a moment he looks as tired as he is. You give him a glass of water.",
+      "deen": 5,
+      "trust": 5,
+      "skill": [
+       "trade",
+       2
+      ]
+     }
+    },
+    {
+     "id": "buy",
+     "text": "Buy it for 20 coins",
+     "ok": {
+      "say": "It is a plastic pipe with a sponge in it. The water tastes of sponge.",
+      "stress": 8,
+      "skill": [
+       "trade",
+       3
+      ],
+      "deen": 0
+     },
+     "need": {
+      "coins": 20
+     }
+    },
+    {
+     "id": "warn",
+     "text": "Write to the neighbours about him",
+     "ok": {
+      "say": "Nobody on your street buys one. The old lady on the third floor thanks you with a jar of olives.",
+      "deen": 4,
+      "name": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "sick_child",
+   "name": "At the door, out of breath",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "woman",
+    "man"
+   ],
+   "prompt": "Open the door",
+   "text": "\"My son cannot breathe well, and the ambulance is stuck. Do you have a car?\"",
+   "ways": [
+    {
+     "id": "drive",
+     "text": "Take the keys and go",
+     "ok": {
+      "say": "Every light is green, or feels like it. In the evening he is asleep, and she sits beside him with your jacket on.",
+      "deen": 10,
+      "trust": 16,
+      "barakah": 5,
+      "energy": -6,
+      "hours": 0.8,
+      "news": "drove a neighbour's child to the hospital at night"
+     },
+     "need": {
+      "vehicle": true
+     }
+    },
+    {
+     "id": "aid",
+     "text": "Sit him up, calm him, and count the breaths",
+     "ok": {
+      "say": "Slower. Slower. By the time the ambulance is there, he is telling you about trains.",
+      "deen": 9,
+      "trust": 14,
+      "skill": [
+       "aid",
+       5
+      ]
+     },
+     "bad": {
+      "say": "Your hands shake, but your voice does not. The ambulance comes, and that is what matters.",
+      "deen": 7,
+      "trust": 11,
+      "skill": [
+       "aid",
+       2
+      ],
+      "stress": 8
+     },
+     "play": [
+      "steady",
+      "Count with him",
+      "aid"
+     ]
+    },
+    {
+     "id": "taxi",
+     "text": "Pay for a taxi, 5 coins",
+     "ok": {
+      "say": "You run into the road to stop one. It stops.",
+      "deen": 8,
+      "trust": 12
+     },
+     "need": {
+      "coins": 5
+     }
+    },
+    {
+     "id": "no",
+     "text": "\"I am on my way out\"",
+     "ok": {
+      "say": "She is already at the next door. You stand there with your coat on for a while.",
+      "deen": -9,
+      "trust": -18,
+      "stress": 14,
+      "barakah": -4
+     }
+    }
+   ]
+  },
+  {
+   "id": "kind_table",
+   "name": "A pot, still warm",
+   "where": [
+    "home"
+   ],
+   "cast": [
+    "woman",
+    "grandmother"
+   ],
+   "prompt": "Open the door",
+   "text": "\"You have been looking thin,\" she says. \"I made too much.\" Nobody makes exactly this much too much.",
+   "ways": [
+    {
+     "id": "take",
+     "text": "Take it, and thank her",
+     "ok": {
+      "say": "It is lentils, and it is the best thing that has happened today.",
+      "deen": 2,
+      "item": "lentil_soup",
+      "food": 25,
+      "stress": -10,
+      "trust": 5
+     }
+    },
+    {
+     "id": "share",
+     "text": "Ask her to eat with you",
+     "ok": {
+      "say": "She was hoping that you would ask. Her own table has only one chair in use.",
+      "deen": 6,
+      "food": 25,
+      "stress": -14,
+      "trust": 10,
+      "hours": 0.5
+     }
+    },
+    {
+     "id": "proud",
+     "text": "\"I am fine, really\"",
+     "ok": {
+      "say": "She nods, and leaves it on the step anyway. It is cold when you give up being proud.",
+      "deen": -1,
+      "food": 15,
+      "axis": "self",
+      "trust": -2
+     }
+    }
+   ],
+   "if": {
+    "food_below": 35,
+    "name_above": 4
+   },
+   "weight": 4
+  },
+  {
+   "id": "confronted",
+   "name": "Somebody has heard",
+   "where": [
+    "street",
+    "market"
+   ],
+   "cast": [
+    "elder",
+    "thobe"
+   ],
+   "prompt": "Stop and listen",
+   "text": "\"I hear things about you. I do not like to hear them. So I ask you yourself.\"",
+   "ways": [
+    {
+     "id": "own",
+     "text": "\"Some of it is true\"",
+     "ok": {
+      "say": "He lets out a long breath. \"Then the worst part is over. Start with the first person, and then the next.\"",
+      "deen": 7,
+      "axis": "self",
+      "trust": 8,
+      "name": 4
+     }
+    },
+    {
+     "id": "ask",
+     "text": "\"What would you do in my place?\"",
+     "ok": {
+      "say": "He tells you what he did, forty years ago, in his. It takes a while. It helps.",
+      "deen": 5,
+      "axis": "self",
+      "trust": 8,
+      "hours": 0.3,
+      "name": 2,
+      "stress": -6
+     }
+    },
+    {
+     "id": "deny",
+     "text": "\"People talk\"",
+     "ok": {
+      "say": "\"They do,\" he says. He looks at you kindly, and that is the worst of it.",
+      "deen": -3,
+      "axis": "self",
+      "trust": -3,
+      "stress": 8
+     }
+    }
+   ],
+   "if": {
+    "name_below": -8
+   },
+   "weight": 5
+  },
+  {
+   "id": "prize",
+   "name": "Congratulations!!",
+   "where": [
+    "phone"
+   ],
+   "cast": [],
+   "prompt": "",
+   "text": "You have won 500 coins. To release your prize, send a handling fee of 6 coins within the hour.",
+   "ways": [
+    {
+     "id": "delete",
+     "text": "Delete it",
+     "ok": {
+      "say": "Gone. The next one comes tomorrow, with even more exclamation marks.",
+      "skill": [
+       "trade",
+       1
+      ],
+      "deen": 0
+     }
+    },
+    {
+     "id": "report",
+     "text": "Report it, and warn Grandmother",
+     "ok": {
+      "say": "\"I almost sent it,\" she says. \"I was going to buy you all shoes.\"",
+      "deen": 5,
+      "name": 1
+     }
+    },
+    {
+     "id": "pay",
+     "text": "Send 6 coins",
+     "ok": {
+      "say": "The number does not exist any more. Neither do the coins.",
+      "stress": 10,
+      "skill": [
+       "trade",
+       2
+      ],
+      "deen": 0
+     },
+     "need": {
+      "coins": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "friend_loan",
+   "name": "Bilal",
+   "where": [
+    "phone"
+   ],
+   "cast": [],
+   "prompt": "",
+   "text": "I am ashamed to ask. The rent is due tonight and I am 12 short. You will have it back in five days.",
+   "ways": [
+    {
+     "id": "lend",
+     "text": "Lend him 12 coins, and write it down",
+     "ok": {
+      "say": "\"Written, so that we both can sleep,\" he answers. It is what the longest verse of the Qur'an asks for.",
+      "deen": 7,
+      "barakah": 3,
+      "trust_id": "bilal",
+      "trust": 10,
+      "later": {
+       "days": 5,
+       "from": "Bilal",
+       "text": "As promised, and thank you for not asking on day three.",
+       "coins": 12
+      }
+     },
+     "need": {
+      "coins": 12
+     }
+    },
+    {
+     "id": "gift",
+     "text": "Send 5, as a gift",
+     "ok": {
+      "say": "\"Nobody has ever answered so fast,\" he writes.",
+      "deen": 7,
+      "axis": "intention",
+      "barakah": 4,
+      "trust_id": "bilal",
+      "trust": 9
+     },
+     "need": {
+      "coins": 5
+     }
+    },
+    {
+     "id": "interest",
+     "text": "Lend 12, if he pays back 16",
+     "ok": {
+      "say": "He agrees at once. That is how you know how bad it is.",
+      "deen": -12,
+      "barakah": -9,
+      "trust_id": "bilal",
+      "trust": -8,
+      "secret": true,
+      "later": {
+       "days": 5,
+       "from": "Bilal",
+       "text": "16, as agreed. We do not need to write to each other any more.",
+       "coins": 16,
+       "source": "wrong"
+      }
+     },
+     "need": {
+      "coins": 12
+     }
+    },
+    {
+     "id": "no",
+     "text": "\"I cannot, but I know who can help\"",
+     "ok": {
+      "say": "You send him the number of Amanah House. They lend without interest. He had not known.",
+      "deen": 4,
+      "trust_id": "bilal",
+      "trust": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "forwarded",
+   "name": "Neighbourhood group",
+   "where": [
+    "phone"
+   ],
+   "cast": [],
+   "prompt": "",
+   "text": "SHOCKING! Look who was seen leaving the bank with a suitcase. Share before it is deleted! (A blurred photo. It could be anyone.)",
+   "ways": [
+    {
+     "id": "check",
+     "text": "Ask who took it, and when",
+     "ok": {
+      "say": "Nobody knows. The person who posted it deletes it after your question.",
+      "deen": 6,
+      "axis": "self",
+      "name": 1
+     }
+    },
+    {
+     "id": "ignore",
+     "text": "Do not share it",
+     "ok": {
+      "say": "It ends with you. Most fires are put out like that, and nobody claps.",
+      "deen": 4,
+      "axis": "self",
+      "secret": true
+     }
+    },
+    {
+     "id": "share",
+     "text": "Share it",
+     "ok": {
+      "say": "By evening, somebody has written a name under it. The name has two children in the school.",
+      "deen": -9,
+      "axis": "self",
+      "barakah": -4,
+      "name": -3,
+      "later": {
+       "days": 1,
+       "from": "Neighbourhood group",
+       "text": "It was his mother's clothes. She had died that morning. Whoever began this, fear Allah."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "reference",
+   "name": "Cousin Hamza",
+   "where": [
+    "phone"
+   ],
+   "cast": [],
+   "prompt": "",
+   "text": "They will call you about my job. Just say I ran the storeroom for two years. It was only two months, but you know I can do it.",
+   "ways": [
+    {
+     "id": "truth",
+     "text": "\"I will tell them what you are good at. The true part\"",
+     "ok": {
+      "say": "He is angry until the evening. On Sunday he writes: \"They took me. They said they liked that you did not oversell.\"",
+      "deen": 8,
+      "axis": "self",
+      "trust_id": "hamza",
+      "trust": 6
+     }
+    },
+    {
+     "id": "not",
+     "text": "\"Please give them another name\"",
+     "ok": {
+      "say": "\"Fine,\" he writes. He puts no full stop, so it is really fine.",
+      "deen": 4,
+      "axis": "self",
+      "trust_id": "hamza",
+      "trust": -2
+     }
+    },
+    {
+     "id": "lie",
+     "text": "\"Two years. Consider it done\"",
+     "ok": {
+      "say": "It works. In the second week he orders four hundred brooms.",
+      "deen": -8,
+      "axis": "self",
+      "barakah": -3,
+      "trust_id": "hamza",
+      "trust": 5,
+      "secret": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "ill_colleague",
+   "name": "Umm Salim",
+   "where": [
+    "phone"
+   ],
+   "cast": [],
+   "prompt": "",
+   "text": "Salim is in the hospital since Thursday. He says nobody needs to come. You know how he is.",
+   "ways": [
+    {
+     "id": "visit",
+     "text": "\"I am coming today\"",
+     "ok": {
+      "say": "You sit with him. He pretends to be annoyed, and holds your sleeve when you get up.",
+      "deen": 8,
+      "hours": 0.9,
+      "trust_id": "salim",
+      "trust": 10,
+      "barakah": 4,
+      "energy": -3
+     }
+    },
+    {
+     "id": "call",
+     "text": "Call him, and make him laugh",
+     "ok": {
+      "say": "The nurse has to ask you both to be quieter.",
+      "deen": 5,
+      "trust_id": "salim",
+      "trust": 6,
+      "stress": -4
+     }
+    },
+    {
+     "id": "cook",
+     "text": "Send food to the family, 4 coins",
+     "ok": {
+      "say": "\"The children ate,\" she writes. \"So did I, for once.\"",
+      "deen": 7,
+      "trust_id": "salim",
+      "trust": 8,
+      "barakah": 3
+     },
+     "need": {
+      "coins": 4
+     }
+    },
+    {
+     "id": "later",
+     "text": "\"Give him my greetings\"",
+     "ok": {
+      "say": "She gives them. He nods.",
+      "deen": 1,
+      "trust_id": "salim",
+      "trust": -2
+     }
+    }
+   ]
+  },
+  {
+   "id": "loose_sheep",
+   "name": "A sheep with plans",
+   "where": [
+    "country"
+   ],
+   "cast": [
+    "elder",
+    "boy"
+   ],
+   "prompt": "Ask about the sheep",
+   "text": "\"She has read the fence and found the mistake in it. Can you stand over there, and look like a wall?\"",
+   "ways": [
+    {
+     "id": "herd",
+     "text": "Be a wall",
+     "ok": {
+      "say": "She considers you, believes you, and turns. It is the high point of your week.",
+      "deen": 5,
+      "skill": [
+       "riding",
+       2
+      ],
+      "trust": 6,
+      "stress": -10
+     },
+     "bad": {
+      "say": "She does not believe you. After a long walk she goes home on her own.",
+      "deen": 3,
+      "energy": -8,
+      "trust": 4,
+      "stress": -5
+     },
+     "play": [
+      "timing",
+      "Step in her way",
+      "fitness"
+     ]
+    },
+    {
+     "id": "bread",
+     "text": "Hold out some bread",
+     "ok": {
+      "say": "There was never a sheep more loyal, for the length of one loaf.",
+      "deen": 4,
+      "trust": 6
+     },
+     "need": {
+      "item": "bread"
+     }
+    },
+    {
+     "id": "fence",
+     "text": "Mend the fence first",
+     "ok": {
+      "say": "Now it is a good fence, with the sheep on the wrong side. But only once.",
+      "deen": 6,
+      "skill": [
+       "mechanics",
+       3
+      ],
+      "trust": 8,
+      "energy": -5
+     },
+     "need": {
+      "item": "rope"
+     }
+    }
+   ],
+   "props": [
+    "sheep"
+   ]
+  },
+  {
+   "id": "dry_trough",
+   "name": "The pump does not draw",
+   "where": [
+    "country"
+   ],
+   "cast": [
+    "elder",
+    "worker"
+   ],
+   "prompt": "Look at the pump",
+   "text": "\"Three days without rain, forty animals, and a pump that only sings.\"",
+   "ways": [
+    {
+     "id": "mend",
+     "text": "Take the pump apart",
+     "ok": {
+      "say": "A beetle, a leaf and a worn ring. Water comes, brown, then clear. The animals do not wait for clear.",
+      "deen": 8,
+      "skill": [
+       "mechanics",
+       4
+      ],
+      "trust": 10,
+      "barakah": 3
+     },
+     "bad": {
+      "say": "You put it back together with one part left over. He says there was always one part too many.",
+      "deen": 3,
+      "skill": [
+       "mechanics",
+       2
+      ],
+      "trust": 4
+     },
+     "play": [
+      "order",
+      "The pump",
+      "mechanics"
+     ]
+    },
+    {
+     "id": "carry",
+     "text": "Carry buckets from the lake",
+     "ok": {
+      "say": "Eleven trips. The last sheep drinks from your hands.",
+      "deen": 8,
+      "energy": -14,
+      "skill": [
+       "fitness",
+       4
+      ],
+      "trust": 10,
+      "hours": 0.5
+     }
+    },
+    {
+     "id": "drive",
+     "text": "Fetch a new ring from the town",
+     "ok": {
+      "say": "Two coins, one hour, and a pump that hums in tune.",
+      "deen": 6,
+      "trust": 8,
+      "hours": 1.0
+     },
+     "need": {
+      "coins": 2
+     }
+    }
+   ],
+   "props": [
+    "trough"
+   ]
+  },
+  {
+   "id": "lost_hiker",
+   "name": "A voice in the fog",
+   "where": [
+    "country"
+   ],
+   "cast": [
+    "student",
+    "woman",
+    "sister",
+    "man"
+   ],
+   "prompt": "Answer the voice",
+   "text": "\"I have passed this tree three times. It is starting to look at me.\"",
+   "ways": [
+    {
+     "id": "lead",
+     "text": "Walk them down to the road",
+     "ok": {
+      "say": "You talk the whole way, so as not to lose each other. It is the best conversation you have had in weeks.",
+      "deen": 6,
+      "hours": 0.4,
+      "trust": 8,
+      "energy": -4
+     }
+    },
+    {
+     "id": "torch",
+     "text": "Give them your torch, and show the way",
+     "ok": {
+      "say": "The light swings down the hill, and at the bottom it blinks twice.",
+      "deen": 6,
+      "trust": 8,
+      "item_lost": "torch"
+     },
+     "need": {
+      "item": "torch"
+     }
+    },
+    {
+     "id": "fire",
+     "text": "Wait together until it clears",
+     "ok": {
+      "say": "You share what is in your pockets. When the fog lifts, the city has been there all the time.",
+      "deen": 5,
+      "hours": 0.7,
+      "stress": -12,
+      "trust": 8
+     }
+    }
+   ],
+   "weather": [
+    "fog",
+    "cloudy",
+    "clear"
+   ]
+  },
+  {
+   "id": "campfire",
+   "name": "A fire nobody is watching",
+   "where": [
+    "country"
+   ],
+   "cast": [],
+   "prompt": "Go to the fire",
+   "text": "It is small, and it has seen the dry grass. The ones who lit it have gone.",
+   "ways": [
+    {
+     "id": "water",
+     "text": "Put it out with water",
+     "ok": {
+      "say": "It hisses like something that has been told no. You wait until you can lay your hand on the ashes.",
+      "deen": 6,
+      "name": 1
+     },
+     "need": {
+      "item": "water_bottle"
+     }
+    },
+    {
+     "id": "earth",
+     "text": "Smother it with earth",
+     "ok": {
+      "say": "Slow, dirty and thorough.",
+      "deen": 6,
+      "energy": -6
+     },
+     "bad": {
+      "say": "It takes longer than you thought, and one of your sleeves. But it is out.",
+      "deen": 5,
+      "energy": -9,
+      "stress": 6
+     },
+     "play": [
+      "timing",
+      "Throw earth",
+      "fitness"
+     ]
+    },
+    {
+     "id": "find",
+     "text": "Go after them, and bring them back",
+     "ok": {
+      "say": "Four students, very red in the face. They put it out themselves, and will do so for the rest of their lives.",
+      "deen": 7,
+      "skill": [
+       "calm",
+       2
+      ],
+      "hours": 0.3
+     }
+    },
+    {
+     "id": "leave",
+     "text": "It will burn down by itself",
+     "ok": {
+      "say": "In the evening you see smoke above the hills from your window.",
+      "deen": -7,
+      "stress": 10,
+      "barakah": -3,
+      "secret": true
+     }
+    }
+   ],
+   "props": [
+    "fire"
+   ]
+  },
+  {
+   "id": "dock_box",
+   "name": "A box that is not on the list",
+   "where": [
+    "docks"
+   ],
+   "cast": [
+    "worker"
+   ],
+   "prompt": "Look at the list",
+   "text": "\"Forty-one boxes, and the paper says forty. The man in the white van says it is his. Would you sign as a witness?\"",
+   "ways": [
+    {
+     "id": "no",
+     "text": "\"Write what is there: forty-one\"",
+     "ok": {
+      "say": "He writes it. The white van leaves without waiting for its box.",
+      "deen": 7,
+      "trust": 8,
+      "lead": [
+       "white_van",
+       "The white van at the Docks",
+       "A box too many, and a driver who did not want it opened."
+      ]
+     }
+    },
+    {
+     "id": "open",
+     "text": "Ask to open it",
+     "ok": {
+      "say": "Medicine, without a label. He goes pale, and calls the dock master.",
+      "deen": 8,
+      "trust": 9,
+      "name": 2,
+      "lead": [
+       "white_van",
+       "The white van at the Docks",
+       "Medicine without labels came in through the Docks."
+      ]
+     }
+    },
+    {
+     "id": "sign",
+     "text": "Sign for forty. 10 coins, he says",
+     "ok": {
+      "say": "The coins are in your hand before the ink is dry. You never learn what was in the box.",
+      "deen": -11,
+      "coins": 10,
+      "source": "wrong",
+      "barakah": -7,
+      "secret": true,
+      "trust": 2
+     }
+    },
+    {
+     "id": "away",
+     "text": "\"I did not see any boxes\"",
+     "ok": {
+      "say": "Neither did anybody else, it turns out later.",
+      "deen": -3,
+      "axis": "self"
+     }
+    }
+   ],
+   "props": [
+    "crate",
+    "crate2"
+   ]
+  }
+ ]
+}

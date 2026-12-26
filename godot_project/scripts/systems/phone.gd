@@ -55,7 +55,7 @@ func _messages() -> void:
 		if answers.size() > 0:
 			var r: Dictionary = m["reply"]
 			m["reply"] = {}
-			game.city.replied(r, pick)
+			await game.city.replied(r, pick)
 
 func _forecast() -> void:
 	await game.sheet.open("Weather", "%s now, and likely to change around %s.\n%s" % [game.weather.KINDS[game.weather.now]["name"], PrayerClock.clock_text(minf(game.weather.until, 23.0)), {"rain": "Roads are slippery. Take an umbrella.", "storm": "Stay off the water and drive slowly.", "fog": "Hard to see far ahead.", "hot": "Drink more than you think you need.", "windy": "A good day for kites, and a bad one for umbrellas."}.get(game.weather.now, "A fine day to be outside.")], [{"text": "Close"}])

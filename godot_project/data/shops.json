@@ -40,7 +40,8 @@
    "tomato",
    "onion",
    "dates",
-   "seeds"
+   "seeds",
+   "sapling"
   ],
   "buys": [
    "food"
@@ -500,7 +501,8 @@
    "apple",
    "lamb",
    "honey_crate",
-   "seeds"
+   "seeds",
+   "sapling"
   ],
   "buys": [
    "goods"

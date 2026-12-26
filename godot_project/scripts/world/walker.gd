@@ -26,6 +26,7 @@ var body: StaticBody3D
 var alive: Node
 var turned := 0.0
 var strode := 0.0
+var brolly: Node3D  # An open umbrella, in the rain.
 
 func dress(kind: String, look: Dictionary) -> void:
 	model = Look.person(kind, look)
@@ -64,6 +65,22 @@ func settle_down(pose := "") -> void:
 func on_road() -> bool:
 	return crossing != null
 
+func shelter(on: bool) -> void:
+	if brolly == null:
+		if not on:
+			return
+		brolly = umbrella([Color("33506e"), Color("7c2f3d"), Color("2f5d4c"), Color("3a3f48"), Color("b5822e")][get_index() % 5], tall)
+		add_child(brolly)
+	if brolly.visible != on:
+		brolly.visible = on
+
+static func umbrella(color: Color, high: float) -> Node3D:
+	var n := Node3D.new()
+	n.visible = false
+	Kit.limb(n, Vector3(0, high * 0.62, 0.24), Vector3(0, high * 1.24, 0.16), 0.012, 0.012, Kit.mat(Color("2a2c30")), 5)
+	Kit.put(n, Kit.lathe([Vector2(0.62, 0), Vector2(0.5, 0.13), Vector2(0.26, 0.23), Vector2(0, 0.28)], 8), Kit.mat(color, 0.7), Vector3(0, high * 1.06, 0.16))
+	return n
+
 ## Called by the crowd every physics step.
 func step(delta: float) -> void:
 	if busy or not visible:
@@ -84,7 +101,7 @@ func step(delta: float) -> void:
 			arrived.emit()
 		return
 	waiting = null
-	var wanted := pace
+	var wanted: float = pace * (1.0 + 0.2 * crowd.rain)
 	if next[1] != null and crossing == null:
 		if crowd.traffic.may_walk(next[1]):
 			crossing = next[1]
@@ -104,13 +121,13 @@ func step(delta: float) -> void:
 	if speed > 0.15:
 		if move.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), minf(1.0, delta * 7.0))
-		var gait := Moves.gait(tall, speed, false, false, anim.current_animation)
+		var gait := Moves.gait(tall, speed, brolly != null and brolly.visible, false, anim.current_animation)
 		Look.talk(model, false)
 		Moves.stride(anim, gait[0], gait[1])
 		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12))
 		turned = rotation.y
 	else:
-		play("idle")
+		play("carry" if brolly and brolly.visible else "idle")
 		anim.speed_scale = 1.0
 		alive.lean_goal = Vector2.ZERO
 		_face_player(delta, rotation.y)

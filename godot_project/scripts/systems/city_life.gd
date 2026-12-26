@@ -5,7 +5,7 @@ extends Node
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "riding": "Riding", "growing": "Growing things"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -20,6 +20,9 @@ var repairs: Node
 var garage: Node
 var law: Node
 var atlas: Node
+var folk: Node
+var works: Node
+var director: Node
 var uses := {}  # Item: [what the button says, action].
 var on: bool:
 	get: return GameState.explore
@@ -92,6 +95,8 @@ func morning() -> void:
 	trade.deal.clear()
 	needs.warned.clear()
 	law.morning()
+	folk.morning()
+	works.morning()
 	if GameState.day % 7 == 0:
 		GameState.city["screen"] = 0.0
 	if GameState.day > 0:
@@ -107,6 +112,9 @@ func _groceries() -> void:
 	phone.message("Mother", "Could you bring %s before Maghrib? We have guests in mind." % words, {"id": "groceries", "items": ask, "answers": ["In sha' Allah, I will bring them", "I cannot today, I am sorry"]})
 
 func replied(r: Dictionary, pick: int) -> void:
+	if r.get("id") == "enc":
+		await director.answered(r, pick)
+		return
 	if r.get("id") == "groceries" and pick == 0:
 		promises.make("mother", "Mother", "Bring %s home" % " and ".join((r["items"] as Array).map(func(i: String) -> String: return bag.name_of(i).to_lower())), "bring", {"items": r["items"], "by": 18.25, "thanks": "Mother: \"And you remembered the good kind. May Allah be pleased with you.\""})
 
@@ -184,7 +192,12 @@ func close_lead(id: String) -> void:
 func good_name(by: float) -> void:
 	GameState.city["name"] = clampf(float(GameState.city.get("name", 0.0)) + by, -100.0, 100.0)
 
-func market_factor(_item: String) -> float:
+## Weather moves prices. Later phases add news and supply.
+func market_factor(item: String) -> float:
+	match game.weather.now:
+		"rain": return 1.5 if item == "umbrella" else 1.0
+		"storm": return float({"umbrella": 1.7, "fish": 1.5, "tomato": 1.25, "apple": 1.2, "orange": 1.2, "torch": 1.3}.get(item, 1.0))
+		"hot": return 1.4 if item in ["water_bottle", "juice", "ice_cream"] else 1.0
 	return 1.0
 
 func extras(_shop: String) -> Array:

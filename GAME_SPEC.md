@@ -53,7 +53,10 @@ All paths are inside `godot_project/`.
 | People, their places and lines | `data/family.json` |
 | Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
 | Life state, saves, memory of choices | `autoload/game_state.gd` |
-| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas` |
+| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director` |
+| Encounters | `data/encounters.json`, `scripts/systems/director.gd` |
+| Homes, friends, rumours | `scripts/systems/folk.gd` |
+| Good works | `scripts/systems/works.gd` |
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
 | Movement layer on every body | `scripts/world/alive.gd` |
@@ -94,6 +97,14 @@ All paths are inside `godot_project/`.
 - Every choice has a fixed `id`. Text may change, but ids must not, because saves and later events refer to them.
 - Place ids are registered in `places` by `city_world.gd`, and by `courtyard.gd` for people.
 
+## How encounters are written
+
+- An entry in `data/encounters.json` has a fixed `id`, `where` (street, road, market, country, docks, home, phone), `cast`, `prompt`,
+  `text` and at least three `ways`. Going on is always offered, so do not write it.
+- A way has a fixed `id`, `text` and `ok`. `need` asks for an item, coins or a vehicle. `play` is a hand task, and `bad` is what
+  happens when it fails. `secret` means nobody saw it. `later` sends a message, and coins, days afterwards.
+- `{he} {him} {his}` follow the person who is there. The `events` bot plays everything, so run it after any change.
+
 ## Screens and objects
 
 - `popup.ask()` is for conversations: subtitle area, world alive, player and clock waiting. `popup.menu()` is for panels.
@@ -133,7 +144,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living` or `motor`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events` or `street`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

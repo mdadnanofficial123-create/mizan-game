@@ -92,7 +92,7 @@ func facing(reach: float, narrow := false) -> Node3D:
 		var to: Vector3 = n.global_position - p.global_position
 		to.y = 0.0
 		var d := to.length()
-		if d > reach or not n.visible or n.crossing != null or (n in game.crowd.jamaah and n.busy):
+		if d > reach or not n.visible or n.crossing != null or n.has_meta("scene") or (n in game.crowd.jamaah and n.busy):
 			continue
 		var side := ahead.angle_to(to) if d > 0.01 else 0.0
 		if narrow and side > 1.0:

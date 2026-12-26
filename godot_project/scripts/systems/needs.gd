@@ -58,6 +58,7 @@ func _process(delta: float) -> void:
 	if not GameState.explore or not PrayerClock.running:
 		return
 	var p: CharacterBody3D = game.player
+	p.shelter(game.weather.raining() and game.city.bag.has("umbrella") and not p.indoors and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and game.rides.mode == "" and not game.busy)
 	var hours := delta / PrayerClock.seconds_per_hour * PrayerClock.pace
 	pass_time(hours)
 	var r := rate()

@@ -1,6 +1,6 @@
 # Plan for phases 3 to 13: open world first
 
-Status: approved by the user on 26 December 2026. Phases 3 and 4 are built. Phases 5 to 7 follow without stopping, each pushed when it
+Status: approved by the user on 26 December 2026. Phases 3 to 5 are built. Phases 6 and 7 follow without stopping, each pushed when it
 passes its tests. Phases 8 and later still need approval.
 Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`. Story details are in `STORY_NOTES.md`.
 
@@ -72,6 +72,10 @@ a new layer makes every movement flow.
 **You can then:** buy a vehicle, look after it and explore seven kinds of place.
 
 ## Phase 5: living streets and random encounters
+
+**Built on 26 December 2026.** 45 encounters instead of 40. Different from the plan: people have a home district, a job and
+friends on paper and in what they say, and walk there morning and evening, but have no room of their own to enter. Wrongs
+nobody saw stay with the player and do not become rumours.
 
 **Goal:** no two trips across the city are the same.
 

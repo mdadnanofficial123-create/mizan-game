@@ -22,6 +22,9 @@ var traffic: Node3D
 var world: Node3D
 var player: CharacterBody3D
 var family := {}
+var voice := Callable()  # What somebody says to you beyond the usual.
+var habit := Callable()  # The corner somebody walks to by habit, or -1.
+var rain := 0.0
 var needed := Callable()  # Places that missions need now.
 var strangers: Array[Node3D] = []
 var greeter: Area3D
@@ -123,6 +126,9 @@ func _wander(n: Node3D) -> void:
 		if goal != here and paths.corner(goal).distance_to(player.global_position if local else n.position) < (55.0 if local else 110.0):
 			break
 		goal = rng.randi() % paths.corners.size()
+	if habit.is_valid():
+		var usual: int = habit.call(n)
+		goal = usual if usual >= 0 and usual != here else goal
 	var way := paths.route(paths.corner(here), paths.corner(goal))
 	# From the middle of a street, to its corner first. Never straight over the road.
 	if way.is_empty() or n.position.distance_to(paths.corner(here)) > 1.0:
@@ -276,8 +282,12 @@ func _follow_day() -> void:
 	for n in strangers:
 		var post: Dictionary = n.get_meta("post", {})
 		var out: bool = (hour >= float(post.get("from", 6.0)) and hour < float(post.get("to", 21.5))) if not post.is_empty() else (n.get_meta("night") or (hour > 5.6 and hour < 21.5))
-		if n in jamaah:
+		# In heavy rain some stay at home. Others open an umbrella.
+		if rain > 0.3 and post.is_empty() and n.get_index() % 5 < 2:
+			out = false
+		if n in jamaah or n.has_meta("scene"):
 			out = true
+		n.shelter(rain > 0.2 and n.get_index() % 5 in [2, 3] and not n in jamaah and not n.busy and not world.is_indoors(n.global_position))
 		if out != n.visible and (jump or n.global_position.distance_to(player.global_position) > 32.0):
 			n.visible = out
 			n.body.get_child(0).set_deferred("disabled", not out)
@@ -326,6 +336,10 @@ func greet(game: Node3D) -> void:
 	game.actions._reward("greet", n, "Gave salam", 1.0)
 
 func line_for(n: Node3D) -> String:
+	if voice.is_valid():
+		var own: String = voice.call(n)
+		if own != "":
+			return own
 	var lines: Array = info["types"][n.get_meta("type")]["lines"].duplicate()
 	var hour: float = PrayerClock.hour
 	if hour < 7.0:
@@ -345,7 +359,7 @@ func call_to_prayer() -> void:
 	if jamaah.size() > 0:
 		_leave_masjid()
 	praying = PrayerClock.current()
-	var near := strangers.filter(func(n: Node3D) -> bool: return n.get_meta("prays") and not n.has_meta("post"))
+	var near := strangers.filter(func(n: Node3D) -> bool: return n.get_meta("prays") and not n.has_meta("post") and not n.has_meta("scene"))
 	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(MASJID) < b.global_position.distance_to(MASJID))
 	var men := 0
 	var women := 0

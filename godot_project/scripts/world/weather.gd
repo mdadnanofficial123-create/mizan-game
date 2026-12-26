@@ -84,5 +84,8 @@ func _process(delta: float) -> void:
 			thunder = rng.randf_range(9.0, 26.0)
 			light.flash = 1.0
 			game.sound.later("thunder", rng.randf_range(0.6, 2.5))
+	game.world.traffic.careful = 1.0 - 0.22 * nature.wet - 0.25 * light.mist
+	if game.crowd:
+		game.crowd.rain = nature.rain
 	game.sound.wet = nature.wet
 	game.sound.weather(nature.rain, nature.wind.y)

@@ -535,5 +535,23 @@
   "price": 22,
   "weight": 2,
   "kind": "goods"
+ },
+ "stolen_watch": {
+  "name": "Watch, engraved",
+  "price": 0,
+  "weight": 0.1,
+  "kind": "goods"
+ },
+ "ring": {
+  "name": "Old ring",
+  "price": 0,
+  "weight": 0.1,
+  "kind": "goods"
+ },
+ "sapling": {
+  "name": "Young tree",
+  "price": 4,
+  "weight": 1.5,
+  "kind": "tool"
  }
 }

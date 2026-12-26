@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living", "motor"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living", "motor", "street"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "living", "motor"]:
+	if plan in ["drive", "fight", "living", "motor", "street", "events"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -167,6 +167,8 @@ func _initialize() -> void:
 		"nature": await nature()
 		"living": await living()
 		"motor": await motor()
+		"events": await events()
+		"street": await street()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -650,7 +652,10 @@ func fights() -> void:
 	check(honor.honor_score < deen and gs.ledger.size() > count and gs.wrongs(id).size() == 1 and gs.trust(id) < -10.0, "striking without cause costs Deen and trust (%.0f)" % (honor.honor_score - deen))
 	check(f.foe == man and not f.began and p.stance == "guard", "and he is angry")
 	mouse(MOUSE_BUTTON_RIGHT, true)
-	await wait(6.0)
+	for i in 22:  # Three blows take between 5 and 10 seconds.
+		await wait(0.5)
+		if f.heat < 3:
+			break
 	check(f.breath == 5 and f.heat < 3, "blocking stops every blow (breath %d, anger %d)" % [f.breath, f.heat])
 	mouse(MOUSE_BUTTON_RIGHT, false)
 	deen = honor.honor_score
@@ -1669,3 +1674,156 @@ func motor() -> void:
 	g.city.save()
 	gs.load_game(true)
 	check(gs.city["vehicles"].size() == 2 and gs.city["known"].has("farm"), "vehicles and places are saved")
+
+## Every encounter through every way out, with good and with clumsy hands.
+func events() -> void:
+	var g := await quiet()
+	var d: Node = g.city.director
+	d.quick = true
+	d.gap = 1e9
+	PrayerClock_stop()
+	var p: CharacterBody3D = g.player
+	var ways := 0
+	var faults := []
+	var fresh: Dictionary = gs.city.duplicate(true)
+	for e: Dictionary in d.list:
+		if e["ways"].size() < 3:
+			faults.append([e["id"], "too few ways"])
+		for i in e["ways"].size() + 1:
+			for hand: float in [1.0, 0.0]:
+				var w: Dictionary = e["ways"][i] if i < e["ways"].size() else {}
+				if hand == 0.0 and not w.has("play"):
+					continue
+				gs.coins = 50
+				gs.city = fresh.duplicate(true)
+				for item: String in ["tyre_kit", "water_bottle", "rope", "first_aid", "cat_food", "toolbox", "bread", "torch", "eggs"]:
+					g.city.bag.add(item)
+				g.hands.auto = hand
+				clock.hour = 13.0
+				var before: int = gs.memory.size()
+				if e["where"] == ["phone"]:
+					if i == e["ways"].size():
+						continue
+					d.answered({"enc": e["id"]}, i)
+				else:
+					d.now = {}
+					if not d.stage(e, Vector3(-22 if e["where"] != ["home"] else -14, 0, 20)):
+						faults.append([e["id"], "cannot be staged"])
+						continue
+					g._guard(d.begin)
+					for k in 90:
+						if popup.visible:
+							break
+						await process_frame
+					if popup.count != e["ways"].size() + 1 or popup.body.contains("{"):
+						faults.append([e["id"], "words", popup.body])
+					popup.choose(i)
+				for k in 400:
+					await process_frame
+					if not g.busy and gs.memory.size() > before:
+						break
+				ways += 1
+				if gs.memory.size() == before or g.busy or gs.coins < 0:
+					faults.append([e["id"], i, "did not finish"])
+				var said: String = g.hud.toast_box.text
+				if said.contains("{") or (i < e["ways"].size() and said.length() < 12):
+					faults.append([e["id"], i, said])
+				if i < e["ways"].size() and gs.memory[-1]["choice"] != w["id"]:
+					faults.append([e["id"], i, "wrong way", gs.memory[-1]["choice"]])
+				d._send_home()
+	check(faults.is_empty(), "%d ways through %d encounters all work %s" % [ways, d.list.size(), faults.slice(0, 6)])
+	check(d.list.size() >= 40 and ways > 200, "there are at least forty encounters")
+	check(d.lingering.size() < 3, "nobody is left standing in a scene")
+
+func PrayerClock_stop() -> void:
+	root.get_node("PrayerClock").running = true
+
+## Living streets: scenes appear by themselves out of sight, people know each other, weather, good works.
+func street() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var d: Node = g.city.director
+	var go := func(at: Vector3) -> void:
+		p.global_position = at + Vector3(0, 0.1, 0)
+		p.velocity = Vector3.ZERO
+	clock.hour = 10.0
+	g.weather.set_to("clear", true)
+	seed(5)
+	d.rng.seed = 5
+	d.gap = 1e9
+	clock.running = true
+	# Places are found in every kind of district, never in front of the player's eyes.
+	var where := {"street": Vector3(-5, 0, 6), "market": Vector3(62, 0, 14), "old quarter": Vector3(-148, 0, -118), "country": Vector3(-20, 0, 200), "docks": Vector3(112, 0, 190)}
+	for id: String in where:
+		go.call(where[id])
+		await wait(0.3)
+		var place: Dictionary = d._find_place()
+		check(not place.is_empty() and d.unseen(place["at"]) and d.road_near(place["at"]) > 4.2, "a scene finds room: %s" % id)
+	go.call(where["street"])
+	# One scene from beginning to end, on foot and by hand.
+	var e: Dictionary = d.by_id["fallen_bags"]
+	await wait(0.3)
+	check(d.stage(e), "the scene is set")
+	var n: Node3D = d.now["cast"][0]
+	var key: String = n.get_meta("key")
+	check(n.visible and n.busy and n.global_position.distance_to(d.now["at"]) < 1.0, "%s stands there" % n.get_meta("who"))
+	go.call(d.now["at"] + d.now["node"].basis.z * 1.5)
+	await wait(0.6)
+	check(p.focus_prompt == "Help with the shopping", "you can take part (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await pick("Pick everything up")
+	await wait(4.0)
+	check(gs.trust(key) >= 5.0 and gs.memory[-1]["choice"] == "gather" and not g.busy and not p.frozen, "helping is remembered by %s" % n.get_meta("who"))
+	await wait(3.0)
+	check(not n.has_meta("scene") and n.route.size() > 0, "and goes on (scene %s, route %d, waiting %s, time %.1f)" % [n.has_meta("scene"), n.route.size(), d.lingering, d.time])
+	# News travels to friends.
+	var friend: Node3D = g.city.folk.friends_of(n)[0]
+	var was: float = gs.trust(friend.get_meta("key"))
+	g.city.folk.morning()
+	check(gs.trust(friend.get_meta("key")) > was or friend == n, "a friend of theirs hears of it")
+	check(g.city.folk.home_of(n) != "", "everybody lives somewhere (%s)" % g.city.folk.home_of(n))
+	# Messages that come back days later.
+	d._later({"days": 1, "from": "Bilal", "text": "Here it is.", "coins": 12})
+	gs.day += 1
+	var had: int = gs.coins
+	await wait(1.2)
+	check(gs.coins == had + 12 and gs.city["messages"][0]["from"] == "Bilal", "a loan comes back")
+	# Phone encounters.
+	d.stage(d.by_id["prize"])
+	check(gs.city["messages"][0]["reply"]["enc"] == "prize", "some things come by phone")
+	# Rain.
+	g.city.bag.add("umbrella")
+	g.weather.set_to("rain", true)
+	go.call(Vector3(-5, 0, 6))
+	await wait(0.6)
+	check(p.holds_brolly() and g.crowd.strangers.any(func(o: Node3D) -> bool: return o.brolly != null and o.brolly.visible), "umbrellas open in the rain (you %s, %d others, rain %.2f, indoors %s busy %s)" % [p.holds_brolly(), g.crowd.strangers.filter(func(o: Node3D) -> bool: return o.brolly != null).size(), g.crowd.rain, p.indoors, g.busy])
+	check(g.world.traffic.careful < 0.95 and g.city.market_factor("umbrella") > 1.0, "traffic slows, umbrellas cost more")
+	g.weather.set_to("clear", true)
+	await wait(0.4)
+	check(not p.holds_brolly(), "and close again")
+	# Good works.
+	g.hands.auto = 1.0
+	go.call(g.world.venues["food_bank"]["at"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("Pack boxes")
+	await calm_down()
+	check(gs.memory[-1]["id"] == "food_bank", "helped at the food bank")
+	go.call(g.world.places.get("sick", {"pos": g.world.venues["hospital"]["door"] + Vector3(4.2, 0, 1.0)})["pos"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await pick("Only sit, and listen")
+	await calm_down()
+	check(gs.memory[-1]["id"] == "visited_sick", "visited the sick (%s)" % p.focus_prompt)
+	g.city.bag.add("sapling")
+	for at: Vector3 in [Vector3(-30, 0, 190), Vector3(-52, 0, 200), Vector3(20, 0, 200), Vector3(30, 0, 230), Vector3(-60, 0, 240)]:
+		go.call(at + Vector3(0, d._ground(at), 0))
+		await wait(0.3)
+		g._guard(g.city.works.plant)
+		await calm_down()
+		if g.city.works.grown.size() > 0:
+			break
+	check(gs.city.get("trees", []).size() == 1 and g.city.works.grown.size() == 1, "a tree is planted (%s, free %s)" % [g.hud.toast_box.text, d._free(p.global_position + Vector3(1, 0, 0))])
+	g.city.save()
+	gs.load_game(true)
+	check(gs.city["trees"].size() == 1 and gs.city["met"].has("fallen_bags"), "trees and meetings are saved")

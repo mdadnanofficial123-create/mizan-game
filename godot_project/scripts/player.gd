@@ -64,6 +64,7 @@ var was_at := Vector3.ZERO
 var turned := 0.0
 var rising := 0.0  # Getting up from a seat.
 var speed_before := 0.0
+var brolly: Node3D  # An open umbrella.
 var interest: Variant = null  # Somebody the player speaks with.
 
 func _ready() -> void:
@@ -232,10 +233,10 @@ func _physics_process(delta: float) -> void:
 	if blocking:
 		_play("blocking")
 	elif flat.length() > 0.35:
-		var gait := Moves.gait(tall, flat.length(), carrying, crouched, anim.current_animation)
+		var gait := Moves.gait(tall, flat.length(), carrying or holds_brolly(), crouched, anim.current_animation)
 		Moves.stride(anim, gait[0], gait[1])
 	elif landing <= 0.0:
-		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
+		_play("crouched" if crouched else ("carry" if carrying or holds_brolly() else (stance if stance != "" else "idle")))
 
 ## The trunk leans into speed and bends, and the eyes rest on what is near.
 func _carry_body(delta: float) -> void:
@@ -252,6 +253,17 @@ func _carry_body(delta: float) -> void:
 	alive.look_at = at if ride == null and not down else null
 
 ## Steps out of the way, to the side the player is moving or to the right.
+func holds_brolly() -> bool:
+	return brolly != null and brolly.visible
+
+## Opens or closes the umbrella.
+func shelter(on: bool) -> void:
+	if on and brolly == null:
+		brolly = preload("res://scripts/world/walker.gd").umbrella(Color("2f4a5f"), tall)
+		model.add_child(brolly)
+	if brolly and is_instance_valid(brolly) and brolly.visible != on:
+		brolly.visible = on
+
 func dodge() -> void:
 	var side := -1.0 if Input.is_action_pressed("move_left") else 1.0
 	act("dodge")

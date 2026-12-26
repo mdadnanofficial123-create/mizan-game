@@ -7,8 +7,9 @@ Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it thro
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
 Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a person.
 Phase 4 (bigger map and vehicles) is built: 8 of 8 steps. Tested by bots, not played by a person.
+Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a person.
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
-Next: phase 5 (living streets and random encounters).
+Next: phase 6 (work, trade and factions).
 Waiting for: the user to play what is built, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -24,8 +25,8 @@ THE THIRTEEN PHASES
     Open world                                         PHASES_3_TO_13_PLAN.md
 3.  Core mechanics                          BUILT
 4.  Bigger map and vehicles                 BUILT
-5.  Living streets and random encounters    Approved, next
-6.  Work, trade and factions                Approved
+5.  Living streets and random encounters    BUILT
+6.  Work, trade and factions                Approved, next
 7.  Activities, sport and investigations    Approved
 8.  The Mizan engine                        Planned
 9.  Home, family and calendar               Planned
@@ -37,17 +38,21 @@ THE THIRTEEN PHASES
 Phases 8 and later are explained and approved before they start. Every finished phase has a git tag
 (phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
 
-PHASE 4 STEPS
-[x] 1. Old Quarter, Grand Bazaar, Downtown, The Works, Docks, West Gardens, farm, hills, lake, forest camp
-[x] 2. 41 places with a keeper, most of them to walk into
-[x] 3. Vehicle handling: weight, grip, slides, wet roads, hills, dents
-[x] 4. Fuel, wear, workshop, paint, better parts, dealer, five kinds of vehicle to buy
-[x] 5. Traffic law, fines, police, parking, horn near a masjid
-[x] 6. Second bus line, taxi, places to discover, viewpoints, your own mark on the map
-[x] 7. Lag found and removed, new sound with recordings, animation layer (asked for by the user)
-[x] 8. Tests, frame rate, documents
+PHASE 5 STEPS
+[x] 1. Event director: place, hour, weather, history, quiet stretches, no early repeats
+[x] 2. Weather changes roads, crowds and prices
+[x] 3. People with a home, a job and two friends who pass on how you treated them
+[x] 4. Encounters on roads and streets
+[x] 5. Encounters in markets, at home, by phone and in the countryside (45 in all, 163 ways)
+[x] 6. Witnesses, cameras, news of the street; your name changes prices and greetings
+[x] 7. Food bank, first-aid course, giving blood, planting trees, visiting the sick
+[x] 8. A bot that plays every encounter through every way out
 
 WHAT WORKS TODAY
+- Every minute or two something may happen: a flat tyre, a lost child, a thumb on the scale, a knock at the door, a
+  message. Each can be passed by, and has three or four ways through. Some come back days later.
+- People see what you do and talk. The phone shows who knows you, and the news of the street.
+- In rain some stay at home, others open umbrellas, and so do you if you carry one.
 - Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
 - Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
   tuned, bought and sold. Red lights, speeding, bad parking and noise near a masjid can bring fines.
@@ -93,7 +98,7 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All 21 test bots pass (451 checks). On a one-minute trip through the whole open city at 1080p on the main
+- All 23 test bots pass (475 checks), one of them playing every encounter through every way out. On a one-minute trip through the whole open city at 1080p on the main
   computer: 185 to 281 frames per second, slowest 1% at 8.7 ms or better. Before the lag was removed the same
   trip gave 119 to 187, slowest 1% at 14.2 ms.
 - Not yet played through by a person.
@@ -102,6 +107,7 @@ KNOWN GAPS
 - How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
 - The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
 - Movement was checked in pictures only. How it feels in the hand is not known.
+- How often encounters come, and what each is worth, was set by estimate. The texts need review by a person of knowledge.
 - The first second after the city opens can stutter once (about 60 ms).
 - The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
 - Some houses in the districts cannot be entered. There is no congregation in the other masjids.
@@ -186,3 +192,4 @@ HISTORY
 26 Dec 2026     Game plan widened to 13 phases from the user's master design. Open world first, story after.
 26 Dec 2026     Phase 3: open city with its own save, body, bag, shops, cooking, phone, promises, repairs, weather, water, climbing.
 26 Dec 2026     Phase 4: wide city, vehicles, garage, law, taxi, discovery. Lag removed, new sound, new animation layer.
+26 Dec 2026     Phase 5: 45 encounters, event director, people who talk to each other, good works, weather that matters.

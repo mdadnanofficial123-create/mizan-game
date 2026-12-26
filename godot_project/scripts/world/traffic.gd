@@ -29,6 +29,7 @@ var sorting := 0.0
 var on_lane := {}  # [from, to] -> cars on that lane. Filled once per physics step.
 var on_curve := {}  # junction -> cars turning in it.
 var tick := 0
+var careful := 1.0  # Slower on wet roads and in fog.
 
 func setup(engine_sound: AudioStream = null) -> void:
 	rng.seed = 11
@@ -272,6 +273,7 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	if c["dwell"] > 0.0:
 		c["dwell"] -= delta
 		top = 0.0
+	top *= careful
 	var safe := sqrt(2.0 * 5.0 * maxf(free, 0.0))
 	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 if c["v"] < top else 7.0)), safe)
 	c["s"] += c["v"] * delta

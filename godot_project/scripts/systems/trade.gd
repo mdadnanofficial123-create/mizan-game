@@ -29,6 +29,7 @@ func price(item: String, shop: String, selling := false) -> int:
 	if base <= 0.0:
 		base = 5.0
 	base *= game.city.market_factor(item)
+	base *= 1.0 - clampf(float(GameState.city.get("name", 0.0)) / 100.0, -0.5, 0.5) * (0.2 if not selling else -0.2)
 	var trust := clampf(GameState.trust("shop_" + shop) / 100.0, -0.5, 0.5)
 	if selling:
 		return maxi(1, int(round(base * (0.62 + trust * 0.2 + 0.03 * GameState.skill("trade")))))
