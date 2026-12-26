@@ -427,5 +427,16 @@
       4.2
     ],
     "notes": "11 vehicles. Made with tools/blender/vehicles.py. Own work"
+  },
+  {
+    "id": "planes_and_trains",
+    "blender_name": "body, body_glass, prop, rotor, tailrotor, door",
+    "export_path": "godot_project/assets/ready/vehicles/{jet,small,heli,train_front,train_mid,train_back}.glb",
+    "dimensions_m": [
+      2.7,
+      3.9,
+      11.4
+    ],
+    "notes": "Passenger plane, small plane, helicopter and three train cars (size given: one train car). Made with tools/blender/crafts.py. Own work"
   }
 ]
