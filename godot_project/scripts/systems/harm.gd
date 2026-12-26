@@ -34,7 +34,7 @@ func start() -> void:
 	spot = game.place("dying", Vector3(0, -60, 0), 2.4, func() -> String: return "" if dying.is_empty() or game.rides.mode != "" else "Save %s" % _who(dying["n"]), save_them)
 	bars = load("res://scripts/ui/harm_bars.gd").new()
 	bars.harm = self
-	game.hud.add_child(bars)
+	game.hud.add_marks(bars)
 	game.city.uses["first_aid"] = ["Dress your wounds", dress_own]
 	game.city.body.hurt_by.connect(_player_hurt)
 	Wounds.show(game.player.model, mine)

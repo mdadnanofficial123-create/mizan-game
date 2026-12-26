@@ -9,6 +9,8 @@ const TILE := Color("45b5ab")
 const ROSE := Color("e8736a")
 
 static var _theme: Theme
+static var _panes := {}
+static var _solid: StyleBoxFlat
 
 static func serif() -> SystemFont:
 	var f := SystemFont.new()
@@ -73,6 +75,33 @@ static func outline(l: Label) -> void:
 	l.add_theme_constant_override("outline_size", 5)
 	l.add_theme_color_override("font_shadow_color", Color(INK, 0.6))
 	l.add_theme_constant_override("shadow_offset_y", 1)
+
+## A dark, rounded pane drawn by hand on any control.
+static func pane(on: CanvasItem, box: Rect2, alpha := 0.5, round := 8, color := Color("0d1216")) -> void:
+	var key := "%s|%.2f|%d" % [color.to_html(), alpha, round]
+	if not _panes.has(key):
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(color, alpha)
+		s.set_corner_radius_all(round)
+		_panes[key] = s
+	on.draw_style_box(_panes[key], box)
+
+## A rounded bar from 0 to 1. `trace` shows where it stood a moment ago.
+static func gauge(on: CanvasItem, box: Rect2, share: float, color: Color, trace := 0.0) -> void:
+	var round := int(box.size.y / 2.0)
+	pane(on, box.grow(1), 0.62 * color.a, round + 1)
+	for part: Array in [[trace, Color("ffe6cf"), 0.7], [share, color, color.a]]:
+		var wide: float = box.size.x * clampf(part[0], 0.0, 1.0)
+		if wide >= 1.0:
+			on.draw_rect(Rect2(box.position, Vector2(wide, box.size.y)), Color(part[1], part[2])) if wide < box.size.y else _fill(on, Rect2(box.position, Vector2(wide, box.size.y)), Color(part[1], part[2]), round)
+
+static func _fill(on: CanvasItem, box: Rect2, color: Color, round: int) -> void:
+	if _solid == null:
+		_solid = StyleBoxFlat.new()
+	_solid = StyleBoxFlat.new() if _solid.bg_color != color or _solid.corner_radius_top_left != round else _solid
+	_solid.bg_color = color
+	_solid.set_corner_radius_all(round)
+	on.draw_style_box(_solid, box)
 
 ## A soft dark gradient behind the subtitle area.
 static func shade() -> TextureRect:

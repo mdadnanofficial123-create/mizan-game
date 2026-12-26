@@ -53,7 +53,8 @@ PHASE 6A STEPS
 [ ] 8. Player for short scenes, tests, documents
 
 WHAT WORKS TODAY
-- Health and stamina on screen. Bruises and blood that can be washed off. Adults can die; children can never be hurt.
+- Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
+- Bruises and blood that can be washed off. Adults can die; children can never be hurt.
 - Fighting, a training corner, falls, slipping when you run in rain. Vehicles hit people, dent, smoke and burn.
 - 16 homes to visit or break into, a walk-in hospital, 16 shops. Eating, drinking and the phone are acted out.
 - A ring railway with seven stations, an airport with a flight over the city and flying lessons, two boats,
@@ -167,6 +168,8 @@ DECISIONS MADE
   the Qur'an and books close up. Added one by one in phases 6A and 7, as modules that do not break each other.
 - 26 Dec 2026: work, trade and factions move behind phase 7. Wanted first: barber, clothing and mutton shops, a model
   of its own for every item, and fast swimming.
+- 26 Dec 2026: every finished feature or fix is pushed on its own, after its tests pass, with a short note.
+- 26 Dec 2026: no part of the screen may cover another. Checked by tests/hud.gd in six situations.
 
 NEEDED FROM YOU
 - Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah

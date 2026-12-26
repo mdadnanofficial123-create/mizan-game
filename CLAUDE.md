@@ -17,7 +17,8 @@ Write what is not tested or not finished as plainly as what is.
 ## Working with the user
 
 - Explain each phase and get approval before starting it. Show the result at every "Check with you" point.
-- Do not push to GitHub unless asked.
+- Push each new feature or fix to GitHub on its own, once its tests pass and it has been checked, and tell the user
+  in a short note what was pushed. They test it on another computer. (User, 26 December 2026.)
 
 ## Checks
 

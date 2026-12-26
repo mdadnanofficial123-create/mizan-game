@@ -42,6 +42,8 @@ var show_all := false
 var notes := 0
 var meter_box: VBoxContainer
 var vitals: Control
+var stats: VBoxContainer
+var corner: VBoxContainer  # Hour, prayers, small map and body.
 var calm_edge: TextureRect
 var meter_text: Label
 var meter_bar: ProgressBar
@@ -89,41 +91,66 @@ func _text(text: String, size: int, color := Style.CREAM, wrap := false) -> Labe
 	return l
 
 func _build_stats() -> void:
-	var v := _column(Control.PRESET_TOP_LEFT, Vector2(20, 18), 150)
-	who = _text("", 14)
-	v.add_child(who)
-	deen_text = _text("", 11, Style.SOFT)
-	v.add_child(deen_text)
+	stats = _column(Control.PRESET_TOP_LEFT, Vector2(20, 16), 190)
+	stats.add_theme_constant_override("separation", 4)
+	var top := HBoxContainer.new()
+	who = _text("", 15)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(who)
+	purse = _text("", 13, Style.BRASS)
+	top.add_child(purse)
+	stats.add_child(top)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 1)
+	deen_text = _text("", 11, Style.SOFT)
+	deen_text.custom_minimum_size.x = 62
+	row.add_child(deen_text)
 	deen_low = Style.bar(Style.ROSE)
 	deen_low.fill_mode = ProgressBar.FILL_END_TO_BEGIN
 	deen_high = Style.bar(Style.TILE)
 	for b: ProgressBar in [deen_low, deen_high]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
-	v.add_child(row)
-	v.add_child(_text("Barakah", 11, Style.SOFT))
+	stats.add_child(row)
+	var second := HBoxContainer.new()
+	second.add_theme_constant_override("separation", 1)
+	var name_tag := _text("Barakah", 11, Style.SOFT)
+	name_tag.custom_minimum_size.x = 62
+	second.add_child(name_tag)
 	barakah = Style.bar(Style.BRASS)
-	v.add_child(barakah)
-	purse = _text("", 11, Style.SOFT)
-	v.add_child(purse)
+	barakah.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barakah.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	second.add_child(barakah)
+	stats.add_child(second)
 	signs = HBoxContainer.new()
-	signs.add_theme_constant_override("separation", 9)
-	v.add_child(signs)
+	signs.add_theme_constant_override("separation", 5)
+	stats.add_child(signs)
 
 func _build_map() -> void:
-	var v := _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
+	corner = _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
+	corner.add_theme_constant_override("separation", 4)
 	clock = _text("", 12)
-	v.add_child(clock)
+	corner.add_child(clock)
 	dots = PrayerDots.new()
-	v.add_child(dots)
+	corner.add_child(dots)
 	map = Minimap.new()
-	v.add_child(map)
+	corner.add_child(map)
 	vitals = Vitals.new()
-	add_child(vitals)
-	vitals.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	vitals.position += Vector2(16 + map.custom_minimum_size.x + 14, -14 - 66)
+	corner.add_child(vitals)
+
+## What lies in the world but is drawn on the screen goes here, under everything else.
+func add_marks(c: Control) -> void:
+	add_child(c)
+	move_child(c, 0)
+
+## The parts of the screen that hold something now. Marks in the world give way to them.
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for c: Control in [stats, corner, tasks, bottom]:
+		if c.is_visible_in_tree() and c.modulate.a > 0.1:
+			out.append(c.get_global_rect())
+	return out
 
 func _build_bottom() -> void:
 	bottom = VBoxContainer.new()
@@ -135,8 +162,8 @@ func _build_bottom() -> void:
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bottom.offset_left = -290
 	bottom.offset_right = 290
-	bottom.offset_top = -30
-	bottom.offset_bottom = -30
+	bottom.offset_top = -38
+	bottom.offset_bottom = -38
 	meter_box = VBoxContainer.new()
 	meter_box.custom_minimum_size.x = 170
 	meter_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -298,6 +325,13 @@ func _process(_delta: float) -> void:
 	var popup := get_node_or_null("../EncounterPopup") as Control
 	var talking := popup != null and popup.visible
 	bottom.visible = not talking
+	# A list covers the left side, so the map and the numbers make room.
+	var listing: bool = missions != null and is_instance_valid(missions.game) and missions.game.sheet != null and missions.game.sheet.visible
+	stats.visible = not listing
+	corner.visible = not listing
+	bottom.offset_left = -170 if listing else -290
+	bottom.offset_right = 410 if listing else 290
+	keys.visible = not talking and not listing
 	shade.visible = not talking and (banner.visible or toast_box.visible or prompt_box.visible)
 
 ## Short words for what the body says: tired, hungry, soaked. Nothing is shown while all is well.
@@ -311,7 +345,14 @@ func _show_signs() -> void:
 	for c in signs.get_children():
 		c.queue_free()
 	for s: Array in now:
-		signs.add_child(_text(s[0], 12, Style.ROSE if s[1] else Style.BRASS))
+		var chip := PanelContainer.new()
+		var back := Style.panel(0.62, 0, Color("0d1216"))
+		back.set_corner_radius_all(7)
+		back.content_margin_left = 7
+		back.content_margin_right = 7
+		chip.add_theme_stylebox_override("panel", back)
+		chip.add_child(Style.label(s[0], 11, Style.ROSE if s[1] else Style.BRASS))
+		signs.add_child(chip)
 
 func show_prompt(text: String) -> void:
 	prompt_label.text = text
@@ -326,7 +367,7 @@ func meter(text: String, value: float) -> void:
 ## Dark, soft edges around the view while the player is still in prayer.
 func vignette(alpha: float) -> void:
 	calm_edge.modulate.a = alpha
-	for c: Control in [who.get_parent(), map.get_parent(), tasks, vitals]:
+	for c: Control in [stats, corner, tasks]:
 		c.modulate.a = 1.0 - alpha  # Goals and numbers can wait.
 
 func hide_prompt() -> void:
@@ -358,7 +399,7 @@ func _on_deed(e: Dictionary) -> void:
 func _float_text(text: String, color: Color) -> void:
 	var l := _text(text, 13, color)
 	add_child(l)
-	var y := 118.0 + notes * 18.0
+	var y := stats.position.y + stats.size.y + 4.0 + notes * 18.0
 	notes += 1
 	l.position = Vector2(20, y + 14.0)
 	var t := create_tween()

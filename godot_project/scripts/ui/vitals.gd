@@ -1,20 +1,19 @@
 extends Control
-## Health, stamina, food and water, always in view beside the small map. Bars slide, a blow leaves a pale trace,
-## and what runs low glows.
+## Health, stamina, food and water, right under the small map and as wide as it needs. Never wider than WIDE, so
+## that it cannot reach the dialogue in the middle. A blow leaves a pale trace, and what runs low glows.
 
 const Style := preload("res://scripts/ui/style.gd")
-const ROWS := [["health", "Health", Color("d0584e")], ["stamina", "Stamina", Color("7fc06a")], ["food", "Food", Color("d9a04a")], ["water", "Water", Color("5aa7d6")]]
+const WIDE := 236.0
+const ROWS := [["health", Color("ee5f57")], ["stamina", Color("8fd676")], ["food", Color("f0b152")], ["water", Color("63b8ea")]]
 
 var game: Node3D
 var shown := {}
 var trace := 100.0
 var time := 0.0
-var red: ColorRect
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(176, 66)
-	size = custom_minimum_size
+	custom_minimum_size = Vector2(WIDE, 48)
 
 func value(id: String) -> float:
 	match id:
@@ -35,26 +34,35 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	var y := 0.0
-	for r: Array in ROWS:
-		var big: bool = r[0] in ["health", "stamina"]
-		var tall := 9.0 if big else 5.0
-		var wide := 176.0 if big else 118.0
-		var v: float = shown.get(r[0], 0.0)
-		var tone: Color = r[2]
-		var low := v < 25.0
-		if low:
-			tone = tone.lerp(Color.WHITE, 0.25 + 0.25 * sin(time * 6.0))
-		var box := Rect2(0, y, wide, tall)
-		draw_rect(box.grow(1.5), Color(0.04, 0.06, 0.08, 0.62))
-		if r[0] == "health" and trace > v + 0.5:
-			draw_rect(Rect2(0, y, wide * trace / 100.0, tall), Color(1, 0.9, 0.8, 0.65))
-		draw_rect(Rect2(0, y, wide * v / 100.0, tall), tone)
-		draw_rect(Rect2(0, y, wide * v / 100.0, tall * 0.35), Color(1, 1, 1, 0.16))
-		if big:
-			draw_string_outline(font, Vector2(wide + 6, y + tall), "%s %d" % [r[1], roundi(v)], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0, 0, 0, 0.7))
-			draw_string(font, Vector2(wide + 6, y + tall), "%s %d" % [r[1], roundi(v)], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Style.CREAM)
+	Style.pane(self, Rect2(0, 0, WIDE, 48), 0.46, 9)
+	for i in 4:
+		var id: String = ROWS[i][0]
+		var tone: Color = ROWS[i][1]
+		var v: float = shown.get(id, 0.0)
+		if v < 25.0:
+			tone = tone.lerp(Color.WHITE, 0.3 + 0.3 * sin(time * 6.0))
+		if i < 2:
+			var y := 7.0 + i * 13.0
+			_icon(id, Vector2(14, y + 4), tone)
+			Style.gauge(self, Rect2(26, y, WIDE - 62, 8), v / 100.0, tone, trace / 100.0 if i == 0 else 0.0)
+			draw_string(font, Vector2(WIDE - 32, y + 8.5), str(roundi(v)), HORIZONTAL_ALIGNMENT_RIGHT, 24, 11, Style.CREAM)
 		else:
-			draw_string_outline(font, Vector2(wide + 6, y + tall + 2), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, Color(0, 0, 0, 0.7))
-			draw_string(font, Vector2(wide + 6, y + tall + 2), r[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Style.SOFT if not low else Style.CREAM)
-		y += tall + (8.0 if big else 9.0)
+			var x := (i - 2) * (WIDE - 16) / 2.0
+			_icon(id, Vector2(14 + x, 38), tone)
+			Style.gauge(self, Rect2(26 + x, 36, (WIDE - 16) / 2.0 - 24, 4), v / 100.0, tone)
+
+func _icon(id: String, at: Vector2, tone: Color) -> void:
+	match id:
+		"health":
+			draw_circle(at + Vector2(-1.9, -1.2), 2.4, tone, true, -1.0, true)
+			draw_circle(at + Vector2(1.9, -1.2), 2.4, tone, true, -1.0, true)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-4.1, -0.2), at + Vector2(4.1, -0.2), at + Vector2(0, 4.6)]), tone)
+		"stamina":
+			draw_colored_polygon(PackedVector2Array([at + Vector2(1.6, -5), at + Vector2(-3.4, 0.9), at + Vector2(-0.4, 0.9)]), tone)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-1.6, 5), at + Vector2(3.4, -0.9), at + Vector2(0.4, -0.9)]), tone)
+		"food":
+			draw_arc(at + Vector2(0, -0.5), 3.6, 0, PI, 10, tone, 2.6, true)
+			draw_line(at + Vector2(-4.6, -1), at + Vector2(4.6, -1), tone, 1.4, true)
+		"water":
+			draw_circle(at + Vector2(0, 1.2), 2.9, tone, true, -1.0, true)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-2.6, 0.2), at + Vector2(0, -4.8), at + Vector2(2.6, 0.2)]), tone)

@@ -150,6 +150,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.
+- **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,

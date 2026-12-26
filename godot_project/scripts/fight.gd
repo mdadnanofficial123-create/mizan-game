@@ -54,7 +54,7 @@ func _ready() -> void:
 	mark.visible = false
 	panel = load("res://scripts/ui/fight_panel.gd").new()
 	panel.fight = self
-	game.hud.add_child(panel)
+	game.hud.add_marks(panel)
 
 func upset(n: Node3D) -> bool:
 	return n != null and (n == foe or (not trouble.is_empty() and n in [trouble["bad"], trouble["weak"]]))
@@ -62,6 +62,10 @@ func upset(n: Node3D) -> bool:
 ## The one to be stopped. Blows go there first, never to the person who is being protected.
 func against(n: Node3D) -> bool:
 	return n != null and (n == foe or (not trouble.is_empty() and n == trouble["bad"]))
+
+## What the panel shows: the keys that work now.
+func keys() -> Array:
+	return [["LMB", "Strike"], ["RMB", "Block"], ["Space", "Step aside"], ["X", "Push"], ["V", "Hold back"], ["E", "Calm"]]
 
 func young() -> bool:
 	return game.actions.is_child(game.player)
