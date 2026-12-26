@@ -9,6 +9,7 @@ const StreetGround := preload("res://scripts/world/street_ground.gd")
 
 const ASPHALT := Color("55585d")
 const PAVING := Color("b3aea3")
+const KERB := Color("c8c5bc")
 const PAINT := Color("e4e2da")
 const METAL := Color("3b4046")
 
@@ -126,7 +127,7 @@ static func _old(p: Vector3) -> bool:
 	return Roads.wide and p.x < 6.0 and p.z < -82.0
 
 ## `towards` is where the drivers on this side come from. Here and there the mast carries a sign for them.
-static func _lamp(w: Node3D, pos: Vector3, over: Vector3, towards: Vector3, i: int, count: int) -> void:
+static func _lamp(w: Node3D, pos: Vector3, over: Vector3, towards := Vector3.ZERO, i := 9, count := 0) -> void:
 	var turn := Transform3D(Basis(Vector3.UP, atan2(over.x, over.z)), Vector3.ZERO)
 	var pieces := [["lamp_old" if _old(pos) else "lamp", turn]]
 	var luck := absi(hash(Vector2i(pos.round().x, pos.round().z)))
