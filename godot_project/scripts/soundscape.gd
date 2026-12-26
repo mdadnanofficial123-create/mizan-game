@@ -1,6 +1,7 @@
 extends Node3D
 ## All sound of the city. Recordings are in assets/audio/sfx, made by tools/make_audio.py.
-## play("door_open") plays one of door_open_0, door_open_1 … and never the same twice in a row.
+## play("door_open") plays one of door_open_0, door_open_1 … All of them come once before any comes again, and pitch and
+## strength always differ from the time before, so that nothing sounds the same twice in a row.
 ## With a place, the sound comes from there and fades with distance.
 ## Plays a real adhan if one of the files in ADHAN_FILES exists; the city grows quiet for it.
 
@@ -16,7 +17,8 @@ const INTERFACE := ["note", "good", "wrong", "click", "open", "close", "coins", 
 const LOOPS := {"city": -4.0, "birds": -7.0, "crickets": -3.0, "wind": -6.0, "rain": 0.0, "crowd": -4.0, "river": 0.0, "breath": -4.0}
 
 var banks := {}
-var last := {}
+var last := {}  # Name: the recording and pitch of the last time.
+var left := {}  # Name: the recordings that have not been heard yet in this round.
 var flat: Array[AudioStreamPlayer] = []
 var placed: Array[AudioStreamPlayer3D] = []
 var loops := {}
@@ -118,17 +120,17 @@ func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
 		push_warning("No sound called " + id)
 		return
 	var list: Array = banks[id]
-	var i := randi() % list.size()
-	if list.size() > 1 and i == int(last.get(id, -1)):
-		i = (i + 1) % list.size()
-	last[id] = i
 	var plain := id in INTERFACE
+	var was: Array = last.get(id, [-1, 0.0])
+	var i := _pick(id, list.size(), was[0])
+	var bend := _bend(was[1], 0.012 if plain else (0.06 if list.size() > 1 else 0.08))
+	last[id] = [i, bend]
 	var p: Node = _free(flat if at == null else placed)
 	p.stream = list[i]
 	# Thunder comes from outside, unless it is told where.
 	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else ("Outside" if id == "thunder" and at == null and pitch == 1.0 else "World"))
-	p.volume_db = db + (0.0 if plain else randf_range(-1.5, 0.5))
-	p.pitch_scale = pitch * (1.0 if plain else randf_range(0.94, 1.06))
+	p.volume_db = db + (randf_range(-0.6, 0.0) if plain else randf_range(-1.5, 0.5))
+	p.pitch_scale = pitch * bend
 	if at != null:
 		p.global_position = at
 		var wall: float = place.behind(at)
@@ -136,6 +138,22 @@ func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
 		if wall < 0.5 and db > -7.0 and not plain and not SOFT.any(func(s: String) -> bool: return id.begins_with(s)) and player and player.global_position.distance_to(at) < 9.0:
 			place.close_by = maxf(place.close_by, minf(p.stream.get_length(), 1.2))
 	p.play()
+
+func _pick(id: String, many: int, was: int) -> int:
+	var rest: Array = left.get_or_add(id, [])
+	if rest.is_empty():
+		rest.assign(range(many))
+		rest.shuffle()
+		if many > 1 and rest[-1] == was:
+			rest.push_front(rest.pop_back())
+	return rest.pop_back()
+
+## A pitch within `reach` of 1, and at least half of `reach` away from the last one.
+func _bend(was: float, reach: float) -> float:
+	var to := randf_range(1.0 - reach, 1.0 + reach)
+	if absf(to - was) < reach * 0.5:
+		to = was + reach * (0.5 + randf() * 0.4) * (-1.0 if was > 1.0 else 1.0)
+	return to
 
 ## A player that is silent, or the one that has played longest.
 func _free(pool: Array) -> Node:
@@ -187,6 +205,7 @@ func _process(delta: float) -> void:
 	if slow <= 0.0:
 		slow = 0.25
 		_listen()
+		_drift()
 	for id: String in loops:
 		var p: AudioStreamPlayer = loops[id]
 		var goal: float = goals[id]
@@ -234,6 +253,12 @@ func _listen() -> void:
 	_aim("crowd", maxf(busy, layers.crowd) * low, quiet)
 	_aim("river", water, quiet)
 	goals["breath"] = -60.0 if calm < 0.02 else lerpf(-24.0, LOOPS["breath"], calm)
+
+## The long loops slowly change their pace, each in its own time, so that their round is never heard.
+func _drift() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	for id: String in ["city", "birds", "wind", "rain", "river", "crowd", "roof", "metal", "brolly", "gust", "far"]:
+		loops[id].pitch_scale = 1.0 + 0.03 * sin(t * (0.05 + float(id.length()) * 0.007) + float(id.unicode_at(0)))
 
 func _aim(id: String, amount: float, less: float) -> void:
 	goals[id] = level(amount, LOOPS[id]) - less

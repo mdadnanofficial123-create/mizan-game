@@ -245,6 +245,8 @@ func _check_hums(p: Vector3) -> void:
 		for h: AudioStreamPlayer3D in hums:
 			if not h.has_meta("wall"):
 				h.bus = "World"
+				if h.pitch_scale == 1.0:  # No two engines of the traffic are alike.
+					h.pitch_scale = randf_range(0.86, 1.14)
 				h.set_meta("wall", 0.0)
 				h.set_meta("wall_goal", 0.0)
 	var done := 0

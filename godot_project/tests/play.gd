@@ -1707,8 +1707,9 @@ func acoustics() -> void:
 		h.stop()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), true)
 	var listen := func(id: String, at: Vector3) -> Array:
-		seed(5)
+		seed(5)  # The same recording at the same pitch each time.
 		g.sound.last.clear()
+		g.sound.left.clear()
 		tape.clear_buffer()
 		g.sound.play(id, at, 6.0)
 		var until := Time.get_ticks_msec() + 900
@@ -1881,6 +1882,47 @@ func layers_heard() -> void:
 	g.sound.step_at(p.global_position + Vector3(2, 0, 0))
 	await wait(0.4)
 	check(dip < -2.0 and dip > -4.0 and gain.call("Ambience") > -0.6, "a crash close by takes a little of it away, a step does not (%.1f dB)" % dip)
+	# Nothing sounds the same twice in a row.
+	var same := []
+	g.sound.left.clear()
+	g.sound.last.clear()
+	var beyond := []
+	for id: String in g.sound.banks:
+		var many: int = g.sound.banks[id].size()
+		var before := [-1, 0.0]
+		var heard := {}
+		for i in many * 6:
+			g.sound.play(id)
+			var one: Array = g.sound.last[id]
+			if (many > 1 and one[0] == before[0]) or absf(one[1] - before[1]) < 0.004:
+				same.append(id)
+			if absf(one[1] - 1.0) > 0.12:
+				beyond.append(id)
+			before = one
+			heard[one[0]] = true
+			if i == many - 1 and heard.size() < many:
+				same.append(id)
+	check(same.is_empty() and beyond.is_empty(), "no sound plays twice alike in a row, and none is bent far (%s %s)" % [same, beyond])
+	# What it costs.
+	var cost := {}
+	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
+		await stand.call(spot[1], 0.6)
+		var from := Time.get_ticks_usec()
+		for i in 200:
+			a.feel()
+		var felt := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			g.sound._listen()
+		var listened := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			a._process(0.0)
+			l._process(0.0)
+			g.sound._process(0.0)
+		cost[spot[0]] = [felt, listened, (Time.get_ticks_usec() - from) / 200.0]
+	print("      microseconds [places, layers: 4 times a second; each frame]: ", cost)
+	check(cost.values().all(func(c: Array) -> bool: return c[0] + c[1] < 3000.0 and c[2] < 400.0), "listening costs next to nothing")
 
 func handling() -> void:
 	var g := await quiet()
