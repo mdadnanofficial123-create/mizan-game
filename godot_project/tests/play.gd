@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "acoustics"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "acoustics"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -164,6 +164,7 @@ func _initialize() -> void:
 		"handling": await handling()
 		"glass": await glass()
 		"acoustics": await acoustics()
+		"heft": await heft()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1580,7 +1581,7 @@ func breaks() -> void:
 			await wait(0.2)
 			if n > 4 and bits.all(func(r: RigidBody3D) -> bool: return r.sleeping):
 				break
-		check(bits.size() > 0 and bits.all(func(r: RigidBody3D) -> bool: return r.global_position.y < 1.4 and r.global_position.y > -4.0 and r.linear_velocity.length() < 2.0), "%s: %d pieces come to rest (%s)" % [kind, bits.size(), bits.map(func(r: RigidBody3D) -> String: return "%.1f up, %.1f m away" % [r.global_position.y, r.global_position.distance_to(spot[2])])])
+		check(bits.size() > 0 and bits.all(func(r: RigidBody3D) -> bool: return r.global_position.y < maxf(1.4, f["size"].y / 2.0 + 0.2) and r.global_position.y > -4.0 and r.linear_velocity.length() < 2.0), "%s: %d pieces come to rest (%s)" % [kind, bits.size(), bits.map(func(r: RigidBody3D) -> String: return "%.1f up, %.1f m away" % [r.global_position.y, r.global_position.distance_to(spot[2])])])
 		if g.rides.mode != "drive":
 			check(false, "still at the wheel")
 			g.rides._drive()
@@ -1745,7 +1746,89 @@ func glass() -> void:
 	# Older saves do not know the windows of a vehicle.
 	check(g.city.garage.list.all(func(s: Dictionary) -> bool: return s.has("glass")), "older vehicles get windows")
 
-## Tyres, springs, gears and parts of a vehicle.
+## Loose things: weight, stacking, dragging, tipping over and the sound of it.
+func heft() -> void:
+	var g := await quiet()
+	var h: Node = g.city.heft
+	var l: Node = g.city.lift
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var crates: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return not b.has_meta("item") and l.name_of(b) == "the crate" and b.mass <= l.HEAVY)
+	var big: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return l.name_of(b) == "the big crate")
+	var barrels: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return l.name_of(b) == "the barrel")
+	var tyres: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return l.name_of(b) == "the tyre")
+	check(big.size() > 0 and barrels.size() > 0 and tyres.size() > 1, "%d big crates, %d barrels, %d tyres stand outside" % [big.size(), barrels.size(), tyres.size()])
+	check((big + barrels + tyres).all(func(b: RigidBody3D) -> bool: return b.global_position.distance_to(b.start.origin) < 0.15 and b.global_basis.y.y > 0.97), "and they stand still and upright")
+	crates.sort_custom(func(a: RigidBody3D, b: RigidBody3D) -> bool: return a.tall > b.tall)
+	check(crates[0].mass > crates[-1].mass * 1.3, "a larger crate is heavier (%.1f and %.1f kg)" % [crates[0].mass, crates[-1].mass])
+	# Three crates on top of each other.
+	var set_at := func(b: RigidBody3D, at: Vector3) -> void:
+		b.global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0, b.tall * 0.5 + 0.03, 0))
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+		b.sleeping = false
+	set_at.call(crates[0], LAWN)
+	for k in [1, 2]:
+		set_at.call(crates[k], LAWN + Vector3(3, 0, k * 1.5))
+		await wait(0.3)
+		p.global_position = LAWN + Vector3(3, 0.1, k * 1.5 + 0.8)
+		await l.pick_up(crates[k])
+		p.global_position = LAWN + Vector3(0, 0.1, 0.75 + crates[k].tall * 0.3)
+		p.model.rotation.y = PI
+		await wait(0.4)
+		check(l.spot.prompt_source.call().begins_with("Put it on top"), "number %d goes on top (%s)" % [k + 1, l.spot.prompt_source.call()])
+		l.put_down()
+		await wait(1.2)
+	var stands: bool = crates[1].global_position.y > crates[0].global_position.y + 0.3 and crates[2].global_position.y > crates[1].global_position.y + 0.3
+	check(stands, "a tower of three stands (%.2f, %.2f, %.2f m)" % [crates[0].global_position.y, crates[1].global_position.y, crates[2].global_position.y])
+	# A tyre thrown at it brings it down.
+	set_at.call(tyres[0], LAWN + Vector3(3, 0, 0))
+	await l.pick_up(tyres[0])
+	p.global_position = LAWN + Vector3(0, 0.1, 2.2)
+	p.model.rotation.y = PI
+	await wait(0.3)
+	await l.throw()
+	await wait(1.6)
+	check(crates[2].global_position.y < LAWN.y + 0.95, "a tyre thrown at it brings the top down (%.2f m)" % crates[2].global_position.y)
+	check([crates[0], crates[1], crates[2], tyres[0]].any(func(b: RigidBody3D) -> bool: return b.has_meta("rang")), "and one hears it")
+	# Dragging.
+	var box: RigidBody3D = big[0]
+	var field := LAWN + Vector3(8, 0, 0)
+	set_at.call(box, field)
+	p.global_position = field + Vector3(0, 0.1, 1.0)
+	p.velocity = Vector3.ZERO
+	p.yaw = 0.0
+	await wait(0.8)
+	check(h.near == box and p.focus_prompt == "Drag the big crate", "a big crate can be dragged (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(0.2)
+	check(h.held == box, "both hands on it")
+	for way: Array in [[KEY_W, -1.0, "pushed"], [KEY_S, 1.0, "pulled"]]:
+		var from: Vector3 = box.global_position
+		var mine: Vector3 = p.global_position
+		key(way[0], true)
+		await wait(2.0)
+		key(way[0], false)
+		await wait(0.3)
+		var went: float = (box.global_position.z - from.z) * way[1]
+		check(went > 0.8 and went < p.walk_speed * 2.0 * 0.9 and h.held == box, "%s it goes along, slowly (%.1f m, the player %.1f m)" % [way[2], went, absf(p.global_position.z - mine.z)])
+		check(box.global_basis.y.y > 0.95, "and does not fall over")
+	await tap(KEY_E)
+	await wait(0.2)
+	check(h.held == null and not p.carrying, "let go")
+	check(h.need(box) > h.STRONG * 0.45 and h.need(barrels[0]) < h.STRONG * 0.45, "a child can move a barrel, but not the big crate")
+	# A barrel on its side rolls.
+	var roll: RigidBody3D = barrels[0]
+	roll.global_transform = Transform3D(Basis(Vector3.FORWARD, PI / 2.0), field + Vector3(4, 0.32, 0))
+	roll.linear_velocity = Vector3(0, 0, 2.0)
+	roll.angular_velocity = Vector3(2.0 / 0.29, 0, 0)
+	roll.sleeping = false
+	await wait(1.5)
+	check(roll.global_position.z - field.z > 1.2, "a barrel on its side rolls (%.1f m)" % (roll.global_position.z - field.z))
+
 ## Places, walls and layers change what is heard. Everything is read from the buses, as it is played.
 func acoustics() -> void:
 	var g := await quiet()
@@ -1888,6 +1971,7 @@ func acoustics() -> void:
 	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
 	hum.queue_free()
 
+## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:
 	var g := await quiet()
 	var car: CharacterBody3D = g.rides.car

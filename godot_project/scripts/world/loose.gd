@@ -2,16 +2,22 @@ extends RigidBody3D
 ## A thing with weight: cones, boxes, balls and floats. People and cars push it, wind and water move it.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Ground := preload("res://scripts/world/ground.gd")
 
 var world: Node3D
 var start := Transform3D.IDENTITY
 var floats := 0.0  # How strongly water lifts it. 0 sinks.
 var tall := 0.5
-var of := "wood"  # Its material in data/materials.json.
+var was := Vector3.ZERO  # How it moved before this step.
+var of := "wood":  # Its material in data/materials.json: friction, bounce, sound, how hard it hits.
+	set(id):
+		of = id
+		physics_material_override = Ground.physics(id)
 
 func _physics_process(delta: float) -> void:
 	if sleeping:
 		return
+	was = linear_velocity
 	for w: Dictionary in world.waters:
 		if (w["rect"] as Rect2).has_point(Vector2(global_position.x, global_position.z)):
 			var deep: float = float(w["level"]) + sin(global_position.x * 0.55 - Time.get_ticks_msec() * 0.0011) * 0.05 - global_position.y + tall * 0.3
@@ -38,6 +44,7 @@ static func make(w: Node3D, at: Vector3, shape: Shape3D, kilos: float, lift := 0
 	b.position = at
 	b.start = Transform3D(Basis.IDENTITY, at)
 	b.can_sleep = true
+	b.of = "wood"
 	b.continuous_cd = true
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
@@ -73,9 +80,12 @@ static func cone(w: Node3D, at: Vector3) -> RigidBody3D:
 	Kit.put(b, Kit.lathe([Vector2(0.128, -0.09), Vector2(0.093, 0.05)], 12), Kit.mat(Color("f4f1ea")))
 	return b
 
-static func crate(w: Node3D, at: Vector3, size := 0.5, color := Color("a9814f"), kilos := 6.0) -> RigidBody3D:
+## A box of boards. Without a weight of its own it weighs what its boards do.
+static func crate(w: Node3D, at: Vector3, size := 0.5, color := Color("a9814f"), kilos := 0.0) -> RigidBody3D:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3.ONE * size
+	if kilos == 0.0:
+		kilos = 6.0 * size * size * 0.0085 * float(Ground.material("wood")["density"])
 	var b := make(w, at + Vector3(0, size / 2.0 + 0.02, 0), shape, kilos, 1.7, size)
 	Kit.box(b, Vector3.ONE * size * 0.96, Vector3.ZERO, Kit.mat(color))
 	for y: float in [-1.0, 1.0]:
@@ -88,11 +98,34 @@ static func ball(w: Node3D, at: Vector3, r: float, color: Color) -> RigidBody3D:
 	var shape := SphereShape3D.new()
 	shape.radius = r
 	var b := make(w, at + Vector3(0, r + 0.02, 0), shape, 0.4, 3.5, r * 2.0)
-	b.physics_material_override = PhysicsMaterial.new()
-	b.physics_material_override.bounce = 0.6
 	b.angular_damp = 0.8
 	b.of = "rubber"
 	b.linear_damp = 0.25
 	Kit.blob(b, Vector3.ZERO, Vector3.ONE * r, Kit.mat(color, 0.5), 14)
 	Kit.put(b, Kit.lathe([Vector2(r * 1.01, -r * 0.14), Vector2(r * 1.01, r * 0.14)], 14), Kit.mat(Color("f4f1ea"), 0.5))
+	return b
+
+static func tyre(w: Node3D, at: Vector3) -> RigidBody3D:
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.31
+	shape.height = 0.2
+	var b := make(w, at + Vector3(0, 0.11, 0), shape, 9.0, 0.6, 0.3)
+	b.of = "rubber"
+	b.angular_damp = 0.8
+	b.set_meta("name", "the tyre")
+	Kit.put(b, Kit.lathe([Vector2(0.18, -0.07), Vector2(0.21, -0.1), Vector2(0.285, -0.1), Vector2(0.31, -0.07), Vector2(0.31, 0.07), Vector2(0.285, 0.1), Vector2(0.21, 0.1), Vector2(0.18, 0.07), Vector2(0.18, -0.07)], 20), Kit.mat(Color("26282b"), 0.95))
+	return b
+
+static func barrel(w: Node3D, at: Vector3) -> RigidBody3D:
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.29
+	shape.height = 0.88
+	var b := make(w, at + Vector3(0, 0.45, 0), shape, 18.0, 5.0, 0.88)
+	b.of = "steel"
+	b.angular_damp = 0.4
+	b.set_meta("name", "the barrel")
+	var ring := [Vector2(0, -0.42), Vector2(0.27, -0.42), Vector2(0.285, -0.44), Vector2(0.285, -0.42)]
+	for y: float in [-0.15, 0.15]:
+		ring.append_array([Vector2(0.278, y - 0.03), Vector2(0.292, y), Vector2(0.278, y + 0.03)])
+	Kit.put(b, Kit.lathe(ring + [Vector2(0.285, 0.42), Vector2(0.285, 0.44), Vector2(0.27, 0.42), Vector2(0, 0.42)], 20), Kit.mat(Color("2f5f7a"), 0.5))
 	return b

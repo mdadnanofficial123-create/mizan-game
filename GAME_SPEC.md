@@ -117,7 +117,7 @@ All paths are inside `godot_project/`.
 | Rain and rooms | `tests/rain.gd` (needs a window) walks into 11 places during a storm and counts how much rain shows. All rooms should be near 0 |
 | Voices | `scripts/speech.gd` speaks what stands in quotation marks in `popup.ask`. `SACRED` lists words that keep a line silent. `tests/speech.gd` checks this (headless; `SPEAK=1` in a window also tries the voices) |
 | Shops and theft | `systems/service.gd` hands goods over the counter, `systems/pursuit.gd` runs the chase after a theft. The `brawl` bot checks both. `tests/service.gd` (needs a window, `SHOT_DIR`, `FOOD`) takes pictures |
-| Loose things | `systems/lift.gd` picks up everything in `world.loose` up to 12 kg. `OUTSIDE` lists what stands in front of shops. Bot `lift` |
+| Loose things | `systems/lift.gd` picks up everything in `world.loose` up to 12 kg. `OUTSIDE` lists what stands in front of shops; what is set down in front of something flat goes on top of it. `systems/heft.gd` drags and pushes what is heavier, by weight, material and strength, and makes things sound when they hit. `world/loose.gd` makes crates, balls, cones, tyres and barrels; `of` is the material from `data/materials.json`, and a crate weighs what its boards do. Bots `lift` and `heft`, pictures `tests/heft.gd` |
 | Memory | A bot in the open city needs about 2 GB. `LEAN_MESHES=1` keeps only outlines of joined shapes and halves that. Never set it for `solid`, `signs` or `loading` |
 | Built twice | The main menu builds a city, and the game builds it again from the same kept pieces. `tests/twice.gd` (headless, never with `LEAN_MESHES`) checks that both are the same. `TWICE=1` does this for `tests/places.gd` pictures. The bots start without the menu and cannot see such faults |
 | Blender furniture | `tools/blender/indoor.py` models it and writes `assets/ready/building/indoor.bin` (plain numbers, format in its head) and `indoor.blend`. `scripts/world/indoor.gd` `model()` puts a piece in a draft; `Interiors.piece()` places it, solid. Up to three colours are given by the game. `Rooms.ROOMY` limits how much of a building is open, `Interiors.fill()` furnishes the middle |
@@ -211,7 +211,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `handling`, `acoustics` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `handling`, `acoustics` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.
