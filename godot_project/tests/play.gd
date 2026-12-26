@@ -10,6 +10,27 @@ var fails := 0
 var plan := OS.get_environment("PLAN")
 var own := [load("res://scripts/controls.gd"), load("res://scripts/options.gd")]  # Their settings are kept apart from the player's.
 
+## Hears every script error, so that a bot can fail on it.
+class Ear extends Logger:
+	var errors: Array[String] = []
+	func _log_error(_function: String, file: String, line: int, code: String, why: String, _notify: bool, type: int, _trace: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("%s:%d %s %s" % [file, line, code, why])
+
+var ear := Ear.new()
+
+## Cars of the traffic leave while their engines and tyres are heard.
+func cars_leave(g: Node3D) -> void:
+	var t: Node3D = g.world.traffic
+	for i in 6:
+		var c: Dictionary = t.cars[0]
+		var held: Array = g.sound.layers.passing.filter(func(one: Dictionary) -> bool: return t.cars.any(func(k: Dictionary) -> bool: return is_same(k, one["car"])))
+		if not held.is_empty():
+			c = held[0]["car"]
+		t.remove_car(c)
+		await wait(0.4)
+	check(ear.errors.is_empty(), "cars that leave the street leave no error behind %s" % [ear.errors.slice(0, 3)])
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
@@ -131,6 +152,7 @@ func pray() -> void:
 	check(gs.prayed.has(due["id"]), "age %d prayed %s" % [gs.age(), due["name"]])
 
 func _initialize() -> void:
+	OS.add_logger(ear)
 	await process_frame
 	gs = root.get_node("GameState")
 	for o: GDScript in own:
@@ -1699,11 +1721,13 @@ func acoustics() -> void:
 		most = maxf(most, absf(a.effect("World", 0).wet - was))
 		was = a.effect("World", 0).wet
 	check(most < 0.02 and was > 0.2, "one place blends into the next (largest step %.3f)" % most)
+	await stand.call(Vector3(5, 0.1, 9), 2.2)
+	await cars_leave(g)
 	# Walls. What really comes out is recorded and measured: how loud it is, and how much of it lies above 1000 Hz.
 	var tape := AudioEffectCapture.new()
 	tape.buffer_length = 4.0
 	AudioServer.add_bus_effect(0, tape)
-	for h: AudioStreamPlayer3D in a.hums:
+	for h: Node in get_nodes_in_group("hum"):
 		h.stop()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), true)
 	var listen := func(id: String, at: Vector3) -> Array:
@@ -1726,7 +1750,7 @@ func acoustics() -> void:
 		return [linear_to_db(sqrt(all) + 1e-6), high / (all + 1e-12)]
 	var inside := Vector3(19, 0.1, -15)
 	await stand.call(inside, 1.0)
-	for h: AudioStreamPlayer3D in a.hums:
+	for h: Node in get_nodes_in_group("hum"):
 		h.stop()
 	check(a.behind(inside + Vector3(3, 1, 0)) == 0.0 and a.behind(inside + Vector3(0, 1, 12)) > 0.6, "a wall stands between the prayer hall and the street, and none within the hall")
 	var out := inside + Vector3(0, 1, 9.0)
@@ -1760,7 +1784,7 @@ func acoustics() -> void:
 			house = b
 	var west: Vector3 = house["at"] - Vector3(house["size"].x / 2.0 + 2.0, -0.1, 0)
 	var east: Vector3 = house["at"] + Vector3(house["size"].x / 2.0 + 2.0, 0.6, 0)
-	var hum: AudioStreamPlayer3D = a.hums[0]
+	var hum: AudioStreamPlayer3D = g.world.traffic.cars.map(func(c: Dictionary) -> Array: return c["node"].find_children("*", "AudioStreamPlayer3D", false, false)).filter(func(e: Array) -> bool: return not e.is_empty())[0][0]
 	var old: Node = hum.get_parent()
 	old.remove_child(hum)
 	g.add_child(hum)
@@ -1809,6 +1833,14 @@ func layers_heard() -> void:
 	var shop: Rect2 = g.world.rooms.filter(func(r: Rect2) -> bool: return a.room_kind(r) == "room" and r.position.x > -400.0)[0]
 	await stand.call(Vector3(shop.get_center().x, 0.1, shop.get_center().y), 3.5)
 	check(loud.call("roof") > -10.0 and loud.call("brolly") < -30.0 and loud.call("rain") < -5.0, "under a roof it drums above (%.0f dB)" % loud.call("roof"))
+	# Beside a road the tyres of others pass, and may be gone at any moment.
+	await stand.call(Vector3(5, 0.1, 9), 1.0)
+	var rolling := false
+	for i in 40:
+		rolling = rolling or l.passing.any(func(one: Dictionary) -> bool: return one["p"].playing and one["p"].volume_db > -30.0)
+		await wait(0.25)
+	check(rolling, "tyres of passing cars are heard")
+	await cars_leave(g)
 	# At the wheel.
 	var car: CharacterBody3D = g.rides.car
 	g.rides._drive()

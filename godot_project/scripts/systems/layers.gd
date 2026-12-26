@@ -101,10 +101,10 @@ func _people(place: Node, p: Vector3, inside: bool, cabin: bool) -> void:
 	var near := 0.0
 	var off := 0.0
 	var everyone: Array = place.game.crowd.everyone() if place.game and place.game.crowd else []
-	for n: Node3D in everyone:
-		if not n.visible:
+	for n: Variant in everyone:  # Somebody may have left since the list was made.
+		if not is_instance_valid(n) or not n.visible:
 			continue
-		var d := n.global_position.distance_to(p)
+		var d: float = n.global_position.distance_to(p)
 		if d > EDGE:
 			continue
 		if d < NEAR and place.room_at(n.global_position) == place.room:
