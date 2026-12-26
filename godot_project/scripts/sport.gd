@@ -135,7 +135,7 @@ func wrestle() -> void:
 				break
 		cue = -1
 		balance += 0.34 if won else -0.25
-		game.sound.play("step")
+		game.sound.play("thud")
 		await game.actions.wait(0.25)
 	game.hud.meter("", 0.0)
 	game.hud.hide_lines()
@@ -275,7 +275,7 @@ func _gate(p: CharacterBody3D) -> void:
 	var to: Vector3 = COURSE[mine] - p.global_position
 	if Vector2(to.x, to.z).length() < 2.4:
 		mine += 1
-		game.sound.play("step")
+		game.sound.play("note")
 
 func _rival(dt: float) -> void:
 	var to: Vector3 = COURSE[theirs] - runner.global_position

@@ -281,5 +281,12 @@
     "export_path": "godot_project/assets/ready/furniture/",
     "dimensions_m": [],
     "notes": "46 models from Kenney Furniture Kit (CC0). Sized and recoloured by scripts/world/furnish.gd"
+  },
+  {
+    "id": "audio_sfx",
+    "blender_name": "",
+    "export_path": "godot_project/assets/audio/sfx/",
+    "dimensions_m": [],
+    "notes": "Sound files made by tools/make_audio.py from CC0 recordings. Sources in godot_project/assets/audio/CREDITS.md"
   }
 ]

@@ -1,34 +1,51 @@
 extends RefCounted
-## The road grid of the city. A node is Vector2i(column, row) into LINES, and a road joins two
-## neighbouring nodes. Streets, traffic and people on foot all read the city from here.
+## The road grid of the city. A node is Vector2i(column, row), and a road joins two neighbouring nodes.
+## Streets, traffic and people on foot all read the city from here. Nodes 0 to 4 are the neighbourhood
+## of the story. The open city adds two more on every side, with a bridge to the south bank.
 
-const LINES: Array[float] = [-88.0, -39.5, 0.0, 39.5, 88.0]
+const COLUMNS: Array[float] = [-208.0, -148.0, -88.0, -39.5, 0.0, 39.5, 88.0, 148.0, 208.0]
+const ROWS: Array[float] = [-208.0, -148.0, -88.0, -39.5, 0.0, 39.5, 88.0, 160.0, 220.0]
+const EXTRA := 2
 const HALF := 3.5  # Half the width of a road.
 const WALK := 5.0  # People walk this far from the middle of the road.
 const MISSING := [[Vector2i(1, 3), Vector2i(1, 4)]]  # The big park lies here.
 const CLOSED := [[Vector2i(2, 2), Vector2i(3, 2)]]  # Road works: no traffic.
+## Squares without roads inside, and the river, which only two bridges cross.
+const NO_ROAD := [[Vector2i(-1, -1), Vector2i(-2, -1)], [Vector2i(-1, -1), Vector2i(0, -1)], [Vector2i(-1, -1), Vector2i(-1, -2)], [Vector2i(-1, -1), Vector2i(-1, 0)],
+	[Vector2i(1, -1), Vector2i(0, -1)], [Vector2i(1, -1), Vector2i(2, -1)], [Vector2i(1, -1), Vector2i(1, -2)], [Vector2i(1, -1), Vector2i(1, 0)],
+	[Vector2i(-2, 4), Vector2i(-2, 5)], [Vector2i(-1, 4), Vector2i(-1, 5)], [Vector2i(1, 4), Vector2i(1, 5)], [Vector2i(2, 4), Vector2i(2, 5)], [Vector2i(3, 4), Vector2i(3, 5)], [Vector2i(5, 4), Vector2i(5, 5)], [Vector2i(6, 4), Vector2i(6, 5)],
+	[Vector2i(-1, 5), Vector2i(-1, 6)], [Vector2i(1, 5), Vector2i(1, 6)], [Vector2i(3, 5), Vector2i(3, 6)], [Vector2i(5, 5), Vector2i(5, 6)]]
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
+static var wide := false  # The whole city, or only the neighbourhood.
+
 static func at(n: Vector2i) -> Vector3:
-	return Vector3(LINES[n.x], 0, LINES[n.y])
+	return Vector3(COLUMNS[n.x + EXTRA], 0, ROWS[n.y + EXTRA])
 
 static func exists(n: Vector2i) -> bool:
-	return n.x >= 0 and n.y >= 0 and n.x < LINES.size() and n.y < LINES.size()
+	var low := -EXTRA if wide else 0
+	var high := 4 + EXTRA if wide else 4
+	return n.x >= low and n.y >= low and n.x <= high and n.y <= high
 
 static func _listed(list: Array, a: Vector2i, b: Vector2i) -> bool:
 	return list.any(func(e: Array) -> bool: return (e[0] == a and e[1] == b) or (e[0] == b and e[1] == a))
 
 static func has_road(a: Vector2i, b: Vector2i) -> bool:
-	return exists(a) and exists(b) and not _listed(MISSING, a, b)
+	return exists(a) and exists(b) and not _listed(MISSING, a, b) and not (wide and _listed(NO_ROAD, a, b))
+
+static func bridge(a: Vector2i, b: Vector2i) -> bool:
+	return mini(a.y, b.y) == 4 and maxi(a.y, b.y) == 5
 
 static func open(a: Vector2i, b: Vector2i) -> bool:
 	return has_road(a, b) and not _listed(CLOSED, a, b)
 
 static func nodes() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for x in LINES.size():
-		for z in LINES.size():
-			out.append(Vector2i(x, z))
+	for x in range(-EXTRA, 5 + EXTRA):
+		for z in range(-EXTRA, 5 + EXTRA):
+			var n := Vector2i(x, z)
+			if DIRS.any(func(d: Vector2i) -> bool: return has_road(n, n + d)):
+				out.append(n)
 	return out
 
 ## Every road once, as [node, node] running east or south.

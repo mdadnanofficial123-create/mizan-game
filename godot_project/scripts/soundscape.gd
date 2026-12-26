@@ -1,39 +1,80 @@
-extends Node
-## City hum, birds, water, doors and soft footsteps, generated in code. No instruments are used.
+extends Node3D
+## All sound of the city. Recordings are in assets/audio/sfx, made by tools/make_audio.py.
+## play("door_open") plays one of door_open_0, door_open_1 … and never the same twice in a row.
+## With a place, the sound comes from there and fades with distance.
 ## Plays a real adhan if one of the files in ADHAN_FILES exists; the city grows quiet for it.
 
-const RATE := 22050
+const Options := preload("res://scripts/options.gd")
+const DIR := "res://assets/audio/sfx/"
 const ADHAN_FILES := ["res://assets/audio/adhan.ogg", "res://assets/audio/adhan.mp3", "res://assets/audio/adhan.wav"]
-const CITY_DB := -19.0
+const NAMES := {"till": "coins", "water": "splash", "bump": "thud", "step": "cloth", "door": "door_open", "thunder": "thunder"}
+const INTERFACE := ["note", "good", "wrong", "click", "open", "close", "coins", "page"]
+# Loops: bus and level. Where they are heard is decided in _process.
+const LOOPS := {"city": -4.0, "birds": -7.0, "crickets": -3.0, "wind": -6.0, "rain": 0.0, "crowd": -4.0, "river": 0.0, "breath": -4.0}
 
-var players := {}
+var banks := {}
+var last := {}
+var flat: Array[AudioStreamPlayer] = []
+var placed: Array[AudioStreamPlayer3D] = []
+var loops := {}
+var goals := {}
 var adhan_player: AudioStreamPlayer
+var muffle: AudioEffectLowPassFilter
+var room: AudioEffectReverb
+var player: Node3D
+var world: Node3D
 var indoors := true
 var hush := 0.0
 var calm := 0.0  # Stillness in prayer, from 0 to 1. The city fades and slow breathing is heard.
-var next_bird := 2.0
+var rain_now := 0.0
+var wind_now := 0.3
+var slow := 0.0
+var ground := "stone"
+var wet := 0.0
+var engine: AudioStreamPlayer
+var tap: AudioStreamPlayer
+
+static func make_buses() -> void:
+	if AudioServer.get_bus_index("World") >= 0:
+		return
+	for id: String in ["World", "Steps", "Ambience", "Interface"]:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, id)
+		AudioServer.set_bus_send(i, "Master")
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Ambience"), AudioEffectLowPassFilter.new())
+	for id: String in ["World", "Steps"]:
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(id), AudioEffectReverb.new())
+	var limit := AudioEffectHardLimiter.new()
+	limit.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limit)
 
 func _ready() -> void:
-	_add("city", _seamless(_noise(7.0, 0.02, 0.35)), CITY_DB, true)
-	_add("water", _noise(3.6, 0.35, 0.3), -17.0)
-	_add("step", _noise(0.18, 0.2, 0.0), -18.0)
-	_add("door", _noise(0.3, 0.05, 0.0), -10.0)
-	_add("horn", _horn(), -20.0)
-	for i in 3:
-		_add("bird%d" % i, _bird(i), -27.0)
-	_add("breath", _breath(), -60.0, true)
-	_add("rain", _seamless(_noise(5.0, 0.55, 0.12)), -60.0, true)
-	_add("wind", _seamless(_noise(9.0, 0.045, 0.8)), -60.0, true)
-	_add("thunder", _thunder(), -8.0)
-	_add("splash", _noise(0.7, 0.4, 0.0), -14.0)
-	_add("till", _notes([1320.0, 1760.0], 0.09), -22.0)
-	_add("note", _notes([880.0, 1108.0, 1320.0], 0.1), -24.0)
-	_add("wrong", _notes([330.0, 262.0], 0.16), -24.0)
-	_add("skid", _noise(0.6, 0.7, 0.0), -20.0)
-	_add("bump", _noise(0.22, 0.12, 0.0), -8.0)
-	players["rain"].play()
-	players["wind"].play()
-	players["city"].play()
+	make_buses()
+	Options.load_all()
+	for f: String in ResourceLoader.list_directory(DIR):
+		if f.ends_with(".ogg"):
+			var id := f.get_basename()
+			var cut := id.rfind("_")
+			banks.get_or_add(id.left(cut) if cut > 0 and id.substr(cut + 1).is_valid_int() else id, []).append(load(DIR + f))
+	muffle = AudioServer.get_bus_effect(AudioServer.get_bus_index("Ambience"), 0)
+	for i in 10:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		flat.append(p)
+	for i in 12:
+		var p := AudioStreamPlayer3D.new()
+		p.max_distance = 45.0
+		p.unit_size = 5.0
+		p.attenuation_filter_cutoff_hz = 9000.0
+		p.panning_strength = 0.7
+		add_child(p)
+		placed.append(p)
+	for id: String in LOOPS:
+		loops[id] = _loop(id, "World" if id == "breath" else "Ambience")
+		goals[id] = -60.0
+	engine = _loop("engine", "World")
+	tap = _loop("tap", "World")
 	for path: String in ADHAN_FILES:
 		if ResourceLoader.exists(path):
 			adhan_player = AudioStreamPlayer.new()
@@ -41,18 +82,161 @@ func _ready() -> void:
 			add_child(adhan_player)
 			break
 
+func _loop(id: String, bus: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = looped(id)
+	p.bus = bus
+	p.volume_db = -60.0
+	add_child(p)
+	return p
+
+static func looped(id: String) -> AudioStream:
+	var s: AudioStreamOggVorbis = load(DIR + id + ".ogg").duplicate()
+	s.loop = true
+	return s
+
+# --- Single sounds -----------------------------------------------------------
+
+func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
+	id = NAMES.get(id, id)
+	if not banks.has(id):
+		push_warning("No sound called " + id)
+		return
+	var list: Array = banks[id]
+	var i := randi() % list.size()
+	if list.size() > 1 and i == int(last.get(id, -1)):
+		i = (i + 1) % list.size()
+	last[id] = i
+	var plain := id in INTERFACE
+	var p: Node = _free(flat if at == null else placed)
+	p.stream = list[i]
+	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else "World")
+	p.volume_db = db + (0.0 if plain else randf_range(-1.5, 0.5))
+	p.pitch_scale = pitch * (1.0 if plain else randf_range(0.94, 1.06))
+	if at != null:
+		p.global_position = at
+	p.play()
+
+## A player that is silent, or the one that has played longest.
+func _free(pool: Array) -> Node:
+	for p: Node in pool:
+		if not p.playing:
+			return p
+	var p: Node = pool.pop_front()
+	pool.append(p)
+	return p
+
+func later(id: String, seconds: float, at: Variant = null) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+	if is_inside_tree():
+		play(id, at)
+
+## A step of the player. `force` is how hard the foot comes down: 0.5 when creeping, 1 walking, 1.6 running.
+func step(force: float, barefoot := false) -> void:
+	var on := "carpet" if barefoot else ground
+	play("step_" + on, null, linear_to_db(clampf(force, 0.3, 1.8)) - 3.0, 1.06 - 0.06 * force)
+
+## A step of somebody close by.
+func step_at(at: Vector3, force := 1.0) -> void:
+	play("step_floor" if indoors else ("step_wet" if ground == "wet" else "step_stone"), at + Vector3(0, 0.1, 0), linear_to_db(force) - 5.0)
+
+# --- What is under the feet --------------------------------------------------
+
+func _feel_ground() -> void:
+	var p := player.global_position
+	if indoors:
+		ground = "floor"
+		if world.places.has("carpet") and p.distance_to(world.places["carpet"]["pos"]) < 7.0 and p.z < -14.0:
+			ground = "carpet"
+		return
+	var green := p.z > 144.0
+	var here := Vector2(p.x, p.z)
+	for s: Dictionary in world.map_shapes:
+		if absf(here.x - s["at"].x) < s["size"].x / 2.0 and absf(here.y - s["at"].y) < s["size"].y / 2.0:
+			var c: Color = s["color"]
+			green = c.g > c.r * 1.08 and c.g > c.b * 1.08
+	ground = "grass" if green else ("wet" if wet > 0.45 else "stone")
+
+# --- The sound of the place --------------------------------------------------
+
 func _process(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
-	var night := PrayerClock.hour > 21.0 or PrayerClock.hour < 5.5
-	var goal := CITY_DB - (11.0 if indoors else 0.0) - (6.0 if night else 0.0) - (10.0 if hush > 0.0 else 0.0) - 16.0 * calm
-	players["city"].volume_db = lerpf(players["city"].volume_db, goal, minf(1.0, delta * 2.5))
-	if players["breath"].playing:
-		players["breath"].volume_db = lerpf(-46.0, -30.0, calm)
-	next_bird -= delta
-	if next_bird <= 0.0:
-		next_bird = randf_range(3.0, 11.0)
-		if not indoors and hush <= 0.0 and PrayerClock.hour > 4.8 and PrayerClock.hour < 18.6:
-			players["bird%d" % (randi() % 3)].play()
+	slow -= delta
+	if slow <= 0.0:
+		slow = 0.25
+		_listen()
+	for id: String in loops:
+		var p: AudioStreamPlayer = loops[id]
+		var goal: float = goals[id]
+		if goal <= -50.0 and p.volume_db < -45.0:
+			if p.playing:
+				p.stop()
+			continue
+		if not p.playing:
+			p.volume_db = -45.0
+			p.play(randf() * p.stream.get_length())
+		p.volume_db = lerpf(p.volume_db, goal, minf(1.0, delta * 1.8))
+	muffle.cutoff_hz = lerpf(muffle.cutoff_hz, 750.0 if indoors else 14000.0, minf(1.0, delta * 5.0))
+
+func _listen() -> void:
+	var hour: float = PrayerClock.hour
+	var day := smoothstep(4.8, 6.5, hour) * (1.0 - smoothstep(18.2, 19.6, hour))
+	var walls := 9.0 if indoors else 0.0
+	var quiet := walls + (12.0 if hush > 0.0 else 0.0) + 18.0 * calm
+	var town := 1.0
+	var water := 0.0
+	var busy := 0.0
+	if player and world:
+		_feel_ground()
+		var p := player.global_position
+		town = clampf(1.0 - (p.z - 110.0) / 70.0, 0.12, 1.0)
+		water = clampf(1.0 - absf(p.z - 118.0) / 26.0, 0.0, 1.0)
+		busy = clampf(1.0 - p.distance_to(Vector3(60, 0, 14)) / 26.0, 0.0, 1.0)
+		if GameState.explore:
+			busy = maxf(busy, clampf(1.0 - p.distance_to(Vector3(-44, 0, -120)) / 34.0, 0.0, 1.0))
+		var echo := 0.16 if indoors else 0.02
+		if indoors and p.distance_to(Vector3(19, 0, -16)) < 9.0:
+			echo = 0.26
+		for id: String in ["World", "Steps"]:
+			var r: AudioEffectReverb = AudioServer.get_bus_effect(AudioServer.get_bus_index(id), 0)
+			r.wet = echo
+			r.dry = 1.0
+			r.room_size = 0.35 + echo
+			r.damping = 0.7
+	_aim("city", lerpf(0.35, 1.0, day) * town, quiet)
+	_aim("birds", day * (1.0 - clampf(rain_now * 2.0, 0.0, 1.0)) * lerpf(1.0, 0.55, town), quiet)
+	_aim("crickets", (1.0 - day) * (1.0 - clampf(rain_now * 3.0, 0.0, 1.0)) * lerpf(1.0, 0.4, town), quiet)
+	_aim("wind", clampf(wind_now, 0.1, 1.5) * 0.7, quiet)
+	_aim("rain", 0.0 if rain_now < 0.03 else 0.25 + rain_now, quiet - (3.0 if indoors else 0.0))
+	_aim("crowd", busy * smoothstep(7.0, 10.0, hour) * (1.0 - smoothstep(20.0, 21.5, hour)), quiet)
+	_aim("river", water, quiet)
+	goals["breath"] = -60.0 if calm < 0.02 else lerpf(-24.0, LOOPS["breath"], calm)
+
+func _aim(id: String, amount: float, less: float) -> void:
+	goals[id] = -60.0 if amount < 0.02 else float(LOOPS[id]) + linear_to_db(amount) - less
+
+func weather(rain: float, wind: float) -> void:
+	rain_now = rain
+	wind_now = wind
+
+## The engine while the player drives: speed from 0 to 1 of the top speed. Below zero is off.
+func motor(speed: float, load := 0.5, small := false) -> void:
+	if speed < 0.0:
+		engine.stop()
+		return
+	if not engine.playing:
+		engine.volume_db = -30.0
+		engine.play()
+	var gear := fmod(speed * 3.2, 1.0) * 0.35 if speed > 0.12 else 0.0
+	engine.pitch_scale = lerpf(engine.pitch_scale, (0.75 + speed * 0.7 + gear) * (1.7 if small else 1.0), 0.12)
+	engine.volume_db = lerpf(engine.volume_db, -9.0 + load * 4.0, 0.1)
+
+func water(on: bool) -> void:
+	if on and not tap.playing:
+		tap.volume_db = -2.0
+		tap.play()
+	elif not on:
+		tap.stop()
 
 func adhan() -> void:
 	hush = 40.0
@@ -62,151 +246,5 @@ func adhan() -> void:
 
 func pray(on: bool) -> void:
 	calm = 0.0
-	if on:
-		players["breath"].play()
-	else:
-		players["breath"].stop()
-
-func weather(rain: float, wind: float) -> void:
-	var walls := 13.0 if indoors else 0.0
-	players["rain"].volume_db = -60.0 if rain < 0.03 else linear_to_db(rain) - 13.0 - walls - 14.0 * calm
-	players["wind"].volume_db = linear_to_db(clampf(wind, 0.05, 1.5)) - 17.0 - walls - 14.0 * calm
-
-func later(id: String, seconds: float) -> void:
-	await get_tree().create_timer(seconds, false).timeout
-	if is_inside_tree():
-		play(id)
-
-func play(id: String) -> void:
-	players[id].play()
-
-func _add(id: String, stream: AudioStreamWAV, db: float, loop := false) -> void:
-	if loop:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = int(stream.get_length() * RATE)
-	var p := AudioStreamPlayer.new()
-	p.stream = stream
-	p.volume_db = db
-	add_child(p)
-	players[id] = p
-
-## Low-passed noise. `cut` sets brightness, `swell` how much the loudness breathes.
-func _noise(seconds: float, cut: float, swell: float) -> AudioStreamWAV:
-	var n := int(seconds * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var low := 0.0
-	var gain := 0.55 / sqrt(cut)
-	for i in n:
-		low += (randf_range(-1.0, 1.0) - low) * cut
-		var t := i / float(n)
-		var env := 1.0 - swell + swell * (0.5 - 0.5 * cos(t * TAU * 2.0))
-		out[i] = low * gain * env * minf(1.0, minf(t, 1.0 - t) * 25.0)
-	return _wav(out)
-
-## One slow breath: in for a little under two seconds, out for longer, then a pause.
-func _breath() -> AudioStreamWAV:
-	var n := int(5.0 * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var low := 0.0
-	for i in n:
-		var t := i / float(RATE)
-		var inward := t < 1.8
-		low += (randf_range(-1.0, 1.0) - low) * (0.16 if inward else 0.09)
-		var env := sin(PI * t / 1.8) * 0.7 if inward else (pow(sin(PI * (t - 1.9) / 2.5), 1.5) if t > 1.9 and t < 4.4 else 0.0)
-		out[i] = low * env * 1.6
-	return _wav(out)
-
-## Folds the last second over the start, so a looping sound has no gap or click.
-func _seamless(w: AudioStreamWAV) -> AudioStreamWAV:
-	var total := w.data.size() / 2
-	var n := total - RATE
-	var out := PackedFloat32Array()
-	out.resize(n)
-	for i in n:
-		out[i] = w.data.decode_s16(i * 2) / 20000.0
-		if i < RATE:
-			var k := i / float(RATE)
-			out[i] = out[i] * sqrt(k) + w.data.decode_s16((n + i) * 2) / 20000.0 * sqrt(1.0 - k)
-	return _wav(out)
-
-## A crack, then a long low roll.
-func _thunder() -> AudioStreamWAV:
-	var n := int(4.0 * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var low := 0.0
-	for i in n:
-		var t := i / float(RATE)
-		low += (randf_range(-1.0, 1.0) - low) * lerpf(0.09, 0.02, minf(t, 1.0))
-		out[i] = low * 5.0 * exp(-t * 1.1) * (0.7 + 0.3 * sin(t * 9.0)) * minf(1.0, t * 40.0)
-	return _wav(out)
-
-## Soft bell notes, one after another. Used for small signals, never as music.
-func _notes(list: Array, each: float) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	for f: float in list:
-		for i in int(each * RATE):
-			var t := i / float(RATE)
-			out.append(sin(TAU * f * t) * exp(-t * 14.0) * minf(1.0, t * 300.0) * 0.8)
-	return _wav(out)
-
-## Two short, polite notes.
-func _horn() -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	for k in 2:
-		for i in int(RATE * 0.16):
-			var t := i / float(RATE)
-			out.append((signf(sin(TAU * 392.0 * t)) * 0.3 + sin(TAU * 494.0 * t) * 0.4) * minf(1.0, minf(t, 0.16 - t) * 80.0))
-		for i in int(RATE * 0.08):
-			out.append(0.0)
-	return _wav(out)
-
-## A few short rising or falling notes.
-func _bird(kind: int) -> AudioStreamWAV:
-	var notes: int = [3, 5, 2][kind]
-	var each: float = [0.13, 0.08, 0.2][kind]
-	var n := int(each * RATE)
-	var out := PackedFloat32Array()
-	for k in notes:
-		var from: float = [3100.0, 4200.0, 2600.0][kind] + k * 130.0
-		var to: float = from + [700.0, -900.0, 500.0][kind]
-		var phase := 0.0
-		for i in n:
-			var t := i / float(n)
-			phase += TAU * lerpf(from, to, t) / RATE
-			out.append(sin(phase) * pow(sin(minf(t * 1.4, 1.0) * PI), 2.0) * 0.6)
-	return _wav(out)
-
-## A soft engine and tyre sound that loops, for passing cars.
-static func engine() -> AudioStreamWAV:
-	var n := RATE * 2
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var low := 0.0
-	for i in n:
-		low += (randf_range(-1.0, 1.0) - low) * 0.09
-		var t := i / float(RATE)
-		# Whole numbers of cycles in two seconds, so the loop has no click.
-		var hum := sin(TAU * 62.0 * t) * 0.22 + sin(TAU * 93.0 * t) * 0.1
-		out[i] = hum + low * 1.1 * (0.85 + 0.15 * cos(TAU * t))
-	var blend := 800
-	for i in blend:
-		var k := i / float(blend)
-		out[n - blend + i] = lerpf(out[n - blend + i], out[0], k * k)
-	var w := _wav(out)
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_end = n
-	return w
-
-static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
-	var data := PackedByteArray()
-	data.resize(samples.size() * 2)
-	for i in samples.size():
-		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 20000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.data = data
-	return w
+	if not on:
+		goals["breath"] = -60.0

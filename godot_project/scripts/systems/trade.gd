@@ -13,6 +13,12 @@ func _ready() -> void:
 		if s.has("at"):
 			game.place("shop_" + id, Vector3(s["at"][0], s["at"][1], s["at"][2]), 1.7, func() -> String: return ("Shop at %s" % s["name"] if is_open(id) else "%s is closed" % s["name"]) if GameState.explore else "", func() -> void: await visit(id))
 
+func start() -> void:
+	for id: String in shops:
+		var s: Dictionary = shops[id]
+		if s.has("venue"):
+			game.place("shop_" + id, game.world.venues[s["venue"]]["at"], 1.7, func() -> String: return "Shop at %s" % s["name"] if is_open(id) else "%s is closed" % s["name"], func() -> void: await visit(id))
+
 func is_open(id: String) -> bool:
 	var h: Array = shops[id]["hours"]
 	return PrayerClock.hour >= float(h[0]) and PrayerClock.hour < float(h[1])

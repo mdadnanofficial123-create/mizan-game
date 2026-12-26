@@ -85,7 +85,7 @@ func _landed(n: Node3D, kind: String) -> void:
 	var p: CharacterBody3D = game.player
 	var protecting: bool = not trouble.is_empty() and n == trouble["bad"]
 	var needed: bool = not n.has_meta("down") and ((n == foe and began and heat > 0) or protecting)
-	game.sound.play("step")
+	game.sound.play("hit")
 	if n.has_meta("down"):
 		_wrong(n, kind)
 		return
@@ -308,12 +308,12 @@ func _lands(d: float) -> void:
 	var p: CharacterBody3D = game.player
 	if d > 1.75 or p.dodging > 0.0 or p.blocking:
 		if p.blocking and d <= 1.75:
-			game.sound.play("step")
+			game.sound.play("hit")
 		worn += 1
 		_tire()
 		return
 	breath -= 1
-	game.sound.play("step")
+	game.sound.play("hit")
 	p.act("hurt")
 	p.shove = (p.global_position - foe.global_position).normalized() * 2.2
 	if breath <= 0:

@@ -38,6 +38,8 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("wind", wind)
 	RenderingServer.global_shader_parameter_set("wet", wet)
 	RenderingServer.global_shader_parameter_set("rain_now", rain)
+	if world and world.has_meta("sails"):
+		(world.get_meta("sails") as Node3D).rotate_object_local(Vector3.BACK, delta * wind.y * 0.9)
 	if follow == null:
 		return
 	var at := follow.global_position

@@ -24,6 +24,9 @@ var sky: ShaderMaterial
 var gloom := 0.0  # Cloud, from the weather.
 var mist := 0.0
 var flash := 0.0  # Lightning.
+var shown := Vector4(-9, 0, 0, 0)
+var lit_shown := -1.0
+var tints := []  # KEYS with real colours.
 
 func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	sun = light
@@ -51,17 +54,23 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	apply(PrayerClock.hour)
 
 func _process(_delta: float) -> void:
-	if sun:
+	# The sun moves in steps too small to see. Rain clouds and lightning count at once.
+	var now := Vector4(PrayerClock.hour, gloom, mist, flash)
+	if sun and (absf(now.x - shown.x) > 0.004 or absf(now.y - shown.y) + absf(now.z - shown.z) > 0.002 or now.w != shown.w):
+		shown = now
 		apply(PrayerClock.hour)
 
 func apply(h: float) -> void:
 	var i := 0
 	while i < KEYS.size() - 2 and h >= KEYS[i + 1][0]:
 		i += 1
-	var a: Array = KEYS[i]
-	var b: Array = KEYS[i + 1]
+	if tints.is_empty():
+		for row: Array in KEYS:
+			tints.append(row.map(func(v: Variant) -> Variant: return Color(v) if v is String else v))
+	var a: Array = tints[i]
+	var b: Array = tints[i + 1]
 	var k := smoothstep(0.0, 1.0, inverse_lerp(a[0], b[0], h))
-	var mix_c := func(n: int) -> Color: return Color(a[n]).lerp(Color(b[n]), k)
+	var mix_c := func(n: int) -> Color: return (a[n] as Color).lerp(b[n], k)
 	var top: Color = mix_c.call(1)
 	var hor: Color = mix_c.call(2)
 	var night: float = lerpf(a[6], b[6], k)
@@ -92,6 +101,9 @@ func apply(h: float) -> void:
 	env.fog_density = 0.003 + 0.004 * gloom + 0.028 * mist
 	env.ambient_light_energy += flash * 1.6
 	var lit := smoothstep(0.1, 0.6, night)
+	if is_equal_approx(lit, lit_shown):
+		return
+	lit_shown = lit
 	Kit.set_night(lit)
 	for l: Node in get_tree().get_nodes_in_group("lantern"):
 		(l as OmniLight3D).light_energy = lit * float(l.get_meta("power", 1.6))

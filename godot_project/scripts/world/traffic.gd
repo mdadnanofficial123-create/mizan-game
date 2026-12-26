@@ -13,6 +13,9 @@ const COUNT := 24
 const BUS_ROUTE: Array[Vector2i] = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
 	Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(3, 4), Vector2i(2, 4), Vector2i(2, 3)]
 
+const RING: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, -1), Vector2i(0, -2), Vector2i(1, -2), Vector2i(2, -2), Vector2i(2, -1), Vector2i(3, -1), Vector2i(4, -1), Vector2i(5, -1), Vector2i(5, 0), Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4), Vector2i(4, 4), Vector2i(4, 5),
+	Vector2i(4, 6), Vector2i(3, 6), Vector2i(2, 6), Vector2i(1, 6), Vector2i(0, 6), Vector2i(0, 5), Vector2i(0, 4), Vector2i(-1, 4), Vector2i(-1, 3), Vector2i(-1, 2), Vector2i(-1, 1), Vector2i(-1, 0)]
+
 signal hooted(at: Vector3)
 
 var cars: Array[Dictionary] = []
@@ -21,13 +24,18 @@ var junctions := {}
 var watch_out := Callable()
 var rng := RandomNumberGenerator.new()
 var engine: AudioStream
+var player: Node3D  # In the open city, cars and lights far from the player rest.
+var sorting := 0.0
+var on_lane := {}  # [from, to] -> cars on that lane. Filled once per physics step.
+var on_curve := {}  # junction -> cars turning in it.
+var tick := 0
 
 func setup(engine_sound: AudioStream = null) -> void:
 	rng.seed = 11
 	engine = engine_sound
 	for n in Roads.nodes():
 		var ways := Roads.neighbours(n)
-		junctions[n] = {"ways": ways, "lit": ways.size() >= 3, "turn": rng.randi() % maxi(1, ways.size()), "state": "go", "time": 0.0, "walkers": 0, "waiting": 0, "lamps": []}
+		junctions[n] = {"ways": ways, "lit": ways.size() >= 3, "turn": rng.randi() % maxi(1, ways.size()), "state": "go", "time": 0.0, "walkers": 0, "waiting": 0, "lamps": [], "asleep": false}
 		if ways.size() >= 3:
 			for from in ways:
 				_signal(n, from)
@@ -35,19 +43,22 @@ func setup(engine_sound: AudioStream = null) -> void:
 	for i in 3:
 		var leg := i * 5
 		add_car("bus", Color("2f7d6b"), BUS_ROUTE[leg], BUS_ROUTE[leg + 1], 4.0)
+	if Roads.wide:
+		for i in 3:
+			add_car("bus", Color("b5552e"), RING[i * 9], RING[i * 9 + 1], 4.0, 5)
 	var lanes := []
 	for e: Array in Roads.edges():
 		if Roads.open(e[0], e[1]):
 			lanes.append_array([e, [e[1], e[0]]])
 	var tries := 0
-	while cars.size() < COUNT and tries < 400:
+	while cars.size() < (32 if Roads.wide else COUNT) and tries < 400:
 		tries += 1
 		var way: Array = lanes[rng.randi() % lanes.size()]
 		var s := rng.randf_range(4.0, Roads.length(way[0], way[1]) - 8.0)
 		if room_at(way[0], way[1], s, 12.0):
 			add_car("van" if cars.size() % 5 == 4 else "car", paints[cars.size() % paints.size()], way[0], way[1], s)
 
-func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float) -> Dictionary:
+func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, line := 2) -> Dictionary:
 	var node := Car.build(kind, color)
 	add_child(node)
 	var half: float = {"car": 2.1, "van": 2.3, "bus": 4.6}[kind]
@@ -62,7 +73,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float) -> 
 	body.add_child(cs)
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
-		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false}
+		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": RING if line == 5 else BUS_ROUTE, "line": line}
 	c["next"] = _choose(c)
 	cars.append(c)
 	_put(c)
@@ -95,8 +106,9 @@ func clear_spot(a: Vector2i, b: Vector2i, s: float, keep: Dictionary = {}) -> vo
 					place_car(c, e[0], e[1], 12.0)
 					break
 			if c["bus"]:
-				var i := (BUS_ROUTE.find(c["a"]) + 5) % BUS_ROUTE.size()
-				place_car(c, BUS_ROUTE[i], BUS_ROUTE[(i + 1) % BUS_ROUTE.size()], 4.0)
+				var way: Array[Vector2i] = c["way"]
+				var i := (way.find(c["a"]) + 5) % way.size()
+				place_car(c, way[i], way[(i + 1) % way.size()], 4.0)
 
 func place_car(c: Dictionary, a: Vector2i, b: Vector2i, s: float) -> void:
 	c.merge({"a": a, "b": b, "s": s, "v": 0.0, "curve": null, "served": "", "dwell": 0.0}, true)
@@ -105,7 +117,7 @@ func place_car(c: Dictionary, a: Vector2i, b: Vector2i, s: float) -> void:
 
 func _choose(c: Dictionary) -> Vector2i:
 	if c["bus"]:
-		return BUS_ROUTE[(BUS_ROUTE.find(c["b"]) + 1) % BUS_ROUTE.size()]
+		return c["way"][(c["way"].find(c["b"]) + 1) % c["way"].size()]
 	if c["route"].size() > 0:
 		return c["route"].pop_front()
 	var ways := Roads.neighbours(c["b"]).filter(func(n: Vector2i) -> bool: return n != c["a"])
@@ -126,9 +138,15 @@ func _signal(n: Vector2i, from: Vector2i) -> void:
 	var lamps := []
 	for i in 3:
 		lamps.append(Kit.blob(head, Vector3(0, 0.27 - i * 0.27, 0.1), Vector3(0.09, 0.09, 0.04), Kit.mat(Color("30343a")), 10))
+	if Roads.wide:
+		for m: Node in head.get_children() + [get_child(-3)]:
+			if m is GeometryInstance3D:
+				m.visibility_range_end = 95.0
 	junctions[n]["lamps"].append({"from": from, "lamps": lamps, "shown": ""})
 
 func _light(j: Dictionary, from: Vector2i) -> String:
+	if j["asleep"]:
+		return "green"
 	if j["state"] == "go" and j["ways"][j["turn"]] == from:
 		return "green"
 	if j["state"] == "clear" and j["ways"][j["turn"]] == from:
@@ -145,10 +163,10 @@ func _show_lights(j: Dictionary) -> void:
 				l["lamps"][i].material_override = Kit.mat([Color("ff4030"), Color("ffb030"), Color("3fe07a")][i], 0.4, false, 1.8) if on else Kit.mat(Color("30343a"))
 
 func inside(n: Vector2i) -> int:
-	return cars.filter(func(c: Dictionary) -> bool: return c["curve"] != null and c["b"] == n).size()
+	return cars.filter(func(c: Dictionary) -> bool: return c["curve"] != null and c["b"] == n).size() if on_lane.is_empty() else on_curve.get(n, []).size()
 
 func _wanted(n: Vector2i, from: Vector2i) -> bool:
-	return cars.any(func(c: Dictionary) -> bool: return c["curve"] == null and c["b"] == n and c["a"] == from and c["s"] > Roads.length(from, n) - 26.0)
+	return on_lane.get([from, n], []).any(func(c: Dictionary) -> bool: return c["s"] > Roads.length(from, n) - 26.0)
 
 func _run_junction(n: Vector2i, delta: float) -> void:
 	var j: Dictionary = junctions[n]
@@ -178,13 +196,54 @@ func may_walk(n: Vector2i) -> bool:
 
 # --- Driving -----------------------------------------------------------------
 
-func _physics_process(delta: float) -> void:
+## Keeps the traffic where the player is, and lets far junctions sleep.
+func _stay_near(delta: float) -> void:
+	sorting -= delta
+	if sorting > 0.0 or player == null:
+		return
+	sorting = 0.5
+	var here := player.global_position
 	for n: Vector2i in junctions:
-		if junctions[n]["lit"]:
+		junctions[n]["asleep"] = Roads.at(n).distance_to(here) > 135.0
+	var camera := get_viewport().get_camera_3d()
+	for c in cars:
+		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c["node"].position.distance_to(here) < 165.0:
+			continue
+		var edges := Roads.edges()
+		for i in 10:
+			var e: Array = edges[rng.randi() % edges.size()]
+			var way := e if rng.randf() < 0.5 else [e[1], e[0]]
+			var p := Roads.lane(way[0], way[1], 10.0)
+			var far := p.distance_to(here)
+			if Roads.open(e[0], e[1]) and far > 60.0 and far < 140.0 and room_at(way[0], way[1], 10.0, 12.0) and (camera == null or far > 110.0 or not camera.is_position_in_frustum(p + Vector3(0, 1, 0))):
+				place_car(c, way[0], way[1], 10.0)
+				break
+
+func _sort_cars() -> void:
+	on_lane.clear()
+	on_curve.clear()
+	for c in cars:
+		if c["curve"] == null:
+			on_lane.get_or_add([c["a"], c["b"]], []).append(c)
+		else:
+			on_curve.get_or_add(c["b"], []).append(c)
+
+func _physics_process(delta: float) -> void:
+	tick += 1
+	if Roads.wide:
+		_stay_near(delta)
+	_sort_cars()
+	for n: Vector2i in junctions:
+		if junctions[n]["lit"] and not junctions[n]["asleep"]:
 			_run_junction(n, delta)
 	var people: Array = watch_out.call() if watch_out.is_valid() else []
-	for c in cars:
-		_drive(c, delta, people)
+	var here := player.global_position if player and Roads.wide else Vector3.ZERO
+	for i in cars.size():
+		var c := cars[i]
+		if not Roads.wide or c["rider"] or c["node"].position.distance_squared_to(here) < 12100.0:
+			_drive(c, delta, people)
+		elif (tick + i) % 3 == 0:
+			_drive(c, delta * 3.0, people)  # Too far away to see the difference.
 
 func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	var length: float = Roads.length(c["a"], c["b"]) if c["curve"] == null else c["curve"].get_baked_length()
@@ -225,6 +284,7 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 		c["s"] -= length
 		if c["curve"] == null:
 			c["curve"] = _turn(c["a"], c["b"], c["next"])
+			on_curve.get_or_add(c["b"], []).append(c)  # The others in this step must see it.
 		else:
 			c["curve"] = null
 			c["a"] = c["b"]
@@ -239,26 +299,29 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 	var front: float = c["s"] + c["half"]
 	if c["goal"] >= 0.0 and c["next"] == Vector2i(-1, -1) and c["curve"] == null:
 		free = maxf(c["goal"] - c["s"], 0.0)
-	for o in cars:
-		if o == c:
-			continue
-		var gap := INF
-		if o["a"] == c["a"] and o["b"] == c["b"] and (o["curve"] == null) == (c["curve"] == null) and o["s"] > c["s"]:
-			gap = o["s"] - o["half"] - front
-		elif c["curve"] == null and o["curve"] != null and o["a"] == c["a"] and o["b"] == c["b"]:
-			gap = length - front + maxf(o["s"] - o["half"], 0.0)
-		elif c["curve"] != null and o["curve"] == null and o["a"] == c["b"] and o["b"] == c["next"]:
-			gap = length - front + o["s"] - o["half"]
-		free = minf(free, gap - 1.8)
+	var turning: Array = on_curve.get(c["b"], [])
+	if c["curve"] == null:
+		for o: Dictionary in on_lane.get([c["a"], c["b"]], []):
+			if o["curve"] == null and o["s"] > c["s"]:
+				free = minf(free, o["s"] - o["half"] - front - 1.8)
+		for o: Dictionary in turning:
+			if o["curve"] != null and o["a"] == c["a"]:
+				free = minf(free, length - front + maxf(o["s"] - o["half"], 0.0) - 1.8)
+	else:
+		for o: Dictionary in turning:
+			if o["a"] == c["a"] and o["s"] > c["s"]:
+				free = minf(free, o["s"] - o["half"] - front - 1.8)
+		for o: Dictionary in on_lane.get([c["b"], c["next"]], []):
+			free = minf(free, length - front + o["s"] - o["half"] - 1.8)
 	if c["curve"] == null and c["next"] != Vector2i(-1, -1) and front < length + 0.4:
 		var j: Dictionary = junctions[c["b"]]
 		var stop: bool = j["lit"] and _light(j, c["a"]) != "green"
 		# Never enter a junction that cannot be left again.
 		if not stop:
-			for o in cars:
-				if o != c and ((o["curve"] == null and o["a"] == c["b"] and o["b"] == c["next"] and o["s"] - o["half"] < c["half"] * 2.0 + 2.5) or (o["curve"] != null and o["b"] == c["b"] and o["next"] == c["next"] and o["a"] != c["a"])):
-					stop = true
-					break
+			for o: Dictionary in on_lane.get([c["b"], c["next"]], []):
+				stop = stop or o["s"] - o["half"] < c["half"] * 2.0 + 2.5
+			for o: Dictionary in turning:
+				stop = stop or (not is_same(o, c) and o["next"] == c["next"] and o["a"] != c["a"])
 		if stop:
 			free = minf(free, length - front - 0.5)
 	return free

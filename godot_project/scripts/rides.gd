@@ -16,8 +16,10 @@ var traffic: Node3D
 var mode := ""  # "", "bike", "bus", "lift" or "drive"
 var bike: Node3D
 var bike_spot: Area3D
-var car: CharacterBody3D
+var car: CharacterBody3D  # The one being driven, or the family car.
 var car_spot: Area3D
+var fleet: Array[CharacterBody3D] = []
+var speed_seen := 0.0
 var seat := {}  # The vehicle in the traffic that carries the player.
 var skip := false
 var leaving: Array[Dictionary] = []
@@ -30,11 +32,7 @@ func setup(g: Node3D) -> void:
 	bike = _build_bike()
 	add_child(bike)
 	bike_spot = _spot("bicycle", 1.4, func() -> String: return "" if game.busy or mode != "" else "Ride the bicycle", func() -> void: ride_bike())
-	car = DriveCar.new()
-	car.traffic = traffic
-	car.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3])
-	car.ran_red.connect(func() -> void: game.hud.show_toast("That light was red. People crossing trust you to stop."))
-	add_child(car)
+	car = new_car({})
 	car_spot = _spot("car", 2.6, _car_prompt, func() -> void: game._guard(_use_car))
 	player.got_off.connect(func() -> void: leave_bike())
 	park_all()
@@ -49,14 +47,39 @@ func _spot(id: String, radius: float, prompt: Callable, use: Callable) -> Area3D
 	add_child(s)
 	return s
 
+## A vehicle in the world. `state` is its entry in the garage of the open city.
+func new_car(state: Dictionary) -> CharacterBody3D:
+	var c := DriveCar.new()
+	if not state.is_empty():
+		c.spec = game.city.garage.kinds[state["kind"]]
+		c.state = state
+		c.dress(Color(state["color"]))
+	c.traffic = traffic
+	c.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3])
+	c.road_grip = func() -> float: return game.weather.grip()
+	c.ran_red.connect(func() -> void:
+		game.hud.show_toast("That light was red. People crossing trust you to stop.")
+		if GameState.explore:
+			game.city.law.offence("red_light"))
+	c.crashed.connect(func(force: float) -> void:
+		game.sound.play("bump")
+		if GameState.explore:
+			game.city.law.crashed(c, force))
+	c.sliding.connect(func() -> void: game.sound.play("skid"))
+	add_child(c)
+	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	fleet.append(c)
+	return c
+
 ## Everything is back at home in the morning.
 func park_all() -> void:
 	if mode == "bike":
 		leave_bike()
 	bike.position = BIKE_HOME
 	bike.rotation = Vector3(0, PI / 2, 0.12)
-	car.position = CAR_HOME
-	car.rotation.y = -PI / 2
+	if not GameState.explore:
+		car.position = CAR_HOME
+		car.rotation.y = -PI / 2
 	car.show_car(true)
 
 func adult() -> bool:
@@ -133,24 +156,36 @@ func at_stop(id: String) -> Dictionary:
 
 func _choose_place(title: String, text: String, from: Dictionary) -> Dictionary:
 	var places := Streets.STOPS.filter(func(s: Dictionary) -> bool: return s != from)
+	if GameState.explore:
+		var i: int = await game.sheet.open(title, text, places.map(func(s: Dictionary) -> Dictionary: return {"text": s["name"], "note": "Line %d" % int(s.get("line", 2)) + ("" if from.is_empty() or s.get("line", 2) == from.get("line", 2) else ", change on the way")}))
+		return {} if i < 0 else places[i]
 	var pick: int = await game.popup.ask(title, text, places.map(func(s: Dictionary) -> String: return s["name"]) + ["Stay here"])
 	return {} if pick >= places.size() else places[pick]
 
 func take_bus(id: String) -> void:
 	var from := at_stop(id)
-	var to := await _choose_place("Number 2 bus", "Where are you going?", from)
+	var line: int = from.get("line", 2)
+	var to := await _choose_place("Number %d bus" % line, "Where are you going?" + (" A ride costs 1 coin." if GameState.explore else ""), from)
 	if to.is_empty():
 		return
+	if GameState.explore:
+		if not GameState.spend(1):
+			game.hud.show_toast("You have no coin for the bus. The driver looks at you, and nods towards a seat.")
+			GameState.city["bus_kindness"] = true
+		if int(to.get("line", 2)) != line:
+			await quick_trip(Streets.stop_place(to), 14.0)
+			game.hud.show_toast("%s. You changed buses once and shared a bench with a man and his melons." % to["name"])
+			return
 	await game.hud.fade_to(1.0)
 	var bus := {}
 	for c: Dictionary in traffic.cars:
-		if c["bus"]:
+		if c["bus"] and int(c["line"]) == line:
 			bus = c
 			break
 	_stop_at(bus, from, 2.5)
 	_board(bus, "bus")
 	await game.hud.fade_to(0.0)
-	game.hud.show_lines("", "Number 2 to " + str(to["name"]), "E skips the ride")
+	game.hud.show_lines("", "Number %d to %s" % [line, to["name"]], "E skips the ride")
 	var time := 0.0
 	while not (bus["served"] == to["id"] and bus["dwell"] > 0.0) and not skip and time < 240.0:
 		await get_tree().physics_frame
@@ -174,7 +209,7 @@ func _board(c: Dictionary, how: String) -> void:
 	skip = false
 	c["rider"] = true
 	player.set_frozen(true)
-	player.visible = false
+	player.model.visible = false
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	var body: CollisionObject3D = c["node"].find_children("*", "AnimatableBody3D", true, false)[0]
 	player.spring_arm.add_excluded_object(body.get_rid())
@@ -189,7 +224,7 @@ func _get_out(at: Vector3) -> void:
 	seat = {}
 	mode = ""
 	player.global_position = at + Vector3(0, 0.1, 0)
-	player.visible = true
+	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
 	player.spring_arm.spring_length = player.zoom
 	player.set_frozen(false)
@@ -198,6 +233,8 @@ func _get_out(at: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		mouse_rest = 1.5
+	if mode == "bike" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
+		game.sound.play("bell")
 	if not event.is_action_pressed("interact") or event.is_echo():
 		return
 	if mode in ["bus", "lift"]:
@@ -212,7 +249,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _car_prompt() -> String:
 	if game.busy or mode != "" or not car.visible:
 		return ""
-	return "Drive the car" if adult() else "Ask Father for a lift"
+	return "Drive the %s" % str(car.spec.get("name", "car")).to_lower() if adult() else "Ask Father for a lift"
 
 func _use_car() -> void:
 	if adult():
@@ -267,15 +304,24 @@ func _get_out_near(to: Dictionary) -> void:
 
 func _drive() -> void:
 	mode = "drive"
+	game.sound.play("car_door_open")
+	game.sound.later("car_door_close", 0.55)
+	game.sound.later("engine_start", 0.9)
 	car.driving = true
 	player.set_frozen(true)
-	player.visible = false
+	var open_air: bool = car.spec["model"] == "motorbike"
+	player.model.visible = open_air
+	if open_air:
+		player.model.rotation = Vector3(0, car.rotation.y, 0)
+		player.Postures.apply(player.model, "cycle", 0.2)
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	player.spring_arm.add_excluded_object(car.get_rid())
 	player.yaw = car.rotation.y + PI
 	player.pitch = -0.3
 	player.spring_arm.spring_length = 6.5
-	game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. The car brakes for people.", 7.0)
+	if not GameState.explore or not GameState.city.get("drove", false):
+		GameState.city["drove"] = true
+		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It brakes for people.", 7.0)
 
 func _stop_driving() -> void:
 	for off: Vector3 in [Vector3(1.6, 0, 0.3), Vector3(-1.6, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:
@@ -288,8 +334,16 @@ func _stop_driving() -> void:
 		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
 			car.driving = false
 			mode = ""
+			game.sound.motor(-1.0)
+			game.hud.meter("", 0.0)
+			game.sound.play("car_door_close")
+			if car.spec["model"] == "motorbike":
+				player.Postures.release(player.model)
+				player.model.rotation = Vector3(0, car.rotation.y, 0)
+			if GameState.explore:
+				game.city.garage.left(car)
 			player.global_position = at
-			player.visible = true
+			player.model.visible = true
 			player.get_node("CollisionShape3D").set_deferred("disabled", false)
 			player.spring_arm.spring_length = player.zoom
 			player.set_frozen(false)
@@ -299,6 +353,10 @@ func _stop_driving() -> void:
 func _physics_process(delta: float) -> void:
 	mouse_rest = maxf(mouse_rest - delta, 0.0)
 	bike_spot.global_position = player.global_position if mode == "bike" else bike.global_position
+	if mode == "" and fleet.size() > 1:
+		for c in fleet:
+			if c.visible and c.global_position.distance_to(player.global_position) < car.global_position.distance_to(player.global_position) - 0.3:
+				car = c
 	car_spot.global_position = car.global_position
 	if mode == "bike" and game.world.is_indoors(player.global_position):
 		leave_bike()
@@ -307,14 +365,31 @@ func _physics_process(delta: float) -> void:
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
-		player.global_position = car.global_position + Vector3(0, 0.4, 0)
+		game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.spec["model"] == "motorbike")
+		if car.state.has("fuel"):
+			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
+		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)
+		if player.model.visible:
+			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
+		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, 5.8 + absf(car.speed) * 0.12, minf(1.0, delta * 2.0))
 		if absf(car.speed) > 1.0:
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():
-		if c["node"].position.distance_to(player.global_position) > 60.0:
+		var far: float = c["node"].position.distance_to(player.global_position)
+		var camera := get_viewport().get_camera_3d()
+		if far > 60.0 or (far > 28.0 and camera and not camera.is_position_in_frustum(c["node"].position + Vector3(0, 1, 0))):
 			leaving.erase(c)
 			traffic.remove_car(c)
 			car.show_car(true)
+
+## A ride that is only told: the screen goes dark, the clock moves, and you are there.
+func quick_trip(to: Vector3, minutes: float) -> void:
+	await game.hud.fade_to(1.0)
+	PrayerClock.advance(minutes / 60.0)
+	game.city.needs.pass_time(minutes / 60.0)
+	player.global_position = to + Vector3(0, 0.1, 0)
+	player.velocity = Vector3.ZERO
+	await game.hud.fade_to(0.0)
 
 ## The camera swings back behind the vehicle when the mouse is still.
 func _follow_behind(turn: float, delta: float) -> void:

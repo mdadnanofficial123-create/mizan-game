@@ -50,6 +50,12 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 func prompt() -> String:
 	return "" if automatic else ("Close the door" if is_open else "Open the door")
 
+## Where the hand goes: the handle on the side of the person.
+func handle(from: Vector3) -> Vector3:
+	var each := width / leaves.size()
+	var side := -1.0 if to_local(from).z < 0.0 else 1.0
+	return leaves[0].to_global(Vector3(each - 0.14, 1.05, side * 0.09))
+
 func toggle() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var from := 1.0
@@ -77,7 +83,7 @@ func _move(open: bool, from: float) -> void:
 		tween.kill()
 	tween = create_tween()
 	var start := leaves[0].rotation.y / _swing(0, from) if not automatic else (absf(leaves[0].position.x) - width / 2.0) / (width * 0.48)
-	tween.tween_method(_place_leaves.bind(from), start, 1.0 if open else 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	tween.tween_method(_place_leaves.bind(from), start, 1.0 if open else 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func() -> void:
 		for s in shapes:
 			s.disabled = false)

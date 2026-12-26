@@ -53,7 +53,11 @@ All paths are inside `godot_project/`.
 | People, their places and lines | `data/family.json` |
 | Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
 | Life state, saves, memory of choices | `autoload/game_state.gd` |
-| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs` |
+| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas` |
+| Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
+| Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
+| Movement layer on every body | `scripts/world/alive.gd` |
+| Sound files, volumes | `assets/audio/sfx/`, `tools/make_audio.py`, `assets/audio/CREDITS.md`, `scripts/options.gd` |
 | Items, shops, recipes, repairs | `data/items.json`, `shops.json`, `recipes.json`, `repairs.json` (same folder) |
 | List window, hand tasks | `scripts/ui/sheet.gd`, `scripts/ui/hands.gd` |
 | Weather, wind, rain, grass, leaves | `scripts/world/weather.gd`, `nature.gd`, `assets/shaders/` |
@@ -111,10 +115,25 @@ All paths are inside `godot_project/`.
 - Finished `.glb` files go in `assets/ready/`, with their origin at the bottom centre.
 - Keep scripts short, each with one job.
 
+## Sound and movement
+
+- `game.sound.play("door_open", place)` picks one of the recordings with that name. Leave the place out for the player's own sounds.
+- `player.touch(point)` sends the nearer hand to a point. `Alive.of(model).flow(0.3)` blends over whatever comes next.
+- Things that move in `_physics_process` are shown smoothly between steps. A hidden node is not updated, so hide
+  `player.model`, never the player.
+
+## Speed
+
+- People and cars look only at who is near: `crowd.around(point)`, `traffic.on_lane`. Do not loop over everyone for everyone.
+- `tests/cost.gd` shows what each part of a frame costs. `tests/soak.gd` drives through the whole city for a minute.
+
 ## Tests
 
+- **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.
+- **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
+
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature` or `living`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living` or `motor`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

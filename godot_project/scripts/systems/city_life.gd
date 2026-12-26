@@ -5,7 +5,7 @@ extends Node
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "riding": "Riding", "growing": "Growing things"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -17,6 +17,9 @@ var kitchen: Node
 var promises: Node
 var phone: Node
 var repairs: Node
+var garage: Node
+var law: Node
+var atlas: Node
 var uses := {}  # Item: [what the button says, action].
 var on: bool:
 	get: return GameState.explore
@@ -35,6 +38,18 @@ func setup(g: Node3D) -> void:
 		add_child(get(id))
 	GameState.learned.connect(func(id: String, level: int) -> void: game.hud.show_toast("%s: level %d." % [SKILLS.get(id, id), level]))
 
+## Runs once the whole scene stands. Only in the open city.
+func start() -> void:
+	for id: String in PARTS:
+		if get(id).has_method("start"):
+			get(id).start()
+	phone.apps["Fines"] = [func() -> String: return "%d coins to pay" % law.owed(), func() -> bool:
+		law.pay_all()
+		return true]
+	var m: Array = GameState.city.get("mark", [])
+	if m.size() == 2:
+		atlas.set_mark(Vector2(m[0], m[1]))
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not on or game.busy or game.player.frozen or not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -47,6 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func save() -> void:
 	GameState.city["hour"] = PrayerClock.hour
 	var p: Vector3 = game.player.global_position
+	garage.left_all()
 	GameState.city["at"] = [p.x, p.y, p.z] if game.rides.mode in ["", "bike"] and not game.player.swimming and game.player.ladder.is_empty() else []
 	GameState.save_game()
 	GameState.city.erase("hour")
@@ -75,6 +91,7 @@ func morning() -> void:
 		return
 	trade.deal.clear()
 	needs.warned.clear()
+	law.morning()
 	if GameState.day % 7 == 0:
 		GameState.city["screen"] = 0.0
 	if GameState.day > 0:

@@ -16,9 +16,15 @@ func use(p: Area3D) -> void:
 	var d: Dictionary = p.info
 	if game.city.on and await _in_the_city(p):
 		return
-	if d.has("sound"):
-		game.sound.play(d["sound"])
+	if d.get("sound", "") == "water" or d["kind"] == "wudu":
+		game.sound.water(true)
+		get_tree().create_timer(1.8).timeout.connect(func() -> void: game.sound.water(false))
+	else:
+		game.sound.play({"light": "click", "switch": "click", "open": "latch", "wardrobe": "door_open", "daily": "page", "swing": "cloth"}.get(d["kind"], "cloth"))
 	game.player.act(d.get("act", "interact"))
+	var at := p.global_position
+	at.y = clampf(at.y, game.player.global_position.y + 0.5, game.player.global_position.y + game.player.tall)
+	game.player.touch(at)
 	match d["kind"]:
 		"rest":
 			await game._rest()

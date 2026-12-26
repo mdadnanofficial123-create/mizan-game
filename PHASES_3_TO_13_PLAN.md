@@ -1,6 +1,6 @@
 # Plan for phases 3 to 13: open world first
 
-Status: approved by the user on 26 December 2026. Phase 3 is built. Phases 4 to 7 follow without stopping, each pushed when it
+Status: approved by the user on 26 December 2026. Phases 3 and 4 are built. Phases 5 to 7 follow without stopping, each pushed when it
 passes its tests. Phases 8 and later still need approval.
 Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`. Story details are in `STORY_NOTES.md`.
 
@@ -52,6 +52,11 @@ Pushing works on loose things only, not on furniture. In childhood the needs, ba
 **You can then:** live a day as an adult: sleep, eat, shop, cook, repair, keep promises, and run short of time.
 
 ## Phase 4: bigger map and vehicles
+
+**Built on 26 December 2026.** Different from the plan: the map is not loaded in parts. Far buildings are hidden, and far cars,
+lights and people rest, which was enough. The bicycle keeps its simple handling. There is no charging and no highway.
+Added at the user's wish: the causes of lag were measured and removed, all sound was replaced by recordings, and
+a new layer makes every movement flow.
 
 **Goal:** driving somewhere is enjoyable, and there is somewhere to go.
 

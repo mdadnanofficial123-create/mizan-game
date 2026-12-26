@@ -48,14 +48,11 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	var pace := 0.72 if known else 1.0
 	var wet := _drops(player.model)
 	var sk := Look.skeleton_of(player.model)
-	var poured := -9999
 	for s: Array in STEPS:
 		var washed: bool = s[4] != ""
 		tap["stream"].visible = washed
 		for n: int in s[3]:
-			if washed and Time.get_ticks_msec() - poured > 3300:
-				poured = Time.get_ticks_msec()
-				game.sound.play("water")
+			game.sound.water(washed)
 			game.hud.show_lines("", s[1], s[2] + "      E to continue")
 			game.hud.meter("%d of %d" % [n + 1, s[3]] if s[3] > 1 else "Once", (n + 1.0) / s[3])
 			var skip := false
@@ -78,6 +75,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 					break
 		wet.emitting = false
 	tap["stream"].visible = false
+	game.sound.water(false)
 	wet.queue_free()
 	game.hud.meter("", 0.0)
 	Postures.apply(player.model, "w_dua", 0.4, base)

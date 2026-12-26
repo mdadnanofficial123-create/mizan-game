@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living", "motor"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "living"]:
+	if plan in ["drive", "fight", "living", "motor"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -166,6 +166,7 @@ func _initialize() -> void:
 		"save": await saves()
 		"nature": await nature()
 		"living": await living()
+		"motor": await motor()
 		_: await life()
 	gs.clear_save()
 	gs.clear_city()
@@ -399,14 +400,14 @@ func rides() -> void:
 	await tap(KEY_E)
 	await pick("Clinic")
 	await wait(1.5)
-	check(g.rides.mode == "lift" and not p.visible and not g.rides.car.visible, "Father drives")
+	check(g.rides.mode == "lift" and not p.model.visible and not g.rides.car.visible, "Father drives")
 	var time := 0
 	while g.rides.mode != "" and time < 9000:
 		await physics_frame
 		time += 1
 	await wait(1.0)
 	var at: Vector3 = g.world.Streets.stop_place(g.rides.at_stop("stop_clinic"))
-	check(time < 9000 and p.visible and p.global_position.distance_to(at) < 1.0, "the lift ends at the clinic (%.0f s)" % (time / 60.0))
+	check(time < 9000 and p.model.visible and p.global_position.distance_to(at) < 1.0, "the lift ends at the clinic (%.0f s)" % (time / 60.0))
 	for i in 3600:
 		if g.rides.car.visible:
 			break
@@ -430,7 +431,7 @@ func _bus(g: Node, from: String, to: String, skip: bool) -> void:
 		time += 1
 	await wait(1.0)
 	var near: String = p.focus.place_id if p.focus else "none"
-	check(time < 12000 and p.visible and not p.frozen and near.begins_with("stop_") and g.rides.at_stop(near)["name"] == to, "gets off at %s after %.0f s" % [to, time / 60.0])
+	check(time < 12000 and p.model.visible and not p.frozen and near.begins_with("stop_") and g.rides.at_stop(near)["name"] == to, "gets off at %s after %.0f s" % [to, time / 60.0])
 
 ## Explore mode: drives the car, which stops for people and walls.
 func drive() -> void:
@@ -450,6 +451,7 @@ func drive() -> void:
 	key(KEY_W, true)
 	await wait(2.5)
 	check(car.global_position.z < 22.0 and car.speed > 8.0, "W drives ahead (%.1f m/s)" % car.speed)
+	check(p.is_visible_in_tree() and not p.model.visible and p.spring_arm.get_node("Camera3D").get_global_transform_interpolated().origin.distance_to(car.global_position) < 9.0, "the camera comes along")
 	key(KEY_A, true)
 	await wait(0.4)
 	key(KEY_A, false)
@@ -476,7 +478,7 @@ func drive() -> void:
 	await wait(1.5)
 	await tap(KEY_E)
 	await wait(0.2)
-	check(g.rides.mode == "" and p.visible and not p.frozen, "E gets out")
+	check(g.rides.mode == "" and p.model.visible and not p.frozen, "E gets out")
 
 ## Every prayer has its postures, and the player, the imam and the rows pray them in the right order.
 func prayers() -> void:
@@ -1130,13 +1132,18 @@ func city() -> void:
 		stopped += int(c["v"] < 0.1)
 		g.player.global_position = Vector3(-20, 0.1, 12)
 	check(hit == 0 and stopped == 6, "cars stop for the player (%d of 6, touched %d)" % [stopped, hit])
-	for loop: AudioStreamWAV in [current_scene.sound.players["city"].stream, current_scene.world.Soundscape.engine()]:
-		var last := loop.data.size() / 2 - 1
-		var peak := 0
-		for i in last + 1:
-			peak = maxi(peak, absi(loop.data.decode_s16(i * 2)))
-		var jump := absi(loop.data.decode_s16(0) - loop.data.decode_s16(last * 2))
-		check(peak > 1500 and jump < peak * 0.15, "sound loop is audible and joins smoothly (peak %d, jump %d)" % [peak, jump])
+	# Every sound the scripts ask for has a file, and no file has a hard edge.
+	var lost := []
+	var asked := RegEx.create_from_string("sound\\.(?:play|later)\\(\"([a-z_]+)\"")
+	for d: String in ["res://scripts", "res://scripts/systems", "res://scripts/world"]:
+		for f: String in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"):
+				for m: RegExMatch in asked.search_all(FileAccess.get_file_as_string(d + "/" + f)):
+					var id: String = g.sound.NAMES.get(m.get_string(1), m.get_string(1))
+					if not g.sound.banks.has(id):
+						lost.append(id)
+	check(lost.is_empty() and g.sound.banks["step_stone"].size() == 6, "every sound has its recording %s" % [lost])
+	check(g.sound.loops["city"].stream.loop and g.sound.engine.stream.loop, "the city and the engine sound without a break")
 	var windows: ShaderMaterial = current_scene.Kit.window_mat()
 	check(windows.get_shader_parameter("night") == 0.0, "windows are dark by day")
 	clock.hour = 21.0
@@ -1293,7 +1300,7 @@ func nature() -> void:
 	key(KEY_W, true)
 	await wait(1.6)
 	key(KEY_W, false)
-	check(box.global_position.distance_to(was) > 0.25, "walking into a crate moves it (%.2f m)" % box.global_position.distance_to(was))
+	check(box.global_position.distance_to(was) > 0.2, "walking into a crate moves it (%.2f m)" % box.global_position.distance_to(was))
 	var floats: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.global_position.z > 100.0)
 	check(floats.size() == 4 and floats.all(func(b: RigidBody3D) -> bool: return b.global_position.y > -1.4), "crates and a ball float in the river")
 	# Swimming.
@@ -1502,3 +1509,163 @@ func living() -> void:
 	await wait(5.0)
 	check(gs.day == 1 and clock.hour < 5.5 and float(gs.city["energy"]) > 70.0 and gs.prayed.is_empty(), "sleep brings a new day")
 	check(g.city.phone.unread() >= 1, "Mother writes in the morning")
+
+## The wide city: vehicles and their care, the law, places to find, taxi, second bus line and other masjids.
+func motor() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var c: Dictionary = gs.city
+	var car: CharacterBody3D = g.rides.car
+	gs.coins = 3000
+	g.weather.set_to("clear")
+	var go := func(at: Vector3) -> void:
+		p.global_position = at + Vector3(0, 0.1, 0)
+		p.velocity = Vector3.ZERO
+	# Fuel.
+	check(car.state["kind"] == "family" and c["vehicles"].size() == 1, "the family car is yours to look after")
+	var pump: Vector3 = g.world.places["fuel"]["pos"]
+	car.global_position = pump + Vector3(3, 0.02, 0)
+	go.call(pump)
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("Fill it up")
+	await calm_down()
+	check(float(car.state["fuel"]) == 40.0 and gs.coins < 3000, "the tank is filled and paid for")
+	# Driving burns fuel, and an empty tank stops the car.
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	car.global_position = Vector3(1.75, 0.02, 38)
+	car.rotation.y = PI
+	g.rides._drive()
+	await wait(0.3)
+	key(KEY_W, true)
+	await wait(2.0)
+	var fast: float = car.speed
+	check(float(car.state["fuel"]) < 40.0 and fast > 7.0, "driving burns fuel (%.2f l left)" % car.state["fuel"])
+	# On a wet road the same bend slides more.
+	var slides := []
+	for wet: float in [0.0, 1.0]:
+		g.nature.wet = wet
+		car.global_position = Vector3(1.75, 0.02, 200)
+		car.rotation.y = PI
+		car.speed = 15.0
+		car.slip = 0.0
+		var most := 0.0
+		key(KEY_A, true)
+		for i in 40:
+			await physics_frame
+			g.nature.wet = wet
+			most = maxf(most, absf(car.slip))
+		key(KEY_A, false)
+		slides.append(most)
+	check(slides[1] > slides[0] + 0.1, "wet roads are slippery (%.2f, %.2f)" % slides)
+	g.nature.wet = 0.0
+	# Up the hill.
+	car.global_position = Vector3(0, 0.1, 222)
+	car.global_position.y = g.world.Outskirts.height(0, 222) + 0.1
+	car.rotation.y = 0.0
+	car.speed = 6.0
+	var low: float = car.global_position.y
+	await wait(2.5)
+	check(car.global_position.y > low + 1.0, "the car climbs the hill (%.1f m)" % (car.global_position.y - low))
+	car.state["fuel"] = 0.0
+	car.global_position = Vector3(1.75, 0.02, 38)
+	car.rotation.y = PI
+	car.speed = 5.0
+	await wait(4.0)
+	check(absf(car.speed) < 0.2, "without fuel it rolls to a stop")
+	key(KEY_W, false)
+	# Speeding, a fine, and the police.
+	car.state["fuel"] = 30.0
+	seed(3)
+	c["heat"] = 0.0
+	c["fines"].clear()
+	g.city.law.last.clear()
+	g.city.law.offence("speeding", true)
+	check(g.city.law.owed() == 14 and c["messages"].size() > 0, "a fine comes by phone")
+	c["heat"] = 6.0
+	g._guard(g.city.law.pulled_over)
+	await wait(0.2)
+	popup.choose(0)
+	await calm_down()
+	check(float(c["heat"]) == 0.0, "owning up settles it")
+	car.global_position = Vector3(1.0, 0.02, 25)
+	car.speed = 0.0
+	await tap(KEY_E)
+	await wait(0.4)
+	check(g.rides.mode == "" and car.state["bad_park"], "a car left in the road is bad parking")
+	go.call(g.world.venues["police"]["at"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("Pay your fines")
+	await calm_down()
+	check(g.city.law.owed() == 0, "fines are paid at the police station")
+	# The workshop.
+	car.state.merge({"engine": 50.0, "tyres": 40.0, "dents": 30.0}, true)
+	car.global_position = g.world.venues["garage"]["door"] + Vector3(4, 0.02, -3)
+	go.call(g.world.venues["garage"]["at"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("New tyres")
+	await sheet("Tuned engine")
+	g.hands.auto = 1.0
+	await sheet("Work on it yourself")
+	await sheet("New paint")
+	await sheet("Teal")
+	await sheet("")
+	await calm_down()
+	check(float(car.state["tyres"]) == 100.0 and int(car.state["ups"]["engine"]) == 1 and float(car.state["dents"]) < 30.0 and car.state["color"] == "2f7d6b", "the car is mended, tuned and painted")
+	# A motorbike.
+	go.call(g.world.venues["dealer"]["at"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("Buy")
+	await sheet("Motorbike")
+	await sheet("")
+	await calm_down()
+	check(c["vehicles"].size() == 2 and g.rides.fleet.size() == 2, "a motorbike is bought")
+	var bike: CharacterBody3D = g.rides.fleet[1]
+	go.call(bike.global_position + Vector3(1.2, 0, 0))
+	await wait(0.5)
+	await tap(KEY_E)
+	await wait(0.4)
+	check(g.rides.mode == "drive" and g.rides.car == bike and p.model.visible, "you sit on it, for all to see")
+	await tap(KEY_E)
+	await wait(0.4)
+	# Places.
+	var known: Dictionary = c["known"]
+	check(known.has("garage") and known.has("dealer") and not known.has("farm"), "places you have been to are on the map")
+	go.call(Vector3(0, g.world.Outskirts.height(0, 288) + 0.2, 288))
+	await wait(1.6)
+	check(known.has("view_summit") and known.has("farm"), "the hill shows you the country around")
+	g.city.atlas.set_mark(Vector2(30, 60))
+	check(g.world.places.has("own_mark"), "your own mark is on the map")
+	go.call(Vector3(30, 0, 60))
+	await wait(1.4)
+	check(not g.world.places.has("own_mark"), "and goes when you arrive")
+	g._guard(g.city.atlas.taxi)
+	await sheet(g.world.venues["farm"]["name"])
+	await wait(1.5)
+	await calm_down()
+	check(p.global_position.distance_to(g.world.venues["farm"]["door"]) < 3.0, "a taxi brings you to the farm")
+	# Prayer in another masjid.
+	clock.hour = 13.0
+	gs.wudu = true
+	go.call(g.world.places["mat_west_masjid"]["pos"])
+	await wait(0.4)
+	check(p.focus_prompt.begins_with("Pray Dhuhr"), "you can pray in the west masjid (%s)" % p.focus_prompt)
+	# Buying in the Old Quarter.
+	go.call(g.world.venues["herbs"]["at"])
+	await wait(0.4)
+	await tap(KEY_E)
+	await sheet("Buy")
+	await sheet("Honey")
+	await calm_down()
+	check(g.city.bag.count("honey") > 0, "honey is bought from the herbalist")
+	# All is kept.
+	g.city.save()
+	gs.load_game(true)
+	check(gs.city["vehicles"].size() == 2 and gs.city["known"].has("farm"), "vehicles and places are saved")

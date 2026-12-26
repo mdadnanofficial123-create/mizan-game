@@ -59,6 +59,12 @@ var kind := "child"
 var ride: Node3D  # The bicycle, while riding.
 var ride_speed := 0.0
 var pedal := 0.0
+var alive: Node
+var was_at := Vector3.ZERO
+var turned := 0.0
+var rising := 0.0  # Getting up from a seat.
+var speed_before := 0.0
+var interest: Variant = null  # Somebody the player speaks with.
 
 func _ready() -> void:
 	add_to_group("player")
@@ -81,24 +87,34 @@ func _use_model(m: Node3D, turn: float) -> void:
 	add_child(m)
 	m.rotation.y = turn
 	tall = Look.height(m)
+	alive = Look.Alive.of(m)
 	anim = m.get_node("AnimationPlayer") as AnimationPlayer
 	_play("idle")
 
 func _play(n: String) -> void:
 	anim.speed_scale = 1.0
 	if anim.current_animation != n:
-		anim.play(n, 0.18)
+		anim.play(n, 0.24)
 
 ## Plays a one-off clip such as "pick_up" or "interact" before walking resumes.
 func act(n: String) -> void:
 	anim.speed_scale = 1.0
-	anim.play(n, 0.1)
+	anim.play(n, 0.16)
 	action_time = minf(anim.get_animation(n).length, 0.9)
 
 func face(point: Vector3) -> void:
 	var to := point - global_position
 	if Vector2(to.x, to.z).length() > 0.05:
-		model.rotation.y = atan2(to.x, to.z)
+		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+		var from := model.rotation.y
+		var by := angle_difference(from, atan2(to.x, to.z))
+		t.tween_method(func(k: float) -> void: model.rotation.y = from + by * k, 0.0, 1.0, 0.08 + 0.07 * absf(by))
+
+## The hand goes to the thing itself: a door handle, a shelf, a tap.
+func touch(at: Vector3, hold := 0.2) -> void:
+	var shoulder := global_position + Vector3(0, tall * 0.8, 0)
+	if Vector2(at.x - shoulder.x, at.z - shoulder.z).length() < tall * 0.75:
+		alive.touch(at, hold)
 
 func set_frozen(value: bool) -> void:
 	frozen = value
@@ -129,11 +145,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		face((focus as Node3D).global_position)
 		if focus is Door:
 			act("interact")
+			touch(focus.handle(global_position), 0.15)
 		focus.call("use")
 
 func _physics_process(delta: float) -> void:
 	spring_arm.rotation = Vector3(pitch, yaw, 0)
+	# After a jump to another place nothing may glide across the city.
+	if global_position.distance_squared_to(was_at) > 6.0:
+		reset_physics_interpolation()
+	was_at = global_position
+	_carry_body(delta)
 	if frozen:
+		return
+	if rising > 0.0:
+		rising -= delta
 		return
 	if not ladder.is_empty():
 		_climb(delta)
@@ -170,8 +195,10 @@ func _physics_process(delta: float) -> void:
 		move_dir *= 0.35
 	crouched = Input.is_action_pressed("crouch") and is_on_floor()
 	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded and not weary else walk_speed) * pace
-	velocity.x = move_toward(velocity.x, move_dir.x * speed, speed * delta * 10.0)
-	velocity.z = move_toward(velocity.z, move_dir.z * speed, speed * delta * 10.0)
+	# Weight: getting going takes a step, stopping a little less.
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
+	velocity.x = flat.x
+	velocity.z = flat.y
 	if shove.length() > 0.1:
 		velocity.x = shove.x
 		velocity.z = shove.z
@@ -204,12 +231,25 @@ func _physics_process(delta: float) -> void:
 		return
 	if blocking:
 		_play("blocking")
-	elif move_dir.length() > 0.1:
-		var gait := Moves.gait(tall, Vector2(velocity.x, velocity.z).length(), carrying, crouched)
-		_play(gait[0])
-		anim.speed_scale = gait[1]
+	elif flat.length() > 0.35:
+		var gait := Moves.gait(tall, flat.length(), carrying, crouched, anim.current_animation)
+		Moves.stride(anim, gait[0], gait[1])
 	elif landing <= 0.0:
 		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
+
+## The trunk leans into speed and bends, and the eyes rest on what is near.
+func _carry_body(delta: float) -> void:
+	var now := Vector2(velocity.x, velocity.z).length() if not frozen and ride == null and seat.is_empty() and not swimming and ladder.is_empty() else 0.0
+	var turn := angle_difference(turned, model.rotation.y) / delta
+	turned = model.rotation.y
+	alive.lean_goal = Vector2(clampf((now - speed_before) / delta * 0.014, -0.10, 0.13), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
+	speed_before = now
+	var at: Variant = interest
+	if at == null and focus and is_instance_valid(focus) and not swimming:
+		at = (focus as Node3D).global_position
+		if at.y < global_position.y + 0.3:
+			at.y = global_position.y + tall * 0.55
+	alive.look_at = at if ride == null and not down else null
 
 ## Steps out of the way, to the side the player is moving or to the right.
 func dodge() -> void:
@@ -255,7 +295,8 @@ func mantle() -> bool:
 	falling = 0.0
 	frozen = true
 	anim.play("pick_up", 0.1)
-	var t := create_tween().set_trans(Tween.TRANS_SINE)
+	alive.touch(top["position"] + Vector3(0, 0.02, 0), 0.3, 0.14)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
 	t.tween_property(self, "global_position:y", top["position"].y + 0.05, 0.38)
 	t.tween_property(self, "global_position", top["position"] + Vector3(0, 0.05, 0), 0.26)
 	t.tween_callback(func() -> void:
@@ -363,10 +404,18 @@ func sit(s: Dictionary) -> void:
 	velocity = Vector3.ZERO
 	_set_focus(null, "")
 	var lift: float = maxf(0.0, float(s["high"]) + 0.05 * tall - 0.305 * tall) if s.has("high") else 0.0
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), 0.55)
-	t.tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, s["yaw"]), 0.35)
-	Postures.apply(model, s.get("pose", "bench"), 0.55)
+	# Turn with the back to the seat, a step back, and only then down.
+	var front: Vector3 = s["pos"] + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * (0.34 if s.has("high") else 0.0)
+	front.y = global_position.y
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "global_position", front, 0.26)
+	t.parallel().tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, s["yaw"]), 0.26)
+	if global_position.distance_to(front) > 0.25:
+		Moves.stride(anim, "walk", 1.3)
+	t.tween_callback(func() -> void:
+		if is_same(seat, s):
+			Postures.apply(model, s.get("pose", "bench"), 0.42))
+	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), 0.36)
 	focus_prompt = "Get up"
 	focus_changed.emit(null)
 
@@ -378,7 +427,9 @@ func stand_up() -> void:
 	focus_prompt = ""
 	focus_changed.emit(null)
 	if s.has("high") and global_position.distance_to(s["pos"]) < 1.5:
-		global_position = s["pos"] + Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * 0.62 + Vector3(0, 0.03, 0)
+		rising = 0.36
+		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+		t.tween_property(self, "global_position", s["pos"] + Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * 0.62 + Vector3(0, 0.03, 0), 0.34)
 	Postures.release(model)
 	_play("idle")
 

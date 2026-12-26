@@ -12,7 +12,7 @@ const KERB := Color("c8c5bc")
 const METAL := Color("3b4046")
 
 ## Each stop lies on the lane from a to b, `s` metres along it.
-const STOPS := [
+const NEAR_STOPS := [
 	{"id": "stop_home", "name": "Home", "a": Vector2i(2, 2), "b": Vector2i(1, 2), "s": 21.0},
 	{"id": "stop_school", "name": "School Road", "a": Vector2i(0, 2), "b": Vector2i(0, 1), "s": 14.0},
 	{"id": "stop_clinic", "name": "Clinic", "a": Vector2i(2, 0), "b": Vector2i(3, 0), "s": 14.0},
@@ -21,18 +21,36 @@ const STOPS := [
 	{"id": "stop_river", "name": "Riverside", "a": Vector2i(3, 4), "b": Vector2i(2, 4), "s": 14.0},
 	{"id": "stop_park", "name": "Library", "a": Vector2i(2, 4), "b": Vector2i(2, 3), "s": 18.0},
 ]
+## Line 5 runs round the whole city.
+const FAR_STOPS := [
+	{"id": "stop_old", "name": "Old Quarter", "a": Vector2i(0, 0), "b": Vector2i(0, -1), "s": 24.0, "line": 5},
+	{"id": "stop_bazaar", "name": "Grand Bazaar", "a": Vector2i(2, -2), "b": Vector2i(2, -1), "s": 30.0, "line": 5},
+	{"id": "stop_college", "name": "College", "a": Vector2i(2, -1), "b": Vector2i(3, -1), "s": 14.0, "line": 5},
+	{"id": "stop_down", "name": "Downtown", "a": Vector2i(4, -1), "b": Vector2i(5, -1), "s": 22.0, "line": 5},
+	{"id": "stop_hall", "name": "City Hall", "a": Vector2i(5, 0), "b": Vector2i(5, 1), "s": 14.0, "line": 5},
+	{"id": "stop_works", "name": "Works", "a": Vector2i(5, 2), "b": Vector2i(5, 3), "s": 14.0, "line": 5},
+	{"id": "stop_docks", "name": "Docks", "a": Vector2i(4, 5), "b": Vector2i(4, 6), "s": 22.0, "line": 5},
+	{"id": "stop_farm", "name": "Hill Farm", "a": Vector2i(2, 6), "b": Vector2i(1, 6), "s": 10.0, "line": 5},
+	{"id": "stop_west", "name": "West Gardens", "a": Vector2i(-1, 4), "b": Vector2i(-1, 3), "s": 14.0, "line": 5},
+	{"id": "stop_quiet", "name": "Quiet Streets", "a": Vector2i(-1, 1), "b": Vector2i(-1, 0), "s": 14.0, "line": 5},
+]
+static var STOPS: Array = NEAR_STOPS
 
 static func build(w: Node3D) -> void:
-	w._flat(Vector2(420, 310), Vector3(0, 0, -55), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
-	w._flat(Vector2(420, 66), Vector3(0, 0, 177), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+	STOPS = NEAR_STOPS + FAR_STOPS if Roads.wide else NEAR_STOPS
+	if Roads.wide:
+		w._flat(Vector2(700, 430), Vector3(0, 0, -115), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+	else:
+		w._flat(Vector2(420, 310), Vector3(0, 0, -55), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+		w._flat(Vector2(420, 66), Vector3(0, 0, 177), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
 	var tar := Kit.ground_mat(ASPHALT)
-	var from: float = Roads.LINES[0] - Roads.HALF
-	var to: float = Roads.LINES[-1] + Roads.HALF
-	for i in Roads.LINES.size():
-		var k: float = Roads.LINES[i]
-		w._flat(Vector2(to - from, 7), Vector3(0, 0, k), ASPHALT, 0.012, tar)
-		var last: float = Roads.LINES[3] + Roads.HALF if i == 1 else to
-		w._flat(Vector2(7, last - from), Vector3(k, 0, (from + last) / 2.0), ASPHALT, 0.016, tar)
+	for e: Array in Roads.edges():
+		var a := Roads.at(e[0])
+		var b := Roads.at(e[1])
+		var across := a.z == b.z
+		w._flat(Vector2(a.distance_to(b), 7) if across else Vector2(7, a.distance_to(b)), (a + b) / 2.0, ASPHALT, 0.012 if across else 0.016, tar)
+	for n: Vector2i in Roads.nodes():
+		w._flat(Vector2(7, 7), Roads.at(n), ASPHALT, 0.014, tar)
 	for e: Array in Roads.edges():
 		_road(w, e[0], e[1])
 	for n: Vector2i in Roads.nodes():
@@ -47,6 +65,9 @@ static func build(w: Node3D) -> void:
 	_street_names(w, Vector3(4.2, 0, -4.2), "Noor Street", "School Road")
 	_street_names(w, Vector3(43.7, 0, 43.7), "Market Street", "River Road")
 	_street_names(w, Vector3(-43.7, 0, -43.7), "Garden Street", "Clinic Road")
+	if Roads.wide:
+		for s: Array in [[Vector2i(0, 0), "North Road", "Old Gate Road"], [Vector2i(4, -1), "Justice Street", "River Road"], [Vector2i(5, 1), "City Hall Road", "Bank Street"], [Vector2i(4, 5), "Dock Road", "River Road"], [Vector2i(0, 5), "Mill Road", "South Bridge"], [Vector2i(-1, 2), "Noor Street", "West Road"]]:
+			_street_names(w, Roads.at(s[0]) + Vector3(4.2, 0, 4.2), s[1], s[2])
 
 static func parked(w: Node3D, kind: String, pos: Vector3, yaw: float, color: Color) -> void:
 	var car := Car.build(kind, color)
@@ -63,6 +84,8 @@ static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:
 	var length := from.distance_to(Roads.at(b))
 	var along := absf(d.x) > 0.5
 	var kerb := Kit.mat(KERB)
+	if Roads.bridge(a, b):
+		_bridge(w, from.x)
 	var k := 8.5
 	while k < length - 7.5:
 		w._flat(Vector2(1.5, 0.14) if along else Vector2(0.14, 1.5), from + d * k, PAINT, 0.03)
@@ -85,6 +108,16 @@ static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:
 		if absf(at.x) < 34.0 and absf(at.z) < 1.0 and s > 0.0 and at.x > 0.0:
 			continue
 		_lamp(w, at + side * s * 4.0, -side * s * 1.2)
+
+## A flat road bridge over the river.
+static func _bridge(w: Node3D, x: float) -> void:
+	var stone := Kit.mat(Color("bdb5a3"))
+	Kit.box(w, Vector3(13.2, 0.5, 44.6), Vector3(x, -0.25, 122), stone, true)
+	for s: float in [-1.0, 1.0]:
+		Kit.box(w, Vector3(0.3, 0.9, 44.6), Vector3(x + s * 6.45, 0.45, 122), stone, true)
+		Kit.box(w, Vector3(0.36, 0.1, 44.6), Vector3(x + s * 6.45, 0.95, 122), Kit.mat(METAL, 0.5))
+		for z: float in [106.0, 117.0, 128.0, 139.0]:
+			Kit.limb(w, Vector3(x + s * 4.5, -3, z), Vector3(x + s * 4.5, -0.4, z), 0.9, 0.7, stone, 9)
 
 ## Closes the kerb where a junction has no road on one side.
 static func _corner(w: Node3D, n: Vector2i) -> void:

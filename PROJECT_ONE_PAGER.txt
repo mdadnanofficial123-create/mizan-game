@@ -6,8 +6,9 @@ NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
 Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a person.
+Phase 4 (bigger map and vehicles) is built: 8 of 8 steps. Tested by bots, not played by a person.
 The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
-Next: phase 4 (bigger map and vehicles).
+Next: phase 5 (living streets and random encounters).
 Waiting for: the user to play what is built, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.
 
@@ -22,8 +23,8 @@ THE THIRTEEN PHASES
 2.  Characters, actions and worship         BUILT      PHASE_2_PLAN.md
     Open world                                         PHASES_3_TO_13_PLAN.md
 3.  Core mechanics                          BUILT
-4.  Bigger map and vehicles                 Approved, next
-5.  Living streets and random encounters    Approved
+4.  Bigger map and vehicles                 BUILT
+5.  Living streets and random encounters    Approved, next
 6.  Work, trade and factions                Approved
 7.  Activities, sport and investigations    Approved
 8.  The Mizan engine                        Planned
@@ -36,18 +37,26 @@ THE THIRTEEN PHASES
 Phases 8 and later are explained and approved before they start. Every finished phase has a git tag
 (phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
 
-PHASE 3 STEPS
-[x] 1. Open city mode with its own save
-[x] 2. Energy, food, water, stress, sleep, missed prayers
-[x] 3. Bag, home storage, weight, food that spoils
-[x] 4. Shops: buy, sell, haggle, wrong change
-[x] 5. Cooking with ten recipes
-[x] 6. Phone and notebook, promises
-[x] 7. Skills and repairs
-[x] 8. Swimming, climbing, ladders, pushing things; wind, rain, water, falling leaves
-[x] 9. Tests, frame rate, documents
+PHASE 4 STEPS
+[x] 1. Old Quarter, Grand Bazaar, Downtown, The Works, Docks, West Gardens, farm, hills, lake, forest camp
+[x] 2. 41 places with a keeper, most of them to walk into
+[x] 3. Vehicle handling: weight, grip, slides, wet roads, hills, dents
+[x] 4. Fuel, wear, workshop, paint, better parts, dealer, five kinds of vehicle to buy
+[x] 5. Traffic law, fines, police, parking, horn near a masjid
+[x] 6. Second bus line, taxi, places to discover, viewpoints, your own mark on the map
+[x] 7. Lag found and removed, new sound with recordings, animation layer (asked for by the user)
+[x] 8. Tests, frame rate, documents
 
 WHAT WORKS TODAY
+- Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
+- Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
+  tuned, bought and sold. Red lights, speeding, bad parking and noise near a masjid can bring fines.
+- Taxi by phone, two bus lines, places that appear on the map once found, and a mark of your own (click the map).
+- Prayer also in the Old Quarter masjid, the west masjid and the seamen's room, alone for now.
+- Movement: poses flow into each other, heads turn to what matters, hands reach door handles and things, bodies
+  lean into speed, both hands meet in a handshake. Sitting down is a turn, a step back and then down.
+- Sound: recordings for steps on six kinds of ground, doors, water, cloth, coins, city, birds, rain, wind, market
+  and engine, heard from where they happen and softer indoors. Volumes are under Esc, Sound settings.
 - Open city (menu): an adult life with its own save, kept apart from the story. It saves at any moment.
   Energy, food, water and stress show as short words only when they matter, and can be made gentle or off.
 - I bag, P phone, J notebook. Eleven shops, 65 items, ten recipes, ten repair jobs, promises with a deadline,
@@ -79,20 +88,23 @@ WHAT WORKS TODAY
   breathing and a closer view. A shorter view can be chosen after the first full prayer.
 - Shop with full shelves, a market, an ice cream kiosk, cats to stroke, football with the boys in
   City Park, and one paid errand a day.
-- City hum, birds, passing cars and door sounds, all made in code.
 - Life stages come from data, saves have a version, and every choice is remembered with
   who it affected. Saves from the desert version still open.
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All twenty test bots pass (429 checks). 206 to 252 frames per second on average at 1080p
-  on the main computer, slowest 1% at 124 or more.
+- All 21 test bots pass (451 checks). On a one-minute trip through the whole open city at 1080p on the main
+  computer: 185 to 281 frames per second, slowest 1% at 8.7 ms or better. Before the lag was removed the same
+  trip gave 119 to 187, slowest 1% at 14.2 ms.
 - Not yet played through by a person.
 
 KNOWN GAPS
 - How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
-- City sounds were checked by numbers only. Nobody has listened to them yet.
-- The new districts are outsides only. You cannot enter the clinic, library or shops there.
+- The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
+- Movement was checked in pictures only. How it feels in the hand is not known.
+- The first second after the city opens can stutter once (about 60 ms).
+- The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
+- Some houses in the districts cannot be entered. There is no congregation in the other masjids.
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
 - The look can only be chosen at the start, not changed later in the same life.
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
@@ -125,6 +137,8 @@ DECISIONS MADE
   phase, test thoroughly, push after each phase, and fix small older faults on the way.
 - 26 Dec 2026: the user wants as many mechanics as possible, and some physics: water, swaying trees and grass,
   falling leaves, rain.
+- 26 Dec 2026: the user found the movement clunky, the sound harsh and the game slow at times. Wanted: realistic
+  animation for every interaction, real audio files, and better speed without any downgrade. Done in phase 4.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
 
 NEEDED FROM YOU
@@ -135,7 +149,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, C cap or scarf, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), H horn or bell, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -171,3 +185,4 @@ HISTORY
 26 Dec 2026     Phase 2 steps 5 to 10: action wheel, attack and defend with consequences, wrestling and a race, wudu with full counts, whole prayers behind an imam, four new test bots.
 26 Dec 2026     Game plan widened to 13 phases from the user's master design. Open world first, story after.
 26 Dec 2026     Phase 3: open city with its own save, body, bag, shops, cooking, phone, promises, repairs, weather, water, climbing.
+26 Dec 2026     Phase 4: wide city, vehicles, garage, law, taxi, discovery. Lag removed, new sound, new animation layer.

@@ -5,6 +5,8 @@ extends Node3D
 ## Every interactable spot is registered in `places` by the id used in CHAPTERS.json.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Outskirts := preload("res://scripts/world/outskirts.gd")
+const Roads := preload("res://scripts/world/roads.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -52,7 +54,17 @@ var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "
 var panes: Array[Transform3D] = []
 var rng := RandomNumberGenerator.new()
 
+var wide := false  # The open city: every district. The story keeps to the neighbourhood.
+var venues := {}  # Places you can walk into, or that have somebody to talk to: {name, at, door, keeper, rect}.
+var rooms_mid := {}  # The middle of each room.
+var keepers: Array[Dictionary] = []  # People who work in the venues.
+var outer := []  # Where the city ends: [west, east, north, south].
+
 func build() -> void:
+	Roads.wide = wide
+	outer = [-214.0, 214.0, -214.0, 334.0] if wide else [-EDGE, EDGE, -EDGE, 143.0]
+	if wide:
+		names.merge(Outskirts.NAMES)
 	rng.seed = 7
 	for part: Callable in [Streets.build.bind(self), Home.build.bind(self), Masjid.build.bind(self, Vector3(19, 0, -17)), Masjid.wudu_area.bind(self, Vector3(8.9, 0, -15)), Shops.shop.bind(self, Vector3(13, 0, 12)),
 		Shops.water_station.bind(self, Vector3(23, 0, 8.6)), _park.bind(Vector3(-19.5, 0, 20)), _road_works.bind(Vector3(31, 0, 0)), Skyline.build.bind(self), Skyline.far.bind(self)]:
@@ -60,11 +72,13 @@ func build() -> void:
 		part.call()
 		merge_since(before)
 	Districts.build(self)
+	if wide:
+		Outskirts.build(self)
 	_windows()
 	_bounds()
 	traffic = Traffic.new()
 	add_child(traffic)
-	traffic.setup(Soundscape.engine())
+	traffic.setup(Soundscape.looped("engine"))
 	Fittings.build(self)
 	_things()
 	# Walls are drawn over floors on the minimap.
@@ -88,6 +102,9 @@ func merge_since(first: int) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = pile["m"]
+		if wide:
+			# Small things are not drawn from far away.
+			mi.visibility_range_end = 125.0 if mesh.get_aabb().size.y < 5.5 and mesh.get_aabb().size.x < 60.0 else 330.0
 		add_child(mi)
 	for mi in done:
 		for c in mi.get_children():
@@ -217,18 +234,25 @@ func _panes(c: Vector3, size: Vector3, first := 1.7, step := 3.1) -> void:
 func _windows() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.4, 1.5, 0.05)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = mesh
-	mm.instance_count = panes.size()
-	for i in panes.size():
-		mm.set_instance_transform(i, panes[i])
-		mm.set_instance_custom_data(i, Color(rng.randf(), 0, 0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = mm
-	node.material_override = Kit.window_mat()
-	add_child(node)
+	var parts := {}
+	for t in panes:
+		(parts.get_or_add(Vector2i(floori(t.origin.x / 90.0), floori(t.origin.z / 90.0)) if wide else Vector2i.ZERO, []) as Array).append(t)
+	for key: Vector2i in parts:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = mesh
+		mm.instance_count = parts[key].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, parts[key][i])
+			mm.set_instance_custom_data(i, Color(rng.randf(), 0, 0))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.material_override = Kit.window_mat()
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if wide:
+			node.visibility_range_end = 340.0
+		add_child(node)
 
 func _block(c: Vector3, size: Vector3, color: Color, solid := true) -> void:
 	Kit.box(self, size, c + Vector3(0, size.y / 2.0, 0), Kit.mat(color), solid)
@@ -352,6 +376,14 @@ func _ladder(l: Dictionary) -> void:
 # --- Surroundings ------------------------------------------------------------
 
 func _bounds() -> void:
+	if wide:
+		for x: float in [outer[0] - 0.5, outer[1] + 0.5]:
+			Kit.block(self, Vector3(1, 20, 560), Vector3(x, 6, 60))
+		for z: float in [outer[2] - 0.5, outer[3] + 0.5]:
+			Kit.block(self, Vector3(440, 20, 1), Vector3(0, 6, z))
+		Kit.block(self, Vector3(900, 6, 420), Vector3(0, -3, -110))
+		Kit.block(self, Vector3(900, 1, 60), Vector3(0, -3.5, 122))
+		return
 	for s: float in [-1.0, 1.0]:
 		Kit.block(self, Vector3(1, 6, EDGE * 2 + 12), Vector3(s * (EDGE + 0.5), 3, 2))
 	Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, -EDGE - 0.5))
@@ -373,14 +405,19 @@ func river() -> void:
 	for z: float in [99.95, 144.05]:
 		Kit.box(self, Vector3(RIVER.size.x, 3.2, 0.1), Vector3(0, -1.6, z), Kit.mat(Color("8f8a81")))
 	# A low stone step along both banks, so that a swimmer can climb out.
+	if wide:
+		for x: float in [-300.0, 300.0]:
+			Kit.box(self, Vector3(80, 0.1, 44), Vector3(x, -3.0, 122), bed)
+			for z: float in [99.95, 144.05]:
+				Kit.box(self, Vector3(80, 3.2, 0.1), Vector3(x, -1.6, z), Kit.mat(Color("8f8a81")))
 	for part: Vector3 in [Vector3(-137, 246, 100.45), Vector3(127, 266, 100.45), Vector3(0, 520, 143.55)]:
 		Kit.box(self, Vector3(part.y, 2.8, 0.9), Vector3(part.x, -1.65, part.z), Kit.mat(Color("a39e93")), true)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(130, 44)
 	plane.subdivide_width = 90
 	plane.subdivide_depth = 30
-	for i in 4:
-		var part := Kit.put(self, plane, Kit.water_mat(Vector2(1.0, 0.0), 0.075), Vector3(-195 + i * 130, LEVEL, 122))
+	for i in (6 if wide else 4):
+		var part := Kit.put(self, plane, Kit.water_mat(Vector2(1.0, 0.0), 0.075), Vector3((-325 if wide else -195) + i * 130, LEVEL, 122))
 		part.set_meta("keep", true)
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_map(Vector3(0, 0, 122), Vector2(RIVER.size.x, 44), Color("5f9fb5"))

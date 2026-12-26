@@ -63,6 +63,7 @@ var light_node: Node
 
 func _ready() -> void:
 	world = World.new()
+	world.wide = GameState.explore
 	add_child(world)
 	world.build()
 	var light := DayLight.new()
@@ -78,6 +79,9 @@ func _ready() -> void:
 	add_child(salah)
 	sound = Soundscape.new()
 	add_child(sound)
+	sound.player = player
+	sound.world = world
+	sound.add_to_group("sound")
 	nature = Nature.new()
 	add_child(nature)
 	nature.setup(world, player)
@@ -87,7 +91,7 @@ func _ready() -> void:
 	player.world = world
 	player.splashed.connect(func() -> void: sound.play("splash"))
 	player.fell.connect(_fell)
-	player.stepped.connect(func() -> void: sound.play("step"))
+	player.stepped.connect(func() -> void: sound.step(0.45 if player.crouched else clampf(Vector2(player.velocity.x, player.velocity.z).length() / 3.4, 0.6, 1.6), player.model.get_meta("look").get("barefoot", false)))
 	for l: Dictionary in world.ladders:
 		for top: bool in [false, true]:
 			var s := Interactable.new()
@@ -99,7 +103,7 @@ func _ready() -> void:
 			s.used.connect(func(_s: Area3D) -> void: player.use_ladder(l))
 			add_child(s)
 	world.traffic.watch_out = _road_users
-	world.traffic.hooted.connect(func(_at: Vector3) -> void: sound.play("horn"))
+	world.traffic.hooted.connect(func(at: Vector3) -> void: sound.play("horn", at + Vector3(0, 1, 0), 4.0))
 	_people()
 	_spots()
 	_objects()
@@ -107,6 +111,11 @@ func _ready() -> void:
 	add_child(crowd)
 	crowd.needed = func() -> Array: return missions.active_places()
 	crowd.setup(world, player, people)
+	crowd.footfall.connect(func(at: Vector3) -> void: sound.step_at(at))
+	# Movement is worked out 60 times a second and shown as often as the screen allows.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for n: Node in [player, crowd, world.traffic] + people.values():
+		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
 	seats = Seats.new()
@@ -130,12 +139,14 @@ func _ready() -> void:
 	clothes.game = self
 	add_child(clothes)
 	clothes.wear()
-	rides = Rides.new()
-	add_child(rides)
-	rides.setup(self)
 	city = CityLife.new()
 	add_child(city)
 	city.setup(self)
+	rides = Rides.new()
+	add_child(rides)
+	rides.setup(self)
+	if city.on:
+		city.start()
 	PrayerClock.seconds_per_hour = 75.0 if GameState.explore else 40.0
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
@@ -230,7 +241,8 @@ func _objects() -> void:
 		p.prompt_source = func() -> String: return "" if busy else props.prompt(p)
 		p.used.connect(func(_s: Area3D) -> void: _guard(props.use.bind(p)))
 	for id: String in world.doors:
-		world.doors[id].moved.connect(sound.play.bind("door"))
+		var d: Node3D = world.doors[id]
+		d.moved.connect(func() -> void: sound.play("slide" if d.automatic else ("door_open" if d.is_open else "door_close"), d.global_position + Vector3(0, 1, 0)))
 
 ## Cats, and the football on the pitch.
 func _park_life() -> void:
@@ -310,7 +322,7 @@ func _prompt_for(id: String) -> String:
 	if busy:
 		return ""
 	var due := PrayerClock.due()
-	if id in ["carpet", "home_mat"]:
+	if id in ["carpet", "home_mat"] or id.begins_with("mat_"):
 		if due.is_empty():
 			if city.owed().is_empty():
 				return ""
@@ -349,7 +361,7 @@ func _on_used(spot: Area3D) -> void:
 
 func _use(id: String, spot: Area3D) -> void:
 	var due := PrayerClock.due()
-	if id in ["carpet", "home_mat"]:
+	if id in ["carpet", "home_mat"] or id.begins_with("mat_"):
 		if not due.is_empty() and GameState.wudu:
 			await _pray(id, due)
 		elif due.is_empty() and GameState.wudu and not city.owed().is_empty():
@@ -363,7 +375,8 @@ func _use(id: String, spot: Area3D) -> void:
 		return
 	if id == "litter":
 		player.act("pick_up")
-		sound.play("step")
+		player.touch(spot.global_position)
+		sound.play("cloth")
 		spot.remove_from_group("interactable")
 		spot.queue_free()
 		missions.picked_litter()
@@ -506,7 +519,7 @@ func _line_up(id: String) -> Array:
 	var rows: Array = [player]
 	var origin: Vector3 = world.places[id]["pos"]
 	player.model.rotation.y = PI
-	if id == "home_mat":
+	if id == "home_mat" or id.begins_with("mat_"):
 		player.global_position = origin + Vector3(0, 0.02, 0.35)
 		return rows
 	var girl := GameState.is_girl()
@@ -672,8 +685,12 @@ func _pause() -> void:
 	if city.on:
 		options.append(ease_names[int(GameState.city.get("ease", 0))])
 	options.append("Save and leave the city" if GameState.explore else "Save this morning and quit to the menu")
+	options.insert(1, "Sound settings")
 	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals." + (" I bag, P phone, J notes." if city.on else "") + "\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
+		return
+	if options[pick] == "Sound settings":
+		await popup.menu("Sound", "Changes are heard at once and kept on this computer.", ["Done"], Soundscape.Options.panel(func(t: String) -> Label: return Style.label(t, 14)))
 		return
 	if city.on and pick == options.size() - 2:
 		GameState.city["ease"] = (int(GameState.city.get("ease", 0)) + 1) % 3

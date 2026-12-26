@@ -105,7 +105,7 @@ func snap() -> void:
 	game.get_node("UI").visible = true
 	GameState.city["photos"] = int(GameState.city.get("photos", 0)) + 1
 	GameState.practise("photography", 1.0)
-	game.sound.play("step")
+	game.sound.play("click")
 	await game.city.photographed()
 
 # --- Notes -------------------------------------------------------------------

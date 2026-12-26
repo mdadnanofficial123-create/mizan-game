@@ -16,17 +16,34 @@ static func natural_speed(height: float, gait: String) -> float:
 	return 2.0 * g[0] * height / (g[1] * g[2])
 
 ## The clip for this speed and how fast to play it, as [clip, speed].
-static func gait(height: float, speed: float, carrying := false, low := false) -> Array:
+static func gait(height: float, speed: float, carrying := false, low := false, now := "") -> Array:
 	var id := "walk"
 	if low:
 		id = "sneak"
 	elif carrying:
 		id = "carry_walk"
-	elif speed > 2.9 * height:
+	elif speed > (2.65 if now == "run" else 2.9) * height:
 		id = "run"
-	elif speed > 1.35 * height:
+	elif speed > (1.2 if now in ["jog", "run"] else 1.35) * height:
 		id = "jog"
 	return [id, clampf(speed / natural_speed(height, id), 0.45, 1.9)]
+
+## Walks on in another gait with the same foot in front.
+static func stride(anim: AnimationPlayer, clip: String, speed: float) -> void:
+	var now := anim.current_animation
+	if now != clip:
+		var phase := anim.current_animation_position / anim.current_animation_length if GAITS.has(now) else 0.0
+		anim.play(clip, 0.28)
+		if phase > 0.0:
+			anim.seek(phase * anim.current_animation_length)
+	anim.speed_scale = speed
+
+## How much later than the hips a part of the body follows, as a share of the softening time.
+static func _late(bone: String) -> float:
+	for k: Array in [["fingers", 1.0], ["index", 1.0], ["thumb", 1.0], ["hand", 0.8], ["forearm", 0.5], ["head", 0.6], ["neck", 0.4], ["upper_arm", 0.25], ["chest", 0.2]]:
+		if bone.begins_with(k[0]):
+			return k[1]
+	return 0.0
 
 static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var body: String = sk.get_meta("body")
@@ -63,6 +80,9 @@ static func _clip(sk: Skeleton3D, path: String, frames: Array, loop: bool) -> An
 	var at := a.add_track(Animation.TYPE_POSITION_3D)
 	a.track_set_path(at, "%s:hips" % path)
 	# Between two poses the way is worked out here, easing in and out. Godot's own smoothing overshoots after a long hold.
+	if frames.size() <= 12:
+		_soft(sk, a, frames, loop, tracks, at)
+		return a
 	var last: Dictionary = {}
 	for n in frames.size():
 		var now := Rig.solve(sk, frames[n][1])
@@ -79,6 +99,52 @@ static func _clip(sk: Skeleton3D, path: String, frames: Array, loop: bool) -> An
 			a.position_track_insert_key(at, at_time, (last["hips"] as Vector3).lerp(now["hips"], x) if n > 0 else now["hips"])
 		last = now
 	return a
+
+## Poses one after another, without the stop and jerk at each of them. Arms and head follow a little later.
+static func _soft(sk: Skeleton3D, a: Animation, frames: Array, loop: bool, tracks: Dictionary, at: int) -> void:
+	var poses := frames.map(func(f: Array) -> Dictionary: return Rig.solve(sk, f[1]))
+	var least := 1.0
+	for n in range(1, frames.size()):
+		least = minf(least, frames[n][0] - frames[n - 1][0])
+	var soft := minf(0.085, least * 0.4)
+	var count := ceili(a.length * 24.0)
+	var moment := func(t: float) -> Array:
+		t = fposmod(t, a.length) if loop else clampf(t, 0.0, a.length)
+		var n := 1
+		while n < frames.size() - 1 and t > frames[n][0]:
+			n += 1
+		return [n, smoothstep(0.0, 1.0, inverse_lerp(frames[n - 1][0], frames[n][0], t))]
+	var kernel := [[-1.0, 1.0], [-0.5, 2.0], [0.0, 3.0], [0.5, 2.0], [1.0, 1.0]]
+	for i: int in tracks:
+		var late := _late(sk.get_bone_name(i)) * soft
+		var still := true
+		for p: Dictionary in poses:
+			still = still and (p["turn"][i] as Quaternion).is_equal_approx(poses[0]["turn"][i])
+		if still:
+			a.rotation_track_insert_key(tracks[i], 0.0, poses[0]["turn"][i])
+			continue
+		for c in count + 1:
+			var t := a.length * c / count
+			var sum := Quaternion(0, 0, 0, 0)
+			var first: Quaternion
+			for k: Array in kernel:
+				var m: Array = moment.call(t - late + k[0] * soft)
+				var q: Quaternion = (poses[m[0] - 1]["turn"][i] as Quaternion).slerp(poses[m[0]]["turn"][i], m[1])
+				if k[0] == -1.0:
+					first = q
+				sum += q * (k[1] if q.dot(first) >= 0.0 else -k[1])
+			# A single action ends exactly where it should.
+			var end: Quaternion = sum.normalized()
+			if not loop and t > a.length - soft:
+				end = end.slerp(poses[-1]["turn"][i], inverse_lerp(a.length - soft, a.length, t))
+			a.rotation_track_insert_key(tracks[i], t, end)
+	for c in count + 1:
+		var t := a.length * c / count
+		var sum := Vector3.ZERO
+		for k: Array in kernel:
+			var m: Array = moment.call(t + k[0] * soft)
+			sum += (poses[m[0] - 1]["hips"] as Vector3).lerp(poses[m[0]]["hips"], m[1]) * k[1] / 9.0
+		a.position_track_insert_key(at, t, sum)
 
 ## One moment of a walk or run. t goes from 0 to 1 over two steps.
 static func _gait(id: String, t: float, old: bool, stick: bool) -> Dictionary:

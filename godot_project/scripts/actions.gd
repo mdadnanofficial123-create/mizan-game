@@ -215,7 +215,7 @@ func meet(n: Node3D, gap: float) -> bool:
 		off = Vector3(0, 0, 1)
 	var ray := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 0.6, 0), n.global_position + Vector3(0, 0.6, 0), 0xFFFFFFFF, [p.get_rid(), n.body.get_rid()])
 	var free: bool = p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
-	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	var t := create_tween().set_parallel().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
 	var far := off.length()
 	if n.rest_pose == "" and not n.has_meta("down"):
 		t.tween_property(n, "rotation:y", n.rotation.y + angle_difference(n.rotation.y, atan2(off.x, off.z)), 0.3)
@@ -223,13 +223,19 @@ func meet(n: Node3D, gap: float) -> bool:
 	if free and absf(far - gap) > 0.04:
 		var goal: Vector3 = n.global_position + off / far * gap
 		goal.y = p.global_position.y
-		t.tween_property(p, "global_position", goal, 0.35)
+		var time := clampf(absf(far - gap) / 1.5, 0.35, 0.8)
+		t.tween_property(p, "global_position", goal, time)
+		if absf(far - gap) > 0.3:
+			p.Moves.stride(p.anim, "walk", absf(far - gap) / time / p.Moves.natural_speed(p.tall, "walk"))
+	p.interest = n.global_position + Vector3(0, n.tall * 0.88, 0)
 	await t.finished
+	p._play("idle")
 	return free
 
 func part(n: Node3D) -> void:
 	Look.talk(n.model, false)
 	n.busy = false
+	game.player.interest = null
 	if n.route.is_empty() or n.rest_pose != "":
 		n.settle_down(n.rest_pose)
 	game.player.set_frozen(false)
@@ -270,6 +276,13 @@ func _together(id: String, n: Node3D) -> void:
 			p.act("shake_low" if low and p.tall > n.tall else "shake")
 			if n.rest_pose == "":
 				n.anim.play("shake_low" if low and n.tall > p.tall else "shake", 0.1)
+			# Both hands meet in the same place.
+			var mid: Vector3 = (p.global_position + n.global_position) / 2.0 + Vector3(0, 0.58 * minf(p.tall, n.tall), 0)
+			p.alive.touch(mid, 0.7, 0.4)
+			p.alive.hand_side = ".R"
+			n.alive.touch(mid, 0.7, 0.4)
+			n.alive.hand_side = ".R"
+			game.sound.play("cloth", mid)
 			_say(n, "shake")
 			await wait(1.6)
 			_reward("shake", n, "Shook hands with " + who, 1.0)

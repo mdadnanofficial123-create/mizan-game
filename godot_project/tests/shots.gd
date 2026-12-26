@@ -496,11 +496,19 @@ func _initialize() -> void:
 		await snap("people_masjid")
 		quit()
 		return
+	if group == "streets":
+		await motor_views(g)
+		quit()
+		return
 	if group == "fps":
 		await fps(g)
 		quit()
 		return
 	var sets := {
+		"world": {"w_all": [Vector3(10, 330, 420), Vector3(0, 0, 40)], "w_old": [Vector3(-148, 3, -106), Vector3(-148, 3, -150)], "w_square": [Vector3(-139, 2.4, -138), Vector3(-160, 3, -156)], "w_roofs": [Vector3(-200, 7.5, -112), Vector3(-150, 4, -118)], "w_bazaar": [Vector3(-44, 2.2, -90), Vector3(-44, 2.6, -130)], "w_hall": [Vector3(-44, 1.9, -112), Vector3(-41, 2, -150)],
+			"w_college": [Vector3(8, 3, -152), Vector3(22, 4, -186)], "w_down": [Vector3(140, 3, -120), Vector3(110, 12, -180)], "w_cityhall": [Vector3(158, 4, -128), Vector3(166, 5, -106)], "w_bank": [Vector3(107, 1.9, -51.5), Vector3(107, 1.2, -62)], "w_works": [Vector3(96, 4, 4), Vector3(125, 3, 24)], "w_garage": [Vector3(110, 2.2, 17), Vector3(104, 1, 27)],
+			"w_west": [Vector3(-206, 4, -44), Vector3(-176, 2, -66)], "w_mosque": [Vector3(-104, 3, 4), Vector3(-120, 5, 22)], "w_archery": [Vector3(-170, 2.4, 80), Vector3(-180, 1, 50)], "w_garden": [Vector3(-100, 3, 82), Vector3(-120, 0, 60)], "w_docks": [Vector3(98, 5, 154), Vector3(150, 6, 138)], "w_boxes": [Vector3(150, 6, 170), Vector3(185, 3, 192)],
+			"w_farm": [Vector3(-94, 5, 168), Vector3(-130, 2, 188)], "w_mill": [Vector3(40, 4, 166), Vector3(62, 6, 190)], "w_hill": [Vector3(10, 4, 222), Vector3(0, 9, 290)], "w_top": [Vector3(-6, 21, 296), Vector3(0, 5, 100)], "w_lake": [Vector3(-116, 5, 256), Vector3(-155, 0, 285)], "w_camp": [Vector3(150, 2.4, 268), Vector3(150, 1, 286)], "w_bridge": [Vector3(70, 8, 92), Vector3(90, 0, 130)]},
 		"map": {"overview": [Vector3(0, 150, 95), Vector3(0, 0, 6)], "from_south": [Vector3(30, 30, 112), Vector3(-6, 0, 20)]},
 		"district": {"garden": [Vector3(-60, 1.8, -43.5), Vector3(-64, 3, -60)], "clinic": [Vector3(6, 3, -44), Vector3(22, 3, -68)], "fuel": [Vector3(46, 2.4, -46), Vector3(64, 2, -62)], "school": [Vector3(-46, 2.6, -6), Vector3(-62, 1.6, -22)],
 			"east": [Vector3(45, 2, -19.5), Vector3(70, 2, -20)], "houses": [Vector3(-82, 2.2, 6), Vector3(-66, 2, 14)], "market": [Vector3(47, 2.0, 9.6), Vector3(64, 1.4, 16)], "pitch": [Vector3(-43, 3, 52), Vector3(-64, 0, 68)],
@@ -573,3 +581,45 @@ func fps(g: Node) -> void:
 			for t: float in times:
 				total += t
 			print("FPS %s %02d:00  average %.0f  slowest 1%% %.0f  draw calls %d" % [at, int(hour), 240000.0 / total, 1000.0 / times[237], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+
+## Vehicles of every kind, driving, and the map of the wide city.
+func motor_views(g: Node) -> void:
+	var gs := root.get_node("GameState")
+	root.get_node("PrayerClock").hour = 10.0
+	var x := 0
+	for kind: String in ["family", "van", "pickup", "motorbike"]:
+		var s: Dictionary = g.city.garage.new_state(kind, ["4f7a8c", "e9e6de", "6f7a5c", "7a2f34"][x])
+		var c: Node3D = g.rides.new_car(s)
+		c.global_position = Vector3(-9 + x * 4.2, 0.02, 1.0)
+		c.rotation.y = 0.5
+		x += 1
+	look(Vector3(1, 2.4, 8.5), Vector3(-3, 0.7, 1))
+	await wait(0.6)
+	await snap("m_kinds")
+	g.hud.visible = true
+	for id: String in g.world.venues:
+		if id.length() % 2 == 0:
+			g.city.atlas.known[id] = true
+	g.city.atlas.set_mark(Vector2(-90, 60))
+	g.hud.city.show()
+	await wait(0.4)
+	await snap("m_map")
+	g.hud.city.hide()
+	var i := 0
+	for c: Node3D in [g.rides.fleet[0], g.rides.fleet[4]]:
+		g.rides.car = c
+		c.global_position = Vector3(1.75, 0.02, 30)
+		c.rotation.y = PI
+		g.player.global_position = c.global_position
+		g.rides._drive()
+		g.player.yaw = 0.35
+		g.player.spring_arm.get_node("Camera3D").make_current()
+		Input.action_press("move_forward")
+		await wait(1.5)
+		await snap("m_drive%d" % i)
+		Input.action_release("move_forward")
+		c.speed = 0.0
+		c.driving = false
+		g.rides.mode = ""
+		g.player.visible = true
+		i += 1

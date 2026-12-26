@@ -15,6 +15,8 @@ const IMAM := Vector3(0, 0, -2.75)
 const SPARE := Vector3(3.15, 0, 0.35)
 const BACK_ROWS := [Vector3(1.7, 0, 1.7), Vector3(-1.75, 0, 1.7), Vector3(2.8, 0, 1.7)]
 
+signal footfall(at: Vector3)
+
 var paths := Pavements.new()
 var traffic: Node3D
 var world: Node3D
@@ -33,6 +35,11 @@ var prayer_time := 0.0
 var player_prays := false
 var praying := {}  # The prayer the congregation is in.
 var doors_open := {}
+const CELL := 2.5
+var cells := {}  # Who is where, in squares of CELL metres. Filled once per physics step.
+var all: Array = []
+var tick := 0
+var owed := {}  # Time that people far away have not walked yet.
 
 func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 	world = w
@@ -51,7 +58,7 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 		n.rotation.y = n.home_yaw
 		n.rest_clip = post.get("clip", "idle")
 		n.settle_down(post.get("pose", ""))
-	var kinds: Array = info["walkers"]
+	var kinds: Array = info["walkers"] + (["man", "woman", "trader", "student", "sister", "worker", "thobe", "elder"] if w.wide else [])
 	for i in kinds.size():
 		var n := _person(kinds[i])
 		n.set_meta("night", i % 3 == 0)
@@ -61,6 +68,18 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 		# Start part of the way along, so that they do not all leave from corners.
 		n.position = n.position.lerp(n.route[0][0], rng.randf_range(0.1, 0.8) if n.route[0][1] == null else 0.0)
 		n.arrived.connect(_on_arrived.bind(n))
+	for k: Dictionary in w.keepers:
+		if k.is_empty():
+			continue
+		var n := _person(k["type"])
+		n.set_meta("post", k)
+		n.position = Vector3(k["pos"][0], k["pos"][1], k["pos"][2])
+		n.home_yaw = deg_to_rad(float(k["yaw"]))
+		n.rotation.y = n.home_yaw
+		n.set_meta("key", "at_" + str(k["id"]))
+		n.set_meta("who", str(n.get_meta("who")).get_slice(",", 0) + ", " + str(k["title"]))
+		n.settle_down()
+	w.traffic.player = p
 	# A door the player has used is no longer theirs to close.
 	for id: String in world.doors:
 		world.doors[id].used.connect(func(_s: Area3D) -> void: doors_open.erase(id))
@@ -134,14 +153,39 @@ func _bring_closer(n: Node3D) -> void:
 # --- Walking -----------------------------------------------------------------
 
 func everyone() -> Array:
-	return strangers + family.values()
+	if all.size() != strangers.size() + family.size():
+		all = strangers + family.values()
+	return all
+
+func _sort_into_cells() -> void:
+	cells.clear()
+	for n: Node3D in everyone():
+		if n.visible:
+			var p := n.global_position
+			var key := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+			if cells.has(key):
+				cells[key].append(n)
+			else:
+				cells[key] = [n]
+
+## Visible people in the squares around a point: all within 2.5 metres, and some a little further.
+func around(p: Vector3) -> Array:
+	var out := []
+	var x := floori(p.x / CELL)
+	var z := floori(p.z / CELL)
+	for i in range(x - 1, x + 2):
+		for j in range(z - 1, z + 2):
+			var here: Variant = cells.get(Vector2i(i, j))
+			if here != null:
+				out.append_array(here)
+	return out
 
 ## Keeps people apart. They pass each other on the right.
 func push_on(n: Node3D, way: Vector3) -> Vector3:
 	var push := Vector3.ZERO
 	var right := Vector3(-way.z, 0, way.x)
-	for o: Node3D in everyone():
-		if o != n and o.visible:
+	for o: Node3D in around(n.global_position):
+		if o != n:
 			push += _push(n, o.global_position, 0.75, 2.4, way, right)
 	return push + _push(n, player.global_position, 1.0, 4.5, way, right)
 
@@ -165,25 +209,53 @@ func _physics_process(delta: float) -> void:
 		traffic.junctions[n]["waiting"] = 0
 		traffic.junctions[n]["walkers"] = 0
 	var eye := player.global_position
+	var camera := get_viewport().get_camera_3d()
+	var from := camera.global_position if camera else eye
+	var ahead := -camera.global_basis.z if camera else Vector3.FORWARD
+	tick += 1
+	_sort_into_cells()
+	var i := 0
 	for n: Node3D in everyone():
-		n.step(delta)
+		i += 1
+		# People far away take one long step instead of four short ones.
+		if n.global_position.distance_squared_to(eye) > 3600.0:
+			owed[n] = float(owed.get(n, 0.0)) + delta
+			if (tick + i) % 4 == 0:
+				n.step(owed[n])
+				owed[n] = 0.0
+		else:
+			n.step(delta)
+			var close: float = n.global_position.distance_squared_to(eye)
+			if n.speed > 0.3 and close < 80.0 and n.visible:
+				n.strode += n.speed * delta
+				if n.strode > 0.42 * n.tall:
+					n.strode = 0.0
+					footfall.emit(n.global_position)
+			# People glance at whoever comes near, not at everyone and not always.
+			n.alive.look_at = eye + Vector3(0, player.tall * 0.88, 0) if close < 10.0 and not n in jamaah and (n.busy or (tick / 200 + i) % 3 > 0) and n.rest_pose != "sleep" else null
 		if n.crossing != null:
 			traffic.junctions[n.crossing]["walkers"] += 1
 		elif n.waiting != null:
 			traffic.junctions[n.waiting]["waiting"] += 1
-		var near: bool = n.global_position.distance_to(eye) < 65.0
+		# Limbs move only where the camera could see them.
+		var to: Vector3 = n.global_position - from
+		var far := to.length()
+		var near: bool = n.visible and far < 65.0 and (far < 14.0 or to.dot(ahead) > far * 0.3)
 		if n.anim.active != near:
 			n.anim.active = near
-	_doors()
+			n.alive.active = near
+	if tick % 3 == 0:
+		_doors()
 	_masjid(delta)
-	_follow_day()
+	if tick % 6 == 0:
+		_follow_day()
 	_find_stranger()
 
 ## Opens doors for people who walk through them, and closes them behind.
 func _doors() -> void:
 	for id: String in world.doors:
 		var d: Node3D = world.doors[id]
-		var near := everyone().any(func(n: Node3D) -> bool: return n.visible and not n.route.is_empty() and n.global_position.distance_to(d.global_position) < (2.4 if d.automatic else 1.5))
+		var near := around(d.global_position).any(func(n: Node3D) -> bool: return not n.route.is_empty() and n.global_position.distance_to(d.global_position) < (2.4 if d.automatic else 1.5))
 		if d.automatic:
 			d.held = near
 		elif near and not d.is_open:
@@ -224,9 +296,9 @@ func free_walkers(from: float, to: float) -> Array:
 func _find_stranger() -> void:
 	var best: Node3D = null
 	var far := 1.7
-	for n in strangers:
+	for n: Node3D in around(player.global_position):
 		var d := n.global_position.distance_to(player.global_position)
-		if d < far and n.visible and not n.busy and n.crossing == null:
+		if d < far and n.has_meta("type") and not n.busy and n.crossing == null:
 			best = n
 			far = d
 	nearby = best

@@ -114,6 +114,7 @@ func _fill(into: VBoxContainer, options: Array) -> void:
 
 func _wait() -> int:
 	show()
+	_tick("open")
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -128,8 +129,12 @@ func _wait() -> int:
 func _buttons() -> Array:
 	return box.get_children().filter(func(c: Node) -> bool: return c is Button)
 
+func _tick(id: String) -> void:
+	get_tree().call_group("sound", "play", id)
+
 func choose(i: int) -> void:
 	if visible and i < count:
+		_tick("click")
 		chosen.emit.call_deferred(i)
 		count = 0
 

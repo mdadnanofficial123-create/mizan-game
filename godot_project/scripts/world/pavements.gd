@@ -78,6 +78,6 @@ func _beside(p: Vector3) -> Array:
 			way = Vector2i(1 if to.x > 0.0 else -1, 0)
 		elif absf(to.x) < 0.6:
 			way = Vector2i(0, 1 if to.z > 0.0 else -1)
-		if way != Vector2i.ZERO and to.length() < 60.0 and (not best.has(way) or to.length() < best[way][1]):
+		if way != Vector2i.ZERO and to.length() < 70.0 and (not best.has(way) or to.length() < best[way][1]):
 			best[way] = [i, to.length()]
 	return best.values().map(func(v: Array) -> int: return v[0])

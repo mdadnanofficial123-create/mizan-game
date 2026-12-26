@@ -21,7 +21,19 @@ static func build(kind: String, color: Color) -> Node3D:
 	var half := 2.1
 	var wide := 1.72
 	var axle := 1.3
+	if kind == "motorbike":
+		return _motorbike(car, body, paint, trim)
 	match kind:
+		"pickup":
+			Kit.put(body, _shape("pickup", [Vector2(-2.3, 0.5), Vector2(-2.3, 1.05), Vector2(-0.3, 1.05), Vector2(-0.2, 1.75), Vector2(0.75, 1.78), Vector2(1.25, 1.15), Vector2(2.2, 1.05), Vector2(2.3, 0.85), Vector2(2.3, 0.5)], 1.8), paint)
+			Kit.put(body, _shape("pickup_side", [Vector2(-0.08, 1.16), Vector2(-0.04, 1.66), Vector2(0.68, 1.68), Vector2(1.06, 1.16)], 1.815), glass)
+			_pane(body, Vector2(1.2, 1.2), Vector2(0.78, 1.72), 1.5, glass)
+			Kit.box(body, Vector3(1.8, 0.04, 1.55), Vector3(-1.25, 1.07, 0), trim)
+			for z: float in [-0.84, 0.84]:
+				Kit.box(body, Vector3(1.95, 0.32, 0.08), Vector3(-1.28, 1.2, z), paint)
+			half = 2.3
+			wide = 1.8
+			axle = 1.45
 		"car":
 			Kit.put(body, _shape("car", [Vector2(-2.1, 0.34), Vector2(-2.1, 0.86), Vector2(-1.95, 0.98), Vector2(-1.35, 1.02), Vector2(-0.8, 1.46), Vector2(0.4, 1.48), Vector2(1.05, 1.02), Vector2(1.92, 0.9), Vector2(2.1, 0.72), Vector2(2.1, 0.34)], 1.72), paint)
 			Kit.put(body, _shape("car_side", [Vector2(-1.14, 1.04), Vector2(-0.74, 1.38), Vector2(0.34, 1.4), Vector2(0.88, 1.04)], 1.735), glass)
@@ -56,6 +68,26 @@ static func build(kind: String, color: Color) -> Node3D:
 	for z: float in [-1.0, 1.0]:
 		Kit.put(body, _shapes["lamp"], Kit.night_mat("headlight", Color("f4f1e4"), Color("fff0cc"), 2.2), Vector3(half, 0.76, z * (wide / 2.0 - 0.26)))
 		Kit.put(body, _shapes["lamp"], Kit.night_mat("taillight", Color("8a1f1f"), Color("ff2a1c"), 1.4), Vector3(-half, 0.78, z * (wide / 2.0 - 0.26)))
+	return car
+
+static func _motorbike(car: Node3D, body: Node3D, paint: Material, trim: Material) -> Node3D:
+	var steel := Kit.mat(Color("b9bec2"), 0.3)
+	for x: float in [-0.68, 0.7]:
+		var w := Kit.put(body, Kit.lathe([Vector2(0.2, -0.06), Vector2(0.31, -0.06), Vector2(0.31, 0.06), Vector2(0.2, 0.06), Vector2(0.2, -0.06)], 18), trim, Vector3(x, 0.31, 0))
+		w.rotation.x = PI / 2.0
+		Kit.box(body, Vector3(0.36, 0.04, 0.03), Vector3(x, 0.31, 0), steel)
+		Kit.box(body, Vector3(0.04, 0.36, 0.03), Vector3(x, 0.31, 0), steel)
+	Kit.blob(body, Vector3(0.12, 0.76, 0), Vector3(0.32, 0.16, 0.15), paint, 10)
+	Kit.box(body, Vector3(0.66, 0.1, 0.24), Vector3(-0.36, 0.74, 0), trim)
+	Kit.box(body, Vector3(0.42, 0.34, 0.26), Vector3(0.02, 0.42, 0), steel)
+	Kit.box(body, Vector3(0.4, 0.06, 0.18), Vector3(-0.7, 0.66, 0), paint)
+	for z: float in [-0.09, 0.09]:
+		Kit.limb(body, Vector3(0.7, 0.31, z), Vector3(0.44, 0.98, z), 0.025, 0.025, steel, 6)
+		Kit.limb(body, Vector3(-0.68, 0.31, z), Vector3(-0.1, 0.5, z), 0.03, 0.03, trim, 6)
+	Kit.limb(body, Vector3(0.36, 1.02, -0.34), Vector3(0.36, 1.02, 0.34), 0.018, 0.018, trim, 6)
+	Kit.limb(body, Vector3(-0.9, 0.3, 0.16), Vector3(0.0, 0.26, 0.16), 0.045, 0.04, steel, 7)
+	Kit.blob(body, Vector3(0.62, 0.86, 0), Vector3(0.09, 0.09, 0.09), Kit.night_mat("headlight", Color("f4f1e4"), Color("fff0cc"), 2.2), 8)
+	Kit.box(body, Vector3(0.04, 0.06, 0.14), Vector3(-0.9, 0.68, 0), Kit.night_mat("taillight", Color("8a1f1f"), Color("ff2a1c"), 1.4))
 	return car
 
 ## A sloped front or back window between two points of the outline.

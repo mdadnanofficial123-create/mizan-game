@@ -73,6 +73,7 @@ func open(heading: String, about: String, list: Array) -> int:
 	if player and not was_frozen:
 		player.set_frozen(true)
 	show()
+	_tick("open")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if first:
 		first.grab_focus()
@@ -116,8 +117,12 @@ func _row(r: Dictionary, i: int) -> Button:
 		line.add_child(Style.label(str(r["right"]), 14, Style.BRASS))
 	return b
 
+func _tick(id: String) -> void:
+	get_tree().call_group("sound", "play", id)
+
 func choose(i: int) -> void:
 	if visible and (i < 0 or (i < offs.size() and not offs[i])):
+		_tick("click" if i >= 0 else "close")
 		picked.emit.call_deferred(i)
 
 func _unhandled_input(event: InputEvent) -> void:

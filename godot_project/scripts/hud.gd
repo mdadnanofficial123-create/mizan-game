@@ -277,11 +277,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M and city.world:
 		city.visible = not city.visible
 
+var slow := 0.0
+
 func _process(_delta: float) -> void:
 	var up := PrayerClock.upcoming()
 	clock.text = PrayerClock.clock_text() + ("" if up.is_empty() else "    %s %s" % [up["name"], PrayerClock.clock_text(up["start"])])
-	dots.queue_redraw()
-	_show_signs()
+	slow -= _delta
+	if slow <= 0.0:
+		slow = 0.3
+		dots.queue_redraw()
+		_show_signs()
 	# Dialogue uses the same area, so these lines step aside for it.
 	var popup := get_node_or_null("../EncounterPopup") as Control
 	var talking := popup != null and popup.visible

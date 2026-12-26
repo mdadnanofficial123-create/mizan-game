@@ -1,6 +1,7 @@
 extends RefCounted
 ## The poses people hold: prayer, wudu, sitting and work. See rig.gd for how a pose is written.
 
+const Moves := preload("res://scripts/world/moves.gd")
 const Rig := preload("res://scripts/world/rig.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
@@ -123,24 +124,28 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5) -> void:
 	var d := Rig.info(sk)
 	var from: Array[Quaternion] = []
 	var used: Array[int] = []
+	var late: Array[float] = []
 	for i in sk.get_bone_count():
 		from.append(sk.get_bone_pose_rotation(i))
 		if not d["face"][i] and not from[i].is_equal_approx(goal["turn"][i]):
 			used.append(i)
+			late.append(0.24 * Moves._late(sk.get_bone_name(i)))
 	var hips: int = d["ix"]["hips"]
 	var start := sk.get_bone_pose_position(hips)
 	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
 	if old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()
 	var move := func(k: float) -> void:
-		for i in used:
-			sk.set_bone_pose_rotation(i, from[i].slerp(goal["turn"][i], k))
-		sk.set_bone_pose_position(hips, start.lerp(goal["hips"], k))
+		# The trunk leads. Arms, hands and head arrive a little later, as they do in life.
+		for n in used.size():
+			var i := used[n]
+			sk.set_bone_pose_rotation(i, from[i].slerp(goal["turn"][i], smoothstep(0.0, 1.0, k * 1.24 - late[n])))
+		sk.set_bone_pose_position(hips, start.lerp(goal["hips"], smoothstep(0.0, 1.0, k * 1.24)))
 	if seconds <= 0.02 or not model.is_inside_tree():
 		move.call(1.0)
 		return
 	var tween := model.create_tween()
-	tween.tween_method(move, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(move, 0.0, 1.0, seconds)
 	model.set_meta("pose_tween", tween)
 
 ## Points one limb along a direction in model space, at once. Used for pedalling.
@@ -155,5 +160,6 @@ static func release(model: Node3D) -> void:
 	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
 	if old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()
+	Look.skeleton_of(model).get_node("Alive").flow(0.4)
 	Look.skeleton_of(model).reset_bone_poses()
 	Look.idle(model)

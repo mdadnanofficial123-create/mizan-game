@@ -243,5 +243,268 @@
   ],
   "buys": [],
   "haggle": true
+ },
+ "herbs": {
+  "name": "Herbs and Honey",
+  "keeper": "The herbalist",
+  "hours": [
+   7,
+   21
+  ],
+  "venue": "herbs",
+  "sells": [
+   "honey",
+   "tea",
+   "spices",
+   "dates",
+   "soap"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "binder": {
+  "name": "Books and Bindings",
+  "keeper": "The bookbinder",
+  "hours": [
+   7,
+   21
+  ],
+  "venue": "binder",
+  "sells": [
+   "book"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": false
+ },
+ "gold": {
+  "name": "Yaqut Jewellers",
+  "keeper": "The jeweller",
+  "hours": [
+   9,
+   21
+  ],
+  "venue": "gold",
+  "sells": [
+   "perfume"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "carpets": {
+  "name": "Carpets of the East",
+  "keeper": "The carpet seller",
+  "hours": [
+   9,
+   21
+  ],
+  "venue": "carpets",
+  "sells": [
+   "carpet",
+   "cloth",
+   "scarf"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "sweets": {
+  "name": "Sweets of Abu Zayd",
+  "keeper": "The sweet maker",
+  "hours": [
+   8,
+   22
+  ],
+  "venue": "sweets",
+  "sells": [
+   "pastry",
+   "dates",
+   "coffee",
+   "juice",
+   "honey"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "antiques": {
+  "name": "Old and Rare",
+  "keeper": "The antique seller",
+  "hours": [
+   9,
+   20
+  ],
+  "venue": "antiques",
+  "sells": [
+   "pots",
+   "radio",
+   "leather",
+   "book"
+  ],
+  "buys": [
+   "goods",
+   "gift"
+  ],
+  "haggle": true
+ },
+ "cloth_hall": {
+  "name": "Cloth Hall",
+  "keeper": "The cloth merchant",
+  "hours": [
+   8,
+   20
+  ],
+  "venue": "cloth_hall",
+  "sells": [
+   "cloth",
+   "leather",
+   "scarf"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "coffee": {
+  "name": "Old Gate Coffee House",
+  "keeper": "The coffee maker",
+  "hours": [
+   6,
+   23
+  ],
+  "venue": "coffee",
+  "sells": [
+   "coffee",
+   "mint_tea",
+   "pastry"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "cafe": {
+  "name": "Cafe Yasmin",
+  "keeper": "Yasmin",
+  "hours": [
+   7,
+   23
+  ],
+  "venue": "cafe",
+  "sells": [
+   "coffee",
+   "sandwich",
+   "pastry",
+   "juice"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "barakah_cafe": {
+  "name": "Garden Cafe",
+  "keeper": "The cook",
+  "hours": [
+   7,
+   22
+  ],
+  "venue": "barakah_cafe",
+  "sells": [
+   "lentil_soup",
+   "salad",
+   "mint_tea",
+   "juice"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "kitchen": {
+  "name": "Layla's Kitchen",
+  "keeper": "Layla",
+  "hours": [
+   7,
+   23
+  ],
+  "venue": "kitchen",
+  "sells": [
+   "chicken_rice",
+   "kebab",
+   "lentil_soup",
+   "juice"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "mall": {
+  "name": "City Stores",
+  "keeper": "The saleswoman",
+  "hours": [
+   9,
+   22
+  ],
+  "venue": "mall",
+  "sells": [
+   "toolbox",
+   "umbrella",
+   "first_aid",
+   "scarf",
+   "perfume",
+   "toy_car",
+   "radio",
+   "torch",
+   "soap",
+   "bulb",
+   "coffee"
+  ],
+  "buys": [],
+  "haggle": false
+ },
+ "warehouse": {
+  "name": "Noor Wholesale",
+  "keeper": "The wholesaler",
+  "hours": [
+   5,
+   18
+  ],
+  "venue": "warehouse",
+  "sells": [
+   "spice_sack",
+   "date_box",
+   "pots",
+   "cloth",
+   "honey_crate",
+   "rice",
+   "flour",
+   "oil"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "farm": {
+  "name": "Hill Farm",
+  "keeper": "The farmer",
+  "hours": [
+   5,
+   20
+  ],
+  "venue": "farm",
+  "sells": [
+   "eggs",
+   "milk",
+   "cheese",
+   "tomato",
+   "apple",
+   "lamb",
+   "honey_crate",
+   "seeds"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
  }
 }

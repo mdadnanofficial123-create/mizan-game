@@ -16,18 +16,18 @@ static func build(w: Node3D) -> void:
 ## Rows of blocks beyond the walkable city. South of the river only the far bank is built up.
 static func far(w: Node3D) -> void:
 	var tones := [Color("b4b9bd"), Color("c4bbad"), Color("a4adb4"), Color("cbc4b9"), Color("ab9f91")]
-	for ring: Vector3 in [Vector3(104, 34, 12), Vector3(126, 36, 20), Vector3(154, 40, 30)]:
+	for ring: Vector3 in ([Vector3(236, 64, 16), Vector3(268, 60, 26), Vector3(305, 56, 38)] if w.wide else [Vector3(104, 34, 12), Vector3(126, 36, 20), Vector3(154, 40, 30)]):
 		for i in int(ring.y):
 			var a: float = TAU * i / ring.y + w.rng.randf() * 0.05
 			var dir := Vector3(cos(a), 0, sin(a))
 			var p: Vector3 = dir / maxf(absf(dir.x), absf(dir.z)) * ring.x * w.rng.randf_range(0.99, 1.05)
-			if p.z > 94.0 and p.z < 148.0:
+			if p.z > 94.0 and (p.z < 148.0 or w.wide):
 				continue
 			var size := Vector3(w.rng.randf_range(10, 15), ring.z * w.rng.randf_range(0.75, 1.7), w.rng.randf_range(10, 15))
 			w._block(p, size, tones[w.rng.randi() % tones.size()], false)
-			if ring.x < 110.0:
+			if ring.x < 110.0 or ring.x == 236.0:
 				roof(w, p + Vector3(0, size.y, 0), size)
-	for p: Vector3 in [Vector3(-60, 42, -124), Vector3(72, 48, -122), Vector3(128, 44, 10)]:
+	for p: Vector3 in ([Vector3(-60, 62, -254), Vector3(72, 68, -252), Vector3(258, 64, 10)] if w.wide else [Vector3(-60, 42, -124), Vector3(72, 48, -122), Vector3(128, 44, 10)]):
 		Kit.limb(w, Vector3(p.x, 0, p.z), p, 0.6, 0.12, Kit.mat(Color("8d9499"), 0.5), 6)
 		Kit.blob(w, p, Vector3.ONE * 0.5, Kit.night_mat("mast", Color("8a2a24"), Color("ff3a2a"), 3.0), 8)
 

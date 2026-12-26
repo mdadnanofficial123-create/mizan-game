@@ -2,6 +2,7 @@ extends RefCounted
 ## Makes a person from assets/ready/people and dresses them. Each file holds one skeleton and many layers.
 ## The layers someone wears are joined into one mesh with a colour for each layer, so a person is one draw.
 
+const Alive := preload("res://scripts/world/alive.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Rig := preload("res://scripts/world/rig.gd")
 const Face := preload("res://scripts/world/face.gd")
@@ -25,6 +26,7 @@ static func person(kind: String, look: Dictionary) -> Node3D:
 	var sk := skeleton_of(model)
 	sk.set_meta("body", body)
 	model.set_meta("kind", kind)
+	model.set_meta("skeleton", sk)
 	var mi := MeshInstance3D.new()
 	mi.name = "Body"
 	mi.skin = data["skin"]
@@ -45,6 +47,11 @@ static func person(kind: String, look: Dictionary) -> Node3D:
 	face.name = "Face"
 	model.add_child(face)
 	face.setup(sk)
+	var alive := Alive.new()
+	alive.name = "Alive"
+	sk.add_child(alive)
+	alive.setup(sk)
+	model.set_meta("alive", alive)
 	apply(model, kind, look)
 	return model
 
@@ -117,6 +124,8 @@ static func layers(kind: String, look: Dictionary) -> Array:
 	return out
 
 static func skeleton_of(model: Node3D) -> Skeleton3D:
+	if model.has_meta("skeleton"):
+		return model.get_meta("skeleton")
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	return found[0] if found.size() > 0 else null
 

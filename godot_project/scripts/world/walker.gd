@@ -23,6 +23,9 @@ var rest_pose := ""
 var crossing: Variant = null  # The junction this person is crossing now.
 var waiting: Variant = null
 var body: StaticBody3D
+var alive: Node
+var turned := 0.0
+var strode := 0.0
 
 func dress(kind: String, look: Dictionary) -> void:
 	model = Look.person(kind, look)
@@ -31,6 +34,7 @@ func dress(kind: String, look: Dictionary) -> void:
 	Kit.block(self, Vector3(0.42, 1.5, 0.42), Vector3(0, 0.75, 0))
 	body = get_child(-1) as StaticBody3D
 	anim = model.get_node("AnimationPlayer") as AnimationPlayer
+	alive = Look.Alive.of(model)
 	Look.idle(model)
 
 func go(points: Array) -> void:
@@ -100,16 +104,20 @@ func step(delta: float) -> void:
 	if speed > 0.15:
 		if move.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), minf(1.0, delta * 7.0))
-		var gait := Moves.gait(tall, speed)
-		play(gait[0])
-		anim.speed_scale = gait[1]
+		var gait := Moves.gait(tall, speed, false, false, anim.current_animation)
+		Look.talk(model, false)
+		Moves.stride(anim, gait[0], gait[1])
+		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12))
+		turned = rotation.y
 	else:
 		play("idle")
 		anim.speed_scale = 1.0
+		alive.lean_goal = Vector2.ZERO
 		_face_player(delta, rotation.y)
 
 func _look_around(delta: float) -> void:
 	speed = 0.0
+	alive.lean_goal = Vector2.ZERO
 	if rest_pose == "":
 		_face_player(delta, home_yaw)
 

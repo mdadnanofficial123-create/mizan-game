@@ -134,8 +134,8 @@ static func _east_side(w: Node3D) -> void:
 	w._flat(Vector2(36, 8), Vector3(63.7, 0, -19.5), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.4))
 	for i in 5:
 		var x := 49.2 + i * 7.2
-		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
-		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], false)
+		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], w.wide)
+		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], w.wide)
 	for x: float in [50.0, 63.0, 76.0]:
 		w._tree(Vector3(x, 0, -19.5), 2.8)
 		w._bench(Vector3(x + 3.0, 0, -19.5), 0)
@@ -282,10 +282,10 @@ static func _river_flats(w: Node3D) -> void:
 
 static func _riverside(w: Node3D) -> void:
 	w.river()
-	w._flat(Vector2(190, 6), Vector3(0, 0, 97), Color("c9a184"), 0.024, Kit.ground_mat(Color("c9a184"), 0.5))
+	w._flat(Vector2(420 if w.wide else 190, 6), Vector3(0, 0, 97), Color("c9a184"), 0.024, Kit.ground_mat(Color("c9a184"), 0.5))
 	var rail := Kit.mat(Color("3b4046"), 0.5)
 	# The rail is open where a ramp goes down to the jetty.
-	for part: Vector2 in [Vector2(-98, -14), Vector2(-6, 98)]:
+	for part: Vector2 in ([Vector2(-210, -94.6), Vector2(-81.4, -14), Vector2(-6, 81.4), Vector2(94.6, 210)] if w.wide else [Vector2(-98, -14), Vector2(-6, 98)]):
 		var mid := Vector3((part.x + part.y) / 2.0, 0, 99.75)
 		var long := part.y - part.x
 		Kit.box(w, Vector3(long, 0.3, 0.5), mid + Vector3(0, 0.15, 0), Kit.mat(Color("bdb5a3")))
