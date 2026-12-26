@@ -5,6 +5,7 @@ extends Node3D
 ## Plays a real adhan if one of the files in ADHAN_FILES exists; the city grows quiet for it.
 
 const Options := preload("res://scripts/options.gd")
+const Acoustics := preload("res://scripts/systems/acoustics.gd")
 const DIR := "res://assets/audio/sfx/"
 const ADHAN_FILES := ["res://assets/audio/adhan.ogg", "res://assets/audio/adhan.mp3", "res://assets/audio/adhan.wav"]
 const NAMES := {"till": "coins", "water": "splash", "bump": "thud", "step": "cloth", "door": "door_open", "thunder": "thunder"}
@@ -19,8 +20,7 @@ var placed: Array[AudioStreamPlayer3D] = []
 var loops := {}
 var goals := {}
 var adhan_player: AudioStreamPlayer
-var muffle: AudioEffectLowPassFilter
-var room: AudioEffectReverb
+var place: Node  # Echo, walls and tone: systems/acoustics.gd.
 var player: Node3D
 var world: Node3D
 var indoors := true
@@ -42,9 +42,7 @@ static func make_buses() -> void:
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, id)
 		AudioServer.set_bus_send(i, "Master")
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("Ambience"), AudioEffectLowPassFilter.new())
-	for id: String in ["World", "Steps"]:
-		AudioServer.add_bus_effect(AudioServer.get_bus_index(id), AudioEffectReverb.new())
+	Acoustics.make_buses()
 	var limit := AudioEffectHardLimiter.new()
 	limit.ceiling_db = -1.0
 	AudioServer.add_bus_effect(0, limit)
@@ -57,7 +55,8 @@ func _ready() -> void:
 			var id := f.get_basename()
 			var cut := id.rfind("_")
 			banks.get_or_add(id.left(cut) if cut > 0 and id.substr(cut + 1).is_valid_int() else id, []).append(load(DIR + f))
-	muffle = AudioServer.get_bus_effect(AudioServer.get_bus_index("Ambience"), 0)
+	place = Acoustics.new()
+	add_child(place)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -71,7 +70,7 @@ func _ready() -> void:
 		add_child(p)
 		placed.append(p)
 	for id: String in LOOPS:
-		loops[id] = _loop(id, "World" if id == "breath" else "Ambience")
+		loops[id] = _loop(id, "World" if id == "breath" else "Outside")
 		goals[id] = -60.0
 	engine = _loop("engine", "World")
 	tap = _loop("tap", "World")
@@ -110,11 +109,13 @@ func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
 	var plain := id in INTERFACE
 	var p: Node = _free(flat if at == null else placed)
 	p.stream = list[i]
-	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else "World")
+	# Thunder comes from outside, unless it is told where.
+	p.bus = "Interface" if plain else ("Steps" if id.begins_with("step_") else ("Outside" if id == "thunder" and at == null and pitch == 1.0 else "World"))
 	p.volume_db = db + (0.0 if plain else randf_range(-1.5, 0.5))
 	p.pitch_scale = pitch * (1.0 if plain else randf_range(0.94, 1.06))
 	if at != null:
 		p.global_position = at
+		Acoustics.veil(p, place.behind(at))
 	p.play()
 
 ## A player that is silent, or the one that has played longest.
@@ -176,17 +177,19 @@ func _process(delta: float) -> void:
 			p.volume_db = -45.0
 			p.play(randf() * p.stream.get_length())
 		p.volume_db = lerpf(p.volume_db, goal, minf(1.0, delta * 1.8))
-	muffle.cutoff_hz = lerpf(muffle.cutoff_hz, 750.0 if indoors else 14000.0, minf(1.0, delta * 5.0))
 
 func _listen() -> void:
 	var hour: float = PrayerClock.hour
 	var day := smoothstep(4.8, 6.5, hour) * (1.0 - smoothstep(18.2, 19.6, hour))
-	var walls := 9.0 if indoors else 0.0
-	var quiet := walls + (12.0 if hush > 0.0 else 0.0) + 18.0 * calm
+	var quiet: float = place.goal["loss"] + (12.0 if hush > 0.0 else 0.0) + 18.0 * calm
 	var town := 1.0
 	var water := 0.0
 	var busy := 0.0
 	if player and world:
+		if place.world == null:
+			place.game = get_parent()
+			place.player = player
+			place.world = world
 		_feel_ground()
 		var p := player.global_position
 		town = clampf(1.0 - (p.z - 110.0) / 70.0, 0.12, 1.0)
@@ -194,20 +197,11 @@ func _listen() -> void:
 		busy = clampf(1.0 - p.distance_to(Vector3(60, 0, 14)) / 26.0, 0.0, 1.0)
 		if GameState.explore:
 			busy = maxf(busy, clampf(1.0 - p.distance_to(Vector3(-44, 0, -120)) / 34.0, 0.0, 1.0))
-		var echo := 0.16 if indoors else 0.02
-		if indoors and p.distance_to(Vector3(19, 0, -16)) < 9.0:
-			echo = 0.26
-		for id: String in ["World", "Steps"]:
-			var r: AudioEffectReverb = AudioServer.get_bus_effect(AudioServer.get_bus_index(id), 0)
-			r.wet = echo
-			r.dry = 1.0
-			r.room_size = 0.35 + echo
-			r.damping = 0.7
 	_aim("city", lerpf(0.35, 1.0, day) * town, quiet)
 	_aim("birds", day * (1.0 - clampf(rain_now * 2.0, 0.0, 1.0)) * lerpf(1.0, 0.55, town), quiet)
 	_aim("crickets", (1.0 - day) * (1.0 - clampf(rain_now * 3.0, 0.0, 1.0)) * lerpf(1.0, 0.4, town), quiet)
 	_aim("wind", clampf(wind_now, 0.1, 1.5) * 0.7, quiet)
-	_aim("rain", 0.0 if rain_now < 0.03 else 0.25 + rain_now, quiet - (3.0 if indoors else 0.0))
+	_aim("rain", 0.0 if rain_now < 0.03 else 0.25 + rain_now, quiet)
 	_aim("crowd", busy * smoothstep(7.0, 10.0, hour) * (1.0 - smoothstep(20.0, 21.5, hour)), quiet)
 	_aim("river", water, quiet)
 	goals["breath"] = -60.0 if calm < 0.02 else lerpf(-24.0, LOOPS["breath"], calm)
