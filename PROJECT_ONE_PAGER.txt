@@ -251,6 +251,8 @@ WHAT WORKS TODAY
   This holds for every district of the bigger map: before one is merged it is checked for stand-ins left from the old kit.
 - Way of working (user, 27 December 2026): faster, with work side by side in sessions of their own; merged cleanly and pushed after every few tasks,
   only when all bots pass on the merged game, so the main game can be tested at any time.
+- Joining the work (user, 27 December 2026): what sessions build side by side must meet in the final game. New roads carry the new street models,
+  new districts the new trees, sounds and physics. Checked at each merge by looking at the game, not only by merging without a clash. List: BIGGER_WORLD_PLAN.md.
 - User, 27 December 2026: The goal is a full-size game close to a top
   modern one, a little leniency allowed but not much. In every area where we lag, quick things first, finished fast. List: CATCH_UP_PLAN.md.
 - Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
