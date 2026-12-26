@@ -53,7 +53,13 @@ func hurt(amount: float, why := "") -> void:
 		if game.city.peril.deadly(amount, why):
 			game.city.peril.die(why)
 			return
-		game._guard(_faint)
+		_fall_faint()
+
+## Something else may hold the player just now, like a train ride or a talk. The faint comes right after it.
+func _fall_faint() -> void:
+	while game.busy:
+		await get_tree().physics_frame
+	game._guard(_faint)
 
 func heal(amount: float) -> void:
 	health += amount
@@ -154,7 +160,7 @@ func throw(push: Vector3, lie := 1.4, back := false) -> Node:
 		p.Postures.apply(p.model, "flung_back", 0.16)
 	t.up.connect(func() -> void:
 		p.down = false
-		if not game.busy:
+		if not game.busy or game.sport.racing:
 			p.set_frozen(false))
 	return t
 
@@ -164,11 +170,7 @@ func _faint() -> void:
 	for t in p.get_children():
 		if t.get_script() == Tumble:
 			t.queue_free()
-	if game.rides.mode == "drive":
-		game.rides.car.speed = 0.0
-		game.rides.release(p.global_position)
-	elif game.rides.mode in ["pilot", "chute"]:
-		game.city.pilot.let_go()
+	game.rides.let_go()
 	p.down = false
 	game.fight.drop()
 	p.Postures.release(p.model)

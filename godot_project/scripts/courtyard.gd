@@ -54,6 +54,8 @@ var markers := {}
 var spots := {}
 var carried: Node3D
 var busy := false
+var loose := 0.0  # How long the player has walked about although an action still runs.
+var turn_no := 0
 var toy: Node3D
 var nature: Node3D
 var city: Node  # The systems of the open city.
@@ -298,7 +300,8 @@ func goals() -> Array:
 		active.append("bed")
 	return active
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_watch(delta)
 	player.indoors = world.is_indoors(player.global_position)
 	sound.indoors = player.indoors
 	var bob := sin(Time.get_ticks_msec() * 0.003) * 0.07
@@ -325,8 +328,23 @@ func _guard(action: Callable) -> void:
 	if busy:
 		return
 	busy = true
+	loose = 0.0
+	turn_no += 1
+	var mine := turn_no
 	await action.call()
-	busy = false
+	if mine == turn_no:
+		busy = false
+
+## A safety net. Whoever walks about freely, with nothing on the screen, is not in the middle of anything: then no
+## action may keep the doors, cars and people of the city shut.
+func _watch(delta: float) -> void:
+	var free: bool = not player.frozen and not popup.visible and not sheet.visible and not salah.active and not sport.racing
+	loose = loose + delta if busy and free and Vector2(player.velocity.x, player.velocity.z).length() > 1.0 else (0.0 if not busy or not free else loose)
+	if loose > 6.0:
+		loose = 0.0
+		busy = false
+		push_warning("An action left the player busy")
+		print("STUCK busy while walking")
 
 ## A long fall knocks you down. Nobody dies of it here, but it hurts.
 func _fell(speed: float) -> void:

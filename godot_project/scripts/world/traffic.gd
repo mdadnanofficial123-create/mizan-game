@@ -82,6 +82,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	if engine and cars.size() % 2 == 0:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = engine
+		p.add_to_group("hum")
 		p.unit_size = 5.0
 		p.max_distance = 45.0
 		p.volume_db = -10.0
@@ -363,6 +364,9 @@ func _put(c: Dictionary) -> void:
 		var to := curve.sample_baked(minf(c["s"] + 0.6, length)) - curve.sample_baked(maxf(c["s"] - 0.6, 0.0))
 		node.rotation.y = atan2(to.x, to.z)
 	node.position.y = 0.02
+	if c.has("knock"):  # Pushed out of its lane by a blow.
+		node.position += c["knock"][0]
+		node.rotation.y += c["knock"][1]
 
 func _serve_stop(c: Dictionary) -> void:
 	for s: Dictionary in Streets.STOPS:

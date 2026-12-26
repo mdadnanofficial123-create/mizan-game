@@ -3,6 +3,7 @@ extends RefCounted
 ## Everything asks `at(d)` where the track is, d metres from the start. The city is always on the left of the train.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Airport := preload("res://scripts/world/airport.gd")
 const X := 221.5
 const NORTH := -221.5
 const SOUTH := 341.5
@@ -188,71 +189,16 @@ static func _station(w: Node3D, s: Dictionary) -> void:
 const CAR := 11.4  # From one coupling to the next.
 
 ## One car, 11 metres long, front towards +Z. `end` is 1 for the front, -1 for the back, 0 between.
-static func car(w: Node3D, end: int) -> Node3D:
-	var before := w.get_child_count()
-	var n := Node3D.new()
-	w.add_child(n)
-	var paint := Kit.mat(Color("e9e6de"), 0.35)
-	var band := Kit.mat(Color("2f6f7a"), 0.35)
-	var dark := Kit.mat(Color("2a2d31"), 0.7)
-	var glass := Kit.mat(Color(0.55, 0.72, 0.78, 0.28), 0.08)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	Kit.box(n, Vector3(2.6, 0.16, 11.0), Vector3(0, 0.40, 0), dark)
-	Kit.box(n, Vector3(2.3, 0.34, 7.0), Vector3(0, 0.22, 0), dark)
-	Kit.box(n, Vector3(2.5, 0.02, 10.8), Vector3(0, 0.49, 0), Kit.mat(Color("7d8a8c")))
-	for z: float in [-3.9, 3.9]:
-		for d: float in [-0.75, 0.75]:
-			for x: float in [-0.74, 0.74]:
-				Kit.put(n, Kit.lathe([Vector2(0, -0.06), Vector2(0.3, -0.06), Vector2(0.3, 0.06), Vector2(0, 0.06)], 14), dark, Vector3(x, 0.32, z + d)).rotation.z = PI / 2.0
-	for s: float in [-1.0, 1.0]:
-		var parts := [Vector2(-5.5, -3.4), Vector2(-2.0, 2.0), Vector2(3.4, 5.5)] if s > 0.0 else [Vector2(-5.5, 5.5)]
-		for q: Vector2 in parts:
-			var long := q.y - q.x
-			var z := (q.x + q.y) / 2.0
-			Kit.box(n, Vector3(0.07, 0.62, long), Vector3(s * 1.3, 0.79, z), band)
-			Kit.box(n, Vector3(0.07, 0.3, long), Vector3(s * 1.3, 1.25, z), paint)
-			Kit.box(n, Vector3(0.03, 1.0, long), Vector3(s * 1.3, 1.9, z), glass)
-			for e: float in [q.x + 0.04, q.y - 0.04]:
-				Kit.box(n, Vector3(0.08, 1.0, 0.09), Vector3(s * 1.3, 1.9, e), paint)
-		Kit.box(n, Vector3(0.07, 0.36, 11.0), Vector3(s * 1.3, 2.58, 0), paint)
-	Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(-1.33, 2.74), Vector2(-1.05, 3.02), Vector2(0, 3.14), Vector2(1.05, 3.02), Vector2(1.33, 2.74)]), 11.0), paint)
-	Kit.box(n, Vector3(0.24, 0.03, 9.6), Vector3(0, 2.72, 0), Kit.night_mat("train_light", Color("f4f1e4"), Color("fff0d0"), 1.6))
-	for e: float in [-1.0, 1.0]:
-		if int(e) == end:
-			# The nose.
-			var nose := Kit.put(n, Kit.extrude(PackedVector2Array([Vector2(0, 0.3), Vector2(1.0, 0.36), Vector2(1.15, 0.9), Vector2(0.95, 1.45), Vector2(0.25, 2.9), Vector2(0, 3.02)]), 2.55), paint, Vector3(0, 0, e * 5.48))
-			nose.rotation.y = -e * PI / 2.0
-			var pane := Kit.box(n, Vector3(2.1, 1.25, 0.05), Vector3(0, 2.05, e * 6.15), Kit.mat(Color("1f2a33"), 0.12))
-			pane.rotation.x = -e * 0.45
-			for x: float in [-0.85, 0.85]:
-				Kit.box(n, Vector3(0.34, 0.14, 0.06), Vector3(x, 1.0, e * 6.62), Kit.night_mat("headlight", Color("f4f1e4"), Color("fff0cc"), 2.2) if e > 0.0 else Kit.night_mat("taillight", Color("8a1f1f"), Color("ff2a1c"), 1.4))
-		else:
-			for x: float in [-0.9, 0.9]:
-				Kit.box(n, Vector3(0.8, 2.3, 0.07), Vector3(x, 1.6, e * 5.47), paint)
-			Kit.box(n, Vector3(1.9, 2.2, 0.5), Vector3(0, 1.55, e * 5.7), dark)
-	# Benches, two by two, and poles to hold.
-	for z: float in [-4.6, -1.3, -0.2, 0.9, 4.2]:
-		for s: float in [-1.0, 1.0]:
-			Kit.box(n, Vector3(0.84, 0.12, 0.46), Vector3(s * 0.82, 0.9, z), Kit.mat(Color("7c2f3d")))
-			Kit.box(n, Vector3(0.84, 0.62, 0.09), Vector3(s * 0.82, 1.24, z - 0.26), Kit.mat(Color("7c2f3d")))
-			Kit.box(n, Vector3(0.7, 0.4, 0.3), Vector3(s * 0.82, 0.68, z), dark)
-	for z: float in [-2.7, 2.7]:
-		Kit.limb(n, Vector3(0, 0.48, z), Vector3(0, 2.75, z), 0.02, 0.02, Kit.mat(Color("d9a441"), 0.3), 7)
-	w.merge_since(before)
-	var out := Node3D.new()
-	for i in range(w.get_child_count() - 1, before - 1, -1):
-		var c := w.get_child(i)
-		w.remove_child(c)
-		if c is MeshInstance3D:
-			Kit.fade_far(c as MeshInstance3D, 600.0, 60.0)
-			out.add_child(c)
-		else:
-			c.queue_free()
+static func car(_w: Node3D, end: int) -> Node3D:
+	var kind: String = {1: "train_front", 0: "train_mid", -1: "train_back"}[end]
+	var paint := Color("2f6f7a")
+	var out := Airport.craft(kind, paint)
 	for z: float in [-2.7, 2.7]:
 		var leaf := Node3D.new()
 		leaf.name = "Door%d" % (0 if z < 0.0 else 1)
 		leaf.position = Vector3(1.34, 0, z)
 		out.add_child(leaf)
-		Kit.box(leaf, Vector3(0.05, 0.92, 1.44), Vector3(0, 0.94, 0), Kit.mat(Color("d9772f"), 0.4))
-		Kit.box(leaf, Vector3(0.04, 1.0, 1.44), Vector3(0, 1.9, 0), glass)
+		Airport.piece(leaf, kind, "door", paint)
+	for mi: MeshInstance3D in out.find_children("*", "MeshInstance3D", true, false):
+		Kit.fade_far(mi, 600.0, 60.0)
 	return out

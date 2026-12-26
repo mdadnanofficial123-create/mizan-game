@@ -22,3 +22,7 @@ desktop.ini
 # Motion recordings: raw files stay out, only the fitted clips are kept
 third_party/motion/
 tools/motion/proof/
+
+*_cc0.zip
+# Unpacked and zipped source packs from outside, too large for the repository
+third_party/makehuman_packs/

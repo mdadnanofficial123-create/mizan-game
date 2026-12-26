@@ -18,6 +18,7 @@ var cab := false  # The player holds the handle.
 var closed := 0.0  # How far the poles of the crossing are down.
 var bell := 0.0
 var hit_wait := 0.0
+var called := ""  # The station where the waiting player was told that the train is in.
 
 func start() -> void:
 	var w: Node3D = game.world
@@ -39,6 +40,7 @@ func start() -> void:
 			t["cars"].append(c)
 		var hum := AudioStreamPlayer3D.new()
 		hum.stream = Soundscape.looped("engine")
+		hum.add_to_group("hum")
 		hum.unit_size = 7.0
 		hum.max_distance = 90.0
 		hum.autoplay = true
@@ -49,9 +51,22 @@ func start() -> void:
 	for s: Dictionary in w.rail:
 		game.place("rail_" + str(s["id"]), s["spot"], 3.2, func() -> String: return _prompt(s), func() -> void: await travel(s))
 
+## The ticket in your pocket: {"to": station, "paid": bool}. It stays good until it is used, also from another station.
+func ticket() -> Dictionary:
+	return GameState.city.get("ticket", {})
+
+func _station(id: String) -> Dictionary:
+	for s: Dictionary in game.world.rail:
+		if str(s["id"]) == id:
+			return s
+	return {}
+
 func _prompt(s: Dictionary) -> String:
 	if game.rides.mode != "":
 		return ""
+	var to := _station(str(ticket().get("to", "")))
+	if not to.is_empty() and not is_same(to, s):
+		return "Board the train to %s" % to["name"] if not here(s).is_empty() else "Wait for the train to %s, %d s" % [to["name"], int(due(s))]
 	return "Board the train" if not here(s).is_empty() else "Buy a ticket. Next train in %d s" % int(due(s))
 
 ## The train that stands at this station now.
@@ -89,14 +104,27 @@ func _physics_process(delta: float) -> void:
 	for t in trains:
 		_run(t, delta)
 	_crossing(delta)
+	_call()
 	if not riding.is_empty():
 		var c: Node3D = riding["cars"][1]
 		var p: CharacterBody3D = game.player
 		if cab:
 			c = riding["cars"][0]
-		p.global_position = c.global_transform * (SEAT if not cab else Vector3(0.0, 0.75, 6.75))
+		p.global_position = c.global_transform * (SEAT if not cab else Vector3(0.0, 0.55, 5.3))
 		p.model.rotation.y = c.rotation.y
 		game.rides._follow_behind(c.rotation.y + (0.9 if not cab else 0.0), delta)
+
+## Whoever waits with a ticket hears that the train is in.
+func _call() -> void:
+	if ticket().is_empty() or game.rides.mode != "" or game.busy:
+		return
+	var now := ""
+	for s: Dictionary in game.world.rail:
+		if game.player.global_position.distance_to(s["spot"]) < 25.0 and str(s["id"]) != str(ticket()["to"]) and not here(s).is_empty():
+			now = str(s["id"])
+	if now != "" and now != called:
+		game.hud.show_toast("Your train is in. Get on with E.", 4.0)
+	called = now
 
 func _run(t: Dictionary, delta: float) -> void:
 	var stops: Array = game.world.rail
@@ -221,6 +249,10 @@ func _crossing(delta: float) -> void:
 # --- Travelling --------------------------------------------------------------
 
 func travel(from: Dictionary) -> void:
+	var kept := _station(str(ticket().get("to", "")))
+	if not kept.is_empty() and not is_same(kept, from):
+		await _platform(from, kept)
+		return
 	var list: Array = game.world.rail
 	var first := list.find(from)
 	var to_list := []
@@ -242,22 +274,34 @@ func travel(from: Dictionary) -> void:
 		paid = false
 		if await game.popup.ask("The machine", "You do not have %d coins." % FARE, ["Walk, then", "Get on without a ticket"]) == 0:
 			return
+	GameState.city["ticket"] = {"to": str(to["id"]), "paid": paid}
+	await _platform(from, to)
+
+## On the platform with a ticket. Waiting on foot never holds the player: the ticket is kept, and the city goes on.
+func _platform(from: Dictionary, to: Dictionary) -> void:
 	var t := here(from)
 	if t.is_empty():
-		var pick: int = await game.popup.ask("Platform", "The next train comes in about %d seconds." % int(due(from)), ["Sit down and wait", "Stand and watch it come in"])
-		if pick == 0:
-			await game.hud.fade_to(1.0)
-			t = _bring(from)
-			PrayerClock.advance(0.05)
-			await game.hud.fade_to(0.0)
-		else:
-			var time := 0.0
-			while here(from).is_empty() and time < 260.0:
-				await get_tree().physics_frame
-				time += get_physics_process_delta_time()
-			t = here(from)
-			if t.is_empty():
-				t = _bring(from)
+		called = ""
+		var pick: int = await game.popup.ask("Platform", "The next train comes in about %d seconds. Your ticket to %s stays good until you use it." % [int(due(from)), to["name"]], ["Sit down and wait", "Stand and watch it come in", "Give the ticket back"])
+		if pick == 2:
+			if ticket().get("paid", false):
+				GameState.coins += FARE
+				GameState.stats_changed.emit()
+			GameState.city.erase("ticket")
+			return
+		if pick != 0:
+			return
+		await game.hud.fade_to(1.0)
+		t = _bring(from)
+		PrayerClock.advance(0.05)
+		await game.hud.fade_to(0.0)
+	var paid: bool = ticket().get("paid", true)
+	GameState.city.erase("ticket")
+	await _ride(t, from, to, paid)
+
+func _ride(t: Dictionary, from: Dictionary, to: Dictionary, paid: bool) -> void:
+	var list: Array = game.world.rail
+	var stops := posmod(list.find(to) - list.find(from), list.size())
 	t["dwell"] = maxf(float(t["dwell"]), 4.0)
 	_board(t)
 	game.hud.show_lines("", "Ring line to " + str(to["name"]), "E skips the ride")
@@ -272,7 +316,7 @@ func travel(from: Dictionary) -> void:
 	if not is_same(list[t["stop"]], to) or t["dwell"] <= 0.0:
 		await game.hud.fade_to(1.0)
 		_bring(to, t)
-		PrayerClock.advance(0.02 * (to_list.find(to) + 1))
+		PrayerClock.advance(0.02 * stops)
 	await _alight(to)
 	game.hud.show_toast("%s. Mind the gap." % to["name"])
 
@@ -320,17 +364,26 @@ func _leave_cab() -> void:
 
 func _alight(s: Dictionary) -> void:
 	await game.hud.fade_to(1.0)
+	if not riding.is_empty():
+		let_go()
+		game.player.global_position = s["out"]
+	await game.hud.fade_to(0.0)
+
+## Off the train at once, wherever it is.
+func let_go() -> void:
 	var p: CharacterBody3D = game.player
 	riding = {}
+	if cab:
+		cab = false
+		p.model.visible = true
+		game.hud.meter("", 0.0)
 	game.hud.hide_lines()
 	game.rides.mode = ""
-	p.global_position = s["out"]
 	Postures.release(p.model)
 	p.anim.play("idle")
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
 	p.spring_arm.spring_length = p.zoom
 	p.set_frozen(false)
-	await game.hud.fade_to(0.0)
 
 func _inspector() -> void:
 	await game.actions.wait(6.0)

@@ -36,7 +36,7 @@ func offence(id: String, sure := false) -> void:
 	if sure or randf() < 0.45:
 		fines.append({"what": k[0], "cost": k[1], "day": GameState.day})
 		game.city.phone.message("Traffic office", "%s. A fine of %d coins. Pay on your phone or at the police station within four days." % [k[0], k[1]])
-	if heat() >= 5.0 and game.rides.mode == "drive" and not asked:
+	if heat() >= 5.0 and game.rides.mode == "drive" and not asked and not game.busy:
 		asked = true
 		game._guard(pulled_over)
 
