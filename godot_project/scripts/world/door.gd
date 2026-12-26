@@ -18,6 +18,7 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 	place_id = id
 	width = opening
 	automatic = auto
+	minor = true  # Someone standing in the doorway comes first.
 	radius = 1.2 + opening * 0.25
 	var each := opening / count
 	for i in count:

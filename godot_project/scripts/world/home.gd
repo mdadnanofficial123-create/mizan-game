@@ -217,6 +217,7 @@ static func _bathroom(w: Node3D) -> void:
 	Kit.box(w, Vector3(3.74, 1.4, 0.03), Vector3(-9.0, 0.7, -19.86), tiles)
 	Kit.box(w, Vector3(3.74, 1.4, 0.03), Vector3(-9.0, 0.7, -15.87), tiles)
 	Kit.box(w, Vector3(0.03, 1.4, 3.98), Vector3(-7.14, 0.7, -17.87), tiles)
+	w.home_tap = {"seat": Vector3(-8.9, 0.05, -19.0), "stream": preload("res://scripts/world/masjid.gd").stream(w, Vector3(-8.9, 1.12, -19.6), 0.2), "women": false}
 	Furnish.put(w, "bathroomSink", Vector3(-8.9, 0.03, -19.55), 0.0, 0.7, {}, true, 0.98)
 	Kit.box(w, Vector3(0.75, 0.9, 0.03), Vector3(-8.9, 1.75, -19.84), Kit.mat(Color("d9e8ec"), 0.05))
 	Furnish.put(w, "toilet", Vector3(-7.55, 0.03, -16.45), -PI / 2.0, 0.5, {}, true, 0.8)

@@ -47,12 +47,13 @@ static func build(world: Node3D) -> void:
 	# Shop.
 	Kit.box(world, Vector3(0.7, 2.0, 1.7), Vector3(8.5, 1.0, 9.6), Kit.mat(Color("3d86b3"), 0.4), true)
 	Kit.box(world, Vector3(0.04, 1.6, 1.5), Vector3(8.87, 1.05, 9.6), Kit.mat(Color("cfe8ee"), 0.15, false, 0.35))
+	for row in 4:
+		Kit.box(world, Vector3(0.12, 0.02, 1.46), Vector3(8.92, 0.33 + row * 0.4, 9.6), Kit.mat(Color("f4f3ee")))
+		for i in 11:
+			_bottle(world, Vector3(8.93, 0.34 + row * 0.4, 8.95 + i * 0.13), [Color("e08a2e"), Color("c2453c"), Color("cfe6ee"), Color("6f9a45")][(i / 3 + row) % 4], 0.26)
 	Kit.box(world, Vector3(0.3, 0.02, 0.22), Vector3(16.1, 1.01, 10.0), Kit.mat(Color("fbf7ea")))
 	Kit.put(world, Kit.lathe([Vector2(0.09, 0), Vector2(0.09, 0.16), Vector2(0, 0.16)], 12), Kit.mat(Color("d9a441"), 0.4), Vector3(16.1, 1.0, 10.35))
 	# Masjid.
-	Kit.box(world, Vector3(1.5, 0.75, 0.35), Vector3(16.5, 0.37, -11.15), wood, true)
-	for i in 5:
-		Kit.box(world, Vector3(0.18, 0.08, 0.26), Vector3(15.95 + i * 0.27, 0.8, -11.1), Kit.mat([Color("23272c"), Color("6b452b"), Color("8d9499"), Color("3d4654"), Color("a3463f")][i]))
 	_shelf(world, Vector3(26.2, 0, -19.0), Vector3(0.4, 1.8, 1.8), wood)
 	world.props["swing"].lid = world.swings[0]
 	# Light switches.

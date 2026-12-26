@@ -9,6 +9,8 @@ const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
+const Masjid := preload("res://scripts/world/masjid.gd")
+const Shops := preload("res://scripts/world/shops.gd")
 const Districts := preload("res://scripts/world/districts.gd")
 const Traffic := preload("res://scripts/world/traffic.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
@@ -35,6 +37,8 @@ var tv := {}
 var traffic: Node3D
 ## What the minimap draws: {at, size, color}, in walking order from the ground up.
 var map_shapes: Array[Dictionary] = []
+var taps: Array[Dictionary] = []  # Wudu taps: seat, stream of water, and which side.
+var home_tap := {}
 var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop": Vector2(13, 12), "water": Vector2(23, 8.6)}
 ## Names on the full-screen map.
 var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),
@@ -44,8 +48,8 @@ var rng := RandomNumberGenerator.new()
 
 func build() -> void:
 	rng.seed = 7
-	for part: Callable in [Streets.build.bind(self), Home.build.bind(self), _masjid.bind(Vector3(19, 0, -17)), _wudu_area.bind(Vector3(9.4, 0, -15)), _shop.bind(Vector3(13, 0, 12)),
-		_water_station.bind(Vector3(23, 0, 8.6)), _park.bind(Vector3(-19.5, 0, 20)), _road_works.bind(Vector3(31, 0, 0)), Skyline.build.bind(self), Skyline.far.bind(self)]:
+	for part: Callable in [Streets.build.bind(self), Home.build.bind(self), Masjid.build.bind(self, Vector3(19, 0, -17)), Masjid.wudu_area.bind(self, Vector3(8.9, 0, -15)), Shops.shop.bind(self, Vector3(13, 0, 12)),
+		Shops.water_station.bind(self, Vector3(23, 0, 8.6)), _park.bind(Vector3(-19.5, 0, 20)), _road_works.bind(Vector3(31, 0, 0)), Skyline.build.bind(self), Skyline.far.bind(self)]:
 		var before := get_child_count()
 		part.call()
 		merge_since(before)
@@ -269,86 +273,6 @@ func _road_works(c: Vector3) -> void:
 		Kit.put(self, Kit.lathe([Vector2(0.24, 0), Vector2(0.2, 0.05), Vector2(0.04, 0.6), Vector2(0, 0.6)], 10), Kit.mat(Color("e8762c")), c + p)
 
 # --- Masjid ------------------------------------------------------------------
-
-func _masjid(c: Vector3) -> void:
-	var m := Kit.mat(Color("f0ece3"))
-	var h := 4.6
-	var hx := 7.5
-	var hz := 5.5
-	_wall(c + Vector3(-hx, 0, -hz), c + Vector3(hx, 0, -hz), h, m)
-	_wall(c + Vector3(-hx, 0, -hz), c + Vector3(-hx, 0, hz), h, m)
-	_wall(c + Vector3(hx, 0, -hz), c + Vector3(hx, 0, hz), h, m)
-	_wall(c + Vector3(-hx, 0, hz), c + Vector3(hx, 0, hz), h, m, [Vector2(1.4, 2.6), Vector2(6.0, 3.0), Vector2(11.0, 2.6)], 0.3, 3.2)
-	Kit.box(self, Vector3(hx * 2 + 0.8, 0.3, hz * 2 + 0.8), c + Vector3(0, h + 0.15, 0), m, true)
-	_flat(Vector2(hx * 2, hz * 2), c, Color("7c2f3d"), 0.04)
-	for i in 6:
-		_flat(Vector2(hx * 2 - 0.6, 0.08), c + Vector3(0, 0, -4.4 + i * 1.35), GOLD, 0.048)
-	Kit.box(self, Vector3(1.8, 2.8, 0.1), c + Vector3(0, 1.4, -hz + 0.18), Kit.mat(TILE, 0.45))
-	var dome := []
-	for i in 13:
-		var a := i / 12.0 * PI / 2.0
-		dome.append(Vector2(3.0 * cos(a), 0.6 + 2.7 * sin(a)))
-	dome[12] = Vector2(0, 3.3)
-	Kit.put(self, Kit.lathe([Vector2(3.0, 0), Vector2(3.0, 0.6)], 28), m, c + Vector3(0, h + 0.3, 0))
-	Kit.put(self, Kit.lathe(dome, 28), Kit.mat(TILE, 0.45), c + Vector3(0, h + 0.3, 0))
-	Kit.crescent(self, c + Vector3(0, h + 4.1, 0), 0.32, Kit.mat(GOLD, 0.3))
-	var t := c + Vector3(hx + 2.2, 0, hz - 1.2)
-	Kit.box(self, Vector3(2.0, 13.0, 2.0), t + Vector3(0, 6.5, 0), m, true)
-	Kit.box(self, Vector3(2.6, 0.3, 2.6), t + Vector3(0, 10.6, 0), Kit.mat(TILE, 0.45))
-	Kit.put(self, Kit.lathe([Vector2(1.1, 0), Vector2(0.8, 1.2), Vector2(0, 2.4)], 12), Kit.mat(TILE, 0.45), t + Vector3(0, 13, 0))
-	_room_light("light_masjid", c + Vector3(-3.6, 3.4, 0), 9.0, 0.7)
-	_room_light("light_masjid", c + Vector3(3.6, 3.4, 0), 9.0, 0.7)
-	rooms.append(Rect2(c.x - hx, c.z - hz, hx * 2, hz * 2))
-	var b := c + Vector3(-4.6, 0, hz + 1.4)
-	b.x = 12.0
-	Kit.box(self, Vector3(0.5, 1.0, 0.4), b + Vector3(0, 0.5, 0), Kit.mat(Color("3f6f8c")), true)
-	_place("sadaqah", b, 1.5, 1.7)
-	_place("carpet", c + Vector3(0, 0.05, 0.6), 4.2, 2.3)
-
-## A row of taps under a canopy, against the west wall of the masjid.
-func _wudu_area(c: Vector3) -> void:
-	Kit.box(self, Vector3(0.25, 1.5, 6.4), c + Vector3(1.5, 0.75, 0), Kit.mat(TILE, 0.45), true)
-	Kit.box(self, Vector3(3.2, 0.12, 6.8), c + Vector3(0.2, 2.7, 0), Kit.mat(CONCRETE))
-	_flat(Vector2(0.8, 6.4), c + Vector3(0.95, 0, 0), Color("7fa9b3"), 0.03)
-	for i in 5:
-		var p := c + Vector3(1.3, 0.85, -2.5 + i * 1.25)
-		Kit.limb(self, p, p + Vector3(-0.22, 0, 0), 0.03, 0.025, Kit.mat(Color("c9ced2"), 0.25), 6)
-		Kit.box(self, Vector3(0.4, 0.4, 0.4), c + Vector3(0.35, 0.2, -2.5 + i * 1.25), Kit.mat(CONCRETE))
-	for z: float in [-3.2, 3.2]:
-		Kit.limb(self, c + Vector3(-1.2, 0, z), c + Vector3(-1.2, 2.7, z), 0.06, 0.06, Kit.mat(CONCRETE), 8)
-	_lamp(c + Vector3(0, 2.4, 0), 1.3, 6.0)
-	_place("wudu_area", c + Vector3(-0.3, 0, 0), 2.4, 2.0)
-
-# --- Shop, water and park ----------------------------------------------------
-
-func _shop(c: Vector3) -> void:
-	var m := Kit.mat(Color("ddd3c0"))
-	var h := 3.4
-	_wall(c + Vector3(-5, 0, -4.5), c + Vector3(5, 0, -4.5), h, m, [Vector2(0.6, 2.6), Vector2(4.0, 2.0), Vector2(6.8, 2.6)], 0.25, 2.6)
-	for x: float in [-3.1, 3.1]:
-		Kit.box(self, Vector3(2.6, 0.7, 0.25), c + Vector3(x, 0.35, -4.5), m, true)
-		Kit.block(self, Vector3(2.6, 2.6, 0.1), c + Vector3(x, 1.3, -4.5))
-	_wall(c + Vector3(-5, 0, 4.5), c + Vector3(5, 0, 4.5), h, m)
-	_wall(c + Vector3(-5, 0, -4.5), c + Vector3(-5, 0, 4.5), h, m)
-	_wall(c + Vector3(5, 0, -4.5), c + Vector3(5, 0, 4.5), h, m)
-	_flat(Vector2(10, 9), c, Color("cfd0cb"), 0.03)
-	Kit.box(self, Vector3(10.4, 0.2, 9.4), c + Vector3(0, h + 0.1, 0), m, true)
-	_block(c + Vector3(0, h + 0.2, 0), Vector3(10.2, 6.2, 9.2), Color("cbb79c"), false)
-	Kit.box(self, Vector3(9.6, 0.7, 0.2), c + Vector3(0, 3.0, -4.75), Kit.mat(Color("2f7d4f")))
-	Kit.box(self, Vector3(0.8, 1.0, 3.2), c + Vector3(3.2, 0.5, -0.6), Kit.mat(WOOD), true)
-	for z: float in [1.4, 4.0]:
-		Kit.box(self, Vector3(6.0, 1.9, 0.6), c + Vector3(-1.4, 0.95, z), Kit.mat(Color("8d9499")), true)
-	_room_light("light_shop", c + Vector3(0, 2.8, -1), 9.0)
-	rooms.append(Rect2(c.x - 5, c.z - 4.5, 10, 9))
-	_place("shop", c + Vector3(1.8, 0, -0.6), 1.6, 1.9)
-	_place("cat_food", c + Vector3(-3.4, 0, 0.3), 1.6, 2.3)
-
-func _water_station(c: Vector3) -> void:
-	Kit.box(self, Vector3(2.4, 2.3, 1.1), c + Vector3(0, 1.15, 0.7), Kit.mat(Color("3d86b3")), true)
-	Kit.box(self, Vector3(2.0, 0.7, 0.06), c + Vector3(0, 1.75, 0.12), Kit.mat(PAINT))
-	Kit.box(self, Vector3(2.8, 0.12, 2.2), c + Vector3(0, 2.4, 0.2), Kit.mat(CONCRETE))
-	_lamp(c + Vector3(0, 2.2, -0.4), 1.2, 6.0)
-	_place("water_station", c + Vector3(0, 0, -0.6), 1.9, 2.1)
 
 func _park(c: Vector3) -> void:
 	_flat(Vector2(26, 26), c, GRASS, 0.02)

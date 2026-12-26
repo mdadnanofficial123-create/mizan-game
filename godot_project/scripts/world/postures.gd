@@ -17,18 +17,32 @@ const TABLE := {
 		"upper": Vector3(0.12, -0.95, 0.3), "fore": Vector3(-0.12, -0.3, 0.95)},
 	"cycle": {"hip": "saddle", "thigh": Vector3(0.1, -0.5, 0.8), "shin": Vector3(0, -1, -0.1), "foot": Vector3(0, -0.4, 1),
 		"upper": Vector3(0.18, -0.75, 0.6), "fore": Vector3(0.0, -0.1, 1), "torso": 14.0, "head": 4.0},
+	# Wudu. The base pose (seated or standing) gives the legs. "_r" sets the right arm by itself.
+	"w_hands": {"torso": 14.0, "upper": Vector3(0.05, -0.75, 0.6), "fore": Vector3(-0.35, -0.05, 0.95)},
+	"w_mouth": {"torso": 14.0, "head": 20.0, "upper": Vector3(0.05, -0.75, 0.6), "fore": Vector3(-0.35, -0.05, 0.95), "upper_r": Vector3(-0.15, -0.55, 0.8), "fore_r": Vector3(0.45, 0.85, -0.1)},
+	"w_face": {"torso": 14.0, "head": 24.0, "upper": Vector3(0.3, -0.35, 0.85), "fore": Vector3(-0.6, 0.8, -0.15)},
+	"w_right": {"torso": 10.0, "head": 24.0, "upper": Vector3(-0.1, -0.7, 0.7), "fore": Vector3(-0.8, 0.15, 0.55), "upper_r": Vector3(-0.1, -0.6, 0.75), "fore_r": Vector3(0.05, 0.25, 0.97)},
+	"w_left": {"torso": 10.0, "head": 24.0, "upper": Vector3(0.1, -0.6, 0.75), "fore": Vector3(-0.05, 0.25, 0.97), "upper_r": Vector3(0.1, -0.7, 0.7), "fore_r": Vector3(0.8, 0.15, 0.55)},
+	"w_head": {"head": 8.0, "upper": Vector3(0.75, 0.35, 0.45), "fore": Vector3(-0.7, 0.7, -0.1)},
+	"w_foot_right": {"torso": 62.0, "head": 58.0, "upper": Vector3(-0.15, -0.95, 0.3), "fore": Vector3(-0.35, -0.9, 0.15), "upper_r": Vector3(0.0, -0.95, 0.25), "fore_r": Vector3(0.0, -0.95, 0.2)},
+	"w_foot_left": {"torso": 62.0, "head": 58.0, "upper": Vector3(0.0, -0.95, 0.25), "fore": Vector3(0.0, -0.95, 0.2), "upper_r": Vector3(0.15, -0.95, 0.3), "fore_r": Vector3(0.35, -0.9, 0.15)},
+	"w_dua": {"head": -12.0, "upper": Vector3(0.15, -0.75, 0.6), "fore": Vector3(-0.2, 0.6, 0.75)},
 	"salam_right": {"base": "sit", "turn": -62.0},
 	"salam_left": {"base": "sit", "turn": 62.0},
 	"dua": {"base": "sit", "head": 14.0, "upper": Vector3(0.12, -0.9, 0.4), "fore": Vector3(-0.22, 0.45, 0.85)},
 	"cradle": {"head": 24.0, "upper": Vector3(0.18, -0.95, 0.28), "fore": Vector3(-0.72, 0.12, 0.7)},
 }
 
-static func apply(model: Node3D, pose_name: String, seconds := 0.7) -> void:
+static func apply(model: Node3D, pose_name: String, seconds := 0.7, base := "") -> void:
 	var sk := Look.skeleton_of(model)
 	var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player:
 		player.stop(true)
 	var spec: Dictionary = TABLE[pose_name].duplicate()
+	if base != "":
+		for key: String in TABLE[base]:
+			if key in ["hip", "thigh", "shin", "foot"]:
+				spec[key] = TABLE[base][key]
 	if spec.has("base"):
 		spec.merge(TABLE[spec["base"]])
 	var pitch: float = spec.get("torso", 0.0)
@@ -47,7 +61,9 @@ static func apply(model: Node3D, pose_name: String, seconds := 0.7) -> void:
 			var key: String = {"upper_arm": "upper", "forearm": "fore", "thigh": "thigh", "shin": "shin", "foot": "foot"}.get(n.get_slice(".", 0), "")
 			if key != "" and spec.has(key):
 				var dir: Vector3 = spec[key]
-				if n.ends_with("R"):
+				if n.ends_with("R") and spec.has(key + "_r"):
+					dir = spec[key + "_r"]
+				elif n.ends_with("R"):
 					dir.x = -dir.x
 				g = Basis(Quaternion(rest.y.normalized(), dir.normalized())) * rest
 			elif key in ["upper", "fore"]:

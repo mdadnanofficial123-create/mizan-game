@@ -44,6 +44,7 @@ static func _garden_street(w: Node3D) -> void:
 	for p: Vector3 in [Vector3(-68, 0, -66), Vector3(-59, 0, -61), Vector3(-66, 0, -60)]:
 		w._tree(p, 3.4)
 	w._bench(Vector3(-63, 0, -66), 0)
+	w._place("garden", Vector3(-64, 0, -45.0), 1.9, 2.4)
 	# Washing hung between two posts.
 	for x: float in [-66.0, -60.0]:
 		Kit.limb(w, Vector3(x, 0, -69), Vector3(x, 2.1, -69), 0.04, 0.04, Kit.mat(Color("6f4d34")), 6)

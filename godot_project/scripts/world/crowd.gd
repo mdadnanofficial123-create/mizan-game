@@ -286,7 +286,10 @@ func _to_masjid(n: Node3D, seat: Vector3) -> Array:
 	if n.crossing == null and n.global_position.distance_to(from) > 0.6:
 		points.append([from, null])
 	points.append_array(paths.route(from, Vector3(19, 0, -5)))
-	points.append_array([[Vector3(19.6, 0, -9.6), null], [Vector3(19.6, 0.05, -12.6), null], [Vector3(seat.x, 0.05, seat.z + (0.9 if n.get_meta("female") else 0.6)), null], [seat, null]])
+	points.append_array([[Vector3(19.6, 0, -9.6), null], [Vector3(19.6, 0.05, -12.6), null]])
+	if not n.get_meta("female"):
+		points.append_array([[Vector3(19.5, 0.05, -14.2), null], [Vector3(19.5, 0.05, -15.9), null]])
+	points.append([seat, null])
 	return points
 
 ## Prays together once enough people have come, unless the player is leading a prayer there now.
@@ -331,7 +334,8 @@ func _leave_masjid() -> void:
 		n.home_yaw = 0.0
 		if not n.route.is_empty():
 			continue
-		var out := [[Vector3(n.position.x, 0.05, -12.8), null], [Vector3(18.4, 0.05, -12.4), null], [Vector3(18.4, 0, -9.6), null], [Vector3(19, 0, -5), null]]
+		var out := [] if n.get_meta("female") else [[Vector3(18.5, 0.05, -15.8), null], [Vector3(18.5, 0.05, -14.2), null]]
+		out.append_array([[Vector3(18.4, 0.05, -12.4), null], [Vector3(18.4, 0, -9.6), null], [Vector3(19, 0, -5), null]])
 		out.append_array(paths.route(Vector3(19, 0, -5), paths.corner(rng.randi() % paths.corners.size())))
 		n.go(out)
 

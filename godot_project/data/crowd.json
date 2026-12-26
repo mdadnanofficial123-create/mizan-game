@@ -66,8 +66,8 @@
     {"type": "grandmother", "pos": [-19.3, 0, 11.35], "yaw": 0, "pose": "bench", "from": 8, "to": 18},
     {"type": "student", "pos": [20.3, 0, 51.15], "yaw": 0, "pose": "bench", "from": 8, "to": 20},
     {"type": "man", "pos": [-20.3, 0, 98.45], "yaw": 180, "pose": "bench", "from": 7, "to": 21},
-    {"type": "boy", "pos": [-68, 0, 63], "yaw": 60, "from": 8, "to": 19},
-    {"type": "boy", "pos": [-62, 0, 68], "yaw": 220, "from": 8, "to": 19},
-    {"type": "boy", "pos": [-57, 0, 62], "yaw": 280, "from": 8, "to": 19}
+    {"type": "boy", "pos": [-68, 0, 63], "yaw": 60, "from": 8, "to": 19, "plays": true},
+    {"type": "boy", "pos": [-62, 0, 68], "yaw": 220, "from": 8, "to": 19, "plays": true},
+    {"type": "boy", "pos": [-57, 0, 62], "yaw": 280, "from": 8, "to": 19, "plays": true}
   ]
 }

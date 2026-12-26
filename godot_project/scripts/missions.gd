@@ -109,6 +109,9 @@ static func carried_mesh(item: String) -> Node3D:
 		"sack":
 			Kit.blob(n, Vector3.ZERO, Vector3(0.2, 0.24, 0.15), Kit.mat(Color("cdb084")), 9, 0.05)
 			Kit.limb(n, Vector3(0, 0.2, 0), Vector3(0, 0.3, 0), 0.05, 0.08, Kit.mat(Color("cdb084")), 7)
+		"parcel":
+			Kit.box(n, Vector3(0.32, 0.24, 0.24), Vector3.ZERO, Kit.mat(Color("b58d5c")))
+			Kit.box(n, Vector3(0.05, 0.245, 0.245), Vector3.ZERO, Kit.mat(Color("e9dcc6")))
 		"bread":
 			Kit.blob(n, Vector3.ZERO, Vector3(0.15, 0.035, 0.15), Kit.mat(Color("d39a55")), 11)
 		"cat_food":

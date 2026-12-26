@@ -5,6 +5,10 @@ extends Node3D
 const World := preload("res://scripts/world/city_world.gd")
 const DayLight := preload("res://scripts/world/day_light.gd")
 const Npc := preload("res://scripts/npc.gd")
+const Wudu := preload("res://scripts/wudu.gd")
+const Errands := preload("res://scripts/errands.gd")
+const Cat := preload("res://scripts/world/cat.gd")
+const Football := preload("res://scripts/world/football.gd")
 const Rides := preload("res://scripts/rides.gd")
 const Clothes := preload("res://scripts/clothes.gd")
 const Crowd := preload("res://scripts/world/crowd.gd")
@@ -31,6 +35,8 @@ var people := {}
 var crowd: Node3D
 var rides: Node3D
 var clothes: Node
+var errands: Node
+var football: Area3D
 var markers := {}
 var spots := {}
 var carried: Node3D
@@ -63,6 +69,10 @@ func _ready() -> void:
 	crowd.setup(world, player, people)
 	crowd.greeter.prompt_source = func() -> String: return "" if busy or crowd.nearby == null else "Say salam"
 	crowd.greeter.used.connect(func(_s: Area3D) -> void: _guard(crowd.greet.bind(self)))
+	errands = Errands.new()
+	errands.game = self
+	add_child(errands)
+	_park_life()
 	hud.setup_map(world, player, people, goals)
 	clothes = Clothes.new()
 	clothes.game = self
@@ -136,6 +146,24 @@ func _objects() -> void:
 	for id: String in world.doors:
 		world.doors[id].moved.connect(sound.play.bind("door"))
 
+## Cats, and the football on the pitch.
+func _park_life() -> void:
+	for c: Array in [[Vector3(-27, 0.03, 13.6), "d98a45", "b5642e"], [Vector3(-25.2, 0.03, 17.0), "3a3a3e", "f1eee6"], [Vector3(-32.5, 0.03, 70), "b9b2a6", "7a746a"], [Vector3(56, 0.03, 16), "f1eee6", "d98a45"]]:
+		var cat := Cat.new()
+		cat.setup(c[0], Color(c[1]), Color(c[2]))
+		cat.used.connect(func(_s: Area3D) -> void:
+			player.act("pick_up")
+			cat.stroke(hud))
+		add_child(cat)
+	football = Football.new()
+	add_child(football)
+	football.setup(player, crowd.strangers.filter(func(n: Node3D) -> bool: return n.get_meta("post", {}).get("plays", false)))
+	football.used.connect(func(_s: Area3D) -> void:
+		player.act("interact")
+		var ahead := Vector3(sin(player.yaw + PI), 0, cos(player.yaw + PI))
+		football.kick(ahead, 13.0, 3.0))
+	football.scored.connect(func() -> void: hud.show_toast("Goal!"))
+
 ## Everyone the traffic must stop for: [position, radius].
 func _road_users() -> Array:
 	if rides.mode in ["bus", "lift"]:
@@ -145,6 +173,8 @@ func _road_users() -> Array:
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:
 	var active: Array = missions.active_places()
+	if not errands.active.is_empty():
+		active.append(errands.active["to"])
 	if not PrayerClock.due().is_empty():
 		active.append_array(["carpet", "home_mat"] if GameState.wudu else ["wudu_area"])
 	elif PrayerClock.is_bedtime():
@@ -204,6 +234,10 @@ func _prompt_for(id: String) -> String:
 		if not people[id].visible:
 			return ""
 		return "Talk to " + str(people[id].data["name"])
+	if not errands.active.is_empty() and errands.active["to"] == id:
+		return "Hand over the parcel"
+	if id == "shop" and PrayerClock.hour >= 6.0 and PrayerClock.hour < 22.0:
+		return "Talk to the shopkeeper"
 	if id.begins_with("stop_"):
 		return "Take the bus" if rides.mode == "" else ""
 	match id:
@@ -241,6 +275,10 @@ func _use(id: String, spot: Area3D) -> void:
 		await _talk(id)
 	elif id == "wudu_area" and GameState.wudu_learned and not GameState.wudu:
 		await _wudu()
+	elif not errands.active.is_empty() and errands.active["to"] == id:
+		await errands.deliver()
+	elif id == "shop":
+		await errands.talk()
 	elif id.begins_with("stop_"):
 		await rides.take_bus(id)
 	elif id == "bench":
@@ -288,14 +326,7 @@ func _speak(id: String, n: Node3D) -> void:
 	await popup.ask(n.data["name"], "\"" + step + "\"", ["As-salamu alaykum"])
 
 func _wudu() -> void:
-	player.set_frozen(true)
-	sound.play("water")
-	for line: String in ["Bismillah", "Hands, mouth and nose", "Face, and arms to the elbows", "Head and ears", "Feet to the ankles"]:
-		player.act("interact")
-		hud.show_lines("", line, "")
-		await get_tree().create_timer(0.75).timeout
-	hud.hide_lines()
-	player.set_frozen(false)
+	await Wudu.perform(self, clothes.at_home())
 	GameState.wudu = true
 	hud.show_toast("Your wudu is complete.")
 	hud.refresh_tasks()
@@ -413,6 +444,7 @@ func begin_day() -> void:
 	hud.fade.modulate.a = 1.0
 	GameState.save_game()
 	rides.park_all()
+	errands.drop()
 	player.global_position = world.spawn
 	player.model.rotation.y = 0.6
 	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))

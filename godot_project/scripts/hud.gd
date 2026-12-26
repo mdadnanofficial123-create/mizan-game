@@ -220,6 +220,8 @@ func refresh_tasks() -> void:
 	for t: Dictionary in ChapterManager.open_missions():
 		if not t["completed"]:
 			list.append([t["title"], missions.call("hint", t) if missions else str(t.get("hint", "")), false])
+	if missions and missions.game.errands and not missions.game.errands.active.is_empty():
+		list.append([missions.game.errands.active["title"], missions.game.errands.active["hint"], false])
 	if list.is_empty() and GameState.explore:
 		list.append(["Explore the city", "Walk, ride, drive or take the bus", false])
 	elif list.is_empty():

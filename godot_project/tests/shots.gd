@@ -124,6 +124,27 @@ func _initialize() -> void:
 		quit()
 		return
 	g.hud.visible = false
+	if group == "faith":
+		g.hud.visible = false
+		for v: Array in [["f_front", Vector3(17.5, 2.0, -3.4), Vector3(19, 2.6, -14)], ["f_hall", Vector3(19.6, 2.1, -12.2), Vector3(19, 1.7, -22)], ["f_mihrab", Vector3(17.2, 1.6, -18.2), Vector3(20.2, 1.5, -22)], ["f_wudu", Vector3(6.0, 2.0, -10.6), Vector3(9.8, 0.9, -15)],
+			["f_shop", Vector3(9.0, 2.2, 8.2), Vector3(14, 0.9, 13)], ["f_counter", Vector3(13.4, 1.7, 10.6), Vector3(17.2, 1.2, 11.6)], ["f_station", Vector3(20.6, 1.7, 5.4), Vector3(23, 1.1, 9)], ["f_cat", Vector3(-26.0, 0.6, 14.8), Vector3(-27, 0.15, 13.6)]]:
+			look(v[1], v[2])
+			await wait(0.4)
+			await snap(v[0])
+		cam.current = false
+		g.player.get_node("SpringArm3D/Camera3D").current = true
+		g.player.global_position = Vector3(7.8, 0.1, -14)
+		gs.wudu_learned = true
+		g.hud.visible = true
+		g.hud.toast_box.hide()
+		g._guard(g._wudu)
+		await wait(0.9)
+		await snap("w_1")
+		for s: Array in [[2.4, "w_2"], [2.1, "w_3"], [2.1, "w_4"], [4.0, "w_5"], [1.3, "w_6"]]:
+			await wait(s[0])
+			await snap(s[1])
+		quit()
+		return
 	if group == "rides":
 		cam.current = false
 		g.player.get_node("SpringArm3D/Camera3D").current = true

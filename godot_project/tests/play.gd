@@ -86,11 +86,16 @@ func use(id: String) -> bool:
 	var away: Vector3 = Vector3(0, 0, 0) - spot.position
 	away.y = 0
 	g.player.global_position = spot.position + away.normalized() * 0.75 + Vector3(0, 0.15, 0)
+	var sides := [g.player.global_position]
 	if id in ["mother", "father", "grandfather", "yusuf", "worker"]:
-		g.player.global_position = spot.position + Vector3(0.6, 0.15, 0.6)
-	g.player.velocity = Vector3.ZERO
-	for i in 8:
-		await physics_frame
+		sides = [Vector3(0.6, 0.15, 0.6), Vector3(-0.6, 0.15, 0.6), Vector3(0.6, 0.15, -0.6), Vector3(-0.6, 0.15, -0.6)]
+	for side: Vector3 in sides:
+		g.player.global_position = side if sides.size() == 1 else spot.position + side
+		g.player.velocity = Vector3.ZERO
+		for i in 8:
+			await physics_frame
+		if g.player.focus and g.player.focus.place_id == id:
+			break
 	if g.player.focus == null or g.player.focus.place_id != id:
 		check(false, "reach %s (focus %s)" % [id, g.player.focus.place_id if g.player.focus else "none"])
 		return false
@@ -132,7 +137,7 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive"] else 16.0
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life"] else 16.0
 	if plan == "start":
 		await start()
 		gs.clear_save()
@@ -152,6 +157,7 @@ func _initialize() -> void:
 		"rides": await rides()
 		"drive": await drive()
 		"clothes": await clothes()
+		"life": await park_life()
 		"save": await saves()
 		_: await life()
 	gs.clear_save()
@@ -253,7 +259,7 @@ func walk() -> void:
 func objects() -> void:
 	var g := current_scene
 	await settle()
-	gs.coins = 1
+	gs.coins = 10
 	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
 	clock.running = false
 	clock.hour = 9.0
@@ -300,7 +306,7 @@ func objects() -> void:
 			"light", "switch", "open": worked = p.on != was
 			"wudu": worked = true
 			"rest": worked = clock.hour > hour
-			"buy": worked = gs.coins == coins - 1
+			"buy": worked = gs.coins == coins - int(p.info["price"])
 			"swing": worked = true
 			"wardrobe": worked = g.hud.toast_box.visible
 		check(worked, "%s (%s) works" % [id, kind])
@@ -491,6 +497,65 @@ func clothes() -> void:
 	await wait(1.0)
 	await tap(KEY_C)
 	check(gs.head_on, "and stays on outside")
+
+## Wudu with its eight parts, an errand for the shop, cats and football.
+func park_life() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	gs.wudu_learned = true
+	for place: String in ["taps", "home"]:
+		gs.wudu = false
+		p.global_position = g.world.places["wudu_area"]["pos"] + Vector3(-0.5, 0.1, 0) if place == "taps" else Vector3(-8.9, 0.1, -18.2)
+		await wait(0.3)
+		g._guard(g._wudu)
+		await wait(1.0)
+		var tap: Dictionary = g.world.taps[2] if place == "taps" else g.world.home_tap
+		check(tap["stream"].visible and p.frozen and p.global_position.distance_to(tap["seat"]) < 0.3, place + ": water runs and you sit or stand at it")
+		var time := 1.0
+		while g.busy and time < 40.0:
+			await wait(0.2)
+			time += 0.2
+		check(gs.wudu and not p.frozen and not tap["stream"].visible and time > 8.0 and time < 25.0, "%s: wudu takes %.0f s" % [place, time])
+	# An errand.
+	clock.hour = 9.0
+	p.global_position = g.world.places["shop"]["pos"] + Vector3(-0.3, 0.1, 0)
+	await wait(0.3)
+	check(p.focus_prompt == "Talk to the shopkeeper", "the shopkeeper can be reached (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await pick("I will take it")
+	check(not g.errands.active.is_empty() and g.errands.active["to"] in g.goals(), "the errand is on the map")
+	var coins: int = gs.coins
+	p.global_position = g.world.places[g.errands.active["to"]]["pos"] + Vector3(0, 0.1, 0.4)
+	await wait(0.3)
+	check(p.focus_prompt == "Hand over the parcel", "the parcel can be handed over")
+	await tap(KEY_E)
+	await settle()
+	await wait(0.2)
+	check(gs.coins >= coins + 2 and g.errands.done_today() and g.carried == null, "it pays once a day")
+	# A cat.
+	var cat: Node3D = get_nodes_in_group("interactable").filter(func(n: Node3D) -> bool: return n.place_id == "cat")[0]
+	p.global_position = cat.global_position + Vector3(0.4, 0.1, 0.2)
+	await wait(0.3)
+	g.hud.toast_box.hide()
+	await tap(KEY_E)
+	check(p.focus == cat and g.hud.toast_box.visible, "a cat can be stroked")
+	# Football.
+	p.global_position = g.football.MIDDLE + Vector3(3, 0.1, 5)
+	var far := 0.0
+	for i in 900:
+		await physics_frame
+		far = maxf(far, g.football.position.distance_to(g.football.MIDDLE))
+	check(far > 4.0, "the boys play (ball went %.0f m)" % far)
+	g.football.mates = []
+	g.football.centre_ball()
+	g.football.position += Vector3(8, 0, 0)
+	p.global_position = g.football.position + Vector3(-0.8, 0, 0)
+	p.yaw = -PI / 2
+	await wait(0.2)
+	var goals: int = g.football.goals
+	await tap(KEY_E)
+	await wait(1.6)
+	check(g.football.goals == goals + 1, "a shot goes in")
 
 ## No wall, tree or post stands where people walk.
 func paths() -> void:

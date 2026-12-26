@@ -3,9 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 26 December 2026
 
 NOW
-Phase 1 of 8 (modern world), steps 1 to 9 of 13 finished. The plan grew on 26 December 2026:
+Phase 1 of 8 (modern world), steps 1 to 11 of 13 finished. The plan grew on 26 December 2026:
 a furnished home, walking people, a bigger map, traffic on all roads, vehicles to use, clothes.
-Next: step 10. Masjid and wudu area
+Next: step 12. Story text, menu and birth scene
 Waiting for: nothing. The user approved doing as many steps as possible in one go.
 
 THE GAME
@@ -35,8 +35,8 @@ PHASE 1 STEPS
 [x] 7. Traffic on every main road
 [x] 8. Bicycle, bus and car to use, and Explore mode
 [x] 9. Clothes and wardrobe
-[ ] 10. Masjid and wudu area
-[ ] 11. Shop, water station, park and market
+[x] 10. Masjid and wudu area
+[x] 11. Shop, water station, park and market
 [ ] 12. Story text, menu and birth scene
 [ ] 13. Testing and clean-up, then you play it
 
@@ -50,15 +50,17 @@ WHAT WORKS TODAY
 - A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
   the city, in the menu, is a free walk as an adult without missions or saving.
 - Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
-- Home, masjid and shop you can walk into, wudu taps, water station, park and road works.
-  These are still plain shapes.
+- Masjid with mihrab, minbar, women's area and shoe racks. Wudu has a pose and running water for each
+  of its eight parts, at the taps or at the basin at home.
+- Shop with full shelves, a market, an ice cream kiosk, cats to stroke, football with the boys in
+  City Park, and one paid errand a day.
 - City hum, birds, passing cars and door sounds, all made in code.
 - Life stages come from data, saves have a version, and every choice is remembered with
   who it affected. Saves from the desert version still open.
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
-- 5 working doors and 22 objects to use at home, in the shop, masjid and park.
-- All twelve test bots pass. 206 to 261 frames per second at 1080p on the main computer.
+- 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
+- All thirteen test bots pass. 206 to 261 frames per second at 1080p on the main computer.
 - Not yet played through by a person.
 
 KNOWN GAPS
@@ -69,7 +71,9 @@ KNOWN GAPS
 - Character models are very simple (phase 2).
 - The title menu still has the old boxed style (step 12).
 - Doors go back to closed or open as built when the game is loaded. They are not saved.
-- Wudu is one repeated hand movement, and only one rak'ah is shown (phase 2).
+- Only one rak'ah of each prayer is shown (phase 2).
+- The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
+  knowledge, with the rest.
 - The beard rule in the menu does nothing until phase 5.
 
 DECISIONS MADE
@@ -119,3 +123,5 @@ HISTORY
 26 Dec 2026     Phase 1 step 5: 28 walkers and 19 people at work or resting, family on daily routines, prayer after the adhan.
 26 Dec 2026     Phase 1 step 8: bicycle, bus, lifts from Father, a car for adults, and Explore mode.
 26 Dec 2026     Phase 1 step 9: clothes: cap and scarf on C, four outfits each, remarks from people.
+26 Dec 2026     Phase 1 step 10: detailed masjid, and wudu with running water and eight poses.
+26 Dec 2026     Phase 1 step 11: stocked shop, market, cats, football and paid errands.

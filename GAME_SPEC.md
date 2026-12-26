@@ -49,6 +49,8 @@ All paths are inside `godot_project/`.
 | Road grid, streets, traffic | `scripts/world/roads.gd`, `streets.gd`, `traffic.gd`, `car.gd` (same folder) |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
 | Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
+| Masjid, wudu area, wudu | `scripts/world/masjid.gd`, `scripts/wudu.gd` |
+| Shop, errands, cats, football | `scripts/world/shops.gd`, `scripts/errands.gd`, `data/errands.json`, `scripts/world/cat.gd`, `football.gd` |
 | Clothes | `data/outfits.json`, `scripts/clothes.gd`, `scripts/world/character_look.gd` |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
@@ -88,7 +90,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive` or `clothes`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes` or `life`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

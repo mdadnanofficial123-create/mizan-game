@@ -1,0 +1,12 @@
+{
+  "errands": [
+    {"id": "groceries", "to": "garden", "who": "Umm Salih", "coins": 2, "hint": "Take the bag to Garden Street", "title": "Groceries for Umm Salih",
+      "ask": "Umm Salih on Garden Street cannot manage her stairs this week. Will you carry her bag over?", "thanks": "All the way here with that? May Allah lighten every load you ever carry."},
+    {"id": "tea", "to": "fuel", "who": "Station attendant", "coins": 2, "hint": "Take the tea to the fuel station", "title": "Tea for the fuel station",
+      "ask": "The man at the fuel station has run out of tea, and it is making him miserable. Can you take him this?", "thanks": "You have saved a life. Mine. JazakAllahu khayran."},
+    {"id": "books", "to": "library", "who": "Librarian", "coins": 3, "hint": "Take the parcel to the library", "title": "A parcel for the library",
+      "ask": "This came here by mistake. It is for the library. Heavy, so I will pay a little more.", "thanks": "At last! I have had eleven people ask for this book. You may be the first to borrow it."},
+    {"id": "clinic", "to": "clinic", "who": "Nurse Huda", "coins": 2, "hint": "Take the box to the clinic", "title": "Dates for the clinic",
+      "ask": "Dates for the night nurses at the clinic. A gift, so there is no bill to collect.", "thanks": "For us? Tell him we will remember him in our dua. And you as well."}
+  ]
+}

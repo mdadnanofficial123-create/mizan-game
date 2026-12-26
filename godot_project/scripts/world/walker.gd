@@ -100,8 +100,8 @@ func step(delta: float) -> void:
 	if speed > 0.15:
 		if move.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), minf(1.0, delta * 7.0))
-		play("walk")
-		anim.speed_scale = clampf(speed / 1.7, 0.45, 1.4)
+		play("run" if speed > 2.3 else "walk")
+		anim.speed_scale = clampf(speed / (3.2 if speed > 2.3 else 1.7), 0.45, 1.4)
 	else:
 		play("idle")
 		anim.speed_scale = 1.0
