@@ -383,5 +383,16 @@
     "id": "tex_leaf_fir",
     "export_path": "godot_project/assets/textures/leaf_fir.png",
     "notes": "Own work, made by tools/make_leaves.py"
+  },
+  {
+    "id": "building_pieces",
+    "blender_name": "0_near ... lived_far",
+    "export_path": "godot_project/assets/ready/building/pieces.glb",
+    "dimensions_m": [
+      1.4,
+      1.5,
+      0.3
+    ],
+    "notes": "Windows, balconies, coolers and flower boxes of all houses. Made with tools/blender/pieces.py, source tools/blender/pieces.blend. Own work"
   }
 ]

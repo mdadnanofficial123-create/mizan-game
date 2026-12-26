@@ -16,6 +16,11 @@ const SHAPES := {
 	"house": ["L_back", "loggia", "hip", "room", "steps", "L"],
 	"far": ["steps", "drum", "twin", "chamfer", "hex", "slant", "box", "cross", "crown"]}
 
+## Mouldings from top to bottom: how far out of the wall, and how high above the line they are given for.
+const CORNICE := [[0.0, -0.01], [0.30, -0.01], [0.315, -0.03], [0.315, -0.085], [0.29, -0.10], [0.275, -0.14], [0.235, -0.19], [0.18, -0.225], [0.165, -0.235], [0.165, -0.30], [0.14, -0.315], [0.125, -0.35], [0.085, -0.395], [0.06, -0.405], [0.06, -0.46], [0.035, -0.48], [0.0, -0.48]]
+const BAND := [[0.0, 0.10], [0.13, 0.085], [0.14, 0.07], [0.14, 0.02], [0.115, 0.0], [0.09, -0.045], [0.05, -0.075], [0.045, -0.11], [0.0, -0.11]]
+const STRING := [[0.0, 0.05], [0.055, 0.04], [0.065, 0.02], [0.065, -0.01], [0.04, -0.045], [0.0, -0.05]]
+
 static var last_shape := ""
 
 ## `kind` is a list in SHAPES or the name of one shape. `near` is false for the far city: no small pieces there.
@@ -189,15 +194,13 @@ static func _part(w: Node3D, c: Vector3, p: Dictionary, size: Vector3, color: Co
 		_roof(w, c, poly, y1, p["roof"], color, luck, false)
 		return
 	if y1 - y0 > 2.4 and p["roof"] != "cap":
-		ledge(w, c, poly, y1 - 0.10, 0.16, 0.28, trim)
-		ledge(w, c, poly, y1 - 0.25, 0.14, 0.17, trim)
-		ledge(w, c, poly, y1 - 0.38, 0.12, 0.09, trim)
+		moulding(w, c, poly, y1, CORNICE, trim)
 		var y := y0 + 3.22
 		var every := 1 if luck % 3 != 0 else 100
 		var i := 0
 		while y < y1 - 2.0:
 			if i == 0 or every == 1:
-				ledge(w, c, poly, y, 0.15 if i == 0 else 0.09, 0.12 if i == 0 else 0.05, trim)
+				moulding(w, c, poly, y, BAND if i == 0 else STRING, trim)
 			y += STEP
 			i += 1
 		if poly.size() == 4 and luck % 2 == 0:
@@ -268,6 +271,43 @@ static func ledge(w: Node3D, c: Vector3, poly: PackedVector2Array, y: float, hig
 	prism(w, c, wide[0], y - high / 2.0, y + high / 2.0, m, false)
 	w.get_child(first).set_meta("skin", 1)
 
+## A profile drawn once round the outline, with clean corners.
+static func moulding(w: Node3D, c: Vector3, poly: PackedVector2Array, y: float, profile: Array, m: Material) -> void:
+	var count := poly.size()
+	var push := PackedVector2Array()
+	for i in count:
+		var a := (poly[i] - poly[(i - 1 + count) % count]).normalized()
+		var b := (poly[(i + 1) % count] - poly[i]).normalized()
+		var na := Vector2(a.y, -a.x)
+		var s := (na + Vector2(b.y, -b.x)).normalized()
+		push.append(s / maxf(0.35, s.dot(na)))
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	for i in count:
+		var k := (i + 1) % count
+		var d := (poly[k] - poly[i]).normalized()
+		var out := Vector2(d.y, -d.x)
+		for j in profile.size() - 1:
+			var p: Array = profile[j]
+			var q: Array = profile[j + 1]
+			var o0: float = p[0]
+			var o1: float = q[0]
+			var y0: float = y + float(p[1])
+			var y1: float = y + float(q[1])
+			var a0 := poly[i] + push[i] * o0
+			var b0 := poly[k] + push[k] * o0
+			var a1 := poly[i] + push[i] * o1
+			var b1 := poly[k] + push[k] * o1
+			var way := Vector3(out.x * (y0 - y1), o1 - o0, out.y * (y0 - y1)).normalized()
+			var points := [Vector3(a0.x, y0, a0.y), Vector3(b0.x, y0, b0.y), Vector3(b1.x, y1, b1.y), Vector3(a1.x, y1, a1.y)]
+			var order := [0, 1, 2, 0, 2, 3]
+			if ((points[2] as Vector3) - points[0]).cross((points[1] as Vector3) - points[0]).dot(way) < 0.0:
+				order = [0, 2, 1, 0, 3, 2]
+			for e: int in order:
+				v.append(points[e])
+				n.append(way)
+	Kit.put(w, Kit.shaped(v, n), m, c, false).set_meta("skin", 1)
+
 ## Calls `each` with places along the outline, `gap` apart, and the way the wall looks there.
 static func _along(poly: PackedVector2Array, gap: float, inset: float, each: Callable) -> void:
 	for i in poly.size():
@@ -294,14 +334,20 @@ static func _windows(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float,
 		if n == 0 and long > 1.75:
 			n = 1
 		var y := y0 + 1.7
+		# Balconies stand above each other. Some houses have many, some have none.
+		var luck := absi(hash(Vector3i(roundi(c.x), roundi(c.z), i)))
+		var many: int = [0, 2, 3, 4, 0, 3][absi(hash(Vector2i(roundi(c.x) + 5, roundi(c.z)))) % 6]
 		while y < y1 - 0.9:
 			for k in n:
+				var porch := ""
+				if near and not sheer and many > 0 and long > 4.0 and c.y + y > 3.6 and (k + luck) % many == 0:
+					porch = "lived" if absi(hash(Vector3i(luck % 1000, k, roundi(y)))) % 3 == 0 else "balcony"
 				var p := (a + b) / 2.0 + d * (k - (n - 1) / 2.0) * 2.6
 				var grid := Basis(Vector3.UP.cross(out), Vector3.UP, out)
 				if sheer:
 					grid = grid.scaled_local(Vector3(minf(2.56, long - 0.1) / Facade.W, 2.86 / Facade.H, 1.0))
 				w.panes.append(Transform3D(grid, c + Vector3(p.x, y, p.y) + out * 0.02))
-				w.pane_looks.append([style if long > 2.5 else Facade.MODERN, tone, near and not sheer])
+				w.pane_looks.append([style if long > 2.5 else Facade.MODERN, tone, near and not sheer, porch])
 			y += STEP
 
 static func _corner_stones(w: Node3D, c: Vector3, poly: PackedVector2Array, low: float, high: float, m: Material) -> void:

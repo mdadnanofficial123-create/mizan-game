@@ -50,27 +50,6 @@ static func roof(w: Node3D, c: Vector3, size: Vector3) -> void:
 
 ## `yaw` turns the open side (+Z) of the balcony.
 static func balcony(w: Node3D, c: Vector3, yaw: float, plant: bool) -> void:
-	var n := Node3D.new()
-	n.position = c
-	n.rotation.y = yaw
-	w.add_child(n)
-	var rail := Kit.mat(Color("3b4046"), 0.5)
-	var stone := Kit.mat(Color("cfc9bd"))
-	Kit.box(n, Vector3(3.0, 0.14, 1.3), Vector3.ZERO, stone)
-	Kit.box(n, Vector3(3.12, 0.07, 1.42), Vector3(0, 0.07, 0), stone)
-	for e: float in [-1.1, 1.1]:  # Brackets below.
-		Kit.box(n, Vector3(0.16, 0.30, 0.55), Vector3(e, -0.2, -0.35), stone)
-		Kit.box(n, Vector3(0.16, 0.16, 0.95), Vector3(e, -0.12, -0.15), stone)
-	var ends := [Vector3(-1.46, 0, -0.6), Vector3(-1.46, 0, 0.62), Vector3(1.46, 0, 0.62), Vector3(1.46, 0, -0.6)]
-	for k in 3:
-		var a: Vector3 = ends[k]
-		var b: Vector3 = ends[k + 1]
-		Kit.limb(n, a + Vector3(0, 0.98, 0), b + Vector3(0, 0.98, 0), 0.032, 0.032, rail, 8)
-		Kit.limb(n, a + Vector3(0, 0.18, 0), b + Vector3(0, 0.18, 0), 0.016, 0.016, rail, 6)
-		var count := int(a.distance_to(b) / 0.14)
-		for i in count + 1:
-			var p := a.lerp(b, float(i) / count)
-			Kit.box(n, Vector3(0.018, 0.9, 0.018), p + Vector3(0, 0.53, 0), rail)
-		Kit.limb(n, a + Vector3(0, 0.1, 0), a + Vector3(0, 1.02, 0), 0.03, 0.03, rail, 8)
-	if plant:
-		load("res://scripts/world/flora.gd").bush(n, Vector3(1.0, 0.45, 0.3), Vector3(0.3, 0.38, 0.3))
+	# Modelled in Blender. `c` is the middle of the floor plate, 1.3 m deep.
+	var turn := Basis(Vector3.UP, yaw)
+	w.porches.append(["lived" if plant else "balcony", Transform3D(turn.scaled_local(Vector3(1.28, 1.0, 1.35)), c + turn * Vector3(0, 0.1, -0.66)), Color("d9d3c7")])

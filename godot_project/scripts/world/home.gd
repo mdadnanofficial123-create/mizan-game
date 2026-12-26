@@ -75,10 +75,11 @@ static func _window(w: Node3D, pos: Vector3, yaw: float, width: float, curtains 
 	n.rotation.y = yaw
 	w.add_child(n)
 	var frame := Kit.mat(Color("f7f5ee"))
-	var glass := Kit.night_mat("home_glass", Color("33424c"), Color("ffcf8a"), 0.8)
-	Kit.box(n, Vector3(width, 1.3, 0.02), Vector3(0, 0, 0.135), glass)
+	# Outside it is a window like all others of the city.
+	w.panes.append(Transform3D(n.basis.scaled_local(Vector3(width / 1.4, 1.3 / 1.5, 1.0)), pos + n.basis * Vector3(0, 0, 0.145)))
+	w.pane_looks.append([1, Color("cfc6b6"), true])
 	Kit.box(n, Vector3(width, 1.3, 0.02), Vector3(0, 0, -0.135), w.day_glass())
-	for z: float in [0.15, -0.15]:
+	for z: float in [-0.15]:
 		for y: float in [-0.68, 0.68]:
 			Kit.box(n, Vector3(width + 0.16, 0.08, 0.06), Vector3(0, y, z), frame)
 		for x: float in [-width / 2.0 - 0.04, 0.0, width / 2.0 + 0.04]:

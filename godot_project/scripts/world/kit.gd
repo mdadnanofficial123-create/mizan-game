@@ -91,6 +91,15 @@ static func painted(rough: float) -> ShaderMaterial:
 		_mats[key] = m
 	return _mats[key]
 
+## The same surface with streaks of rain and dirt from the street, for walls outside.
+static func worn(m: ShaderMaterial) -> ShaderMaterial:
+	var key := "worn|%d" % m.get_instance_id()
+	if not _mats.has(key):
+		var copy: ShaderMaterial = m.duplicate()
+		copy.set_shader_parameter("worn", 1.0)
+		_mats[key] = copy
+	return _mats[key]
+
 ## A material that glows only after dark. Shared by name.
 static func night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
 	var key := "night_" + id

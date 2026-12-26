@@ -7,6 +7,7 @@ uniform sampler2D patches : filter_linear_mipmap, repeat_enable;
 uniform float metres[16];
 uniform float rough = 0.9;
 global uniform float wet;
+uniform float worn = 0.0;
 varying vec3 world;
 varying flat float kind;
 varying vec3 tint;
@@ -50,6 +51,15 @@ void fragment() {
 		}
 		float big = texture(patches, (world.xz + world.yy * vec2(0.7, 0.4)) * 0.017).r;
 		ALBEDO = tint * (s.r * s.r * 2.6 + 0.35) * (0.88 + 0.24 * big);
+		if (worn > 0.0 && a.y < 0.5) { // Rain runs down in streaks, and the street splashes up.
+			float along = dot(world, t);
+			float run = texture(patches, vec2(along * 0.19, world.y * 0.011 + 0.3)).r * 0.6 + texture(patches, vec2(along * 0.61, world.y * 0.02)).r * 0.4;
+			float streak = smoothstep(0.50, 0.72, run) * smoothstep(3.5, 5.0, world.y);
+			float edge = texture(patches, vec2(along * 0.07, 0.6)).r;
+			float splash = smoothstep(0.25 + edge * 0.9, 0.0, world.y);
+			ALBEDO *= mix(vec3(1.0), vec3(0.70, 0.665, 0.61), streak * worn);
+			ALBEDO *= mix(vec3(1.0), vec3(0.62, 0.57, 0.50), splash * 0.75 * worn);
+		}
 		ROUGHNESS = clamp(s.a * (0.4 + 0.667 * rough), 0.05, 1.0);
 		float near = 1.0 - smoothstep(25.0, 70.0, -VERTEX.z);
 		if (near > 0.0) {

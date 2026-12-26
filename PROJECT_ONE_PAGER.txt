@@ -183,7 +183,12 @@ WHAT WORKS TODAY
 - Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
 
 - Fixed 26 December: after the main menu, furniture was white or missing everywhere (fault of version aa90d65).
-- Decision of the user, 26 December: Claude is connected to Blender through MCP, and MPFB in Blender makes the human models.
+- Decision of the user, 26 December: Claude is connected to Blender through MCP (.mcp.json). Order: first buildings, then vehicles,
+  objects and street furniture, then trees, roads, alleys and pavements.
+  Vehicles are modelled from scratch, because the present ones are too basic. Only size and driving stay.
+- Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
+  and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
+  doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. Human models with MPFB come after that.
 
 KNOWN GAPS
 - The voices are plain computer voices, one man and one woman on most Windows computers, and do not come from a direction. Nobody

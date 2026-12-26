@@ -64,6 +64,7 @@ var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop
 var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),
 	"Fuel station": Vector2(63, -60), "East Side": Vector2(63.7, -19.5), "Market": Vector2(63.7, 17), "City Park": Vector2(-24, 57), "Football pitch": Vector2(-62.5, 66), "Library": Vector2(20, 66), "Garden Street": Vector2(-63, -63), "Riverside": Vector2(0, 97)}
 var panes: Array[Transform3D] = []
+var porches := []  # Balconies: [kind, place, colour]
 var pane_looks := []  # Beside `panes`: [style, colour of the house, whether people come near]
 var rng := RandomNumberGenerator.new()
 
@@ -139,6 +140,8 @@ func merge_since(first: int) -> void:
 		mi.mesh = mesh
 		mi.material_override = pile["m"]
 		if wide:
+			if pile["big"] and pile["c"].size() > 0:
+				mi.material_override = Kit.worn(pile["m"])  # Rain and dust on what stands outside.
 			# Houses, streets and hills are always drawn. Only small things fade out in the distance.
 			if pile["inside"]:
 				Kit.fade_far(mi, 48.0, 10.0)

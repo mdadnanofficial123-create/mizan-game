@@ -10,7 +10,6 @@ const FAR := 130.0
 enum {MODERN, CLASSIC, SHUTTERS, ARCHED, GRILLE}
 
 static var _units := {}
-static var _plain := false
 
 ## The same house always has the same windows.
 static func style_for(c: Vector3) -> int:
@@ -36,10 +35,15 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 			continue
 		var tile := Vector2i(floori(t.origin.x / 26.0), floori(t.origin.z / 26.0))
 		(frames.get_or_add([tile, look[0]], []) as Array).append([t, trim_of(look[1])])
-		if t.origin.y > 3.0 and luck % 9 == 0:
+		if look.size() > 3 and look[3] != "":
+			(extras.get_or_add([tile, look[3]], []) as Array).append([t.translated_local(Vector3(0, -0.97, 0)), trim_of(look[1])])
+		elif t.origin.y > 3.0 and luck % 9 == 0:
 			(extras.get_or_add([tile, "cooler"], []) as Array).append([t.translated_local(Vector3(0.1, -1.22, 0.26)), Color.WHITE])
 		elif t.origin.y > 3.0 and luck % 9 == 1:
 			(extras.get_or_add([tile, "flowers"], []) as Array).append([t.translated_local(Vector3(0, -0.70, 0.27)), Color.WHITE])
+	for p: Array in w.porches:
+		var t: Transform3D = p[1]
+		(extras.get_or_add([Vector2i(floori(t.origin.x / 26.0), floori(t.origin.z / 26.0)), p[0]], []) as Array).append([t, p[2]])
 	var pane := BoxMesh.new()
 	pane.size = Vector3(W, H, 0.05)
 	for key: Vector2i in glass:
@@ -56,7 +60,7 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 		node.material_override = Kit.window_mat()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(node)
-	for set_: Array in [[frames, 0.0, NEAR, false], [frames, NEAR, FAR, true], [extras, 0.0, 26.0, false], [extras, 26.0, 90.0, true]]:
+	for set_: Array in [[frames, 0.0, NEAR, false], [frames, NEAR, FAR, true], [extras, 0.0, 30.0, false], [extras, 30.0, 110.0, true]]:
 		for key: Array in set_[0]:
 			var list: Array = set_[0][key]
 			var mm := MultiMesh.new()
@@ -80,171 +84,15 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			w.add_child(node)
 
-## One window without its glass. White parts take the colour of the house, the others keep their own.
+## One window without its glass, a cooler, a flower box or a balcony, as modelled in Blender (tools/blender/pieces.py).
+## White parts take the colour of the house, the others keep their own. `plain` is the light version for far away.
 static func unit(style: Variant, plain := false) -> ArrayMesh:
-	var name_ := "%s%s" % [style, plain]
-	if not _units.has(name_):
-		_plain = plain
-		var b := Node3D.new()
-		var trim := Color.WHITE
-		match style:
-			MODERN:
-				_ring(b, 0.05, 0.13, trim, 1)
-				_part(b, Vector3(W + 0.24, 0.05, 0.20), Vector3(0, -H / 2 - 0.055, 0.09), trim, 1)
-				_frame(b, Color("4a5056"), [0.18], [])
-			CLASSIC:
-				_ring(b, 0.13, 0.12, trim, 1)
-				_part(b, Vector3(W + 0.46, 0.09, 0.24), Vector3(0, H / 2 + 0.20, 0.10), trim, 1)
-				_part(b, Vector3(W + 0.36, 0.06, 0.18), Vector3(0, H / 2 + 0.13, 0.08), trim, 1)
-				_part(b, Vector3(0.18, 0.26, 0.17), Vector3(0, H / 2 + 0.10, 0.09), trim, 1)
-				_part(b, Vector3(W + 0.42, 0.08, 0.26), Vector3(0, -H / 2 - 0.10, 0.11), trim, 1)
-				for x: float in [-0.62, 0.62]:
-					_part(b, Vector3(0.12, 0.17, 0.15), Vector3(x, -H / 2 - 0.22, 0.06), trim, 1)
-				_frame(b, Color("e4e0d6"), [0.0], [0.28])
-			SHUTTERS:
-				_ring(b, 0.08, 0.10, trim, 1)
-				_part(b, Vector3(W + 0.30, 0.07, 0.24), Vector3(0, -H / 2 - 0.07, 0.10), trim, 1)
-				_frame(b, Color("dcd6c8"), [0.0], [-0.25, 0.25])
-				var paint := Color("5d8577")
-				for s: float in [-1.0, 1.0]:
-					var x := s * (W / 2 + 0.33)
-					for e: float in [-0.21, 0.21]:
-						_part(b, Vector3(0.06, H, 0.045), Vector3(x + e, 0, 0.07), paint, 0)
-					for y: float in [-H / 2 + 0.04, 0.0, H / 2 - 0.04]:
-						_part(b, Vector3(0.38, 0.08, 0.045), Vector3(x, y, 0.07), paint, 0)
-					if plain:
-						_part(b, Vector3(0.38, H, 0.03), Vector3(x, 0, 0.055), paint, 0)
-						continue
-					for i in 16:
-						var y := -H / 2 + 0.13 + i * 0.083
-						if absf(y) > 0.05:
-							_part(b, Vector3(0.37, 0.012, 0.055), Vector3(x, y, 0.06), paint, 0, 0.6)
-			ARCHED:
-				_ring(b, 0.12, 0.13, trim, 1, false)
-				_part(b, Vector3(W + 0.40, 0.09, 0.26), Vector3(0, -H / 2 - 0.09, 0.11), trim, 1)
-				# A pointed arch of single stones above the opening.
-				var last := Vector2.ZERO
-				for i in 13:
-					var k := i / 12.0 * 2.0 - 1.0
-					var p := Vector2(k * (W / 2 + 0.06), H / 2 + 0.02 + 0.46 * pow(1.0 - pow(absf(k), 1.9), 0.75))
-					if i > 0:
-						var m := (p + last) / 2.0
-						var stone := _part(b, Vector3(p.distance_to(last) - 0.008, 0.16, 0.14 if i % 2 == 0 else 0.12), Vector3(m.x, m.y + 0.03, 0.05), trim, 1)
-						stone.rotation.z = (p - last).angle()
-					last = p
-				var fan := PackedVector2Array([Vector2(-W / 2, H / 2)])
-				for i in 13:
-					var k := i / 12.0 * 2.0 - 1.0
-					fan.append(Vector2(k * W / 2, H / 2 + 0.01 + 0.44 * pow(1.0 - pow(absf(k), 1.9), 0.75)))
-				fan.append(Vector2(W / 2, H / 2))
-				_tag(Kit.put(b, Kit.extrude(fan, 0.05), null, Vector3(0, 0, 0.02)), Color("49606e"), 0)
-				for i in 5 if not plain else 0:
-					var a := PI * (i + 1) / 6.0
-					_tag(Kit.limb(b, Vector3(0, H / 2, 0.06), Vector3(cos(a) * 0.55, H / 2 + sin(a) * 0.36, 0.06), 0.014, 0.014, null, 4), Color("8a6748"), 0)
-				_frame(b, Color("8a6748"), [0.0], [-0.02])
-			GRILLE:
-				_ring(b, 0.10, 0.11, trim, 1)
-				_part(b, Vector3(W + 0.34, 0.08, 0.28), Vector3(0, -H / 2 - 0.08, 0.12), trim, 1)
-				_frame(b, Color("e4e0d6"), [0.0], [])
-				var iron := Color("33383c")
-				for i in 9 if not plain else 0:
-					_tag(Kit.limb(b, Vector3(-W / 2 + 0.06 + i * 0.16, -H / 2, 0.22), Vector3(-W / 2 + 0.06 + i * 0.16, -H / 2 + 0.72, 0.22), 0.009, 0.009, null, 4), iron, 0)
-				for y: float in [0.05, 0.62, 0.72]:
-					_part(b, Vector3(W + 0.06, 0.03, 0.03), Vector3(0, -H / 2 + y, 0.22), iron, 0)
-				for x: float in [-W / 2, W / 2]:
-					_part(b, Vector3(0.03, 0.03, 0.2), Vector3(x, -H / 2 + 0.72, 0.12), iron, 0)
-			"cooler":
-				if plain:
-					_part(b, Vector3(0.9, 0.62, 0.36), Vector3.ZERO, Color("d9dbdb"), 0)
-					_part(b, Vector3(0.44, 0.44, 0.02), Vector3(-0.12, 0, 0.185), Color("4a5056"), 0)
-				else:
-					cooler(b, Vector3.ZERO, 0.0)
-			"flowers":
-				_part(b, Vector3(1.1, 0.18, 0.2), Vector3.ZERO, Color("9c5a3c"), 0)
-				var luck := RandomNumberGenerator.new()
-				luck.seed = 4
-				for i in 7 if plain else 0:
-					_part(b, Vector3(0.2, 0.2, 0.2), Vector3(-0.45 + i * 0.15, 0.13, 0.02), [Color("4f7a3a"), Color("c2446a"), Color("5d8b45")][i % 3], 0).rotation = Vector3(i, i * 2, 0)
-				for i in 26 if not plain else 0:
-					var p := Vector3(luck.randf_range(-0.52, 0.52), luck.randf_range(0.08, 0.24), luck.randf_range(-0.09, 0.14))
-					_tag(Kit.blob(b, p, Vector3.ONE * luck.randf_range(0.035, 0.07), null, 7, 0.2), [Color("4f7a3a"), Color("5d8b45"), Color("48703a"), Color("c2446a"), Color("e8d24a")][i % 5], 0)
-		_units[name_] = _melt(b)
-		b.free()
-		_plain = false
-	return _units[name_]
-
-static func _tag(mi: MeshInstance3D, c: Color, skin: int) -> MeshInstance3D:
-	mi.set_meta("tint", Color(c, 12.0 * skin / 255.0))
-	return mi
-
-static func _part(b: Node3D, size: Vector3, at: Vector3, c: Color, skin: int, tilt := 0.0) -> MeshInstance3D:
-	var mi := _tag(Kit.box(b, size, at, null), c, skin)
-	if _plain:
-		var sharp := BoxMesh.new()
-		sharp.size = size
-		mi.mesh = sharp
-	mi.rotation.x = tilt
-	return mi
-
-## The surround of the opening, `wide` broad and standing `out` from the wall.
-static func _ring(b: Node3D, wide: float, out: float, c: Color, skin: int, top := true) -> void:
-	for s: float in [-1.0, 1.0]:
-		_part(b, Vector3(wide, H + (wide * 2.0 if top else wide), out), Vector3(s * (W + wide) / 2.0, 0.0 if top else -wide / 2.0, out / 2.0 - 0.02), c, skin)
-	for s: float in ([-1.0, 1.0] if top else [-1.0]):
-		_part(b, Vector3(W, wide, out), Vector3(0, s * (H + wide) / 2.0, out / 2.0 - 0.02), c, skin)
-
-## The frame that holds the glass, with bars at these places.
-static func _frame(b: Node3D, c: Color, upright: Array, across: Array) -> void:
-	for s: float in [-1.0, 1.0]:
-		_part(b, Vector3(0.055, H, 0.05), Vector3(s * (W / 2 - 0.027), 0, 0.045), c, 0)
-		_part(b, Vector3(W, 0.055, 0.05), Vector3(0, s * (H / 2 - 0.027), 0.045), c, 0)
-	for x: float in upright:
-		_part(b, Vector3(0.06, H - 0.1, 0.05), Vector3(x, 0, 0.047), c, 0)
-	for y: float in across:
-		_part(b, Vector3(W - 0.1, 0.035, 0.04), Vector3(0, y, 0.045), c, 0)
-
-## Joins the tagged pieces below a node into one mesh with its colours in the corners.
-static func _melt(root: Node3D) -> ArrayMesh:
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var c := PackedColorArray()
-	var todo: Array = [[root, Transform3D.IDENTITY]]
-	while todo.size() > 0:
-		var item: Array = todo.pop_back()
-		for child: Node in (item[0] as Node).get_children():
-			if not child is Node3D:
-				continue
-			var t: Transform3D = item[1] * (child as Node3D).transform
-			todo.append([child, t])
-			var mi := child as MeshInstance3D
-			if mi == null:
-				continue
-			var tint := Color.WHITE
-			if mi.has_meta("tint"):
-				tint = mi.get_meta("tint")
-			elif mi.material_override is StandardMaterial3D:
-				tint = Color((mi.material_override as StandardMaterial3D).albedo_color, 0.0)
-			var a := Kit.real(mi.mesh).surface_get_arrays(0)
-			var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
-			var points: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-			var normals: PackedVector3Array = turn * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
-			if a[Mesh.ARRAY_INDEX] == null:
-				v.append_array(points)
-				n.append_array(normals)
-			else:
-				for k: int in a[Mesh.ARRAY_INDEX]:
-					v.append(points[k])
-					n.append(normals[k].normalized())
-			while c.size() < v.size():
-				c.append(tint)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_NORMAL] = n
-	arrays[Mesh.ARRAY_COLOR] = c
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	if _units.is_empty():
+		var file := (load("res://assets/ready/building/pieces.glb") as PackedScene).instantiate()
+		for mi: MeshInstance3D in file.find_children("*", "MeshInstance3D", true, false):
+			_units[String(mi.name)] = mi.mesh
+		file.free()
+	return _units["%s_%s" % [style, "far" if plain else "near"]]
 
 # --- Walls and roofs ---------------------------------------------------------
 

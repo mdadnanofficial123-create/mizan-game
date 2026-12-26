@@ -62,8 +62,8 @@ func rich(yes: bool) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if yes else Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.15 if yes else 1.0
 	env.adjustment_enabled = yes
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.16
+	env.adjustment_saturation = 1.18
 	env.ssil_enabled = yes and not without.contains("ssil")
 	env.ssil_radius = 4.0
 	env.ssil_intensity = 0.9
@@ -139,6 +139,12 @@ func apply(h: float) -> void:
 	sky.set_shader_parameter("gloom", gloom)
 	fog = 0.003 + 0.004 * gloom + 0.028 * mist
 	env.ambient_light_color = env.ambient_light_color.lerp(Color("e9dcc8"), room * 0.65)
+	if env.adjustment_enabled:  # Outside by day the sun is much stronger than the light of the sky.
+		var day := (1.0 - night) * (1.0 - gloom * 0.7)
+		sun.light_energy *= 1.0 + 1.05 * day
+		env.ambient_light_energy *= 1.0 - 0.30 * day * (1.0 - room)
+		env.tonemap_exposure = lerpf(1.15, 0.98, day * (1.0 - room))
+		fog *= 1.0 - 0.45 * day * (1.0 - mist)
 	env.ambient_light_energy *= (1.0 - 0.32 * room) * (1.0 + (0.45 * night if env.adjustment_enabled else 0.0))
 	env.ambient_light_energy += flash * 1.6 * (1.0 - 0.6 * room)
 	var lit := smoothstep(0.1, 0.6, night)
