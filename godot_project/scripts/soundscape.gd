@@ -220,7 +220,7 @@ func weather(rain: float, wind: float) -> void:
 	wind_now = wind
 
 ## The engine while the player drives: speed from 0 to 1 of the top speed. Below zero is off.
-func motor(speed: float, load := 0.5, small := false) -> void:
+func motor(speed: float, load := 0.5, small := false, turns := -1.0) -> void:
 	if speed < 0.0:
 		engine.stop()
 		return
@@ -228,7 +228,8 @@ func motor(speed: float, load := 0.5, small := false) -> void:
 		engine.volume_db = -30.0
 		engine.play()
 	var gear := fmod(speed * 3.2, 1.0) * 0.35 if speed > 0.12 else 0.0
-	engine.pitch_scale = lerpf(engine.pitch_scale, (0.75 + speed * 0.7 + gear) * (1.7 if small else 1.0), 0.12)
+	# With `turns` it follows the gears of the vehicle.
+	engine.pitch_scale = lerpf(engine.pitch_scale, (0.75 + speed * 0.7 + gear if turns < 0.0 else 0.62 + speed * 0.45 + turns * 0.62) * (1.7 if small else 1.0), 0.12)
 	engine.volume_db = lerpf(engine.volume_db, -9.0 + load * 4.0, 0.1)
 
 func water(on: bool) -> void:

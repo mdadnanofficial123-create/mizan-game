@@ -1,11 +1,16 @@
 extends CharacterBody3D
-## A vehicle the player drives: car, van, pickup or motorbike. It has weight and grip, slides on wet roads
-## and mud, wears out, burns fuel, and brakes by itself for anyone in the way.
+## A vehicle the player drives: car, van, pickup or motorbike. It has weight, springs, gears and tyres that hold only so much on
+## each surface, slides on wet roads and mud, wears out, burns fuel, breaks part by part, and brakes by itself for children.
 
 const Car := preload("res://scripts/world/car.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Player := preload("res://scripts/player.gd")
+const Ground := preload("res://scripts/world/ground.gd")
+const Trail := preload("res://scripts/world/trail.gd")
+const GEARS := {"car": 5, "sport": 6, "pickup": 5, "van": 5, "truck": 6, "tuktuk": 4, "motorbike": 5, "scooter": 1, "quad": 3}
+const SOFT := {"sport": 0.55, "pickup": 1.15, "van": 1.25, "truck": 1.3, "tuktuk": 1.2, "quad": 0.9}  # How far the springs give way.
+const ROUGH := {"pickup": 0.55, "quad": 0.35, "truck": 0.75, "motorbike": 0.8, "sport": 1.35}  # How much bad ground bothers it.
 
 signal ran_red
 signal crashed(force: float)
@@ -13,6 +18,8 @@ signal ran_dry
 signal sliding
 signal dressed
 signal splashed
+signal landed(force: float)
+signal worn_out(part: String)
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
@@ -22,7 +29,7 @@ var driving := false:
 		if is_instance_valid(seated):
 			seated.visible = yes and not open_air()
 		if is_instance_valid(beam):
-			beam.visible = yes
+			beam.visible = yes and lamps_work()
 var water := Callable()  # What water lies at a place.
 var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
 var surface := 0.0  # Height of that water.
@@ -32,6 +39,18 @@ var slip := 0.0
 var people := Callable()  # Everyone in the street, as [position, radius].
 var traffic: Node3D
 var road_grip := Callable()  # From the weather, 1 on a dry road.
+var ground_at := Callable()  # Which surface lies at a place, see ground.gd.
+var under := "asphalt"
+var wet := 0.0
+var gear := 1
+var rpm := 0.0  # From 0 to 1 of what the engine can turn.
+var shifting := 0.0
+var pull := 0.0  # How the speed changes, in metres a second each second.
+var spin := 0.0  # A blow beside the middle turns it round.
+var slope := Vector2.ZERO  # The ground under it: forward and to the side.
+var lean := Vector3.ZERO  # What the springs give: nose down, side up, height. `sway` is how fast they move.
+var sway := Vector3.ZERO
+var trail: CPUParticles3D
 var junction: Variant = null
 var braking := false
 var off_road := false
@@ -68,7 +87,7 @@ func dress(color: Color) -> void:
 		c.queue_free()
 	var made := Car.build(spec["model"], color, true)
 	beam = made.get_node_or_null("beam")
-	beam.visible = driving
+	beam.visible = driving and lamps_work()
 	seated = made.get_node_or_null("driver")
 	if seated:
 		seated.visible = driving and not open_air()
@@ -91,20 +110,72 @@ func ups(id: String) -> int:
 func wear(id: String) -> float:
 	return float(state.get(id, 100.0)) / 100.0
 
-func _surface() -> float:
-	var x := INF
-	off_road = true
-	for k: float in Roads.COLUMNS:
-		x = minf(x, absf(global_position.x - k))
-	for k: float in Roads.ROWS:
-		x = minf(x, absf(global_position.z - k))
-	off_road = x > 7.0
-	return x
+func lamps_work() -> bool:
+	return wear("lamps") > 0.4
+
+func _surface() -> void:
+	under = ground_at.call(global_position) if ground_at.is_valid() else "asphalt"
+	# The weather makes the ground 0.6 wet at most, and then its grip is 0.77.
+	wet = clampf((1.0 - float(road_grip.call())) / 0.228, 0.0, 1.0) if road_grip.is_valid() else 0.0
+	off_road = not under in ["asphalt", "paving"]
+
+func rough() -> float:
+	return float(ROUGH.get(spec["model"], 1.0))
 
 func grip() -> float:
 	var g: float = spec["grip"] * (0.7 + 0.3 * wear("tyres")) * (1.0 + 0.08 * ups("tyres"))
-	var wet: float = road_grip.call() if road_grip.is_valid() else 1.0
-	return g * wet * ((0.62 if wet < 0.85 else 0.82) if off_road and global_position.z > 144.0 else 1.0)
+	var holds := Ground.grip(under, wet)
+	return g * (lerpf(holds, maxf(holds, 0.85), clampf(1.0 - rough(), 0.0, 1.0)) if off_road else holds)
+
+## The gearbox works by itself. Gives how hard the engine pulls, 1 on average.
+func _engine(delta: float, top: float) -> float:
+	var count: int = GEARS.get(spec["model"], 5)
+	var v := absf(speed)
+	var reach := func(i: int) -> float: return top * 1.04 * pow(float(i) / count, 0.85)
+	gear = clampi(gear, 1, count)
+	shifting = maxf(0.0, shifting - delta)
+	if shifting <= 0.0:
+		var other := gear
+		if gear < count and v > reach.call(gear) * 0.92:
+			other += 1
+		elif gear > 1 and v < reach.call(gear - 1) * 0.70:
+			other -= 1
+		if other != gear:
+			gear = other
+			shifting = 0.14 + 0.5 * (1.0 - wear("gearbox"))
+	rpm = lerpf(rpm, clampf(v / reach.call(gear), 0.16, 1.0), minf(1.0, delta * 9.0))
+	var turns := 1.0 if count == 1 else 1.12 - 0.6 * (rpm - 0.65) * (rpm - 0.65)
+	return turns * (0.7 + 0.3 * wear("gearbox")) * (0.3 if shifting > 0.0 else 1.0)
+
+## A blow of this force at this place. What sits there suffers most, and the marks it leaves are in wreck.gd.
+func take(force: float, at: Vector3) -> void:
+	if two_wheels():
+		at.x = 0.0
+	spin = clampf(spin + at.x / float(spec["wide"]) * signf(at.z) * force * 0.05, -0.9, 0.9)
+	if state.is_empty():
+		return
+	state["dents"] = minf(100.0, float(state["dents"]) + force * 1.4)
+	var half: float = spec["half"]
+	var hurt := {"engine": 0.4, "steering": 0.4}
+	if at.z > half * 0.5:
+		hurt = {"engine": 0.6, "steering": 0.8, "lamps": 3.0}
+	elif at.z < -half * 0.5:
+		hurt = {"engine": 0.2, "gearbox": 1.2}
+	else:
+		hurt = {"engine": 0.3, "steering": 1.2, "tyres": 0.5}
+	if absf(at.x) > 0.15 and hurt.has("steering"):
+		state["pulls"] = signf(at.x)
+	for part: String in hurt:
+		var was := float(state.get(part, 100.0))
+		state[part] = maxf(10.0, was - force * float(hurt[part]))
+		if part != "engine" and part != "tyres" and was >= 60.0 and float(state[part]) < 60.0:
+			worn_out.emit(part)
+	if is_instance_valid(beam):
+		beam.visible = driving and lamps_work()
+
+## A push from below, as from something under the wheels.
+func jolt(hard: float) -> void:
+	sway.z += hard
 
 func _physics_process(delta: float) -> void:
 	if flood > 0.0:
@@ -113,6 +184,10 @@ func _physics_process(delta: float) -> void:
 	if not driving:
 		speed = 0.0
 		slip = 0.0
+		if trail:
+			trail.emitting = false
+		if lean != Vector3.ZERO:
+			_settle()
 		look -= delta
 		if look <= 0.0:  # A parked one may have been left or pushed in.
 			look = 1.5
@@ -125,25 +200,28 @@ func _physics_process(delta: float) -> void:
 		return
 	_surface()
 	var g := grip()
-	var top: float = spec["top"] * (0.65 + 0.35 * wear("engine")) * (1.0 + 0.07 * ups("engine")) * (0.6 if off_road and global_position.z > 144.0 and g < 0.6 else 1.0)
+	var drag: float = float(Ground.surface(under)["drag"]) * rough() * (1.0 + 0.5 * wet)
+	var top: float = spec["top"] * (0.65 + 0.35 * wear("engine")) * (1.0 + 0.07 * ups("engine")) * (1.0 - 0.18 * drag)
 	var push: float = spec["push"] * (1.0 + 0.15 * ups("engine"))
 	var dry: bool = state.has("fuel") and float(state["fuel"]) <= 0.0
 	var pedal := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var hand_brake := Input.is_action_pressed("jump")
 	var stop: float = spec["brake"] * minf(g, 1.0) * (0.6 + 0.4 * wear("brakes")) * (1.0 + 0.12 * ups("brakes"))
+	var strong := _engine(delta, top)
 	if hand_brake:
 		speed = move_toward(speed, 0.0, delta * stop * 0.8)
 	elif pedal > 0.0:
 		if speed < 0.0:
 			speed = move_toward(speed, 0.0, delta * stop)
 		elif not dry:
-			speed = move_toward(speed, top, delta * push * maxf(0.25, 1.15 - speed / top) * minf(g * 1.1, 1.0))
+			speed = move_toward(speed, top, delta * push * maxf(0.25, 1.15 - speed / top) * minf(g * 1.1, 1.0) * strong)
 		else:
 			speed = move_toward(speed, 0.0, delta * 2.4)
 	elif pedal < 0.0:
 		speed = move_toward(speed, 0.0 if speed > 0.0 or dry else -4.0, delta * (stop if speed > 0.0 else 3.0))
 	else:
-		speed = move_toward(speed, 0.0, delta * (1.6 if not dry else 2.4))
+		speed = move_toward(speed, 0.0, delta * (1.2 + 0.8 * rpm if not dry else 2.4))
+	speed = move_toward(speed, 0.0, delta * drag * minf(absf(speed) / 3.0, 1.0))
 	if state.has("fuel") and not dry:
 		state["fuel"] = maxf(0.0, float(state["fuel"]) - delta * (0.004 + absf(speed) * 0.0022 * (1.3 if pedal > 0.0 else 0.6)) * float(spec["thirst"]))
 		if float(state["fuel"]) <= 0.0:
@@ -151,13 +229,22 @@ func _physics_process(delta: float) -> void:
 	_mind_people()
 	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
 	var turn: float = steer * clampf(speed / 5.0, -1.0, 1.0) * lerpf(1.5, 0.7, clampf(absf(speed) / 18.0, 0.0, 1.0)) * float(spec["steer"]) * (1.25 if hand_brake else 1.0)
-	# The wheels hold only so much. What they cannot hold becomes a slide.
-	var hold := 11.0 * g * (0.4 if hand_brake else 1.0)
+	# Steering that took a blow pulls to one side.
+	turn += float(state.get("pulls", 1.0)) * clampf(0.7 - wear("steering"), 0.0, 0.6) * 0.14 * clampf(speed / 8.0, -1.0, 1.0)
+	# The wheels hold only so much. What they cannot hold becomes a slide. Braking presses the front wheels down and lifts the
+	# back ones, pulling away does the opposite, and a tyre that is busy braking has less left for the bend.
+	var front := clampf(0.5 - pull * 0.02, 0.25, 0.75)
+	var busy := 1.0 - 0.3 * pow(clampf(absf(pull) / maxf(12.0 * g, 1.0), 0.0, 1.0), 2.0)
+	var hold := 11.0 * g * (0.4 if hand_brake else 1.0) * busy
+	var steers := hold * (0.6 + 0.8 * front)
+	hold *= 1.4 - 0.8 * front
 	var wanted := absf(turn * speed)
 	if wanted > hold and wanted > 0.1:
 		slip += turn * speed * delta * (1.0 - hold / wanted) * 1.6
-		turn *= lerpf(1.0, hold / wanted, 0.55)
-	rotation.y += turn * delta
+	if wanted > steers and wanted > 0.1:
+		turn *= lerpf(1.0, steers / wanted, 0.55)
+	rotation.y += (turn + spin) * delta
+	spin = move_toward(spin, 0.0, delta * 2.2)
 	slip = move_toward(slip, 0.0, delta * hold * 0.9)
 	skid_wait -= delta
 	if absf(slip) > 1.6 and skid_wait <= 0.0:
@@ -183,20 +270,35 @@ func _physics_process(delta: float) -> void:
 				hit_at.y = maxf(hit_at.y, global_position.y + 0.55)
 				hit_on = get_slide_collision(0).get_collider()
 			crashed.emit(force)
-			if not state.is_empty():
-				state["dents"] = minf(100.0, float(state["dents"]) + force * 1.4)
-				state["engine"] = maxf(10.0, float(state["engine"]) - force * 0.4)
-		speed = real if force < 6.0 else -real * 0.2
+			take(force, to_local(hit_at))
+		speed = real if force < 6.0 else -signf(speed) * minf(force * 0.07, 1.1)
 	if not state.is_empty():
 		var far := moved.length()
 		state["km"] = float(state["km"]) + far / 100.0
 		state["tyres"] = maxf(0.0, float(state["tyres"]) - far * 0.0012)
 		state["brakes"] = maxf(0.0, float(state["brakes"]) - (far * 0.004 if hand_brake or pedal < 0.0 else 0.0))
 		state["engine"] = maxf(10.0, float(state["engine"]) - far * 0.0006)
-		state["dirt"] = minf(100.0, float(state["dirt"]) + far * (0.05 if off_road else 0.004) * (2.0 if g < 0.8 else 1.0))
-	_sway(delta, turn, (speed - last_speed) / delta)
+		state["dirt"] = minf(100.0, float(state["dirt"]) + far * float(Ground.surface(under)["dirt"]) * (1.0 + 1.5 * wet))
+	pull = lerpf(pull, clampf((speed - last_speed) / delta, -16.0, 16.0), minf(1.0, delta * 9.0))
+	_spring(delta, turn)
 	last_speed = speed
+	_leave_trail(g)
 	_mind_lights()
+
+## Left standing: the springs come to rest.
+func _settle() -> void:
+	if hull.rotation.z > 1.0:  # It has fallen over.
+		lean = Vector3.ZERO
+		return
+	lean = Vector3.ZERO
+	sway = Vector3.ZERO
+	pull = 0.0
+	spin = 0.0
+	hull.rotation = Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y)
+	hull.position.y = 0.0
+	var wheels := hull.get_child(0).get_node_or_null("Wheels") if hull.get_child_count() > 0 else null
+	if wheels:
+		wheels.rest = Transform3D.IDENTITY
 
 ## Deep water below both ends, and nothing in between such as a bridge.
 func _afloat() -> bool:
@@ -256,30 +358,70 @@ func _sink(delta: float) -> void:
 ## Follows the ground, so that hills can be driven.
 func _ground(delta: float) -> void:
 	var ahead := basis.z * float(spec["half"]) * 0.7
+	var side := basis.x * float(spec["wide"]) * 0.8
 	var space := get_world_3d().direct_space_state
 	var ys := []
-	for p: Vector3 in [global_position + ahead, global_position - ahead]:
+	# One wheel at each corner, or two in line.
+	for p: Vector3 in ([ahead, -ahead] if two_wheels() else [ahead + side, -ahead + side, ahead - side, -ahead - side]).map(func(o: Vector3) -> Vector3: return global_position + o):
 		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.2, 0), p - Vector3(0, 2.5, 0), 1, [get_rid()])
 		var hit := space.intersect_ray(q)
 		ys.append(float(hit["position"].y) if not hit.is_empty() and hit["normal"].y > 0.5 else (global_position.y - 0.02 if hit.is_empty() else global_position.y - 0.02))
+	var across := 0.0
+	if ys.size() == 4:
+		across = atan2((ys[0] + ys[1] - ys[2] - ys[3]) / 2.0, float(spec["wide"]) * 1.6)
+		ys = [(ys[0] + ys[2]) / 2.0, (ys[1] + ys[3]) / 2.0]
 	var y: float = (ys[0] + ys[1]) / 2.0
 	if y < global_position.y - 0.3:
 		fall += delta * 9.8
 		global_position.y = maxf(global_position.y - fall * delta, y + 0.02)
 	else:
+		if fall > 2.0:
+			sway.z -= minf(fall * 0.3, 2.4)
+			landed.emit(fall)
+			if fall > 6.0:
+				take(fall - 5.0, Vector3.ZERO)
 		fall = 0.0
 		global_position.y = lerpf(global_position.y, y + 0.02, minf(1.0, delta * 14.0)) if absf(y) > 0.05 else y + 0.02
 	var tilt := atan2(ys[0] - ys[1], float(spec["half"]) * 1.4)
 	if absf(tilt) < 0.9:
-		hull.rotation.x = lerpf(hull.rotation.x, -tilt, minf(1.0, delta * 8.0))
+		slope = slope.lerp(Vector2(-tilt, clampf(across, -0.5, 0.5)), minf(1.0, delta * 8.0))
+		# The box that touches things lies along the hill as well. Upright it would dig into the slope and hold the vehicle up.
+		var level := Basis.from_euler(Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y))
+		var up := 0.3 + (shape.shape as BoxShape3D).size.y / 2.0
+		shape.transform = Transform3D(level, level * Vector3(0, up, 0)) if slope.length() > 0.02 else Transform3D(Basis.IDENTITY, Vector3(0, up, 0))
 		speed -= sin(tilt) * delta * 4.0
 
-## The body leans in curves and nods when braking.
-func _sway(delta: float, turn: float, pull: float) -> void:
-	var bike: bool = spec["model"] == "motorbike"
-	var lean := clampf(turn * speed * (-0.035 if bike else 0.006), -0.5, 0.5)
-	hull.rotation.z = lerpf(hull.rotation.z, lean, minf(1.0, delta * 6.0))
-	hull.position.y = lerpf(hull.position.y, clampf(-absf(pull) * 0.002, -0.04, 0.0), minf(1.0, delta * 5.0))
+## The body hangs on springs: it leans in curves, nods when braking and trembles on bad ground. The wheels stay where they are.
+func _spring(delta: float, turn: float) -> void:
+	if two_wheels():
+		slope.y = lerpf(slope.y, clampf(turn * speed * -0.035, -0.5, 0.5), minf(1.0, delta * 6.0))
+	var soft := float(SOFT.get(spec["model"], 1.0))
+	var goal := Vector3(-pull * 0.0032, 0.0 if two_wheels() else turn * speed * 0.0058, 0.0) * soft
+	var bumps: float = float(Ground.surface(under)["bumps"]) * clampf(absf(speed) / 9.0, 0.0, 1.2)
+	sway += Vector3(randfn(0.0, 1.0) * 1.2, randfn(0.0, 1.0) * 1.6, randfn(0.0, 1.0) * 3.0) * bumps
+	# In small steps, so that the springs stay calm when the picture stutters.
+	for i in 2:
+		sway += ((goal - lean) * 95.0 - sway * 11.0) * delta * 0.5
+		lean += sway * delta * 0.5
+	lean = lean.clamp(Vector3(-0.09, -0.12, -0.10), Vector3(0.09, 0.12, 0.08))
+	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y)
+	hull.position.y = lean.z
+	var wheels := hull.get_child(0).get_node_or_null("Wheels") if hull.get_child_count() > 0 else null
+	if wheels:
+		wheels.rest = Transform3D.IDENTITY if two_wheels() else hull.transform.affine_inverse() * Transform3D(Basis.from_euler(Vector3(slope.x, 0.0, slope.y)), Vector3.ZERO)
+
+## Dust from a dry track, spray from a wet road.
+func _leave_trail(g: float) -> void:
+	var dust: String = Ground.surface(under)["dust"]
+	var wants := absf(speed) > 4.0 and fall <= 0.0 and ((dust != "" and wet < 0.3) or wet > 0.3 or (absf(slip) > 1.6 and g > 0.8))
+	if trail == null:
+		if not wants:
+			return
+		trail = Trail.new()
+		add_child(trail)
+		trail.position = Vector3(0, 0.12, -float(spec["half"]) * 0.7)
+		trail.emission_box_extents = Vector3(float(spec["wide"]) * 0.8, 0.05, 0.15)
+	trail.show_as("spray" if wet > 0.3 else ("dust" if dust != "" else "smoke"), Color(dust) if dust != "" else Color("d9dbdd"), wants, absf(speed))
 
 ## Always brakes for children. In the open city it does not brake for anybody else.
 func _mind_people() -> void:

@@ -78,6 +78,7 @@ var venues := {}  # Places you can walk into, or that have somebody to talk to: 
 var rooms_mid := {}  # The middle of each room.
 var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spot, out}.
 var barriers: Array[Dictionary] = []  # The poles of the level crossing.
+var ground := preload("res://scripts/world/ground.gd").new()  # Which surface lies where.
 var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehicle can break: see frail() and systems/breakage.gd.
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
@@ -119,6 +120,7 @@ func build() -> void:
 	var country := func(s: Dictionary) -> bool: return s["size"].x * s["size"].y > 9000.0
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
 	Kit.finish()
+	ground.draw(self)
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws

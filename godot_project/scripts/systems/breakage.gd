@@ -4,18 +4,19 @@ extends Node
 ## it is mended while nobody looks, or by the next morning. The city lists what can break in `world.frails`.
 
 const Kit := preload("res://scripts/world/kit.gd")
-## hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
+const Ground := preload("res://scripts/world/ground.gd")
+## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
 ## apart where it was hit, "splinters" is every beam for itself. sound: name, loudness, pitch.
 const KINDS := {
-	"lamp": {"hold": 45000.0, "mass": 110.0, "how": "whole", "stump": 0.1, "sound": [["crash", 2.0, 0.8], ["tool", 4.0, 0.55]]},
-	"signal": {"hold": 28000.0, "mass": 70.0, "how": "whole", "stump": 0.06, "sound": [["crash", 0.0, 1.0], ["tool", 4.0, 0.7]]},
-	"post": {"hold": 36000.0, "mass": 80.0, "how": "whole", "stump": 0.07, "sound": [["crash", 0.0, 0.9], ["tool", 4.0, 0.6]]},
-	"sign": {"hold": 9000.0, "mass": 22.0, "how": "whole", "stump": 0.04, "sound": [["tool", 5.0, 0.8], ["hit", 0.0, 1.2]]},
-	"wire": {"hold": 26000.0, "mass": 60.0, "how": "halves", "sound": [["crash", 0.0, 1.2], ["tool", 3.0, 0.9]]},
-	"rail": {"hold": 32000.0, "mass": 55.0, "how": "halves", "sound": [["crash", 1.0, 1.0], ["tool", 4.0, 0.7]]},
-	"wood": {"hold": 6000.0, "mass": 40.0, "how": "splinters", "sound": [["chop", 5.0, 0.7], ["thud", 3.0, 1.1]]},
-	"board": {"hold": 1500.0, "mass": 12.0, "how": "halves", "sound": [["chop", 4.0, 0.9], ["thud", 2.0, 1.2]]},
-	"arm": {"hold": 3000.0, "mass": 25.0, "how": "halves", "sound": [["chop", 4.0, 0.8], ["tool", 0.0, 1.0]]},
+	"lamp": {"of": "steel", "hold": 45000.0, "mass": 110.0, "how": "whole", "stump": 0.1, "sound": [["crash", 2.0, 0.8], ["tool", 4.0, 0.55]]},
+	"signal": {"of": "steel", "hold": 28000.0, "mass": 70.0, "how": "whole", "stump": 0.06, "sound": [["crash", 0.0, 1.0], ["tool", 4.0, 0.7]]},
+	"post": {"of": "steel", "hold": 36000.0, "mass": 80.0, "how": "whole", "stump": 0.07, "sound": [["crash", 0.0, 0.9], ["tool", 4.0, 0.6]]},
+	"sign": {"of": "steel", "hold": 9000.0, "mass": 22.0, "how": "whole", "stump": 0.04, "sound": [["tool", 5.0, 0.8], ["hit", 0.0, 1.2]]},
+	"wire": {"of": "steel", "hold": 26000.0, "mass": 60.0, "how": "halves", "sound": [["crash", 0.0, 1.2], ["tool", 3.0, 0.9]]},
+	"rail": {"of": "steel", "hold": 32000.0, "mass": 55.0, "how": "halves", "sound": [["crash", 1.0, 1.0], ["tool", 4.0, 0.7]]},
+	"wood": {"of": "wood", "hold": 6000.0, "mass": 40.0, "how": "splinters", "sound": [["chop", 5.0, 0.7], ["thud", 3.0, 1.1]]},
+	"board": {"of": "wood", "hold": 1500.0, "mass": 12.0, "how": "halves", "sound": [["chop", 4.0, 0.9], ["thud", 2.0, 1.2]]},
+	"arm": {"of": "wood", "hold": 3000.0, "mass": 25.0, "how": "halves", "sound": [["chop", 4.0, 0.8], ["tool", 0.0, 1.0]]},
 }
 ## Kilos on the road, with whoever sits inside.
 const WEIGHT := {"car": 1300.0, "sport": 1350.0, "pickup": 1800.0, "van": 1900.0, "truck": 5500.0, "bus": 9000.0, "tuktuk": 450.0, "quad": 350.0, "motorbike": 270.0, "scooter": 190.0}
@@ -109,9 +110,7 @@ func knock(i: int, c: CharacterBody3D) -> bool:
 		force = maxf(force, 6.6)
 	c.hit_at = at
 	c.hit_on = f["body"]
-	if not c.state.is_empty():
-		c.state["dents"] = minf(100.0, float(c.state["dents"]) + force * 1.4)
-		c.state["engine"] = maxf(10.0, float(c.state["engine"]) - force * 0.4)
+	c.take(force, c.to_local(at))
 	if force > 1.0:
 		c.crashed.emit(force)
 	return true
@@ -165,6 +164,7 @@ func _lean(f: Dictionary, state: Dictionary, way: Vector3, amount: float) -> voi
 
 func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float, at: Vector3) -> void:
 	state["broken"] = true
+	state["i"] = i
 	if state.get("tween") and state["tween"].is_valid():
 		state["tween"].kill()
 	var kind: Dictionary = KINDS[f["kind"]]
@@ -253,9 +253,7 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	body.collision_mask = 1 | PIECES
 	body.continuous_cd = true
 	body.angular_damp = 0.6
-	body.physics_material_override = PhysicsMaterial.new()
-	body.physics_material_override.friction = 0.8
-	body.physics_material_override.bounce = 0.12
+	body.physics_material_override = Ground.physics(KINDS[game.world.frails[state["i"]]["kind"]]["of"])
 	var stand := Transform3D(from.basis.orthonormalized(), box.get_center())
 	body.transform = stand
 	for e: Array in list:

@@ -61,6 +61,9 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 	c.splashed.connect(func() -> void: game.sound.play("splash", c.global_position, 6.0, 0.7))
 	c.people = func() -> Array: return game.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible).map(func(n: Node3D) -> Array: return [n.global_position, 0.3, not GameState.explore or game.actions.is_child(n)])
 	c.road_grip = func() -> float: return game.weather.grip()
+	c.ground_at = game.world.ground.at
+	c.landed.connect(func(force: float) -> void: game.sound.play("thud", null, clampf(force - 5.0, -6.0, 4.0), 0.7))
+	c.worn_out.connect(func(part: String) -> void: game.hud.show_toast({"steering": "The steering pulls to one side. The garage can set it straight.", "gearbox": "The gears grind. The garage should look at them.", "lamps": "A lamp is broken."}[part], 4.0))
 	c.ran_red.connect(func() -> void:
 		game.hud.show_toast("That light was red. People crossing trust you to stop.")
 		if GameState.explore:
@@ -69,7 +72,7 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 		game.sound.play("bump")
 		if GameState.explore:
 			game.city.law.crashed(c, force))
-	c.sliding.connect(func() -> void: game.sound.play("skid"))
+	c.sliding.connect(func() -> void: game.sound.play("slide" if c.off_road else "skid"))
 	add_child(c)
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	fleet.append(c)
@@ -403,7 +406,7 @@ func _physics_process(delta: float) -> void:
 		if car.flood > 0.35:
 			game.sound.motor(-1.0)
 		else:
-			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air())
+			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air(), car.rpm)
 		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
 		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)

@@ -78,9 +78,7 @@ func _run_over(n: Node3D, speed: float, car: CharacterBody3D) -> void:
 	car.speed *= 0.8
 	game.city.body.shake(0.4)
 	game.sound.play("thud", n.global_position, 2.0, 0.8)
-	var t := create_tween()
-	t.tween_property(car.hull, "position:y", 0.14, 0.08)
-	t.tween_property(car.hull, "position:y", 0.0, 0.16)
+	car.jolt(1.6)
 	var id: String = game.actions.id_of(n)
 	GameState.deed("people", "run_over", "Drove over somebody who lay in the road", -10.0, {"harmed": id, "who": [id], "choice": "hit"})
 	game.city.harm.hurt(n, 22.0 + speed * 4.0, "chest", 1.0, true, "road")

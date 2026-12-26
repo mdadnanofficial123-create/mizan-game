@@ -214,6 +214,8 @@ WHAT WORKS TODAY
 - Built 27 December (bot-tested and seen in pictures, not played): street lamps, traffic lights, street and bus stop signs, hoops, road barriers, the level
   crossing, railway, river and farm fences lean or break when a vehicle hits them hard enough for its weight (systems/breakage.gd).
   Only the player's vehicles break them. Benches, bins, trees, stalls, bus shelters and garden walls do not break. A broken traffic light still rules the traffic.
+- Built 27 December (bot-tested and seen in pictures, not played): vehicles have gears, weight on the springs, grip by surface (asphalt, gravel, grass, mud,
+  sand, wet) and parts that suffer in a crash: steering, gearbox, lamps. The garage mends them. Cars no longer hover on slopes. State of all pieces: PHYSICS_PLAN.md.
 - Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
 - Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
   and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:

@@ -1,7 +1,7 @@
 extends Node
 ## The vehicles you own: fuel, wear, repair, paint, better parts, buying, selling and parking.
 
-const SERVICE := {"engine": ["Engine service", 70], "tyres": ["New tyres", 60], "brakes": ["Brakes", 45], "dents": ["Straighten the body", 65]}
+const SERVICE := {"engine": ["Engine service", 70], "tyres": ["New tyres", 60], "brakes": ["Brakes", 45], "steering": ["Set the steering straight", 40], "gearbox": ["Gearbox", 60], "lamps": ["New lamps", 20], "dents": ["Straighten the body", 65]}
 const UPS := {"engine": ["Tuned engine", 220], "brakes": ["Better brakes", 140], "tyres": ["Grippy tyres", 130]}
 const PAINT := {"Sea blue": "33506e", "Sand": "d8c9a4", "Olive": "6f7a5c", "Wine": "7a2f34", "White": "e9e6de", "Charcoal": "2b2f35", "Amber": "c98a2e", "Teal": "2f7d6b"}
 
@@ -13,7 +13,7 @@ var rng := RandomNumberGenerator.new()
 
 func new_state(kind: String, color: String, used := false) -> Dictionary:
 	return {"kind": kind, "color": color, "fuel": float(kinds[kind]["tank"]) * (0.35 if used else 0.8), "engine": rng.randf_range(45, 80) if used else 100.0, "tyres": rng.randf_range(35, 75) if used else 100.0,
-		"brakes": rng.randf_range(40, 80) if used else 100.0, "dents": rng.randf_range(5, 35) if used else 0.0, "dirt": 0.0, "km": 0.0, "ups": {}, "at": []}
+		"brakes": rng.randf_range(40, 80) if used else 100.0, "steering": 100.0, "gearbox": rng.randf_range(55, 95) if used else 100.0, "lamps": 100.0, "dents": rng.randf_range(5, 35) if used else 0.0, "dirt": 0.0, "km": 0.0, "ups": {}, "at": []}
 
 func start() -> void:
 	rng.randomize()
@@ -26,6 +26,7 @@ func start() -> void:
 		list.append(s)
 	var first := true
 	for s: Dictionary in list:
+		s.merge({"steering": 100.0, "gearbox": 100.0, "lamps": 100.0})  # Older saves do not know these parts.
 		if first:
 			var c: CharacterBody3D = game.rides.car
 			c.spec = kinds[s["kind"]]
@@ -115,7 +116,7 @@ func _patch() -> void:
 # --- Workshop ----------------------------------------------------------------
 
 func about(s: Dictionary) -> String:
-	return "Fuel %d l, engine %d%%, tyres %d%%, brakes %d%%, dents %d%%, %.1f km" % [int(s["fuel"]), int(s["engine"]), int(s["tyres"]), int(s["brakes"]), int(s["dents"]), float(s["km"])]
+	return "Fuel %d l, engine %d%%, tyres %d%%, brakes %d%%, steering %d%%, gears %d%%, dents %d%%, %.1f km" % [int(s["fuel"]), int(s["engine"]), int(s["tyres"]), int(s["brakes"]), int(s.get("steering", 100.0)), int(s.get("gearbox", 100.0)), int(s["dents"]), float(s["km"])]
 
 func workshop(id: String) -> void:
 	while true:
@@ -161,7 +162,7 @@ func workshop(id: String) -> void:
 				var how: float = await game.hands.play(["order", "timing", "steady"].pick_random(), "On the bench: " + str(c.spec["name"]).to_lower(), GameState.skill("mechanics"))
 				GameState.practise("mechanics", 5.0 + 5.0 * how)
 				var help: float = (12.0 + 8.0 * GameState.skill("mechanics")) * how
-				for part: String in ["engine", "tyres", "brakes"]:
+				for part: String in ["engine", "tyres", "brakes", "steering", "gearbox"]:
 					s[part] = minf(100.0, float(s[part]) + help)
 				s["dents"] = maxf(0.0, float(s["dents"]) - help)
 				PrayerClock.advance(0.5)

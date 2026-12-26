@@ -8,6 +8,7 @@ var was := Vector3.INF
 var was_yaw := 0.0
 var angle := 0.0
 var steer := 0.0
+var rest := Transform3D.IDENTITY  # Keeps the wheels on the ground while the body moves on its springs.
 
 func add(mesh: MeshInstance3D, radius: float) -> void:
 	list.append([mesh, mesh.position, radius, mesh.position.z > 0.0, mesh.position.x < 0.0])
@@ -33,5 +34,7 @@ func _process(delta: float) -> void:
 				if w[3]:
 					b = Basis(Vector3.UP, steer) * b
 				(w[0] as MeshInstance3D).basis = b
+	for w: Array in list:
+		(w[0] as MeshInstance3D).position = rest * (w[1] as Vector3)
 	was = t.origin
 	was_yaw = t.basis.get_euler().y

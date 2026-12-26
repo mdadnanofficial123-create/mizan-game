@@ -10,7 +10,7 @@ Surface types and materials stand in one table that all modules read.
 | Piece | State |
 |---|---|
 | 1. Lamps, poles, signs, traffic lights and fences break | Built. See `systems/breakage.gd`, bot `breaks` |
-| 2. Vehicles: suspension, weight transfer, grip by surface and rain, gears, damage to parts | Not started |
+| 2. Vehicles: suspension, weight transfer, grip by surface and rain, gears, damage to parts | Built. See `world/drive_car.gd`, `world/ground.gd`, `data/materials.json`, bot `handling` |
 | 3. Glass breaks; doors and furniture only where cheap; debris limited in number | Not started |
 | 4. Objects: pick up, throw, push, drag, stack; behaviour by material | Not started |
 | 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Not started |
@@ -31,3 +31,11 @@ Measured with `GROUP=fps` of `tests/shots.gd`, 1280x720, five places by day and 
 | After piece | Average fps | Slowest 1% |
 |---|---|---|
 | 1. Breakables | 176-207 | 92-139 |
+| 2. Vehicles | 185-214 | 121-141 |
+
+Nothing was measured before piece 1, so its own cost is not known.
+
+## Vehicles: measured by the bot `handling`
+
+Metres to stop from 50 km/h in the small car, dry and wet: asphalt 8.1 and 10.9, gravel 10.6 and 11.7, grass 9.9 and 14.9, mud 10.7 and 16.7, sand 11.1 and 9.6.
+Two things differ from the plan: the gearbox is automatic, so that driving stays easy, and lakes, puddles and ruts do not form in the ground (parked).

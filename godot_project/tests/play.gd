@@ -141,14 +141,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -161,6 +161,7 @@ func _initialize() -> void:
 		"popping": await popping()
 		"bridges": await bridges()
 		"breaks": await breaks()
+		"handling": await handling()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1522,6 +1523,153 @@ func breaks() -> void:
 	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f["node"].visible and f["body"].collision_layer & 1 == 1), "by morning everything stands again")
 	await wait(1.2)
 	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion()), "and the wreckage is gone")
+
+## Tyres, springs, gears and parts of a vehicle.
+func handling() -> void:
+	var g := await quiet()
+	var car: CharacterBody3D = g.rides.car
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	g.weather.set_to("clear")
+	load("res://scripts/options.gd").flags["mortal"] = false
+	# The table and where everything lies.
+	var land: RefCounted = g.world.ground
+	var seen := {}
+	for x in range(-220, 220, 3):
+		for z in range(-220, 340, 3):
+			seen[land.at(Vector3(x, 0, z))] = true
+	check(seen.size() == land.table()["surfaces"].size(), "every surface of the table lies somewhere (%s)" % str(seen.keys()))
+	check(land.at(Vector3(1.75, 0, 60)) == "asphalt" and land.at(Vector3(-178, 0, 190)) == "mud" and land.at(Vector3(150, 0, 240)) == "sand" and land.at(Vector3(-60, 0, 60)) == "grass" and land.at(Vector3(0, 6, 288)) == "grass", "roads, fields, tracks and lawns are told apart")
+	g.rides._drive()
+	await wait(0.2)
+	var fresh := func() -> void: car.state.merge({"fuel": 30.0, "engine": 100.0, "tyres": 100.0, "brakes": 100.0, "steering": 100.0, "gearbox": 100.0, "lamps": 100.0, "dents": 0.0}, true)
+	fresh.call()
+	# The same stop on every surface, dry and wet. The car stands on the road and is told what lies under it.
+	var real: Callable = car.ground_at
+	var way := {}
+	for id: String in ["asphalt", "gravel", "grass", "mud", "sand"]:
+		for rain: float in [0.0, 0.6]:
+			car.ground_at = func(_p: Vector3) -> String: return id
+			g.nature.wet = rain
+			car.global_position = Vector3(1.75, 0.02, 80)
+			car.rotation.y = PI
+			car.slip = 0.0
+			car.speed = 14.0
+			key(KEY_SPACE, false)
+			key(KEY_S, true)
+			for i in 400:
+				await physics_frame
+				g.nature.wet = rain
+				if car.speed <= 0.3:
+					break
+			key(KEY_S, false)
+			way["%s %s" % [id, "wet" if rain > 0.0 else "dry"]] = 80.0 - car.global_position.z
+	print("      stops from 50 km/h: ", way.keys().map(func(k: String) -> String: return "%s %.1f m" % [k, way[k]]))
+	check(way["asphalt wet"] > way["asphalt dry"] + 1.0 and way["mud wet"] > way["asphalt wet"] + 1.0 and way["grass wet"] > way["grass dry"], "it takes longer to stop in the wet and on soft ground")
+	check(way["asphalt dry"] < 16.0 and way["mud wet"] < 32.0, "and it does stop everywhere")
+	g.nature.wet = 0.0
+	# Full power on asphalt and in the mud, and the gears.
+	var runs := {}
+	var top_gear := 0
+	for id: String in ["asphalt", "sand"]:
+		car.ground_at = func(_p: Vector3) -> String: return id
+		car.global_position = Vector3(1.75, 0.02, 92)
+		car.rotation.y = PI
+		car.speed = 0.0
+		key(KEY_W, true)
+		var highest := 0.0
+		for i in 270:
+			await physics_frame
+			top_gear = maxi(top_gear, car.gear)
+			highest = maxf(highest, car.lean.x)
+			if i == 20:
+				check(car.lean.x < -0.004 or id != "asphalt", "the nose lifts when it pulls away (%.1f degrees)" % rad_to_deg(car.lean.x))
+		runs[id] = car.speed
+		key(KEY_W, false)
+	check(runs["asphalt"] > 10.0 and runs["sand"] < runs["asphalt"] - 1.0, "sand slows it down (%.1f, %.1f m/s)" % [runs["asphalt"], runs["sand"]])
+	check(top_gear >= 3, "the gearbox shifts by itself (up to %d)" % top_gear)
+	car.ground_at = real
+	car.global_position = Vector3(1.75, 0.02, 80)
+	car.speed = 14.0
+	key(KEY_S, true)
+	await wait(0.35)
+	var nose: float = car.lean.x
+	check(nose > 0.012, "it nods when braking (%.1f degrees)" % rad_to_deg(nose))
+	key(KEY_S, false)
+	# A bend: the body leans outwards, and comes back level.
+	car.global_position = Vector3(1.75, 0.02, 80)
+	car.rotation.y = PI
+	car.speed = 10.0
+	key(KEY_A, true)
+	await wait(0.4)
+	check(car.lean.y > 0.01, "it leans outwards in a bend (%.1f degrees)" % rad_to_deg(car.lean.y))
+	key(KEY_A, false)
+	car.speed = 0.0
+	await wait(1.2)
+	check(car.lean.length() < 0.01 and car.hull.position.y > -0.02, "and rests level when it stands")
+	# Straight on stays straight: nothing in the new parts may make it wander.
+	car.global_position = Vector3(1.75, 0.02, 90)
+	car.rotation.y = PI
+	car.speed = 12.0
+	key(KEY_W, true)
+	await wait(1.4)
+	key(KEY_W, false)
+	check(absf(car.global_position.x - 1.75) < 0.05, "hands off the wheel it keeps straight on (%.2f m)" % (car.global_position.x - 1.75))
+	# Parts suffer where they are hit.
+	fresh.call()
+	car.take(8.0, Vector3(0.6, 0.6, 2.2))
+	check(float(car.state["lamps"]) < 80.0 and float(car.state["steering"]) < 100.0 and float(car.state["gearbox"]) == 100.0 and car.spin > 0.0, "a blow in front breaks lamps and steering, and turns the car")
+	car.spin = 0.0
+	fresh.call()
+	car.take(8.0, Vector3(0, 0.6, -2.2))
+	check(float(car.state["gearbox"]) < 95.0 and float(car.state["steering"]) == 100.0, "a blow from behind hurts the gearbox")
+	car.state["steering"] = 15.0
+	car.state["pulls"] = 1.0
+	car.global_position = Vector3(1.75, 0.02, 90)
+	car.rotation.y = PI
+	car.speed = 12.0
+	await wait(1.0)
+	var off: float = absf(car.global_position.x - 1.75)
+	check(off > 0.15 and off < 4.0, "bent steering pulls to one side (%.2f m)" % off)
+	car.state["lamps"] = 15.0
+	car.take(0.1, Vector3(0, 0.6, 2.2))
+	check(not car.beam.visible, "broken lamps stay dark")
+	check(g.city.garage.SERVICE.keys().all(func(k: String) -> bool: return car.state.has(k)), "the garage can mend every part")
+	# The hill in the rain, from a standstill: slower, but nobody is stuck.
+	fresh.call()
+	var climbed := []
+	for rain: float in [0.0, 0.6]:
+		car.global_position = Vector3(0, g.world.Outskirts.height(0, 246) + 0.1, 246)
+		car.rotation.y = 0.0
+		car.speed = 0.0
+		key(KEY_W, true)
+		for i in 240:
+			await physics_frame
+			g.nature.wet = rain
+		key(KEY_W, false)
+		climbed.append(car.global_position.y - g.world.Outskirts.height(0, 246))
+	g.nature.wet = 0.0
+	check(climbed[0] > 1.5 and climbed[1] > 0.7, "it climbs the hill, dry and wet (%.1f m, %.1f m)" % climbed)
+	# Every vehicle drives.
+	fresh.call()
+	var slowest := []
+	for kind: String in g.city.garage.kinds:
+		car.spec = g.city.garage.kinds[kind]
+		car.dress(Color("4f7a8c"))
+		car.global_position = Vector3(1.75, 0.02, 92)
+		car.rotation.y = PI
+		car.speed = 0.0
+		car.slip = 0.0
+		car.gear = 1
+		key(KEY_W, true)
+		await wait(3.0)
+		key(KEY_W, false)
+		if car.speed < 5.5 or absf(car.global_position.x - 1.75) > 0.3 or car.global_position.y > 0.2:
+			slowest.append("%s %.1f m/s %s" % [kind, car.speed, car.global_position])
+	check(slowest.is_empty(), "all %d vehicles pull away and keep their lane %s" % [g.city.garage.kinds.size(), slowest])
 
 ## A bout won, a bout lost, and a race that is fair to run.
 func sports() -> void:
