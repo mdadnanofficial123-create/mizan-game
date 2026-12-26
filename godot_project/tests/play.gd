@@ -1997,7 +1997,6 @@ func acoustics() -> void:
 	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
 	hum.queue_free()
 
-## Tyres, springs, gears and parts of a vehicle.
 ## Rain on what is above, tyres by ground and speed, wind by height, people by number, the city by the hour.
 func layers_heard() -> void:
 	var g := await quiet()
@@ -2151,6 +2150,7 @@ func layers_heard() -> void:
 	print("      microseconds [places, layers: 4 times a second; each frame]: ", cost)
 	check(cost.values().all(func(c: Array) -> bool: return c[0] + c[1] < 3000.0 and c[2] < 400.0), "listening costs next to nothing")
 
+## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:
 	var g := await quiet()
 	var car: CharacterBody3D = g.rides.car
