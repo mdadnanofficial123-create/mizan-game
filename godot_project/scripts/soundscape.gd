@@ -10,6 +10,7 @@ const Layers := preload("res://scripts/systems/layers.gd")
 const DIR := "res://assets/audio/sfx/"
 const ADHAN_FILES := ["res://assets/audio/adhan.ogg", "res://assets/audio/adhan.mp3", "res://assets/audio/adhan.wav"]
 const NAMES := {"till": "coins", "water": "splash", "bump": "thud", "step": "cloth", "door": "door_open", "thunder": "thunder"}
+const SOFT := ["step_", "cloth", "page", "bag", "swallow", "breath"]  # The city does not step back for these.
 const INTERFACE := ["note", "good", "wrong", "click", "open", "close", "coins", "page"]
 # Loops: bus and level. Where they are heard is decided in _process.
 const LOOPS := {"city": -4.0, "birds": -7.0, "crickets": -3.0, "wind": -6.0, "rain": 0.0, "crowd": -4.0, "river": 0.0, "breath": -4.0}
@@ -130,7 +131,10 @@ func play(id: String, at: Variant = null, db := 0.0, pitch := 1.0) -> void:
 	p.pitch_scale = pitch * (1.0 if plain else randf_range(0.94, 1.06))
 	if at != null:
 		p.global_position = at
-		Acoustics.veil(p, place.behind(at))
+		var wall: float = place.behind(at)
+		Acoustics.veil(p, wall)
+		if wall < 0.5 and db > -7.0 and not plain and not SOFT.any(func(s: String) -> bool: return id.begins_with(s)) and player and player.global_position.distance_to(at) < 9.0:
+			place.close_by = maxf(place.close_by, minf(p.stream.get_length(), 1.2))
 	p.play()
 
 ## A player that is silent, or the one that has played longest.
@@ -177,6 +181,7 @@ func _feel_ground() -> void:
 
 func _process(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
+	place.adhan = hush > 0.0
 	slow -= delta
 	since += delta
 	if slow <= 0.0:

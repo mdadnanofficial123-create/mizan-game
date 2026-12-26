@@ -1861,6 +1861,26 @@ func layers_heard() -> void:
 	await wait(0.6)
 	check(morning > g.sound.goals["city"] + 8.0 and g.sound.goals["far"] > -25.0, "the city sleeps at night, and is still there far off")
 	clock.hour = 6.9
+	# The city makes room for a voice and for what happens close by.
+	var gain := func(bus: String) -> float: return a.effect(bus, 0 if bus == "Ambience" else 2).volume_db
+	await wait(3.0)
+	check(gain.call("Ambience") > -0.5 and gain.call("World") > -0.5, "nobody speaks, nothing steps back")
+	a.speech.line("Shopkeeper", "He smiles. \"The bread is still warm. Take two.\"")
+	await wait(1.2)
+	var low: float = gain.call("Ambience")
+	check(low < -5.5 and gain.call("World") < -3.0, "the city steps back for a voice (%.1f dB)" % low)
+	a.speech.hush()
+	await wait(0.3)
+	var soon: float = gain.call("Ambience")
+	await wait(3.5)
+	check(soon < -4.0 and gain.call("Ambience") > -0.6, "and comes back slowly")
+	g.sound.play("crash", p.global_position + Vector3(4, 1, 0))
+	await wait(0.4)
+	var dip: float = gain.call("Ambience")
+	await wait(4.0)
+	g.sound.step_at(p.global_position + Vector3(2, 0, 0))
+	await wait(0.4)
+	check(dip < -2.0 and dip > -4.0 and gain.call("Ambience") > -0.6, "a crash close by takes a little of it away, a step does not (%.1f dB)" % dip)
 
 func handling() -> void:
 	var g := await quiet()
