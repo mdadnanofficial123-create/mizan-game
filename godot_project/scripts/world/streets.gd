@@ -23,7 +23,8 @@ const STOPS := [
 ]
 
 static func build(w: Node3D) -> void:
-	w._flat(Vector2(420, 420), Vector3.ZERO, PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+	w._flat(Vector2(420, 310), Vector3(0, 0, -55), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
+	w._flat(Vector2(420, 66), Vector3(0, 0, 177), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))
 	var tar := Kit.ground_mat(ASPHALT)
 	var from: float = Roads.LINES[0] - Roads.HALF
 	var to: float = Roads.LINES[-1] + Roads.HALF

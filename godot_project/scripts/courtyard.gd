@@ -22,6 +22,9 @@ const Missions := preload("res://scripts/missions.gd")
 const Salah := preload("res://scripts/salah.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Look := preload("res://scripts/world/character_look.gd")
+const Nature := preload("res://scripts/world/nature.gd")
+const Weather := preload("res://scripts/world/weather.gd")
+const CityLife := preload("res://scripts/systems/city_life.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
@@ -50,12 +53,20 @@ var spots := {}
 var carried: Node3D
 var busy := false
 var toy: Node3D
+var nature: Node3D
+var city: Node  # The systems of the open city.
+var sheet: Control
+var hands: Control
+var marks := {}  # Extra places on the map: id to position.
+var weather: Node
+var light_node: Node
 
 func _ready() -> void:
 	world = World.new()
 	add_child(world)
 	world.build()
 	var light := DayLight.new()
+	light_node = light
 	add_child(light)
 	light.setup($DirectionalLight3D, $WorldEnvironment)
 	missions = Missions.new()
@@ -67,6 +78,26 @@ func _ready() -> void:
 	add_child(salah)
 	sound = Soundscape.new()
 	add_child(sound)
+	nature = Nature.new()
+	add_child(nature)
+	nature.setup(world, player)
+	weather = Weather.new()
+	add_child(weather)
+	weather.setup(self, light, nature)
+	player.world = world
+	player.splashed.connect(func() -> void: sound.play("splash"))
+	player.fell.connect(_fell)
+	player.stepped.connect(func() -> void: sound.play("step"))
+	for l: Dictionary in world.ladders:
+		for top: bool in [false, true]:
+			var s := Interactable.new()
+			s.place_id = "ladder"
+			s.radius = 1.0
+			s.minor = true
+			s.position = l["foot"] + (Vector3(0, l["top"], 0) + l["out"] * 0.9 if top else -l["out"] * 0.2)
+			s.prompt_source = func() -> String: return "Climb %s" % ("down" if top else "up") if not busy and absf(player.global_position.y - s.position.y) < 1.5 else ""
+			s.used.connect(func(_s: Area3D) -> void: player.use_ladder(l))
+			add_child(s)
 	world.traffic.watch_out = _road_users
 	world.traffic.hooted.connect(func(_at: Vector3) -> void: sound.play("horn"))
 	_people()
@@ -102,6 +133,10 @@ func _ready() -> void:
 	rides = Rides.new()
 	add_child(rides)
 	rides.setup(self)
+	city = CityLife.new()
+	add_child(city)
+	city.setup(self)
+	PrayerClock.seconds_per_hour = 75.0 if GameState.explore else 40.0
 	player.focus_changed.connect(_on_focus)
 	PrayerClock.prayer_started.connect(_on_prayer_started)
 	PrayerClock.prayer_missed.connect(_on_prayer_missed)
@@ -155,6 +190,36 @@ func _spot(id: String, pos: Vector3, radius: float) -> Area3D:
 	spots[id] = s
 	return s
 
+## A spot anywhere in the city, made by one of the systems. An empty prompt hides it.
+func place(id: String, at: Vector3, radius: float, prompt: Callable, use: Callable, small := true) -> Area3D:
+	var s := Interactable.new()
+	s.place_id = id
+	s.radius = radius
+	s.minor = small
+	s.position = at
+	s.prompt_source = func() -> String: return "" if busy else str(prompt.call())
+	s.used.connect(func(_s: Area3D) -> void: _guard(use))
+	add_child(s)
+	return s
+
+## Shows a place on the map and over the street until unmark().
+func mark(id: String, at: Vector3) -> void:
+	world.places[id] = {"pos": at, "radius": 1.8, "height": 2.0}
+	marks[id] = at
+	if not markers.has(id):
+		var m := Node3D.new()
+		Kit.put(m, Kit.lathe([Vector2(0, -0.16), Vector2(0.12, 0.02), Vector2(0, 0.14)], 4), Kit.mat(Style.BRASS, 0.4, false, 0.8))
+		add_child(m)
+		markers[id] = m
+	markers[id].position = at + Vector3(0, 2.25, 0)
+
+func unmark(id: String) -> void:
+	marks.erase(id)
+	world.places.erase(id)
+	if markers.has(id):
+		markers[id].queue_free()
+		markers.erase(id)
+
 ## Doors work at once. Other objects run one at a time, like every interaction.
 func _objects() -> void:
 	props = Props.new()
@@ -194,6 +259,7 @@ func _road_users() -> Array:
 ## Places the player is needed now, for the markers and the minimap.
 func goals() -> Array:
 	var active: Array = missions.active_places()
+	active.append_array(marks.keys())
 	if not errands.active.is_empty():
 		active.append(errands.active["to"])
 	if not PrayerClock.due().is_empty():
@@ -232,6 +298,12 @@ func _guard(action: Callable) -> void:
 	await action.call()
 	busy = false
 
+## A long fall knocks you down. Nobody dies of it here, but it hurts.
+func _fell(speed: float) -> void:
+	sound.play("bump")
+	fight.tumble()
+	hud.show_toast("You land badly and lie there for a moment. Nothing is broken, alhamdulillah." if speed < 13.0 else "That was much too high. You lie still until the pain passes.", 5.0)
+
 # --- Places -----------------------------------------------------------------
 
 func _prompt_for(id: String) -> String:
@@ -240,8 +312,12 @@ func _prompt_for(id: String) -> String:
 	var due := PrayerClock.due()
 	if id in ["carpet", "home_mat"]:
 		if due.is_empty():
-			return ""
+			if city.owed().is_empty():
+				return ""
+			return "Make up " + str(city.owed()["name"]) if GameState.wudu else "You need wudu to make up " + str(city.owed()["name"])
 		return "Pray " + str(due["name"]) if GameState.wudu else "You need wudu first. The taps are beside the masjid"
+	if id == "bed" and city.on:
+		return "Lie down"
 	if id == "bed" and PrayerClock.is_bedtime() and due.is_empty():
 		return "Go to sleep"
 	if id == "litter":
@@ -276,6 +352,11 @@ func _use(id: String, spot: Area3D) -> void:
 	if id in ["carpet", "home_mat"]:
 		if not due.is_empty() and GameState.wudu:
 			await _pray(id, due)
+		elif due.is_empty() and GameState.wudu and not city.owed().is_empty():
+			await _pray(id, city.owed(), true)
+		return
+	if id == "bed" and city.on:
+		await city.bed()
 		return
 	if id == "bed" and PrayerClock.is_bedtime() and due.is_empty():
 		await _sleep()
@@ -298,6 +379,8 @@ func _use(id: String, spot: Area3D) -> void:
 		await _wudu()
 	elif not errands.active.is_empty() and errands.active["to"] == id:
 		await errands.deliver()
+	elif id == "shop" and city.on:
+		await city.trade.visit("shop")
 	elif id == "shop":
 		await errands.talk()
 	elif id.begins_with("stop_"):
@@ -335,6 +418,8 @@ func _talk(id: String) -> void:
 func _speak(id: String, n: Node3D) -> void:
 	if await fight.sorry(n):
 		return
+	if city.on and id == "mother" and city.promises.bring_home():
+		return
 	var faults := GameState.open_faults()
 	if id == "mother" and faults.size() > 0:
 		var pick: int = await popup.ask("Mother", "She can tell something is on your heart. \"Whatever it is, Allah loves those who turn back to Him.\"",
@@ -356,7 +441,7 @@ func _wudu() -> void:
 	hud.show_toast("Your wudu is complete.")
 	hud.refresh_tasks()
 
-func _pray(id: String, prayer: Dictionary) -> void:
+func _pray(id: String, prayer: Dictionary, late := false) -> void:
 	fight.drop()
 	hud.hide_lines()
 	clothes.cover()
@@ -403,7 +488,12 @@ func _pray(id: String, prayer: Dictionary) -> void:
 	player.set_frozen(false)
 	PrayerClock.running = true
 	await hud.fade_to(0.0)
-	GameState.mark_prayed(prayer["id"], 5.0 if khushu >= 0.7 else 2.5)
+	if late:
+		city.paid_back(prayer)
+	else:
+		GameState.mark_prayed(prayer["id"], 5.0 if khushu >= 0.7 else 2.5)
+	if city.on:
+		city.needs.add("stress", -14.0 if khushu >= 0.7 else -7.0)
 	if first:
 		GameState.steps[seen] = true
 		var pick: int = await popup.ask("How prayers are shown", "You prayed every rak'ah of %s. All of them are always prayed. How should they be shown from now on? You can change this in the pause menu." % prayer["name"], ["Show every rak'ah", "Show the first and the last rak'ah"])
@@ -469,12 +559,6 @@ func _sleep() -> void:
 	if GameState.prayed.size() == 5:
 		GameState.record("Prayed all five prayers", 5.0, 3.0)
 	await hud.fade_to(1.0)
-	if GameState.explore:
-		GameState.prayed = []
-		GameState.wudu = false
-		player.set_frozen(false)
-		await begin_day()
-		return
 	if GameState.is_last_day():
 		await _review()
 		return
@@ -487,6 +571,9 @@ func _sleep() -> void:
 
 func begin_day() -> void:
 	hud.fade.modulate.a = 1.0
+	if city.on and GameState.city.has("hour"):
+		await _back_again()
+		return
 	GameState.save_game()
 	rides.park_all()
 	errands.drop()
@@ -497,16 +584,31 @@ func begin_day() -> void:
 	player.yaw = 0.35
 	show_carried(missions.carrying())
 	PrayerClock.start_day()
+	weather.new_day()
 	hud.refresh()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if GameState.explore:
-		await hud.title_card("Explore the city", "No missions, and nothing is saved.")
-		hud.show_toast("The car is by the front door and the bicycle is beside it. Buses run on every main road. M opens the map.", 9.0)
+		city.morning()
+		var words: Array = GameState.stage()["title_cards"]["25"] if GameState.day == 0 else [city.date_text(), "%s. %d coins in your pocket." % [weather.KINDS[weather.now]["name"], GameState.coins]]
+		await hud.title_card(words[0], words[1])
+		if GameState.day == 0:
+			hud.show_toast(GameState.stage()["opening"], 9.0)
 		return
 	var words: Array = GameState.stage()["title_cards"][str(GameState.age())]
 	await hud.title_card(words[0], words[1])
 	if GameState.day == 0:
 		hud.show_toast(GameState.stage()["opening"], 8.0)
+
+## Opens a saved moment of the open city.
+func _back_again() -> void:
+	rides.park_all()
+	player.global_position = world.spawn
+	PrayerClock.start_day()
+	weather.new_day()
+	city.resume()
+	hud.refresh()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await hud.title_card(city.date_text(), PrayerClock.clock_text())
 
 func _review() -> void:
 	PrayerClock.running = false
@@ -544,6 +646,8 @@ func _on_prayer_started(p: Dictionary) -> void:
 
 func _on_prayer_missed(p: Dictionary) -> void:
 	if GameState.explore:
+		city.missed(p)
+		hud.refresh_tasks()
 		return
 	GameState.remember("prayer_missed", p["id"], false)
 	var cost := GameState.rule("missed_salah_at_ten") if GameState.age() >= 10 else 0.0
@@ -564,14 +668,22 @@ func _pause() -> void:
 		options.append("Start this day again")
 	var views := ["Prayers: every rak'ah shown. Change to the shorter view", "Prayers: shorter view. Change to every rak'ah"]
 	options.append(views[1 if GameState.steps.get("short_salah", false) else 0])
-	options.append("Leave the city" if GameState.explore else "Save this morning and quit to the menu")
-	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals.\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
+	var ease_names := ["Hunger and tiredness: normal. Change to gentle", "Hunger and tiredness: gentle. Turn them off", "Hunger and tiredness: off. Turn them on"]
+	if city.on:
+		options.append(ease_names[int(GameState.city.get("ease", 0))])
+	options.append("Save and leave the city" if GameState.explore else "Save this morning and quit to the menu")
+	var pick: int = await popup.menu("Paused", "WASD move, Shift run, Space jump, Ctrl crouch, E use, Q actions, C cap or scarf, M map, Tab all goals." + (" I bag, P phone, J notes." if city.on else "") + "\nLeft mouse strike, right mouse block, X push, V hold back. Harming someone has a cost." + ("" if GameState.explore else "\nYour life is saved each morning when you wake.") + (" This is a single life: days cannot be replayed." if GameState.profile["ironman"] else ""), options)
 	if pick == 0:
 		return
-	if pick == options.size() - 2:
+	if city.on and pick == options.size() - 2:
+		GameState.city["ease"] = (int(GameState.city.get("ease", 0)) + 1) % 3
+		return
+	if pick == options.size() - (3 if city.on else 2):
 		GameState.steps["short_salah"] = not GameState.steps.get("short_salah", false)
 		return
 	if pick == options.size() - 1:
+		if city.on:
+			city.save()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	else:

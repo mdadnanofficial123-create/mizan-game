@@ -22,6 +22,17 @@ func _ready() -> void:
 	for i in 3:
 		_add("bird%d" % i, _bird(i), -27.0)
 	_add("breath", _breath(), -60.0, true)
+	_add("rain", _seamless(_noise(5.0, 0.55, 0.12)), -60.0, true)
+	_add("wind", _seamless(_noise(9.0, 0.045, 0.8)), -60.0, true)
+	_add("thunder", _thunder(), -8.0)
+	_add("splash", _noise(0.7, 0.4, 0.0), -14.0)
+	_add("till", _notes([1320.0, 1760.0], 0.09), -22.0)
+	_add("note", _notes([880.0, 1108.0, 1320.0], 0.1), -24.0)
+	_add("wrong", _notes([330.0, 262.0], 0.16), -24.0)
+	_add("skid", _noise(0.6, 0.7, 0.0), -20.0)
+	_add("bump", _noise(0.22, 0.12, 0.0), -8.0)
+	players["rain"].play()
+	players["wind"].play()
 	players["city"].play()
 	for path: String in ADHAN_FILES:
 		if ResourceLoader.exists(path):
@@ -55,6 +66,16 @@ func pray(on: bool) -> void:
 		players["breath"].play()
 	else:
 		players["breath"].stop()
+
+func weather(rain: float, wind: float) -> void:
+	var walls := 13.0 if indoors else 0.0
+	players["rain"].volume_db = -60.0 if rain < 0.03 else linear_to_db(rain) - 13.0 - walls - 14.0 * calm
+	players["wind"].volume_db = linear_to_db(clampf(wind, 0.05, 1.5)) - 17.0 - walls - 14.0 * calm
+
+func later(id: String, seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+	if is_inside_tree():
+		play(id)
 
 func play(id: String) -> void:
 	players[id].play()
@@ -108,6 +129,27 @@ func _seamless(w: AudioStreamWAV) -> AudioStreamWAV:
 		if i < RATE:
 			var k := i / float(RATE)
 			out[i] = out[i] * sqrt(k) + w.data.decode_s16((n + i) * 2) / 20000.0 * sqrt(1.0 - k)
+	return _wav(out)
+
+## A crack, then a long low roll.
+func _thunder() -> AudioStreamWAV:
+	var n := int(4.0 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		var t := i / float(RATE)
+		low += (randf_range(-1.0, 1.0) - low) * lerpf(0.09, 0.02, minf(t, 1.0))
+		out[i] = low * 5.0 * exp(-t * 1.1) * (0.7 + 0.3 * sin(t * 9.0)) * minf(1.0, t * 40.0)
+	return _wav(out)
+
+## Soft bell notes, one after another. Used for small signals, never as music.
+func _notes(list: Array, each: float) -> AudioStreamWAV:
+	var out := PackedFloat32Array()
+	for f: float in list:
+		for i in int(each * RATE):
+			var t := i / float(RATE)
+			out.append(sin(TAU * f * t) * exp(-t * 14.0) * minf(1.0, t * 300.0) * 0.8)
 	return _wav(out)
 
 ## Two short, polite notes.

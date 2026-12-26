@@ -1,0 +1,113 @@
+{
+ "note": "Items with 0 must be at home but are not used up.",
+ "recipes": [
+  {
+   "id": "lentil_soup",
+   "uses": {
+    "lentils": 1,
+    "onion": 1,
+    "spices": 0
+   },
+   "task": "steady",
+   "level": 0,
+   "makes": 2
+  },
+  {
+   "id": "omelette",
+   "uses": {
+    "eggs": 2
+   },
+   "task": "timing",
+   "level": 0,
+   "makes": 1
+  },
+  {
+   "id": "shakshuka",
+   "uses": {
+    "eggs": 2,
+    "tomato": 1,
+    "onion": 1
+   },
+   "task": "timing",
+   "level": 0,
+   "makes": 2
+  },
+  {
+   "id": "salad",
+   "uses": {
+    "tomato": 1,
+    "onion": 1,
+    "oil": 0
+   },
+   "task": "order",
+   "level": 0,
+   "makes": 1
+  },
+  {
+   "id": "mint_tea",
+   "uses": {
+    "tea": 1,
+    "sugar": 0
+   },
+   "task": "steady",
+   "level": 0,
+   "makes": 2
+  },
+  {
+   "id": "chicken_rice",
+   "uses": {
+    "chicken": 1,
+    "rice": 1,
+    "onion": 1,
+    "spices": 0
+   },
+   "task": "timing",
+   "level": 1,
+   "makes": 4
+  },
+  {
+   "id": "fish_rice",
+   "uses": {
+    "fish": 1,
+    "rice": 1,
+    "spices": 0
+   },
+   "task": "timing",
+   "level": 1,
+   "makes": 3
+  },
+  {
+   "id": "fresh_bread",
+   "uses": {
+    "flour": 1,
+    "oil": 0
+   },
+   "task": "order",
+   "level": 1,
+   "makes": 3
+  },
+  {
+   "id": "lamb_stew",
+   "uses": {
+    "lamb": 1,
+    "onion": 1,
+    "tomato": 1,
+    "spices": 0
+   },
+   "task": "steady",
+   "level": 2,
+   "makes": 5
+  },
+  {
+   "id": "date_cake",
+   "uses": {
+    "dates": 4,
+    "flour": 1,
+    "eggs": 1
+   },
+   "task": "order",
+   "level": 2,
+   "makes": 5
+  }
+ ]
+}

@@ -1,0 +1,124 @@
+{
+ "repairs": [
+  {
+   "id": "tap",
+   "name": "The dripping tap",
+   "pos": [
+    24.6,
+    0,
+    8.0
+   ],
+   "needs": "screws",
+   "task": "steady",
+   "line": "Nobody noticed the drip. Nobody will notice that it stopped."
+  },
+  {
+   "id": "bench",
+   "name": "The broken bench",
+   "pos": [
+    -13.6,
+    0,
+    24.9
+   ],
+   "needs": "plank",
+   "task": "order",
+   "line": "It holds. An old man sits on it before you have put the tools away."
+  },
+  {
+   "id": "swing",
+   "name": "The loose swing",
+   "pos": [
+    -22.6,
+    0,
+    27.0
+   ],
+   "needs": "screws",
+   "task": "timing",
+   "line": "You try it yourself, once, to be sure."
+  },
+  {
+   "id": "washer",
+   "name": "The washing machine at home",
+   "pos": [
+    -10.3,
+    0,
+    -17.5
+   ],
+   "needs": "screws",
+   "task": "order",
+   "line": "It hums. Mother pretends she always knew you could."
+  },
+  {
+   "id": "lamp",
+   "name": "The dark lamp at the bus stop",
+   "pos": [
+    -15.0,
+    0,
+    5.6
+   ],
+   "needs": "bulb",
+   "task": "timing",
+   "line": "The light comes on, and the corner feels like a different place."
+  },
+  {
+   "id": "stall",
+   "name": "The market stall with a cracked leg",
+   "pos": [
+    61.0,
+    0,
+    10.6
+   ],
+   "needs": "plank",
+   "task": "timing",
+   "line": "The trader pushes an apple into your hand and will not take it back."
+  },
+  {
+   "id": "fence",
+   "name": "The school fence",
+   "pos": [
+    -50.8,
+    0,
+    -7.6
+   ],
+   "needs": "screws",
+   "task": "order",
+   "line": "A ball will test it tomorrow."
+  },
+  {
+   "id": "shelf",
+   "name": "The shoe rack at the masjid",
+   "pos": [
+    15.1,
+    0,
+    -10.2
+   ],
+   "needs": "plank",
+   "task": "steady",
+   "line": "Forty pairs of shoes stand straight again."
+  },
+  {
+   "id": "sign",
+   "name": "The peeling sign at the clinic",
+   "pos": [
+    14.0,
+    0,
+    -61.0
+   ],
+   "needs": "paint",
+   "task": "steady",
+   "line": "Rahma Clinic, it says again, clearly."
+  },
+  {
+   "id": "rail",
+   "name": "The loose rail by the river",
+   "pos": [
+    4.0,
+    0,
+    98.6
+   ],
+   "needs": "screws",
+   "task": "timing",
+   "line": "You lean on it with your whole weight. Good."
+  }
+ ]
+}

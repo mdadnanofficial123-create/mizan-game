@@ -5,10 +5,11 @@ Last updated: 26 December 2026
 NOW
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
-The game plan was widened on 26 December 2026. It now has 13 phases, with the open world before the story.
-Next: the user reviews the new plan. Then phase 3 (core mechanics) gets its own detailed plan.
-Waiting for: the user's approval of the plan and phase 3, the user to play phases 1 and 2, a person of
-knowledge to check the worship and the rules on force, and an adhan recording.
+Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a person.
+The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
+Next: phase 4 (bigger map and vehicles).
+Waiting for: the user to play what is built, a person of knowledge to check the worship and the rules on
+force, and an adhan recording.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in
@@ -20,41 +21,48 @@ THE THIRTEEN PHASES
 1.  Modern world                            BUILT      PHASE_1_PLAN.md
 2.  Characters, actions and worship         BUILT      PHASE_2_PLAN.md
     Open world                                         PHASES_3_TO_13_PLAN.md
-3.  Core mechanics                          In review
-4.  Bigger map and vehicles                 In review
-5.  Living streets and random encounters    In review
-6.  Work, trade and factions                In review
-7.  Activities, sport and investigations    In review
-8.  The Mizan engine                        In review
-9.  Home, family and calendar               In review
+3.  Core mechanics                          BUILT
+4.  Bigger map and vehicles                 Approved, next
+5.  Living streets and random encounters    Approved
+6.  Work, trade and factions                Approved
+7.  Activities, sport and investigations    Approved
+8.  The Mizan engine                        Planned
+9.  Home, family and calendar               Planned
     Story
-10. Dialogue, voices, childhood and youth   In review
-11. Adulthood and pilgrimage                In review
-12. Elderhood, departure and lineage        In review
-13. Final graphics, sound and release       In review
-Each phase is explained and approved before it starts, and played before the next one.
+10. Dialogue, voices, childhood and youth   Planned
+11. Adulthood and pilgrimage                Planned
+12. Elderhood, departure and lineage        Planned
+13. Final graphics, sound and release       Planned
+Phases 8 and later are explained and approved before they start. Every finished phase has a git tag
+(phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
 
-PHASE 2 STEPS
-[x] 1. One adult man: face, hands, layered clothes
-[x] 2. All ages, men and women, in the whole city
-[x] 3. Movement, reaching and sitting
-[x] 4. Choosing your look, cap and scarf acted out
-[x] 5. Action wheel
-[x] 6. Attack and defend, with consequences
-[x] 7. Sport: wrestling and running
-[x] 8. Wudu on the new bodies
-[x] 9. Full namaz and congregation
-[x] 10. Testing and documents
+PHASE 3 STEPS
+[x] 1. Open city mode with its own save
+[x] 2. Energy, food, water, stress, sleep, missed prayers
+[x] 3. Bag, home storage, weight, food that spoils
+[x] 4. Shops: buy, sell, haggle, wrong change
+[x] 5. Cooking with ten recipes
+[x] 6. Phone and notebook, promises
+[x] 7. Skills and repairs
+[x] 8. Swimming, climbing, ladders, pushing things; wind, rain, water, falling leaves
+[x] 9. Tests, frame rate, documents
 
 WHAT WORKS TODAY
+- Open city (menu): an adult life with its own save, kept apart from the story. It saves at any moment.
+  Energy, food, water and stress show as short words only when they matter, and can be made gentle or off.
+- I bag, P phone, J notebook. Eleven shops, 65 items, ten recipes, ten repair jobs, promises with a deadline,
+  prayers that are owed until made up, and skills that grow by doing.
+- Hand tasks: timing, steady, order and hold, used for repairs and cooking.
+- Weather: clear, cloudy, windy, rain, storm, fog and hot. Rain wets the streets and makes puddles. Trees, grass
+  and washing move in the wind, and leaves fall. The river has waves, floats things, and can be swum in.
+- Space climbs a low wall or a bank, E a ladder. Cones, crates and balls can be pushed or knocked over.
 - Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
   prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
 - A city about 190 m across: 16 blocks in districts, a river, traffic with lights and buses on
   every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
 - 49 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
   family has a daily routine. Up to 12 come to the masjid, and latecomers join the row.
-- A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car. Explore
-  the city, in the menu, is a free walk as an adult without missions or saving.
+- A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car.
 - Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
 - New people: eight bodies (four ages, men and women) with faces, hands, hair, beards and layered clothes.
   They blink, look around and move their mouths. Feet stay planted when they walk. All built in code.
@@ -77,11 +85,12 @@ WHAT WORKS TODAY
 - Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
   camera and shows rooms, goals and the qibla.
 - 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
-- All eighteen test bots pass. 210 to 249 frames per second on average at 1080p
-  on the main computer, slowest 1% at 104 or more.
+- All twenty test bots pass (429 checks). 206 to 252 frames per second on average at 1080p
+  on the main computer, slowest 1% at 124 or more.
 - Not yet played through by a person.
 
 KNOWN GAPS
+- How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
 - City sounds were checked by numbers only. Nobody has listened to them yet.
 - The new districts are outsides only. You cannot enter the clinic, library or shops there.
 - The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
@@ -112,6 +121,10 @@ DECISIONS MADE
 - 26 Dec 2026: the game is one third simulator and two thirds open world, following the user's master design.
 - 26 Dec 2026: open-world mechanics come first, with side activities and random encounters. Chapters and
   missions are refined afterwards.
+- 26 Dec 2026: plan of 13 phases approved. Build phases 3 to 7 without stopping, keep a backup of every
+  phase, test thoroughly, push after each phase, and fix small older faults on the way.
+- 26 Dec 2026: the user wants as many mechanics as possible, and some physics: water, swaying trees and grass,
+  falling leaves, rain.
 - Girls and boys earn the same for each prayer, at home or in the masjid.
 
 NEEDED FROM YOU
@@ -122,7 +135,7 @@ NEEDED FROM YOU
 
 HOW TO PLAY
 Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
-E use, C cap or scarf, Ctrl crouch, Q actions, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+E use, C cap or scarf, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
 Gold markers show where you are needed.
 
 WHICH FILE HOLDS WHAT
@@ -157,3 +170,4 @@ HISTORY
 26 Dec 2026     Phase 2 steps 3 and 4: movement with planted feet, sitting, crouching, choosing your look, cap and scarf acted out.
 26 Dec 2026     Phase 2 steps 5 to 10: action wheel, attack and defend with consequences, wrestling and a race, wudu with full counts, whole prayers behind an imam, four new test bots.
 26 Dec 2026     Game plan widened to 13 phases from the user's master design. Open world first, story after.
+26 Dec 2026     Phase 3: open city with its own save, body, bag, shops, cooking, phone, promises, repairs, weather, water, climbing.

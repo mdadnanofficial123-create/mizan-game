@@ -31,6 +31,11 @@ A stage has main missions, side missions, daily habits and surprise moral choice
 - Harm to a person is a ledger entry with `harmed`. Only that person can forgive it (60% returns). `GameState.trust(id)` runs from -100 to 100.
 - Defending yourself or someone weaker costs nothing while it is needed. Hitting someone who is down always costs.
 - Kind acts count once a day for each person, and at most eight a day. A child can never be hit, and a child can only push.
+- **Open city:** energy, food, water and stress run from 0 to 100. Nothing kills. Low energy or too much weight slows the player, and at zero energy
+  the player falls asleep for an hour and a half. The pace can be halved or turned off.
+- A missed prayer costs Deen and is owed (`city.qada`) until it is made up on a prayer mat with wudu.
+- Money is recorded as clean, doubtful or wrong. Skills need 8 points for level 1, then 32, 72 and so on.
+- Every deed in the open city has an axis: `allah`, `people`, `barakah`, `intention` or `self`. Phase 8 will weigh them.
 - The player picks a fiqh ruleset (Strict, Moderate or Custom) for matters scholars differ on.
 - Hardship is never shown as proof of sin, or wealth as proof of good. Both can be tests.
 - Prophets and angels are never depicted.
@@ -48,6 +53,11 @@ All paths are inside `godot_project/`.
 | People, their places and lines | `data/family.json` |
 | Fiqh rules, lesson and adhan text | `data/fiqh_rules.json`, `data/lessons.json` |
 | Life state, saves, memory of choices | `autoload/game_state.gd` |
+| Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs` |
+| Items, shops, recipes, repairs | `data/items.json`, `shops.json`, `recipes.json`, `repairs.json` (same folder) |
+| List window, hand tasks | `scripts/ui/sheet.gd`, `scripts/ui/hands.gd` |
+| Weather, wind, rain, grass, leaves | `scripts/world/weather.gd`, `nature.gd`, `assets/shaders/` |
+| Loose things that can be pushed | `scripts/world/loose.gd` |
 | Prayer times | `autoload/prayer_clock.gd` |
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
@@ -92,7 +102,8 @@ All paths are inside `godot_project/`.
 
 - Saves carry a `version`. When the save format changes, raise `SAVE_VERSION` and convert older saves in `_upgrade()`.
 - `tests/fixtures/save_v1.json` (desert version), `save_v2.json` (before clothes) `save_v3.json` (end of phase 1, before chosen looks) and `save_v4.json` (end of phase 2) are test saves. Keep them, and
-  add one for each new version. The game now writes version 4.
+  add one for each new version. The game now writes version 5, which adds `city`,
+  `prayed` and `wudu`. The open city is saved beside the story as `..._city.json`, with the hour and the place.
 
 ## Conventions
 
@@ -103,7 +114,7 @@ All paths are inside `godot_project/`.
 ## Tests
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport` or `salah`, then run Godot with
-  `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. They can all run at the same time.
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature` or `living`, then run Godot with
+  `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

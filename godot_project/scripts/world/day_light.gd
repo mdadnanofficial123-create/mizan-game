@@ -21,6 +21,9 @@ const KEYS := [
 var sun: DirectionalLight3D
 var env: Environment
 var sky: ShaderMaterial
+var gloom := 0.0  # Cloud, from the weather.
+var mist := 0.0
+var flash := 0.0  # Lightning.
 
 func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	sun = light
@@ -78,6 +81,16 @@ func apply(h: float) -> void:
 	env.ambient_light_color = top.lerp(hor, 0.55).lightened(0.12)
 	env.ambient_light_energy = lerpf(a[5], b[5], k)
 	env.fog_light_color = hor
+	if gloom > 0.0 or mist > 0.0:
+		var grey := Color(0.56, 0.6, 0.64) * (1.0 - night * 0.88)
+		sky.set_shader_parameter("horizon", hor.lerp(grey, maxf(gloom, mist) * 0.75))
+		sky.set_shader_parameter("top", top.lerp(grey.darkened(0.25), gloom * 0.8))
+		sun.light_energy *= 1.0 - 0.72 * gloom
+		env.ambient_light_color = env.ambient_light_color.lerp(grey, gloom * 0.6)
+		env.fog_light_color = hor.lerp(grey, maxf(gloom, mist) * 0.8)
+	sky.set_shader_parameter("gloom", gloom)
+	env.fog_density = 0.003 + 0.004 * gloom + 0.028 * mist
+	env.ambient_light_energy += flash * 1.6
 	var lit := smoothstep(0.1, 0.6, night)
 	Kit.set_night(lit)
 	for l: Node in get_tree().get_nodes_in_group("lantern"):

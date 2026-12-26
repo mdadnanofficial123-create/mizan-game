@@ -81,3 +81,22 @@ jump={
 
 rendering_device/driver.windows="d3d12"
 anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+
+wind={
+"type": "vec3",
+"value": Vector3(0.7, 0.35, 0.4)
+}
+wet={
+"type": "float",
+"value": 0.0
+}
+rain_now={
+"type": "float",
+"value": 0.0
+}
+walker_at={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

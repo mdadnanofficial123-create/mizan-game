@@ -4,6 +4,9 @@ extends CharacterBody3D
 
 signal focus_changed(spot: Node)
 signal got_off
+signal splashed
+signal fell(speed: float)
+signal stepped
 
 const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -31,6 +34,14 @@ var dodging := 0.0
 var shove := Vector3.ZERO  # Pushed by someone, or stepping aside.
 var down := false
 var winded := false  # Out of breath in a race.
+var world: Node3D
+var pace := 1.0  # Slower when tired, hungry or carrying much.
+var weary := false  # Too tired to run.
+var swimming := false
+var ladder := {}
+var stroke := 0.0
+var falling := 0.0
+var strode := 0.0
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
@@ -124,6 +135,11 @@ func _physics_process(delta: float) -> void:
 	spring_arm.rotation = Vector3(pitch, yaw, 0)
 	if frozen:
 		return
+	if not ladder.is_empty():
+		_climb(delta)
+		return
+	if _swim(delta):
+		return
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, minf(zoom, 2.4) if indoors else zoom, minf(1.0, delta * 6.0))
 	if ride:
 		_cycle(delta)
@@ -140,6 +156,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	if stance != "" and Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		dodge()
+	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0 and mantle():
+		return
 	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		velocity.y = jump_velocity
 		_play("jump")
@@ -151,13 +169,20 @@ func _physics_process(delta: float) -> void:
 	if blocking:
 		move_dir *= 0.35
 	crouched = Input.is_action_pressed("crouch") and is_on_floor()
-	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded else walk_speed)
+	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded and not weary else walk_speed) * pace
 	velocity.x = move_toward(velocity.x, move_dir.x * speed, speed * delta * 10.0)
 	velocity.z = move_toward(velocity.z, move_dir.z * speed, speed * delta * 10.0)
 	if shove.length() > 0.1:
 		velocity.x = shove.x
 		velocity.z = shove.z
+	falling = minf(falling, velocity.y) if not is_on_floor() else falling
 	move_and_slide()
+	shove_things(self, 2.2)
+	if is_on_floor():
+		strode += Vector2(velocity.x, velocity.z).length() * delta
+		if strode > 0.42 * tall + 0.05 * Vector2(velocity.x, velocity.z).length():
+			strode = 0.0
+			stepped.emit()
 	if global_position.y < -5.0:
 		global_position = Vector3(0, 0.5, 1)
 
@@ -169,6 +194,9 @@ func _physics_process(delta: float) -> void:
 	if grounded and not was_on_floor:
 		landing = 0.25
 		_play("land")
+		if falling < -9.0:
+			fell.emit(-falling)
+		falling = 0.0
 	was_on_floor = grounded
 	_find_focus()
 
@@ -189,6 +217,140 @@ func dodge() -> void:
 	act("dodge")
 	dodging = 0.5
 	shove = Basis(Vector3.UP, model.rotation.y) * Vector3(-side, 0, -0.35) * 3.6
+
+## Gives a push to whatever loose thing the body ran into.
+static func shove_things(who: CharacterBody3D, force: float) -> void:
+	for i in who.get_slide_collision_count():
+		var hit := who.get_slide_collision(i)
+		var thing := hit.get_collider() as RigidBody3D
+		if thing:
+			thing.sleeping = false
+			thing.apply_impulse(-hit.get_normal() * force * minf(1.0, thing.mass / 3.0) + Vector3(0, 0.15, 0), hit.get_position() - thing.global_position)
+
+# --- Climbing and swimming ---------------------------------------------------
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, [get_rid()]))
+
+## Climbs onto a low wall, a crate or a river bank right in front. Returns false if there is none.
+func mantle() -> bool:
+	var ahead := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+	var base := global_position
+	var wall := {}
+	for h: float in [0.3, 0.7]:
+		wall = _ray(base + Vector3(0, h * tall, 0), base + Vector3(0, h * tall, 0) + ahead * 0.95)
+		if not wall.is_empty():
+			break
+	if wall.is_empty() or wall["collider"] is RigidBody3D or wall["collider"] is AnimatableBody3D or absf(wall["normal"].y) > 0.5:
+		return false
+	var over: Vector3 = Vector3(wall["position"].x, base.y, wall["position"].z) + ahead * 0.4
+	var top := _ray(over + Vector3(0, 1.12 * tall, 0), over + Vector3(0, 0.22 * tall, 0))
+	if top.is_empty() or top["normal"].y < 0.7:
+		return false
+	var room := _ray(top["position"] + Vector3(0, 0.1, 0), top["position"] + Vector3(0, tall * 0.95, 0))
+	if not room.is_empty() or not _ray(base + Vector3(0, 0.6, 0), base + Vector3(0, top["position"].y - base.y + 0.6, 0)).is_empty():
+		return false
+	_leave_water()
+	velocity = Vector3.ZERO
+	falling = 0.0
+	frozen = true
+	anim.play("pick_up", 0.1)
+	var t := create_tween().set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "global_position:y", top["position"].y + 0.05, 0.38)
+	t.tween_property(self, "global_position", top["position"] + Vector3(0, 0.05, 0), 0.26)
+	t.tween_callback(func() -> void:
+		frozen = false
+		_play("idle"))
+	return true
+
+func use_ladder(l: Dictionary) -> void:
+	ladder = l
+	velocity = Vector3.ZERO
+	_set_focus(null, "")
+	var high: bool = global_position.y > float(l["top"]) * 0.6
+	var out: Vector3 = l["out"]
+	global_position = l["foot"] + Vector3(0, float(l["top"]) - 0.5 if high else 0.1, 0) - out * 0.12
+	model.rotation.y = atan2(out.x, out.z)
+	Postures.apply(model, "carry", 0.2)
+
+func _climb(delta: float) -> void:
+	var way := Input.get_axis("move_back", "move_forward")
+	global_position.y += way * 1.5 * delta
+	stroke += way * delta * 6.0
+	var sk := Look.skeleton_of(model)
+	for side: String in ["L", "R"]:
+		var k := sin(stroke + (0.0 if side == "L" else PI))
+		var x := 0.18 if side == "L" else -0.18
+		Postures.aim(sk, "upper_arm." + side, Vector3(x, 0.55 + 0.45 * k, 0.7))
+		Postures.aim(sk, "forearm." + side, Vector3(-x * 0.3, 0.9, 0.5))
+		Postures.aim(sk, "thigh." + side, Vector3(x * 0.6, -0.75 - 0.3 * k, 0.6 - 0.3 * k))
+		Postures.aim(sk, "shin." + side, Vector3(0, -1, -0.35))
+	var foot: Vector3 = ladder["foot"]
+	if global_position.y >= foot.y + float(ladder["top"]):
+		_off_ladder(foot + ladder["out"] * 1.35 + Vector3(0, float(ladder["top"]) + 0.08, 0))
+	elif global_position.y < foot.y + 0.03 and way < 0.0:
+		_off_ladder(foot - ladder["out"] * 0.45 + Vector3(0, 0.05, 0))
+
+func _off_ladder(at: Vector3) -> void:
+	ladder = {}
+	Postures.release(model)
+	global_position = at
+	falling = 0.0
+	_play("idle")
+
+func _leave_water() -> void:
+	if not swimming:
+		return
+	swimming = false
+	model.rotation.x = 0.0
+	model.position = Vector3.ZERO
+	Postures.release(model)
+
+## Swims while the water is deep enough. Returns true when it moved the player.
+func _swim(delta: float) -> bool:
+	var w: Dictionary = world.water_at(global_position) if world else {}
+	var float_at: float = float(w.get("level", 0.0)) - 0.70 * tall
+	if w.is_empty() or global_position.y > float_at + (0.35 if swimming else 0.0) or float(w["level"]) - float(w["bed"]) < 0.9 * tall:
+		_leave_water()
+		return false
+	if not swimming:
+		swimming = true
+		falling = 0.0
+		stand_up()
+		_set_focus(null, "")
+		splashed.emit()
+		Postures.apply(model, "stand", 0.2)
+	if Input.is_action_just_pressed("jump") and mantle():
+		return true
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var want := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var fast := Input.is_action_pressed("run") and not weary
+	var top := (2.4 if fast else 1.5) * (0.6 + 0.4 * pace)
+	velocity.x = move_toward(velocity.x, want.x * top, delta * 3.0)
+	velocity.z = move_toward(velocity.z, want.z * top, delta * 3.0)
+	velocity.y = lerpf(velocity.y, (float_at + sin(Time.get_ticks_msec() * 0.002) * 0.04 - global_position.y) * 3.0, minf(1.0, delta * 12.0))
+	var flow: Vector2 = w.get("flow", Vector2.ZERO)
+	velocity += Vector3(flow.x, 0, flow.y) * delta * 1.4
+	move_and_slide()
+	shove_things(self, 0.8)
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if want.length() > 0.1:
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(want.x, want.z), delta * 3.5)
+	# Flat in the water when moving, upright when treading.
+	var flat := clampf(speed / 1.2, 0.0, 1.0)
+	model.rotation.x = lerpf(model.rotation.x, flat * 1.32, delta * 4.0)
+	model.position = Vector3(0, 0.56 * tall * model.rotation.x / 1.32, 0) - Vector3(sin(model.rotation.y), 0, cos(model.rotation.y)) * 0.45 * tall * model.rotation.x / 1.32
+	stroke += delta * (2.2 + speed * 2.0)
+	var sk := Look.skeleton_of(model)
+	for side: String in ["L", "R"]:
+		var a := stroke + (0.0 if side == "L" else PI)
+		var x := 1.0 if side == "L" else -1.0
+		Postures.aim(sk, "upper_arm." + side, Vector3(x * lerpf(0.9, 0.25, flat), lerpf(-0.3, sin(a), flat), lerpf(0.5 + 0.3 * sin(a), cos(a), flat)))
+		Postures.aim(sk, "forearm." + side, Vector3(x * 0.2, lerpf(0.0, sin(a - 0.5), flat), lerpf(1.0, cos(a - 0.5), flat)))
+		Postures.aim(sk, "thigh." + side, Vector3(x * 0.08, -1, 0.22 * sin(a * 2.0) + 0.1))
+		Postures.aim(sk, "shin." + side, Vector3(0, -1, 0.15 * sin(a * 2.0 - 0.6) - 0.1))
+	_find_focus()
+	return true
 
 # --- Sitting -----------------------------------------------------------------
 

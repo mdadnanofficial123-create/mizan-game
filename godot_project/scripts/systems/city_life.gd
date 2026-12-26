@@ -1,0 +1,204 @@
+extends Node
+## Brings the systems of the open city together: body, bag, shops, kitchen, promises, phone and repairs.
+## In the story they stay asleep. Later phases add their own systems here.
+
+const Sheet := preload("res://scripts/ui/sheet.gd")
+const Hands := preload("res://scripts/ui/hands.gd")
+const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "riding": "Riding", "growing": "Growing things"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs"}
+const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
+const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+
+var game: Node3D
+var needs: Node
+var bag: Node
+var trade: Node
+var kitchen: Node
+var promises: Node
+var phone: Node
+var repairs: Node
+var uses := {}  # Item: [what the button says, action].
+var on: bool:
+	get: return GameState.explore
+
+func setup(g: Node3D) -> void:
+	game = g
+	g.sheet = Sheet.new()
+	g.get_node("UI").add_child(g.sheet)
+	g.hands = Hands.new()
+	g.get_node("UI").add_child(g.hands)
+	for id: String in PARTS:
+		var n: Node = load("res://scripts/systems/%s.gd" % PARTS[id]).new()
+		n.game = g
+		set(id, n)
+	for id: String in PARTS:
+		add_child(get(id))
+	GameState.learned.connect(func(id: String, level: int) -> void: game.hud.show_toast("%s: level %d." % [SKILLS.get(id, id), level]))
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not on or game.busy or game.player.frozen or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	var what: Variant = {KEY_I: bag.open, KEY_P: phone.open, KEY_J: phone.notes}.get(event.keycode)
+	if what != null and game.rides.mode in ["", "bike"]:
+		get_viewport().set_input_as_handled()
+		game._guard(what)
+
+## Saves this very moment, with the hour and the place.
+func save() -> void:
+	GameState.city["hour"] = PrayerClock.hour
+	var p: Vector3 = game.player.global_position
+	GameState.city["at"] = [p.x, p.y, p.z] if game.rides.mode in ["", "bike"] and not game.player.swimming and game.player.ladder.is_empty() else []
+	GameState.save_game()
+	GameState.city.erase("hour")
+
+## Goes on from a saved moment. False when the day starts from the bed.
+func resume() -> bool:
+	if not GameState.city.has("hour"):
+		return false
+	PrayerClock.hour = float(GameState.city["hour"])
+	GameState.city.erase("hour")
+	var at: Array = GameState.city.get("at", [])
+	if at.size() == 3:
+		game.player.global_position = Vector3(at[0], float(at[1]) + 0.1, at[2])
+	return true
+
+# --- The day -----------------------------------------------------------------
+
+func date_text() -> String:
+	var d := GameState.day + 9
+	@warning_ignore("integer_division")
+	return "%s, %d %s" % [WEEK[GameState.day % 7], d % 30 + 1, MONTHS[(6 + d / 30) % 12]]
+
+## Called each morning, after the night has been slept.
+func morning() -> void:
+	if not on:
+		return
+	trade.deal.clear()
+	needs.warned.clear()
+	if GameState.day % 7 == 0:
+		GameState.city["screen"] = 0.0
+	if GameState.day > 0:
+		_groceries()
+
+func _groceries() -> void:
+	var pool := ["bread", "milk", "eggs", "onion", "tomato", "rice", "apple", "tea", "oil", "cheese"].filter(func(i: String) -> bool: return bag.count(i, "store") == 0)
+	pool.shuffle()
+	var ask := pool.slice(0, 2)
+	if ask.is_empty() or promises.list().any(func(p: Dictionary) -> bool: return p["who"] == "mother"):
+		return
+	var words: String = " and ".join(ask.map(func(i: String) -> String: return bag.name_of(i).to_lower()))
+	phone.message("Mother", "Could you bring %s before Maghrib? We have guests in mind." % words, {"id": "groceries", "items": ask, "answers": ["In sha' Allah, I will bring them", "I cannot today, I am sorry"]})
+
+func replied(r: Dictionary, pick: int) -> void:
+	if r.get("id") == "groceries" and pick == 0:
+		promises.make("mother", "Mother", "Bring %s home" % " and ".join((r["items"] as Array).map(func(i: String) -> String: return bag.name_of(i).to_lower())), "bring", {"items": r["items"], "by": 18.25, "thanks": "Mother: \"And you remembered the good kind. May Allah be pleased with you.\""})
+
+## The bed: a nap, the night, or a long sleep that costs Fajr.
+func bed() -> void:
+	var late := PrayerClock.is_bedtime()
+	var due := PrayerClock.due()
+	var rows := [["Lie down for an hour", 1.0]]
+	if late:
+		rows.append(["Sleep until just before Fajr", 0.0])
+		rows.append(["Sleep until mid-morning", 9.0])
+	rows.append(["Get up again", -1.0])
+	var pick: int = await game.popup.ask("Your bed", "%s has not been prayed yet." % due["name"] if not due.is_empty() else "How long will you sleep?", rows.map(func(r: Array) -> String: return r[0]))
+	var h: float = rows[pick][1]
+	if h < 0.0:
+		return
+	await game.hud.fade_to(1.0)
+	if h == 1.0:
+		PrayerClock.advance(1.0)
+		needs.pass_time(1.0, true)
+		needs.add("energy", 6.0)
+		await game.hud.fade_to(0.0)
+		return
+	var slept := 24.0 - PrayerClock.hour + (PrayerClock.WAKE if h == 0.0 else h)
+	if GameState.prayed.size() == 5:
+		GameState.record("Prayed all five prayers", 5.0, 3.0)
+	if not GameState.prayed.has("isha"):
+		PrayerClock.prayer_missed.emit(PrayerClock.PRAYERS[4])
+	needs.pass_time(slept, true)
+	GameState.next_day()
+	await game.begin_day()
+	if h > 0.0:
+		PrayerClock.advance(h - PrayerClock.hour)
+
+## A prayer that was missed is owed until it is made up.
+func missed(p: Dictionary) -> void:
+	GameState.city["qada"].append(p["id"])
+	GameState.deed("allah", "prayer_missed", "Missed " + str(p["name"]), -8.0, {"choice": p["id"]})
+	needs.add("stress", 5.0)
+	game.hud.show_toast("The time for %s has passed. It is still owed, and can be made up on any prayer mat." % p["name"], 5.0)
+
+func owed() -> Dictionary:
+	var q: Array = GameState.city.get("qada", [])
+	for p: Dictionary in PrayerClock.PRAYERS:
+		if q.size() > 0 and p["id"] == q[0]:
+			return p
+	return {}
+
+func paid_back(p: Dictionary) -> void:
+	GameState.city["qada"].erase(p["id"])
+	GameState.deed("allah", "prayer_made_up", "Made up " + str(p["name"]), 4.0, {"choice": p["id"], "barakah": 1.0})
+	needs.add("stress", -8.0)
+
+# --- Small things other systems ask for --------------------------------------
+
+func skills_text() -> String:
+	var out: Array[String] = []
+	for id: String in SKILLS:
+		if GameState.skill(id) > 0:
+			out.append("%s %d" % [SKILLS[id], GameState.skill(id)])
+	return ", ".join(out) if out.size() > 0 else "Nothing special yet. Skills grow by doing."
+
+func lead(id: String, title: String, text: String) -> void:
+	for l: Dictionary in GameState.city["leads"]:
+		if l["id"] == id:
+			l["text"] = text
+			return
+	GameState.city["leads"].append({"id": id, "title": title, "text": text})
+	game.hud.show_toast("Written in your notebook: " + title)
+
+func close_lead(id: String) -> void:
+	GameState.city["leads"] = GameState.city["leads"].filter(func(l: Dictionary) -> bool: return l["id"] != id)
+
+## How the neighbourhood speaks about you, -100 to 100.
+func good_name(by: float) -> void:
+	GameState.city["name"] = clampf(float(GameState.city.get("name", 0.0)) + by, -100.0, 100.0)
+
+func market_factor(_item: String) -> float:
+	return 1.0
+
+func extras(_shop: String) -> Array:
+	return [["Is there anything to deliver?", "A small errand on foot", game.errands.talk]] if _shop == "shop" else []
+
+## Puts a wrong against a shop or office right: admit it, and give back what was taken.
+func make_right(key: String, who: String) -> bool:
+	var wrongs := GameState.wrongs(key)
+	if wrongs.is_empty() and GameState.trust(key) > -30.0:
+		return true
+	var cost := 6 + wrongs.size() * 5
+	var pick: int = await game.popup.ask(who, "He waits to see whether you have anything to say.", ["Admit it, and pay back %d coins" % cost, "Walk out"])
+	if pick != 0:
+		return false
+	if not GameState.spend(cost):
+		game.hud.show_toast("You do not have enough to give back what you took.")
+		return false
+	GameState.forgiven(key)
+	GameState.steps.get_or_add("trust", {})[key] = -8.0
+	GameState.deed("people", "made_right", "Gave back what was not yours", 5.0, {"barakah": 4.0, "who": [key]})
+	game.hud.show_toast("\"It takes a man to say that,\" he says after a while. \"I will need time. But come in.\"" if not GameState.is_girl() else "\"That was not easy to say,\" he says after a while. \"I will need time. But come in.\"", 5.0)
+	return true
+
+func photographed() -> void:
+	game.hud.show_toast("Saved to your photos.")
+
+## Lines for the goal list.
+func goals_list() -> Array:
+	var out := []
+	for p: Dictionary in promises.list():
+		out.append([p["text"], "Promised to %s, by %s" % [p["name"], PrayerClock.clock_text(float(p["by"]))], PrayerClock.hour > float(p["by"]) - 1.5 and int(p["day"]) == GameState.day])
+	for l: Dictionary in GameState.city.get("leads", []):
+		out.append([l["title"], l["text"], false])
+	return out

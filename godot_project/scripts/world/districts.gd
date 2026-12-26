@@ -3,6 +3,7 @@ extends RefCounted
 ## library, the big park with its football pitch, and the riverside.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 
@@ -50,7 +51,7 @@ static func _garden_street(w: Node3D) -> void:
 		Kit.limb(w, Vector3(x, 0, -69), Vector3(x, 2.1, -69), 0.04, 0.04, Kit.mat(Color("6f4d34")), 6)
 	Kit.box(w, Vector3(6, 0.02, 0.02), Vector3(-63, 2.05, -69), Kit.mat(Color("d9d5ca")))
 	for i in 6:
-		Kit.box(w, Vector3(0.6, 0.75, 0.02), Vector3(-65.4 + i * 0.95, 1.65, -69), Kit.mat([Color("f1eee6"), Color("5b8fb0"), Color("c2706a")][i % 3]))
+		Kit.box(w, Vector3(0.6, 0.75, 0.02), Vector3(-65.4 + i * 0.95, 1.65, -69), Kit.leaf([Color("f1eee6"), Color("5b8fb0"), Color("c2706a")][i % 3], 2.05))
 	for d: Array in [[Vector3(-75, 0, -68.4), 0.0], [Vector3(-55, 0, -70.4), 0.0], [Vector3(-51, 0, -46.4), 0.0], [Vector3(-64, 0, -45.9), 0.0], [Vector3(-71.9, 0, -55), PI / 2]]:
 		_door(w, d[0], d[1])
 	for f in 3:
@@ -221,7 +222,13 @@ static func _big_park(w: Node3D) -> void:
 	# Pond.
 	var c := Vector3(-20, 0, 66)
 	Kit.put(w, Kit.lathe([Vector2(9.4, 0.0), Vector2(9.2, 0.16), Vector2(8.4, 0.16), Vector2(8.3, 0.05)], 32), Kit.mat(Color("bdb5a3")), c)
-	Kit.put(w, Kit.lathe([Vector2(8.4, 0.08), Vector2(0, 0.08)], 32), Kit.mat(Color("4f8fa0"), 0.08), c)
+	Kit.put(w, Kit.lathe([Vector2(8.4, 0.03), Vector2(0, 0.03)], 32), Kit.mat(Color("3c5a4c")), c)
+	var rings := []
+	for i in 13:
+		rings.append(Vector2(8.4 * (1.0 - i / 12.0), 0.12))
+	Kit.put(w, Kit.lathe(rings, 32), Kit.water_mat(Vector2(0.15, 0.1), 0.012), c).set_meta("keep", true)
+	w.waters.append({"id": "pond", "rect": Rect2(-26, 60, 12, 12), "level": 0.14, "bed": 0.0})
+	Loose.ball(w, c + Vector3(3, 0.2, 2), 0.2, Color("c2453c"))
 	w._map(c, Vector2(14, 14), Color("5f9fb5"))
 	for i in 12:
 		var a := TAU * i / 12.0
@@ -274,23 +281,36 @@ static func _river_flats(w: Node3D) -> void:
 		Skyline.balcony(w, Vector3(78, 4.2 + f * 3.1, 81.5), 0.0, f % 2 == 0)
 
 static func _riverside(w: Node3D) -> void:
-	var water := Kit.mat(Color("47808f"), 0.06)
-	Kit.box(w, Vector3(420, 0.04, 44), Vector3(0, 0.03, 122.2), water)
-	w._map(Vector3(0, 0, 122), Vector2(300, 44), Color("5f9fb5"))
+	w.river()
 	w._flat(Vector2(190, 6), Vector3(0, 0, 97), Color("c9a184"), 0.024, Kit.ground_mat(Color("c9a184"), 0.5))
 	var rail := Kit.mat(Color("3b4046"), 0.5)
-	Kit.box(w, Vector3(200, 0.3, 0.5), Vector3(0, 0.15, 100), Kit.mat(Color("bdb5a3")))
-	for y: float in [0.65, 1.05]:
-		Kit.box(w, Vector3(196, 0.06, 0.06), Vector3(0, y, 100), rail)
-	for i in 50:
-		Kit.box(w, Vector3(0.07, 0.8, 0.07), Vector3(-98 + i * 4.0, 0.65, 100), rail)
+	# The rail is open where a ramp goes down to the jetty.
+	for part: Vector2 in [Vector2(-98, -14), Vector2(-6, 98)]:
+		var mid := Vector3((part.x + part.y) / 2.0, 0, 99.75)
+		var long := part.y - part.x
+		Kit.box(w, Vector3(long, 0.3, 0.5), mid + Vector3(0, 0.15, 0), Kit.mat(Color("bdb5a3")))
+		Kit.block(w, Vector3(long, 1.1, 0.3), mid + Vector3(0, 0.55, 0))
+		for y: float in [0.65, 1.05]:
+			Kit.box(w, Vector3(long, 0.06, 0.06), mid + Vector3(0, y, 0), rail)
+		for i in int(long / 4.0) + 1:
+			Kit.box(w, Vector3(0.07, 0.8, 0.07), Vector3(part.x + i * 4.0, 0.65, 99.75), rail)
+	var plank := Kit.mat(Color("8a6748"))
+	var ramp := Kit.box(w, Vector3(8, 0.12, 2.1), Vector3(-10, -0.2, 101.0), plank, true)
+	ramp.rotation.x = 0.145
+	for i in 14:
+		Kit.box(w, Vector3(8, 0.1, 0.46), Vector3(-10, -0.35, 102.2 + i * 0.5), plank)
+	Kit.block(w, Vector3(8, 0.1, 7.0), Vector3(-10, -0.35, 105.5))
+	for x: float in [-13.8, -6.2]:
+		for z: float in [102.4, 105.5, 108.8]:
+			Kit.limb(w, Vector3(x, -3, z), Vector3(x, 0.35, z), 0.13, 0.12, Kit.mat(Color("6f4d34")), 8)
+	w._place("jetty", Vector3(-10, -0.3, 108.2), 1.6, 1.6)
 	for i in 9:
 		var x := -80.0 + i * 20.0
 		w._bench(Vector3(x, 0, 98.6), PI)
 		w._tree(Vector3(x + 9.0, 0, 95.5), 3.0)
 	# A footbridge, closed at the gate until a later phase.
-	Kit.box(w, Vector3(4, 0.4, 44), Vector3(-39.5, 1.0, 122), Kit.mat(Color("c8c5bc")))
+	Kit.box(w, Vector3(4, 0.4, 44), Vector3(-39.5, 1.0, 122), Kit.mat(Color("c8c5bc")), true)
 	for s: float in [-1.0, 1.0]:
 		Kit.box(w, Vector3(0.1, 1.0, 44), Vector3(-39.5 + s * 2.0, 1.7, 122), rail)
 		for z: float in [108.0, 122.0, 136.0]:
-			Kit.limb(w, Vector3(-39.5 + s * 1.6, -0.5, z), Vector3(-39.5 + s * 1.6, 1.0, z), 0.3, 0.3, Kit.mat(Color("bdb5a3")), 8)
+			Kit.limb(w, Vector3(-39.5 + s * 1.6, -3.0, z), Vector3(-39.5 + s * 1.6, 1.0, z), 0.3, 0.3, Kit.mat(Color("bdb5a3")), 8)

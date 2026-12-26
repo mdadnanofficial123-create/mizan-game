@@ -53,6 +53,28 @@ static func day_mat(id: String, color: Color, power: float) -> StandardMaterial3
 		_mats[key] = m
 	return _mats[key]
 
+## Leaves that move with the wind. With `pin`, cloth that hangs from that height.
+static func leaf(color: Color, pin := -1.0) -> ShaderMaterial:
+	var key := "leaf%s%s" % [color.to_html(), pin]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/foliage.gdshader")
+		m.set_shader_parameter("tint", color)
+		m.set_shader_parameter("pin", pin)
+		_mats[key] = m
+	return _mats[key]
+
+static func water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
+	var key := "water%s%s" % [flow, swell]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/water.gdshader")
+		m.set_shader_parameter("flow", flow)
+		m.set_shader_parameter("swell", swell)
+		m.set_shader_parameter("ripple", _noise(0.02, true))
+		_mats[key] = m
+	return _mats[key]
+
 static func window_mat() -> ShaderMaterial:
 	if not _mats.has("window"):
 		var m := ShaderMaterial.new()

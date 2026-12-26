@@ -45,6 +45,8 @@ func _initialize() -> void:
 		await snap("birth")
 		quit()
 		return
+	if group in ["living", "world", "streets", "work", "play7"]:
+		gs.start_exploring(gender)
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
 	var g := current_scene
@@ -193,6 +195,86 @@ func _initialize() -> void:
 			if i == 6:
 				await wait(0.35)
 				await snap("k_rise")
+		quit()
+		return
+	if group == "living":
+		var p: CharacterBody3D = g.player
+		cam.current = false
+		p.get_node("SpringArm3D/Camera3D").current = true
+		p.global_position = Vector3(-13, 0.1, -16.8)
+		p.yaw = 0.4
+		gs.city["energy"] = 20.0
+		gs.city["food"] = 8.0
+		g.city.promises.make("mother", "Mother", "Bring bread and milk home", "bring", {"items": ["bread", "milk"]})
+		await wait(0.6)
+		g._guard(g.city.bag.open)
+		await wait(0.4)
+		await snap("l_bag")
+		g.sheet.choose(-1)
+		await wait(0.3)
+		g._guard(g.city.kitchen.cook)
+		await wait(0.4)
+		await snap("l_cook")
+		g.sheet.choose(0)
+		await wait(0.9)
+		await snap("l_steady")
+		g.hands.ended.emit()
+		await wait(0.3)
+		g.popup.choose(2)
+		await wait(0.3)
+		g._guard(g.city.phone.open)
+		await wait(0.4)
+		await snap("l_phone")
+		quit()
+		return
+	if group == "nature":
+		var p: CharacterBody3D = g.player
+		g.hud.toast_box.hide()
+		g.hud.hide()
+		g.nature.wind = Vector3(0.8, 1.2, 0.5)
+		p.global_position = Vector3(-19, 0.1, 17)
+		look(Vector3(-13, 1.5, 24), Vector3(-22, 1.2, 14))
+		await wait(1.0)
+		await snap("n_park")
+		look(Vector3(-17.5, 0.6, 18.4), Vector3(-19, 0.3, 17))
+		await wait(0.3)
+		await snap("n_grass")
+		p.global_position = Vector3(-10, 0.1, 98)
+		look(Vector3(-4, 1.8, 97), Vector3(-14, -0.6, 110))
+		await wait(0.8)
+		await snap("n_river")
+		p.global_position = Vector3(-10, 0.3, 111)
+		p.yaw = PI
+		await wait(1.2)
+		look(Vector3(-7.5, 0.9, 110), p.global_position + Vector3(0, 0.6, 0))
+		await snap("n_tread")
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_W
+		e.pressed = true
+		Input.parse_input_event(e)
+		await wait(1.4)
+		look(p.global_position + Vector3(2.2, 1.6, 0.6), p.global_position + Vector3(0, 0.8, 0.6))
+		await snap("n_swim")
+		e.pressed = false
+		Input.parse_input_event(e)
+		look(Vector3(-28, 1.6, 74), Vector3(-19, 0.2, 64))
+		await wait(0.4)
+		await snap("n_pond")
+		p.global_position = Vector3(3, 0.1, 8)
+		g.weather.set_to("rain", true)
+		g.nature.wet = 1.0
+		look(Vector3(4.2, 1.7, 9.5), Vector3(-6, 0.8, -4))
+		await wait(2.5)
+		await snap("n_rain")
+		clock.hour = 20.5
+		g.weather.set_to("storm", true)
+		g.nature.wet = 1.0
+		await wait(2.0)
+		await snap("n_storm")
+		clock.hour = 6.3
+		g.weather.set_to("fog", true)
+		await wait(1.0)
+		await snap("n_fog")
 		quit()
 		return
 	if group == "deeds":

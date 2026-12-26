@@ -31,6 +31,9 @@ func _ready() -> void:
 	var light := DayLight.new()
 	add_child(light)
 	light.setup($Sun, $WorldEnvironment)
+	var nature: Node3D = load("res://scripts/world/nature.gd").new()
+	add_child(nature)
+	nature.setup(world, null)
 	_hero()
 	var ui := Control.new()
 	ui.theme = Style.theme()
@@ -178,7 +181,14 @@ func _home_page(ui: Control) -> void:
 	if GameState.has_save():
 		_button(v, "Continue your life", _continue)
 	_button(v, "Begin a new life", _show.bind("form"))
-	_button(v, "Explore the city", _show.bind("explore"))
+	if GameState.has_city():
+		_button(v, "Go back to the open city", func() -> void:
+			if GameState.load_game(true):
+				get_tree().change_scene_to_file("res://scenes/courtyard.tscn")
+			else:
+				note.visible = true
+				note.text = "That save could not be read.")
+	_button(v, "Open city" if not GameState.has_city() else "A new life in the open city", _show.bind("explore"))
 	_button(v, "Quit", func() -> void: get_tree().quit())
 	note = Style.label("", 15, Style.ROSE, true)
 	note.visible = false
@@ -236,8 +246,8 @@ func _form_page(ui: Control) -> void:
 
 func _explore_page(ui: Control) -> void:
 	var v := _page(ui, "explore", 380)
-	v.add_child(Style.title("Explore the city", 34))
-	v.add_child(Style.label("Walk, cycle, drive or take the bus as an adult. There are no missions, and your saved life stays as it is.", 16, Style.SOFT, true))
+	v.add_child(Style.title("Open city", 34))
+	v.add_child(Style.label("An adult life of your own: work, food, friends, a vehicle and the whole city. It has its own save, and your story stays as it is." + (" Starting again replaces the open city you have." if GameState.has_city() else ""), 16, Style.SOFT, true))
 	_button(v, "As a man", explore.bind("boy"))
 	_button(v, "As a woman", explore.bind("girl"))
 	_button(v, "Choose how the man looks", _explore_look.bind("boy"))

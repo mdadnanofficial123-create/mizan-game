@@ -1,6 +1,7 @@
 # Plan for phases 3 to 13: open world first
 
-Status: draft of 26 December 2026. **Waiting for the user's review. Nothing here has been built.**
+Status: approved by the user on 26 December 2026. Phase 3 is built. Phases 4 to 7 follow without stopping, each pushed when it
+passes its tests. Phases 8 and later still need approval.
 Replaces the old order of phases 3 to 8. The full design is in `GAME_DESIGN.md`. Story details are in `STORY_NOTES.md`.
 
 ## The order, and why
@@ -31,6 +32,10 @@ that suit a child also work in childhood.
 use it without rebuilding earlier phases.
 
 ## Phase 3: core mechanics
+
+**Built on 26 December 2026.** Different from the plan: wind, grass, falling leaves, rain, wet streets and river water were added at
+the user's wish, and weather came here from phase 5. Bills, debts and more phone apps wait for phase 6, which gives them a use.
+Pushing works on loose things only, not on furniture. In childhood the needs, bag and shops stay off.
 
 **Goal:** a normal day has choices, because energy, time, money and space are limited.
 

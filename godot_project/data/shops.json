@@ -1,0 +1,247 @@
+{
+ "shop": {
+  "name": "Corner Shop",
+  "keeper": "Shopkeeper",
+  "hours": [
+   6,
+   22
+  ],
+  "sells": [
+   "bread",
+   "milk",
+   "eggs",
+   "rice",
+   "lentils",
+   "onion",
+   "flour",
+   "oil",
+   "sugar",
+   "tea",
+   "cheese",
+   "water_bottle",
+   "juice",
+   "soap",
+   "bulb",
+   "tape",
+   "cat_food"
+  ],
+  "buys": []
+ },
+ "market_fruit": {
+  "name": "Fruit and vegetables",
+  "keeper": "Fruit seller",
+  "hours": [
+   7,
+   20
+  ],
+  "sells": [
+   "apple",
+   "orange",
+   "tomato",
+   "onion",
+   "dates",
+   "seeds"
+  ],
+  "buys": [
+   "food"
+  ],
+  "haggle": true
+ },
+ "market_dates": {
+  "name": "Date stall",
+  "keeper": "Date seller",
+  "hours": [
+   7,
+   20
+  ],
+  "sells": [
+   "dates",
+   "honey",
+   "date_box"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "market_sweets": {
+  "name": "Spices and tea",
+  "keeper": "Spice seller",
+  "hours": [
+   7,
+   20
+  ],
+  "sells": [
+   "spices",
+   "tea",
+   "sugar",
+   "spice_sack",
+   "honey"
+  ],
+  "buys": [
+   "goods"
+  ],
+  "haggle": true
+ },
+ "ice_cream": {
+  "name": "Ice cream kiosk",
+  "keeper": "Ice cream seller",
+  "hours": [
+   10,
+   21
+  ],
+  "sells": [
+   "ice_cream",
+   "water_bottle",
+   "juice"
+  ],
+  "buys": []
+ },
+ "bakery": {
+  "name": "Bakery",
+  "keeper": "Baker",
+  "hours": [
+   5,
+   18
+  ],
+  "at": [
+   -30.0,
+   0,
+   -45.6
+  ],
+  "sells": [
+   "bread",
+   "pastry",
+   "flour",
+   "sandwich",
+   "coffee"
+  ],
+  "buys": []
+ },
+ "household": {
+  "name": "Household goods",
+  "keeper": "Shopkeeper",
+  "hours": [
+   8,
+   20
+  ],
+  "at": [
+   73.4,
+   0,
+   23.0
+  ],
+  "sells": [
+   "toolbox",
+   "screws",
+   "tape",
+   "bulb",
+   "plank",
+   "paint",
+   "spade",
+   "rope",
+   "torch",
+   "umbrella",
+   "soap",
+   "pots"
+  ],
+  "buys": [
+   "goods",
+   "tool"
+  ],
+  "haggle": true
+ },
+ "butcher": {
+  "name": "Meat and fish",
+  "keeper": "Butcher",
+  "hours": [
+   8,
+   20
+  ],
+  "at": [
+   55.0,
+   0,
+   23.0
+  ],
+  "sells": [
+   "chicken",
+   "lamb",
+   "fish"
+  ],
+  "buys": [
+   "food"
+  ],
+  "haggle": true
+ },
+ "station": {
+  "name": "Station shop",
+  "keeper": "Attendant",
+  "hours": [
+   5,
+   23
+  ],
+  "at": [
+   57.2,
+   0,
+   -67.9
+  ],
+  "sells": [
+   "sandwich",
+   "coffee",
+   "water_bottle",
+   "juice",
+   "jerrycan",
+   "tyre_kit",
+   "torch",
+   "first_aid",
+   "umbrella"
+  ],
+  "buys": []
+ },
+ "outdoor": {
+  "name": "Rods, kites and tents",
+  "keeper": "Shopkeeper",
+  "hours": [
+   8,
+   20
+  ],
+  "at": [
+   -13.4,
+   0,
+   -45.6
+  ],
+  "sells": [
+   "rod",
+   "bait",
+   "kite",
+   "tent",
+   "rope",
+   "torch"
+  ],
+  "buys": [
+   "tool"
+  ],
+  "haggle": true
+ },
+ "gifts": {
+  "name": "Books and gifts",
+  "keeper": "Shopkeeper",
+  "hours": [
+   9,
+   21
+  ],
+  "at": [
+   -21.7,
+   0,
+   -45.6
+  ],
+  "sells": [
+   "book",
+   "flowers",
+   "perfume",
+   "toy_car",
+   "scarf"
+  ],
+  "buys": [],
+  "haggle": true
+ }
+}

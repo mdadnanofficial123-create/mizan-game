@@ -137,14 +137,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "sport", "nature", "living"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight"]:
+	if plan in ["drive", "fight", "living"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -164,8 +164,11 @@ func _initialize() -> void:
 		"sport": await sports()
 		"salah": await prayers()
 		"save": await saves()
+		"nature": await nature()
+		"living": await living()
 		_: await life()
 	gs.clear_save()
+	gs.clear_city()
 	print("RESULT %s: %d failures" % [plan, fails])
 	quit(1 if fails else 0)
 
@@ -433,7 +436,7 @@ func _bus(g: Node, from: String, to: String, skip: bool) -> void:
 func drive() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
-	check(gs.explore and not gs.has_save() and g.missions.active_places().is_empty() and p.kind == "adult", "explore mode: adult, no missions, no save")
+	check(gs.explore and not gs.has_save() and g.missions.active_places().is_empty() and p.kind == "adult", "open city: adult, no missions, the story save is untouched")
 	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
 	await wait(0.3)
 	await tap(KEY_E)
@@ -1242,3 +1245,260 @@ func start() -> void:
 		await wait(6.0)
 		check(current_scene.name == "Courtyard" and gs.is_girl() == (g == "girl"), g + ": wakes at seven in the courtyard")
 		check(gs.barakah >= 55.0 and gs.has_save() and not current_scene.busy, "%s: aqeeqah counted, %s, saved" % [g, gs.household()["name"]])
+
+# --- Phase 3 -----------------------------------------------------------------
+
+## Answers the list on the left by the text of a row. An empty text closes it.
+func sheet(text: String) -> bool:
+	var g := current_scene
+	for i in 240:
+		if g.sheet.visible:
+			break
+		await process_frame
+	if not g.sheet.visible:
+		check(false, "a list opens for '%s'" % text)
+		return false
+	var at := -1
+	for i in g.sheet.texts.size():
+		if text != "" and g.sheet.texts[i].begins_with(text) and not g.sheet.offs[i]:
+			at = i
+			break
+	if text != "" and at < 0:
+		check(false, "'%s' can be chosen in %s" % [text, g.sheet.texts])
+	g.sheet.choose(at)
+	await process_frame
+	await process_frame
+	return text == "" or at >= 0
+
+func calm_down() -> void:
+	var g := current_scene
+	for i in 1800:
+		await process_frame
+		if popup.visible:
+			popup.choose(0)
+		elif g.sheet.visible:
+			g.sheet.choose(-1)
+		elif not g.busy:
+			return
+	check(false, "everything came to rest")
+
+func nature() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	# A crate is pushed by walking into it.
+	var box: RigidBody3D = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.global_position.distance_to(Vector3(80, 0.3, 14.2)) < 1.0)[0]
+	var was := box.global_position
+	p.global_position = was + Vector3(-1.3, 0.1, 0)
+	p.yaw = -PI / 2
+	key(KEY_W, true)
+	await wait(1.6)
+	key(KEY_W, false)
+	check(box.global_position.distance_to(was) > 0.25, "walking into a crate moves it (%.2f m)" % box.global_position.distance_to(was))
+	var floats: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.global_position.z > 100.0)
+	check(floats.size() == 4 and floats.all(func(b: RigidBody3D) -> bool: return b.global_position.y > -1.4), "crates and a ball float in the river")
+	# Swimming.
+	p.global_position = Vector3(-10, 0.0, 111.5)
+	p.yaw = PI
+	await wait(1.5)
+	check(p.swimming and p.global_position.y > -2.2 and p.global_position.y + p.tall > -0.6, "you float with your head above water (%.2f)" % p.global_position.y)
+	var z := p.global_position.z
+	key(KEY_W, true)
+	await wait(2.5)
+	check(p.global_position.z > z + 1.5, "W swims ahead (%.1f m)" % (p.global_position.z - z))
+	p.yaw = 0.0
+	p.global_position = Vector3(20, -1.6, 101.7)
+	p.model.rotation.y = PI
+	await wait(1.2)
+	await tap(KEY_SPACE)
+	key(KEY_W, false)
+	await wait(1.0)
+	check(not p.swimming and p.global_position.y > -0.4, "Space climbs out onto the bank (%s)" % p.global_position)
+	# A low wall, then a ladder.
+	p.global_position = Vector3(-1.2, 0.1, -20)
+	var l: Dictionary = g.world.ladders[0]
+	p.global_position = l["foot"] + Vector3(-0.3, 0.1, 0)
+	await wait(0.3)
+	check(p.focus != null and p.focus.place_id == "ladder", "the ladder can be reached")
+	await tap(KEY_E)
+	key(KEY_W, true)
+	for i in 500:
+		await physics_frame
+		if p.ladder.is_empty():
+			break
+	key(KEY_W, false)
+	await wait(0.4)
+	check(p.global_position.y > 6.0 and p.ladder.is_empty() and p.is_on_floor(), "it leads to the roof (%.1f m)" % p.global_position.y)
+	p.global_position = Vector3(0, 9, 8)
+	p.velocity = Vector3.ZERO
+	await wait(1.9)
+	check(p.down, "a long fall knocks you down")
+	await wait(3.5)
+	check(not p.down and not p.frozen, "and you get up again")
+	# Weather.
+	for id: String in g.weather.KINDS:
+		g.weather.set_to(id, true)
+		await wait(0.1)
+	g.weather.set_to("rain", true)
+	check(g.nature.rain > 0.5 and g.weather.grip() < 0.85 and g.light_node.gloom > 0.9, "rain wets the road and darkens the sky")
+	var kinds := {}
+	for d in 40:
+		gs.day = d
+		g.weather.new_day()
+		kinds[g.weather.now] = true
+	gs.day = 0
+	check(kinds.size() >= 5, "the days differ: %s" % [kinds.keys()])
+
+func living() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var c: Dictionary = gs.city
+	var bag: Node = g.city.bag
+	g.hands.auto = 0.9
+	# The body.
+	var food := float(c["food"])
+	clock.running = true
+	clock.hour = 8.0
+	await wait(4.0)
+	clock.running = false
+	check(float(c["food"]) < food, "time makes you hungry")
+	c["energy"] = 5.0
+	clock.running = true
+	await wait(0.2)
+	clock.running = false
+	check(p.weary and p.pace < 1.0 and g.city.needs.signs().size() > 0 and g.city.needs.patience() < 0.8, "a tired body is slow, and says so")
+	c["energy"] = 80.0
+	# The bag.
+	await tap(KEY_I)
+	await sheet("Dates")
+	await sheet("Eat it")
+	await sheet("")
+	await calm_down()
+	check(bag.count("dates") == 2, "I opens the bag, and a date is eaten")
+	c["bag"].append(["milk", 1, -9])
+	check(bag.count("milk") == 0 and not bag.take("milk"), "spoiled milk cannot be used")
+	# Shops.
+	gs.coins = 200
+	clock.hour = 10.0
+	g._guard(g.city.trade.visit.bind("household"))
+	await sheet("Buy")
+	for i: String in ["Toolbox", "Screws", "Wooden plank", "Light bulb", "Tin of paint"]:
+		await sheet(i)
+	await sheet("")
+	await calm_down()
+	check(bag.has("toolbox") and bag.has("plank") and gs.coins < 165, "things are bought at the household shop")
+	var before: int = g.city.trade.price("pots", "household")
+	g._guard(g.city.trade._haggle.bind("household"))
+	await pick("Smile, and ask what he can do for you")
+	await calm_down()
+	check(g.city.trade.price("pots", "household") < before, "haggling lowers the price")
+	bag.add("cloth", 1)
+	var had: int = gs.coins
+	g._guard(g.city.trade.visit.bind("household"))
+	await sheet("Sell")
+	await sheet("Roll of cloth")
+	await calm_down()
+	check(gs.coins > had and not bag.has("cloth") and int(c["income"]["clean"]) > 0, "and goods are sold")
+	seed(3)
+	g.city.trade.rng.seed = 5
+	had = gs.memory.size()
+	for i in 6:
+		g._guard(g.city.trade.wrong_change.bind("shop", 10))
+		await wait(0.1)
+		await calm_down()
+	check(gs.memory.slice(had).any(func(m: Dictionary) -> bool: return m["id"] == "wrong_change" and m["axis"] == "people"), "wrong change can be given back, and is remembered")
+	# Cooking.
+	g._guard(g.city.kitchen.cook)
+	await sheet("Lentil soup")
+	await calm_down()
+	check(gs.city["skills"].has("cooking") and bag.count("lentils", "store") == 1, "soup is cooked from what is at home")
+	# Repairs.
+	var r: Dictionary = g.city.repairs.list.filter(func(x: Dictionary) -> bool: return g.city.repairs.broken(x))[0]
+	bag.add(r["needs"])
+	p.global_position = Vector3(r["pos"][0], 0.1, r["pos"][2])
+	await wait(0.3)
+	check(p.focus != null and str(p.focus.place_id).begins_with("repair_"), "a broken thing can be reached")
+	g._guard(g.city.repairs.mend.bind(r))
+	await calm_down()
+	check(not g.city.repairs.broken(r) and gs.memory[-1]["id"].begins_with("repair_"), "it is mended")
+	# Promises.
+	g.city.replied({"id": "groceries", "items": ["honey", "coffee"]}, 0)
+	check(g.city.promises.list().size() == 1 and g.city.goals_list().size() == 1, "a promise is written down")
+	bag.add("honey")
+	bag.add("coffee")
+	check(g.city.promises.bring_home() and g.city.promises.list().is_empty() and gs.trust("mother") > 5.0, "and kept")
+	g.city.replied({"id": "groceries", "items": ["honey"]}, 0)
+	clock.hour = 19.2
+	await wait(0.3)
+	check(g.city.promises.list().is_empty() and gs.memory[-1]["choice"] == "broken" and g.city.phone.unread() == 1, "or broken, and a message comes")
+	# The phone.
+	for app: String in ["Messages", "Weather", "Prayer times", "Scroll"]:
+		g._guard(g.city.phone.open)
+		await sheet(app)
+		await wait(0.1)
+		await calm_down()
+	check(float(c["screen"]) == 0.5, "scrolling costs half an hour")
+	await g.city.phone.snap()
+	check(int(c["photos"]) == 1, "a photo is taken")
+	g._guard(g.city.phone.notes)
+	await sheet("")
+	await calm_down()
+	# Tasks, played with the keys.
+	g.hands.auto = -1.0
+	var out := []
+	var run := func(kind: String) -> void: out.append(await g.hands.play(kind, kind, 5))
+	run.call("order")
+	for i in 900:
+		await process_frame
+		if not g.hands.visible:
+			break
+		if g.hands.word != "":
+			await tap(g.hands.KEYS[g.hands.word[0]])
+	run.call("timing")
+	for i in 1500:
+		await process_frame
+		if not g.hands.visible:
+			break
+		if g.hands.at > g.hands.zone.x + 0.04:
+			await tap(KEY_E)
+	run.call("steady")
+	for i in 900:
+		await process_frame
+		if not g.hands.visible:
+			break
+		key(KEY_A, g.hands.at > 0.55)
+		key(KEY_D, g.hands.at < 0.45)
+	key(KEY_A, false)
+	key(KEY_D, false)
+	check(out.size() == 3 and out[0] > 0.9 and out[1] > 0.9 and out[2] > 0.6, "hand tasks can be won with the keys %s" % [out])
+	# Missed prayers, saving in the middle of a day, and the night.
+	clock.hour = 15.0
+	gs.prayed = []
+	c["qada"] = []
+	clock.advance(1.0)
+	check(c["qada"] == ["dhuhr"], "a missed prayer is owed")
+	gs.wudu = true
+	clock.hour = 9.0
+	Engine.time_scale = 8.0
+	check("Make up Dhuhr" == g._prompt_for("home_mat"), "and can be made up")
+	g._guard(g._pray.bind("home_mat", g.city.owed(), true))
+	await settle()
+	Engine.time_scale = 1.0
+	check(c["qada"].is_empty() and gs.memory[-1]["id"] == "prayer_made_up", "it is made up")
+	p.global_position = Vector3(5, 0.1, 5)
+	clock.hour = 13.5
+	g.city.save()
+	var coins: int = gs.coins
+	gs.new_life({})
+	check(gs.load_game(true) and gs.explore and gs.coins == coins and gs.city["skills"].has("trade"), "the open city has its own save")
+	reload_current_scene()
+	await wait(4.5)
+	g = current_scene
+	check(absf(clock.hour - 13.5) < 0.2 and g.player.global_position.distance_to(Vector3(5, 0, 5)) < 1.0, "it goes on at the same hour and place")
+	await calm_down()
+	clock.hour = 21.0
+	gs.city["energy"] = 20.0
+	g._guard(g.city.bed)
+	await pick("Sleep until just before Fajr")
+	await wait(5.0)
+	check(gs.day == 1 and clock.hour < 5.5 and float(gs.city["energy"]) > 70.0 and gs.prayed.is_empty(), "sleep brings a new day")
+	check(g.city.phone.unread() >= 1, "Mother writes in the morning")

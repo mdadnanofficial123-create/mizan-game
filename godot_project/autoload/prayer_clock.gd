@@ -17,6 +17,7 @@ const LATEST := 23.0
 @export var seconds_per_hour := 40.0
 var hour := WAKE
 var running := false
+var pace := 1.0  # Slower when a prayer is about to run out, so that there is time to reach a mat.
 
 func start_day() -> void:
 	hour = WAKE
@@ -24,7 +25,9 @@ func start_day() -> void:
 
 func _process(delta: float) -> void:
 	if running:
-		advance(delta / seconds_per_hour)
+		var p := due()
+		pace = 0.5 if GameState.explore and not p.is_empty() and float(p["end"]) - hour < 0.35 else 1.0
+		advance(delta / seconds_per_hour * pace)
 
 func advance(hours: float) -> void:
 	var before := hour

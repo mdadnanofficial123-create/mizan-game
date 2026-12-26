@@ -13,6 +13,7 @@ const Masjid := preload("res://scripts/world/masjid.gd")
 const Shops := preload("res://scripts/world/shops.gd")
 const Districts := preload("res://scripts/world/districts.gd")
 const Traffic := preload("res://scripts/world/traffic.gd")
+const Loose := preload("res://scripts/world/loose.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 const Bench := preload("res://assets/ready/custom/park_bench.glb")
 const Bin := preload("res://assets/ready/custom/dustbin.glb")
@@ -34,6 +35,10 @@ var doors := {}
 var swings: Array[Node3D] = []
 var seats: Array[Dictionary] = []  # {pos, yaw, high}: places to sit, and which way they face.
 var props := {}
+var trees: Array[Vector3] = []  # x, height of the crown, z.
+var loose: Array[RigidBody3D] = []  # Things that can be knocked over.
+var waters: Array[Dictionary] = []  # {rect, level, bed}: places to swim, fish and float.
+var ladders: Array[Dictionary] = []  # {foot, top, out}
 var tv := {}
 var traffic: Node3D
 ## What the minimap draws: {at, size, color}, in walking order from the ground up.
@@ -61,6 +66,7 @@ func build() -> void:
 	add_child(traffic)
 	traffic.setup(Soundscape.engine())
 	Fittings.build(self)
+	_things()
 	# Walls are drawn over floors on the minimap.
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
@@ -102,7 +108,7 @@ func _placed(n: Node3D) -> Transform3D:
 	return t
 
 func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D]) -> void:
-	if n.get_script() != null or n.has_meta("moves") or n is Label3D or not n is Node3D:
+	if n.get_script() != null or n.has_meta("moves") or n is Label3D or n is RigidBody3D or not n is Node3D:
 		return
 	for c in n.get_children():
 		_gather(c, piles, done)
@@ -151,6 +157,10 @@ func sign_board(pos: Vector3, yaw: float, text: String, size: Vector2, color: Co
 		l.rotation.y = back * PI
 		l.visibility_range_end = 70.0
 		n.add_child(l)
+
+## Grass, trees or water close by.
+func is_garden(p: Vector3) -> bool:
+	return trees.any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.z - p.z).length() < 9.0)
 
 func is_indoors(p: Vector3) -> bool:
 	return rooms.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z)))
@@ -252,8 +262,9 @@ func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 func _tree(pos: Vector3, h := 3.4) -> void:
 	Kit.limb(self, pos, pos + Vector3(0, h, 0), 0.16, 0.1, Kit.mat(Color("6d5138")), 7)
 	for i in 3:
-		Kit.blob(self, pos + Vector3(cos(i * 2.1) * 0.6, h + 0.3 + i * 0.35, sin(i * 2.1) * 0.6), Vector3.ONE * (1.35 - i * 0.15), Kit.mat(Color("557a3e") if i % 2 == 0 else Color("648a47")), 8, 0.08)
+		Kit.blob(self, pos + Vector3(cos(i * 2.1) * 0.6, h + 0.3 + i * 0.35, sin(i * 2.1) * 0.6), Vector3.ONE * (1.35 - i * 0.15), Kit.leaf(Color("557a3e") if i % 2 == 0 else Color("648a47")), 8, 0.08)
 	Kit.block(self, Vector3(0.4, 3, 0.4), pos + Vector3(0, 1.5, 0))
+	trees.append(Vector3(pos.x, h, pos.z))
 
 func _bench(pos: Vector3, yaw: float) -> void:
 	var b := Bench.instantiate() as Node3D
@@ -272,8 +283,8 @@ func _road_works(c: Vector3) -> void:
 		Kit.box(self, Vector3(0.17, 0.16, 2.4), c + Vector3(1.6, 0.8, z), Kit.mat(PAINT))
 	_flat(Vector2(2.2, 2.6), c + Vector3(-0.4, 0, -1.2), Color("5a4636"), 0.03)
 	Kit.blob(self, c + Vector3(0.2, 0.1, -2.8), Vector3(0.9, 0.6, 0.7), Kit.mat(Color("6b5442")), 9, 0.1)
-	for p: Vector3 in [Vector3(-2.0, 0, -2.8), Vector3(-2.0, 0, 0.4)]:
-		Kit.put(self, Kit.lathe([Vector2(0.24, 0), Vector2(0.2, 0.05), Vector2(0.04, 0.6), Vector2(0, 0.6)], 10), Kit.mat(Color("e8762c")), c + p)
+	for z: float in [-2.8, -1.2, 0.4, 2.0]:
+		Loose.cone(self, c + Vector3(-2.0, 0, z))
 
 # --- Masjid ------------------------------------------------------------------
 
@@ -309,7 +320,7 @@ func _park(c: Vector3) -> void:
 	# Cats' corner, bin and the lost toy's spot.
 	Kit.put(self, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.26, 0.1), Vector2(0.2, 0.08), Vector2(0, 0.06)], 12), Kit.mat(Color("5b8fb0")), Vector3(-28.4, 0.03, 12.6))
 	for i in 3:
-		Kit.blob(self, Vector3(-30.2 + i * 0.9, 0.4, 11.0), Vector3(0.7, 0.55, 0.6), Kit.mat(Color("4f7339")), 8, 0.1)
+		Kit.blob(self, Vector3(-30.2 + i * 0.9, 0.4, 11.0), Vector3(0.7, 0.55, 0.6), Kit.leaf(Color("4f7339")), 8, 0.1)
 	var bin := Bin.instantiate() as Node3D
 	bin.position = Vector3(-7.4, 0, 13.4)
 	add_child(bin)
@@ -319,10 +330,68 @@ func _park(c: Vector3) -> void:
 	_place("cat_bowl", Vector3(-28.4, 0, 12.6), 1.7, 1.2)
 	_place("toy", Vector3(-18.4, 0, 21.5), 1.6, 1.0)
 
+## Boxes, a ball and cones that can be pushed about.
+func _things() -> void:
+	for p: Array in [[Vector3(17.2, 0, 6.6), 0.5], [Vector3(17.8, 0, 6.7), 0.45], [Vector3(17.45, 0.5, 6.65), 0.4], [Vector3(47.2, 0, 14.6), 0.55], [Vector3(47.3, 0.56, 14.6), 0.45], [Vector3(80.0, 0, 14.2), 0.5], [Vector3(80.7, 0, 14.4), 0.5], [Vector3(70, 0, -65.5), 0.55]]:
+		Loose.crate(self, p[0], p[1])
+	Loose.ball(self, Vector3(-22, 0, 17), 0.16, Color("3d86b3"))
+	ladders.append({"foot": Vector3(-83.0, 0, 27.5), "top": 6.4, "out": Vector3(1, 0, 0)})
+	for l: Dictionary in ladders:
+		_ladder(l)
+
+func _ladder(l: Dictionary) -> void:
+	var out: Vector3 = l["out"]
+	var side := Vector3(-out.z, 0, out.x)
+	var steel := Kit.mat(Color("8d9499"), 0.4)
+	var at: Vector3 = l["foot"] + out * 0.32
+	for s: float in [-0.24, 0.24]:
+		Kit.limb(self, at + side * s, at + side * s + Vector3(0, l["top"] + 1.0, 0), 0.028, 0.028, steel, 6)
+	for i in int(float(l["top"]) / 0.32):
+		Kit.limb(self, at + side * -0.24 + Vector3(0, 0.3 + i * 0.32, 0), at + side * 0.24 + Vector3(0, 0.3 + i * 0.32, 0), 0.018, 0.018, steel, 5)
+
 # --- Surroundings ------------------------------------------------------------
 
 func _bounds() -> void:
 	for s: float in [-1.0, 1.0]:
 		Kit.block(self, Vector3(1, 6, EDGE * 2 + 12), Vector3(s * (EDGE + 0.5), 3, 2))
 	Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, -EDGE - 0.5))
-	Kit.block(self, Vector3(EDGE * 2 + 2, 6, 1), Vector3(0, 3, 100))
+	Kit.block(self, Vector3(EDGE * 2 + 2, 9, 1), Vector3(0, 1.5, 143.5))
+	for s: float in [-1.0, 1.0]:
+		Kit.block(self, Vector3(1, 9, 50), Vector3(s * (EDGE + 0.5), 1.5, 121))
+	# The ground itself, open where the river runs.
+	Kit.block(self, Vector3(700, 6, 420), Vector3(0, -3, -110))
+	Kit.block(self, Vector3(700, 6, 420), Vector3(0, -3, 354))
+	Kit.block(self, Vector3(700, 1, 60), Vector3(0, -3.5, 122))
+
+const RIVER := Rect2(-260, 100, 520, 44)
+const LEVEL := -0.6
+
+## The river, with a stone bank on both sides and things that drift in it.
+func river() -> void:
+	var bed := Kit.mat(Color("4a4f45"))
+	Kit.box(self, Vector3(RIVER.size.x, 0.1, 44), Vector3(0, -3.0, 122), bed)
+	for z: float in [99.95, 144.05]:
+		Kit.box(self, Vector3(RIVER.size.x, 3.2, 0.1), Vector3(0, -1.6, z), Kit.mat(Color("8f8a81")))
+	# A low stone step along both banks, so that a swimmer can climb out.
+	for part: Vector3 in [Vector3(-137, 246, 100.45), Vector3(127, 266, 100.45), Vector3(0, 520, 143.55)]:
+		Kit.box(self, Vector3(part.y, 2.8, 0.9), Vector3(part.x, -1.65, part.z), Kit.mat(Color("a39e93")), true)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(130, 44)
+	plane.subdivide_width = 90
+	plane.subdivide_depth = 30
+	for i in 4:
+		var part := Kit.put(self, plane, Kit.water_mat(Vector2(1.0, 0.0), 0.075), Vector3(-195 + i * 130, LEVEL, 122))
+		part.set_meta("keep", true)
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_map(Vector3(0, 0, 122), Vector2(RIVER.size.x, 44), Color("5f9fb5"))
+	waters.append({"id": "river", "rect": RIVER, "level": LEVEL, "bed": -2.95, "flow": Vector2(0.12, 0)})
+	for p: Array in [[Vector3(-17, 0, 104), 0.5], [Vector3(8, 0, 107), 0.6], [Vector3(30, 0, 103), 0.45]]:
+		Loose.crate(self, p[0], p[1])
+	Loose.ball(self, Vector3(-4, 0, 103), 0.22, Color("d9772f"))
+
+## The water at this point, or nothing.
+func water_at(p: Vector3) -> Dictionary:
+	for w in waters:
+		if (w["rect"] as Rect2).has_point(Vector2(p.x, p.z)):
+			return w
+	return {}

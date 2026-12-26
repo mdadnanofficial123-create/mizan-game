@@ -4,6 +4,8 @@ extends CharacterBody3D
 const Car := preload("res://scripts/world/car.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 
+const Player := preload("res://scripts/player.gd")
+
 const TOP := 13.0
 const HALF := 2.1
 
@@ -50,6 +52,7 @@ func _physics_process(delta: float) -> void:
 	velocity = basis.z * speed
 	var before := global_position
 	move_and_slide()
+	Player.shove_things(self, 2.0 + absf(speed))
 	global_position.y = 0.02
 	var real := (global_position - before).dot(basis.z) / delta
 	if absf(real) < absf(speed) * 0.6:

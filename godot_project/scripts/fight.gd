@@ -328,11 +328,16 @@ func _tire() -> void:
 			_end("tired")
 
 func _player_falls() -> void:
+	tumble("lost")
+
+## The player ends up on the ground, and gets up again after a moment.
+func tumble(end := "") -> void:
 	var p: CharacterBody3D = game.player
 	p.down = true
 	p.set_frozen(true)
 	p.act("fall")
-	_end("lost")
+	if end != "":
+		_end(end)
 	await game.actions.wait(2.2)
 	p.act("rise")
 	await game.actions.wait(1.1)

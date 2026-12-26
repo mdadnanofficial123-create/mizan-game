@@ -34,6 +34,8 @@ var card_title: Label
 var card_text: Label
 var toast_tween: Tween
 var adhan_run := 0
+var signs: HBoxContainer
+var signs_shown := ""
 var missions: Node
 var show_all := false
 var notes := 0
@@ -104,6 +106,9 @@ func _build_stats() -> void:
 	v.add_child(barakah)
 	purse = _text("", 11, Style.SOFT)
 	v.add_child(purse)
+	signs = HBoxContainer.new()
+	signs.add_theme_constant_override("separation", 9)
+	v.add_child(signs)
 
 func _build_map() -> void:
 	var v := _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
@@ -167,7 +172,7 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	keys = _text("WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    Tab goals    M map    Esc pause", 11, Style.SOFT)
+	keys = _text("WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    " + ("I bag    P phone    J notes    " if GameState.explore else "") + "Tab goals    M map    Esc pause", 11, Style.SOFT)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -241,8 +246,10 @@ func refresh_tasks() -> void:
 			list.append([t["title"], missions.call("hint", t) if missions else str(t.get("hint", "")), false])
 	if missions and missions.game.errands and not missions.game.errands.active.is_empty():
 		list.append([missions.game.errands.active["title"], missions.game.errands.active["hint"], false])
+	if GameState.explore and missions:
+		list.append_array(missions.game.city.goals_list())
 	if list.is_empty() and GameState.explore:
-		list.append(["Explore the city", "Walk, ride, drive or take the bus", false])
+		list.append(["Your day", "P phone, I bag, J notebook, M map", false])
 	elif list.is_empty():
 		list.append(["All done for today", "Rest on the bench, pray, then sleep", false])
 	for i in list.size():
@@ -274,11 +281,25 @@ func _process(_delta: float) -> void:
 	var up := PrayerClock.upcoming()
 	clock.text = PrayerClock.clock_text() + ("" if up.is_empty() else "    %s %s" % [up["name"], PrayerClock.clock_text(up["start"])])
 	dots.queue_redraw()
+	_show_signs()
 	# Dialogue uses the same area, so these lines step aside for it.
 	var popup := get_node_or_null("../EncounterPopup") as Control
 	var talking := popup != null and popup.visible
 	bottom.visible = not talking
 	shade.visible = not talking and (banner.visible or toast_box.visible or prompt_box.visible)
+
+## Short words for what the body says: tired, hungry, soaked. Nothing is shown while all is well.
+func _show_signs() -> void:
+	if missions == null or missions.game.city == null or not missions.game.city.on:
+		return
+	var now: Array = missions.game.city.needs.signs()
+	if str(now) == signs_shown:
+		return
+	signs_shown = str(now)
+	for c in signs.get_children():
+		c.queue_free()
+	for s: Array in now:
+		signs.add_child(_text(s[0], 12, Style.ROSE if s[1] else Style.BRASS))
 
 func show_prompt(text: String) -> void:
 	prompt_label.text = text

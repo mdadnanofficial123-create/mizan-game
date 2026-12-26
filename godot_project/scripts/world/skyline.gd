@@ -62,4 +62,4 @@ static func balcony(w: Node3D, c: Vector3, yaw: float, plant: bool) -> void:
 	for i in 7:
 		Kit.box(n, Vector3(0.04, 0.9, 0.04), Vector3(-1.48 + i * 0.493, 0.45, 0.62), rail)
 	if plant:
-		Kit.blob(n, Vector3(1.0, 0.45, 0.3), Vector3(0.3, 0.38, 0.3), Kit.mat(Color("5d8344")), 8, 0.12)
+		Kit.blob(n, Vector3(1.0, 0.45, 0.3), Vector3(0.3, 0.38, 0.3), Kit.leaf(Color("5d8344")), 8, 0.12)

@@ -1,0 +1,123 @@
+extends Node
+## The phone (P) and the notebook (J). Apps are added by other systems through `apps`.
+
+var game: Node3D
+var apps := {}  # Name: [note, action]. Filled by later systems.
+var shooting := false
+
+func message(from: String, text: String, reply := {}) -> void:
+	GameState.city.get_or_add("messages", []).push_front({"from": from, "text": text, "new": true, "day": GameState.day, "hour": PrayerClock.hour, "reply": reply})
+	if GameState.city["messages"].size() > 30:
+		GameState.city["messages"].resize(30)
+	game.sound.play("note")
+	game.hud.show_toast("Phone: a message from %s. P opens it." % from)
+
+func unread() -> int:
+	return GameState.city.get("messages", []).filter(func(m: Dictionary) -> bool: return m["new"]).size()
+
+func open() -> void:
+	while true:
+		var n := unread()
+		var rows := [{"text": "Messages", "note": "%d new" % n if n > 0 else "Nothing new"}, {"text": "Map", "note": "The whole city"}, {"text": "Camera", "note": "%d photos taken" % int(GameState.city.get("photos", 0))},
+			{"text": "Weather", "note": "%s now" % game.weather.KINDS[game.weather.now]["name"]}, {"text": "Prayer times and calendar", "note": game.city.date_text()}, {"text": "Scroll for a while", "note": "%.1f hours this week" % float(GameState.city.get("screen", 0.0))}]
+		for a: String in apps:
+			rows.append({"text": a, "note": apps[a][0].call() if apps[a][0] is Callable else apps[a][0]})
+		var i: int = await game.sheet.open("Phone", "%s     %d coins in your pocket" % [PrayerClock.clock_text(), GameState.coins], rows)
+		if i < 0:
+			return
+		match i:
+			0: await _messages()
+			1:
+				game.hud.city.visible = true
+				return
+			2:
+				_camera.call_deferred()
+				return
+			3: await _forecast()
+			4: await _calendar()
+			5:
+				await _scroll()
+				return
+			_:
+				if await apps[rows[i]["text"]][1].call():
+					return
+
+func _messages() -> void:
+	while true:
+		var list: Array = GameState.city["messages"]
+		var i: int = await game.sheet.open("Messages", "" if list.size() > 0 else "Nobody has written yet.", list.map(func(m: Dictionary) -> Dictionary: return {"text": ("• " if m["new"] else "") + str(m["from"]), "note": str(m["text"]).left(90)}))
+		if i < 0:
+			return
+		var m: Dictionary = list[i]
+		m["new"] = false
+		var answers: Array = m["reply"].get("answers", []) if m["reply"] is Dictionary else []
+		var pick: int = await game.popup.ask(m["from"], "\"%s\"" % m["text"], answers if answers.size() > 0 else ["Close"])
+		if answers.size() > 0:
+			var r: Dictionary = m["reply"]
+			m["reply"] = {}
+			game.city.replied(r, pick)
+
+func _forecast() -> void:
+	await game.sheet.open("Weather", "%s now, and likely to change around %s.\n%s" % [game.weather.KINDS[game.weather.now]["name"], PrayerClock.clock_text(minf(game.weather.until, 23.0)), {"rain": "Roads are slippery. Take an umbrella.", "storm": "Stay off the water and drive slowly.", "fog": "Hard to see far ahead.", "hot": "Drink more than you think you need.", "windy": "A good day for kites, and a bad one for umbrellas."}.get(game.weather.now, "A fine day to be outside.")], [{"text": "Close"}])
+
+func _calendar() -> void:
+	var rows := []
+	for p: Dictionary in PrayerClock.PRAYERS:
+		rows.append({"text": p["name"], "note": "Prayed" if GameState.prayed.has(p["id"]) else "until " + PrayerClock.clock_text(p["end"]), "right": PrayerClock.clock_text(p["start"])})
+	var owed: Array = GameState.city.get("qada", [])
+	await game.sheet.open("Prayer times", game.city.date_text() + ("" if owed.is_empty() else "\n%d missed prayers to make up. Use a prayer mat when no prayer is due." % owed.size()), rows)
+
+## Half an hour that was meant to be five minutes.
+func _scroll() -> void:
+	PrayerClock.advance(0.5)
+	game.city.needs.pass_time(0.5)
+	GameState.city["screen"] = float(GameState.city.get("screen", 0.0)) + 0.5
+	game.city.needs.add("stress", -6.0 if float(GameState.city["screen"]) < 3.0 else 5.0)
+	game.city.needs.add("energy", -3.0)
+	game.hud.show_toast(["Half an hour is gone. You cannot name one thing you saw.", "A stranger's holiday, an argument, a cat. Half an hour.", "You put the phone down more tired than you picked it up."].pick_random())
+
+# --- Camera ------------------------------------------------------------------
+
+func _camera() -> void:
+	shooting = true
+	game.hud.show_toast("Left mouse takes a photo. Esc puts the camera away.")
+	await get_tree().create_timer(1.8, false).timeout
+	game.hud.toast_box.hide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not shooting:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		shooting = false
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
+		snap()
+
+func snap() -> void:
+	shooting = false
+	game.get_node("UI").visible = false
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		DirAccess.make_dir_recursive_absolute("user://photos")
+		get_viewport().get_texture().get_image().save_jpg("user://photos/photo_%d.jpg" % int(Time.get_unix_time_from_system()))
+	game.get_node("UI").visible = true
+	GameState.city["photos"] = int(GameState.city.get("photos", 0)) + 1
+	GameState.practise("photography", 1.0)
+	game.sound.play("step")
+	await game.city.photographed()
+
+# --- Notes -------------------------------------------------------------------
+
+func notes() -> void:
+	var rows := []
+	for p: Dictionary in game.city.promises.list():
+		rows.append({"text": "Promise to " + str(p["name"]), "note": game.city.promises.line(p)})
+	for l: Dictionary in GameState.city.get("leads", []):
+		rows.append({"text": l["title"], "note": l["text"]})
+	rows.append({"text": "What you can do", "note": game.city.skills_text()})
+	rows.append({"text": "Your body", "note": "Energy %d, food %d, water %d, stress %d" % [int(GameState.city["energy"]), int(GameState.city["food"]), int(GameState.city["water"]), int(GameState.city["stress"])]})
+	var inc: Dictionary = GameState.city["income"]
+	rows.append({"text": "Where your money came from", "note": "Clean %d, doubtful %d, wrong %d" % [int(inc["clean"]), int(inc["doubtful"]), int(inc["wrong"])]})
+	await game.sheet.open("Notebook", "Promises, things you heard, and how you are doing.", rows)

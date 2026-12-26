@@ -1,0 +1,539 @@
+{
+ "bread": {
+  "name": "Bread",
+  "price": 2,
+  "weight": 0.4,
+  "kind": "food",
+  "food": 18,
+  "days": 3
+ },
+ "milk": {
+  "name": "Milk",
+  "price": 3,
+  "weight": 1,
+  "kind": "food",
+  "food": 8,
+  "water": 14,
+  "days": 4
+ },
+ "eggs": {
+  "name": "Eggs",
+  "price": 1,
+  "weight": 0.1,
+  "kind": "food",
+  "food": 0,
+  "days": 10,
+  "raw": true
+ },
+ "rice": {
+  "name": "Rice",
+  "price": 3,
+  "weight": 0.5,
+  "kind": "food",
+  "raw": true
+ },
+ "lentils": {
+  "name": "Lentils",
+  "price": 2,
+  "weight": 0.5,
+  "kind": "food",
+  "raw": true
+ },
+ "onion": {
+  "name": "Onion",
+  "price": 1,
+  "weight": 0.2,
+  "kind": "food",
+  "raw": true,
+  "days": 14
+ },
+ "tomato": {
+  "name": "Tomatoes",
+  "price": 2,
+  "weight": 0.4,
+  "kind": "food",
+  "food": 6,
+  "water": 6,
+  "days": 5
+ },
+ "chicken": {
+  "name": "Chicken",
+  "price": 7,
+  "weight": 1,
+  "kind": "food",
+  "raw": true,
+  "days": 3
+ },
+ "lamb": {
+  "name": "Lamb",
+  "price": 12,
+  "weight": 1,
+  "kind": "food",
+  "raw": true,
+  "days": 3
+ },
+ "fish": {
+  "name": "Fish",
+  "price": 5,
+  "weight": 0.8,
+  "kind": "food",
+  "raw": true,
+  "days": 2
+ },
+ "flour": {
+  "name": "Flour",
+  "price": 2,
+  "weight": 1,
+  "kind": "food",
+  "raw": true
+ },
+ "oil": {
+  "name": "Olive oil",
+  "price": 4,
+  "weight": 0.5,
+  "kind": "food",
+  "raw": true
+ },
+ "sugar": {
+  "name": "Sugar",
+  "price": 2,
+  "weight": 0.5,
+  "kind": "food",
+  "raw": true
+ },
+ "tea": {
+  "name": "Tea",
+  "price": 1,
+  "weight": 0.1,
+  "kind": "food",
+  "raw": true
+ },
+ "spices": {
+  "name": "Spices",
+  "price": 3,
+  "weight": 0.1,
+  "kind": "food",
+  "raw": true
+ },
+ "dates": {
+  "name": "Dates",
+  "price": 1,
+  "weight": 0.05,
+  "kind": "food",
+  "food": 7,
+  "energy": 3,
+  "days": 60
+ },
+ "apple": {
+  "name": "Apples",
+  "price": 1,
+  "weight": 0.3,
+  "kind": "food",
+  "food": 8,
+  "water": 5,
+  "days": 8
+ },
+ "orange": {
+  "name": "Oranges",
+  "price": 1,
+  "weight": 0.3,
+  "kind": "food",
+  "food": 6,
+  "water": 9,
+  "days": 8
+ },
+ "cheese": {
+  "name": "Cheese",
+  "price": 4,
+  "weight": 0.3,
+  "kind": "food",
+  "food": 14,
+  "days": 10
+ },
+ "honey": {
+  "name": "Honey",
+  "price": 8,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 6,
+  "energy": 6
+ },
+ "water_bottle": {
+  "name": "Water",
+  "price": 1,
+  "weight": 0.5,
+  "kind": "food",
+  "water": 35
+ },
+ "juice": {
+  "name": "Fruit juice",
+  "price": 2,
+  "weight": 0.3,
+  "kind": "food",
+  "water": 22,
+  "energy": 3,
+  "days": 6
+ },
+ "coffee": {
+  "name": "Coffee",
+  "price": 3,
+  "weight": 0.3,
+  "kind": "food",
+  "water": 10,
+  "energy": 14,
+  "days": 1
+ },
+ "ice_cream": {
+  "name": "Ice cream",
+  "price": 2,
+  "weight": 0.1,
+  "kind": "food",
+  "food": 6,
+  "calm": 6,
+  "days": 1
+ },
+ "sandwich": {
+  "name": "Sandwich",
+  "price": 5,
+  "weight": 0.3,
+  "kind": "food",
+  "food": 32,
+  "days": 2
+ },
+ "kebab": {
+  "name": "Kebab",
+  "price": 7,
+  "weight": 0.4,
+  "kind": "food",
+  "food": 42,
+  "calm": 3,
+  "days": 1
+ },
+ "pastry": {
+  "name": "Pastry",
+  "price": 3,
+  "weight": 0.1,
+  "kind": "food",
+  "food": 14,
+  "calm": 4,
+  "days": 2
+ },
+ "lentil_soup": {
+  "name": "Lentil soup",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 40,
+  "water": 18,
+  "energy": 6,
+  "calm": 4,
+  "days": 3,
+  "meal": true
+ },
+ "omelette": {
+  "name": "Omelette",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 30,
+  "water": 0,
+  "energy": 6,
+  "calm": 2,
+  "days": 3,
+  "meal": true
+ },
+ "shakshuka": {
+  "name": "Shakshuka",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 38,
+  "water": 6,
+  "energy": 6,
+  "calm": 5,
+  "days": 3,
+  "meal": true
+ },
+ "chicken_rice": {
+  "name": "Chicken and rice",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 60,
+  "water": 4,
+  "energy": 10,
+  "calm": 6,
+  "days": 3,
+  "meal": true
+ },
+ "lamb_stew": {
+  "name": "Lamb stew",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 70,
+  "water": 12,
+  "energy": 12,
+  "calm": 8,
+  "days": 3,
+  "meal": true
+ },
+ "fish_rice": {
+  "name": "Fish and rice",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 55,
+  "water": 4,
+  "energy": 10,
+  "calm": 6,
+  "days": 3,
+  "meal": true
+ },
+ "fresh_bread": {
+  "name": "Home-baked bread",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 26,
+  "water": 0,
+  "energy": 4,
+  "calm": 5,
+  "days": 3,
+  "meal": true
+ },
+ "salad": {
+  "name": "Salad",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 18,
+  "water": 14,
+  "energy": 3,
+  "calm": 3,
+  "days": 3,
+  "meal": true
+ },
+ "mint_tea": {
+  "name": "Tea with sugar",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 4,
+  "water": 24,
+  "energy": 6,
+  "calm": 10,
+  "days": 3,
+  "meal": true
+ },
+ "date_cake": {
+  "name": "Date cake",
+  "price": 0,
+  "weight": 0.5,
+  "kind": "food",
+  "food": 28,
+  "water": 0,
+  "energy": 10,
+  "calm": 9,
+  "days": 3,
+  "meal": true
+ },
+ "toolbox": {
+  "name": "Toolbox",
+  "price": 25,
+  "weight": 3,
+  "kind": "tool"
+ },
+ "tape": {
+  "name": "Tape",
+  "price": 2,
+  "weight": 0.1,
+  "kind": "tool"
+ },
+ "screws": {
+  "name": "Screws and washers",
+  "price": 2,
+  "weight": 0.2,
+  "kind": "tool"
+ },
+ "plank": {
+  "name": "Wooden plank",
+  "price": 4,
+  "weight": 2,
+  "kind": "tool"
+ },
+ "bulb": {
+  "name": "Light bulb",
+  "price": 2,
+  "weight": 0.1,
+  "kind": "tool"
+ },
+ "paint": {
+  "name": "Tin of paint",
+  "price": 6,
+  "weight": 2,
+  "kind": "tool"
+ },
+ "tyre_kit": {
+  "name": "Tyre repair kit",
+  "price": 8,
+  "weight": 1,
+  "kind": "tool"
+ },
+ "first_aid": {
+  "name": "First-aid kit",
+  "price": 10,
+  "weight": 0.6,
+  "kind": "tool"
+ },
+ "umbrella": {
+  "name": "Umbrella",
+  "price": 6,
+  "weight": 0.6,
+  "kind": "tool"
+ },
+ "torch": {
+  "name": "Torch",
+  "price": 5,
+  "weight": 0.3,
+  "kind": "tool"
+ },
+ "jerrycan": {
+  "name": "Fuel can, 5 litres",
+  "price": 9,
+  "weight": 4,
+  "kind": "tool"
+ },
+ "rod": {
+  "name": "Fishing rod",
+  "price": 18,
+  "weight": 1,
+  "kind": "tool"
+ },
+ "bait": {
+  "name": "Bait",
+  "price": 1,
+  "weight": 0.1,
+  "kind": "tool"
+ },
+ "tent": {
+  "name": "Tent",
+  "price": 40,
+  "weight": 4,
+  "kind": "tool"
+ },
+ "kite": {
+  "name": "Kite",
+  "price": 6,
+  "weight": 0.3,
+  "kind": "tool"
+ },
+ "seeds": {
+  "name": "Seeds",
+  "price": 2,
+  "weight": 0.05,
+  "kind": "tool"
+ },
+ "soap": {
+  "name": "Soap",
+  "price": 1,
+  "weight": 0.1,
+  "kind": "tool"
+ },
+ "rope": {
+  "name": "Rope",
+  "price": 5,
+  "weight": 1,
+  "kind": "tool"
+ },
+ "spade": {
+  "name": "Spade",
+  "price": 12,
+  "weight": 2,
+  "kind": "tool"
+ },
+ "flowers": {
+  "name": "Flowers",
+  "price": 5,
+  "weight": 0.3,
+  "kind": "gift"
+ },
+ "perfume": {
+  "name": "Perfume oil",
+  "price": 12,
+  "weight": 0.1,
+  "kind": "gift"
+ },
+ "book": {
+  "name": "A book",
+  "price": 7,
+  "weight": 0.5,
+  "kind": "gift"
+ },
+ "toy_car": {
+  "name": "Toy car",
+  "price": 4,
+  "weight": 0.2,
+  "kind": "gift"
+ },
+ "scarf": {
+  "name": "Wool scarf",
+  "price": 9,
+  "weight": 0.3,
+  "kind": "gift"
+ },
+ "cat_food": {
+  "name": "Cat food",
+  "price": 2,
+  "weight": 0.4,
+  "kind": "gift"
+ },
+ "cloth": {
+  "name": "Roll of cloth",
+  "price": 18,
+  "weight": 3,
+  "kind": "goods"
+ },
+ "spice_sack": {
+  "name": "Sack of spices",
+  "price": 26,
+  "weight": 4,
+  "kind": "goods"
+ },
+ "date_box": {
+  "name": "Box of dates",
+  "price": 16,
+  "weight": 4,
+  "kind": "goods"
+ },
+ "pots": {
+  "name": "Copper pots",
+  "price": 30,
+  "weight": 5,
+  "kind": "goods"
+ },
+ "carpet": {
+  "name": "Small carpet",
+  "price": 55,
+  "weight": 7,
+  "kind": "goods"
+ },
+ "honey_crate": {
+  "name": "Crate of honey",
+  "price": 44,
+  "weight": 6,
+  "kind": "goods"
+ },
+ "leather": {
+  "name": "Leather",
+  "price": 34,
+  "weight": 4,
+  "kind": "goods"
+ },
+ "radio": {
+  "name": "Used radio",
+  "price": 22,
+  "weight": 2,
+  "kind": "goods"
+ }
+}

@@ -43,6 +43,31 @@
           "The last year of childhood. Prayer is becoming yours."
         ]
       }
+    },
+    "open_city": {
+      "chapter": 1,
+      "ages": [
+        25
+      ],
+      "deen_scale": 0.5,
+      "accountable": true,
+      "note": "The open city. Built before the chapters of youth and adulthood.",
+      "player_model": "adult",
+      "growth_per_year": 0.0,
+      "people": "res://data/family.json",
+      "look": {
+        "boy": {},
+        "girl": {
+          "female": true
+        }
+      },
+      "opening": "The city is yours. Press J for your notes, P for your phone and I for your bag.",
+      "title_cards": {
+        "25": [
+          "Your own life",
+          "A home, a little money, and a city full of people."
+        ]
+      }
     }
   },
   "households": [

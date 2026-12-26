@@ -14,6 +14,8 @@ func prompt(p: Area3D) -> String:
 
 func use(p: Area3D) -> void:
 	var d: Dictionary = p.info
+	if game.city.on and await _in_the_city(p):
+		return
 	if d.has("sound"):
 		game.sound.play(d["sound"])
 	game.player.act(d.get("act", "interact"))
@@ -62,6 +64,31 @@ func use(p: Area3D) -> void:
 				GameState.record(d["title"], 0.0, 0.0, -int(d["price"]))
 				GameState.remember(p.place_id, "paid", true, ["shopkeeper"])
 				game.hud.show_toast(d["line"])
+
+## In the open city food, water and stalls are real. Returns true when it has been dealt with.
+func _in_the_city(p: Area3D) -> bool:
+	match p.place_id:
+		"fridge":
+			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle, 0.4).set_trans(Tween.TRANS_SINE)
+			p.glow.visible = true
+			if not game.city.promises.bring_home():
+				await game.city.kitchen.fridge()
+			p.create_tween().tween_property(p.lid, "rotation:y", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+			p.glow.visible = false
+			return true
+		"stove":
+			await game.city.kitchen.cook()
+			return true
+		"market_fruit", "market_dates", "market_sweets", "ice_cream":
+			await game.city.trade.visit(p.place_id)
+			return true
+		"sink", "fountain":
+			game.city.needs.add("water", 40.0)
+		"home_books", "masjid_books":
+			if game.actions.first_today("study"):
+				GameState.practise("knowledge", 3.0)
+				game.city.needs.add("stress", -8.0)
+	return false
 
 ## First press turns it on, the next ones change channel, and the last turns it off.
 func _television(p: Area3D) -> void:
