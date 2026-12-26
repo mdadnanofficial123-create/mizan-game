@@ -46,6 +46,7 @@ func start() -> void:
 		n.add_child(body)
 		var a := AudioStreamPlayer3D.new()
 		a.stream = Soundscape.looped("engine")
+		a.add_to_group("hum")
 		a.unit_size = 26.0 if n == jet else 8.0
 		a.max_distance = 420.0 if n == jet else 160.0
 		n.add_child(a)

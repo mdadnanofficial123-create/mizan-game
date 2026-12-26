@@ -102,6 +102,11 @@ func _board(b: Dictionary) -> void:
 	game.sound.play("engine_start", null, -6.0, 1.4)
 	game.hud.show_toast("W and S for the motor, A and D to steer. E steps off near the bank, or into the water.", 6.0)
 
+## Out of the boat at once, for whoever faints or is taken away.
+func let_go() -> void:
+	if not mine.is_empty():
+		_leave()
+
 func _leave() -> void:
 	var p: CharacterBody3D = game.player
 	var b: Dictionary = mine

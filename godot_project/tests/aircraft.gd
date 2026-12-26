@@ -66,9 +66,7 @@ func _initialize() -> void:
 	t._take_cab(t.here(g.world.rail[1]))
 	await frames(60)
 	await shot("train")
-	t.cab = false
-	t.riding = {}
-	g.rides.mode = ""
+	t.let_go()
 	for w: Dictionary in g.world.parked_cars:
 		if w["kind"] in ["bus", "quad", "motorbike", "scooter", "truck"]:
 			p.global_position = w["node"].global_transform * Vector3(4.0 if w["kind"] == "bus" else 2.0, 0.1, 3.0)

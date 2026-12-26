@@ -3,11 +3,13 @@ extends Node
 ## Smoke first, then black smoke, then fire. There is always time to get out and to use the extinguisher.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Car := preload("res://scripts/world/car.gd")
 const BURN := 13.0
 
 var game: Node3D
 var known := {}  # Vehicle: {smoke, fire, light, burning, fuse, out}
 var spot: Area3D
+var others := {}  # Vehicles that are not the player's and were hit: node -> {dents, marks, half, car, push, twist, smoke, stage}
 
 func start() -> void:
 	spot = game.place("fire", Vector3(0, -60, 0), 3.6, func() -> String: return "Use the extinguisher" if _burning_near() != null else "", func() -> void: await _put_out())
@@ -28,6 +30,7 @@ func stage(c: CharacterBody3D) -> int:
 func _process(delta: float) -> void:
 	if not GameState.explore:
 		return
+	_mind_others(delta)
 	var fire_at := Vector3(0, -60, 0)
 	for c: CharacterBody3D in game.rides.fleet:
 		if not known.has(c):
@@ -62,10 +65,7 @@ func _crashed(force: float, c: CharacterBody3D) -> void:
 	crumple(c, c.to_local(c.hit_at), minf(force * 0.028, 0.34))
 	_glass(c.hit_at, force)
 	game.city.body.shake(clampf(force / 14.0, 0.2, 1.0))
-	var other: Dictionary = _traffic_car(c.hit_on)
-	if not other.is_empty():
-		other["v"] = 0.0
-		other["dwell"] = 8.0
+	_hit_other(c, force)
 	if force > 7.0:
 		game.city.body.hurt((force - 6.0) * 2.6 + maxf(0.0, force - 14.0) * 3.4, "the crash")
 	if c.state.is_empty():
@@ -83,13 +83,98 @@ func _traffic_car(body: Node) -> Dictionary:
 			return t
 	return {}
 
+# --- The vehicle on the other side -------------------------------------------
+
+## The blow goes both ways. The lighter vehicle takes more of it.
+func _hit_other(c: CharacterBody3D, force: float) -> void:
+	if not is_instance_valid(c.hit_on):
+		return
+	if c.hit_on is CharacterBody3D and c.hit_on in game.rides.fleet and c.hit_on != c:
+		var mine: CharacterBody3D = c.hit_on
+		mine.take(force * 0.8, mine.to_local(c.hit_at))
+		crumple(mine, mine.to_local(c.hit_at), minf(force * 0.028, 0.34))
+		return
+	var car := _traffic_car(c.hit_on)
+	var node: Node3D = car.get("node")
+	var kind: String = car.get("kind", "")
+	if node == null:
+		for w: Dictionary in game.world.parked_cars:
+			if w["node"] == c.hit_on or w["node"].is_ancestor_of(c.hit_on):
+				node = w["node"]
+				kind = w["kind"]
+	if node == null:
+		return
+	var weights: Dictionary = game.city.breakage.WEIGHT
+	var share := clampf(sqrt(float(weights.get(c.spec["model"], 1300.0)) / float(weights.get(kind, 1300.0))), 0.35, 1.5)
+	if not others.has(node):
+		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0}
+	var o: Dictionary = others[node]
+	o["dents"] = minf(100.0, float(o["dents"]) + force * 4.0 * share)
+	var at := node.to_local(c.hit_at)
+	var deep := minf(force * 0.028 * share, 0.34)
+	(o["marks"] as Array).append([at.x, at.y, at.z, deep])
+	if (o["marks"] as Array).size() > 14:
+		(o["marks"] as Array).pop_front()
+	_press(node, node, at, deep)
+	# It is shoved the way the blow went, and turned when it was hit off its middle.
+	var way := (node.global_position - c.global_position) * Vector3(1, 0, 1)
+	way = way.normalized() * minf(force * 0.07, 0.9) * share
+	var turn := clampf((c.hit_at - node.global_position).cross(way).y * 0.12, -0.22, 0.22)
+	if car.is_empty():
+		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		t.tween_property(node, "global_position", node.global_position + way, 0.35)
+		t.parallel().tween_property(node, "rotation:y", node.rotation.y + turn, 0.35)
+	else:
+		o["push"] = ((o["push"] as Vector3) + way).limit_length(1.6)
+		o["twist"] = clampf(float(o["twist"]) + turn, -0.4, 0.4)
+		car["v"] = 0.0
+		car["dwell"] = maxf(float(car["dwell"]), 8.0 + force)
+	if force > 6.0:
+		game.city.law.offence("crash")
+
+## What the others show: they stand crooked after the blow, straighten when they drive on, and smoke when it was bad.
+func _mind_others(delta: float) -> void:
+	for node: Variant in others.keys():
+		if not is_instance_valid(node):
+			others.erase(node)
+			continue
+		var o: Dictionary = others[node]
+		var car: Dictionary = o["car"]
+		if not car.is_empty():
+			var bent: Array = car.get("knock", [Vector3.ZERO, 0.0])
+			var on := float(car["v"]) > 0.6
+			var ease_by := minf(1.0, delta * (0.8 if on else 9.0))
+			car["knock"] = [(bent[0] as Vector3).lerp(o["push"], ease_by), lerpf(bent[1], o["twist"], ease_by)]
+			if on:
+				o["push"] = Vector3.ZERO
+				o["twist"] = 0.0
+			game.rides.traffic._put(car)
+			# Far away it goes to a garage, and another one takes its place on the road.
+			if (node as Node3D).global_position.distance_to(game.player.global_position) > 120.0 and not car["bus"] and not car["rider"]:
+				game.rides.traffic.remove_car(car)
+				game.rides.traffic.refill(game.player.global_position)
+				others.erase(node)
+				continue
+		var s := 2 if float(o["dents"]) > 78.0 else (1 if float(o["dents"]) > 48.0 else 0)
+		if s != o["stage"]:
+			o["stage"] = s
+			if o["smoke"] != null:
+				o["smoke"].queue_free()
+			o["smoke"] = _smoke(node, s, o["half"])
+
+## The marks go with a vehicle that is taken.
+func inherit(node: Node3D, state: Dictionary) -> void:
+	if others.has(node):
+		state["dents"] = others[node]["dents"]
+		state["marks"] = (others[node]["marks"] as Array).duplicate(true)
+
 ## Pushes the metal in around a point. The marks stay until the garage straightens them.
 func crumple(c: CharacterBody3D, at: Vector3, deep: float) -> void:
 	var list: Array = c.state.get_or_add("marks", []) if not c.state.is_empty() else []
 	list.append([at.x, at.y, at.z, deep])
 	if list.size() > 14:
 		list.pop_front()
-	_press(c, at, deep)
+	_press(c, c.hull, at, deep)
 
 func marks(c: CharacterBody3D) -> void:
 	if c.state.is_empty():
@@ -98,14 +183,14 @@ func marks(c: CharacterBody3D) -> void:
 		c.state.erase("marks")
 		c.state.erase("burnt")
 	for m: Array in c.state.get("marks", []):
-		_press(c, Vector3(m[0], m[1], m[2]), m[3])
+		_press(c, c.hull, Vector3(m[0], m[1], m[2]), m[3])
 	if c.state.get("burnt", false):
 		for mesh: MeshInstance3D in c.hull.find_children("*", "MeshInstance3D", true, false):
 			mesh.material_override = Kit.mat(Color("1b1918"), 0.95)
 
-func _press(c: CharacterBody3D, at: Vector3, deep: float) -> void:
+func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
 	var middle := Vector3(0, 0.7, 0)
-	for mesh: MeshInstance3D in c.hull.find_children("*", "MeshInstance3D", true, false):
+	for mesh: MeshInstance3D in hull.find_children("*", "MeshInstance3D", true, false):
 		var into: Transform3D = c.global_transform.affine_inverse() * mesh.global_transform
 		var back := into.affine_inverse()
 		if mesh.mesh == null or (into * mesh.mesh.get_aabb().get_center()).distance_to(at) > mesh.mesh.get_aabb().size.length() + 1.3:
@@ -214,6 +299,15 @@ func _puff(at: Vector3, color: Color, amount: int, life: float, speed: float, si
 	get_tree().create_timer(life + 0.4, false).timeout.connect(p.queue_free)
 	return p
 
+func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
+	if s == 0:
+		return null
+	var nose := Vector3(0, 0.95, half * 0.68)
+	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.30), Color(0.22, 0.21, 0.2, 0.5), Color(0.10, 0.09, 0.09, 0.72)][s - 1], [14, 26, 44][s - 1], [0.5, 0.75, 1.1][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
+	smoke.position = nose
+	c.add_child(smoke)
+	return smoke
+
 func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	for part: String in ["smoke", "fire", "light"]:
 		if k[part] != null and is_instance_valid(k[part]):
@@ -222,10 +316,7 @@ func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	if s == 0:
 		return
 	var nose := Vector3(0, 0.95, float(c.spec["half"]) * 0.68)
-	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.30), Color(0.22, 0.21, 0.2, 0.5), Color(0.10, 0.09, 0.09, 0.72)][s - 1], [14, 26, 44][s - 1], [0.5, 0.75, 1.1][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
-	smoke.position = nose
-	c.add_child(smoke)
-	k["smoke"] = smoke
+	k["smoke"] = _smoke(c, s, float(c.spec["half"]))
 	if s == 3:
 		var fire := _cloud(Color(1.0, 0.55, 0.12, 0.85), 46, 0.62, 0.62, 1.9, true)
 		fire.position = nose

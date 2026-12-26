@@ -52,7 +52,7 @@ static func _light(car: Node3D, kind: String) -> void:
 		_beam.shader = load("res://assets/shaders/headlight.gdshader")
 		_beam.set_shader_parameter("night", Kit.night)
 		_pool = PlaneMesh.new()
-		_pool.size = Vector2(6.0, 13.0)
+		_pool.size = Vector2(11.0, 13.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "beam"
 	mi.mesh = _pool

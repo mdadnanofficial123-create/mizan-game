@@ -11,10 +11,16 @@ instance uniform vec4 mark3 = vec4(0.0);
 instance uniform vec4 mark4 = vec4(0.0);
 instance uniform vec4 mark5 = vec4(0.0);
 
+// Pictures in sets, see tools/people_textures.py. UV2.x tells the set (0 none, 1 skin, 2 cloth), UV2.y the place in it.
+uniform sampler2DArray skin_set : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray cloth_set : filter_linear_mipmap_anisotropic, repeat_enable;
+
 varying vec3 rest;
+varying flat vec2 pic;
 
 void vertex() {
 	rest = CUSTOM0.xyz;
+	pic = UV2;
 }
 
 float grain(vec3 p) {
@@ -55,7 +61,44 @@ void stain(vec4 m, float skin, float rough, inout vec3 tone, inout float shine) 
 
 void fragment() {
 	vec3 tone = COLOR.rgb;
+	float hidden = 1.0;
+	float greasy = -1.0;  // The roughness from the picture of the skin.
+	bool eye = false;
+	if (pic.x > 1.5) {
+		vec4 t = texture(cloth_set, vec3(UV, pic.y));
+		tone *= t.r * t.r * 2.5;
+		hidden = t.a;
+		// No cloth is pure white; it would burn out in the sun.
+		tone *= 0.66 / max(0.66, max(tone.r, max(tone.g, tone.b)));
+		// The folds. The directions of the picture come from how the place changes over the screen.
+		vec3 dp1 = dFdx(VERTEX);
+		vec3 dp2 = dFdy(VERTEX);
+		vec2 du1 = dFdx(UV);
+		vec2 du2 = dFdy(UV);
+		vec3 p2 = cross(dp2, NORMAL);
+		vec3 p1 = cross(NORMAL, dp1);
+		vec3 tangent = p2 * du1.x + p1 * du2.x;
+		vec3 binormal = p2 * du1.y + p1 * du2.y;
+		float big = max(dot(tangent, tangent), dot(binormal, binormal));
+		if (big > 1e-20) {
+			vec2 n = t.gb * 2.0 - 1.0;
+			float k = inversesqrt(big);
+			NORMAL = normalize(NORMAL * sqrt(max(0.05, 1.0 - dot(n, n))) + tangent * k * n.x - binormal * k * n.y);
+		}
+	} else if (pic.x > 0.5) {
+		vec4 t = texture(skin_set, vec3(UV, pic.y));
+		vec3 seen = t.rgb * t.rgb * 2.5;
+		greasy = t.a;
+		if (pic.y > 17.5) {  // The painted eyes are brighter than real ones.
+			eye = true;
+			seen = mix(vec3(dot(seen, vec3(0.3, 0.6, 0.1))), seen, 0.5) * 0.72;
+		}
+		tone *= seen;
+	}
 	float shine = COLOR.a;
+	if (greasy > 0.0 && !eye) {
+		shine = greasy;
+	}
 	if (abs(mark0.w) + abs(mark1.w) + abs(mark2.w) + abs(mark3.w) + abs(mark4.w) + abs(mark5.w) > 0.02) {
 		float skin = 1.0 - step(0.05, abs(COLOR.a - 0.55));
 		float rough = grain(rest * 85.0);
@@ -66,9 +109,32 @@ void fragment() {
 		stain(mark4, skin, rough, tone, shine);
 		stain(mark5, skin, rough, tone, shine);
 	}
+	// Close by: pores on skin, the weave of cloth. Both fade out before they could shimmer.
+	float skin_part = 1.0 - step(0.05, abs(COLOR.a - 0.55));
+	float cloth_part = step(0.80, COLOR.a);
+	float size = length(fwidth(rest));
+	float near = 1.0 - smoothstep(0.0006, 0.0018, size);
+	if (near > 0.01 && skin_part + cloth_part > 0.5) {
+		float fine = mix(sin(rest.x * 2600.0) * sin(rest.y * 2600.0) * 0.5 + 0.5, grain(rest * 900.0), skin_part);
+		tone *= 1.0 + (fine - 0.5) * near * mix(0.16, 0.10, skin_part);
+		shine = clamp(shine + (fine - 0.5) * 0.16 * near, 0.05, 1.0);
+		// The same pores and threads as tiny bumps in the light.
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec3 ax = cross(dy, NORMAL);
+		vec3 ay = cross(NORMAL, dx);
+		float whole = dot(dx, ax);
+		float high = fine * near * mix(0.00010, 0.00009, skin_part);
+		vec3 slope = sign(whole) * (dFdx(high) * ax + dFdy(high) * ay);
+		NORMAL = normalize(abs(whole) * NORMAL - slope);
+	}
+	AO = hidden;
 	ALBEDO = tone;
 	ROUGHNESS = shine;
-	SPECULAR = 0.35;
-	RIM = 0.12;
+	if (eye) {  // Wet.
+		ROUGHNESS = 0.06;
+	}
+	SPECULAR = eye ? 0.6 : mix(0.3, 0.45, skin_part);
+	RIM = eye ? 0.0 : 0.12;
 	RIM_TINT = 0.6;
 }

@@ -121,10 +121,7 @@ func die(why: String) -> void:
 	await game.hud.fade_to(1.0, 1.4)
 	if game.sheet.visible:
 		game.sheet.choose(-1)
-	if game.rides.mode == "drive":
-		game.rides.release(p.global_position)
-	elif game.rides.mode in ["pilot", "chute"]:
-		game.city.pilot.let_go()
+	game.rides.let_go()
 	p.model.visible = false
 	p.set_frozen(true)
 	var saved := GameState.has_city()

@@ -134,6 +134,7 @@ func take_vehicle() -> void:
 	state["stolen"] = true
 	state["fuel"] = maxf(12.0, float(state["fuel"]))
 	state["dents"] = 0.0
+	game.city.wreck.inherit(n, state)
 	var c: CharacterBody3D = game.rides.new_car(state)
 	c.global_position = n.global_position + Vector3(0, 0.02, 0)
 	c.rotation.y = n.global_rotation.y

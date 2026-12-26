@@ -78,6 +78,7 @@ func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
 		var a := AudioStreamPlayer3D.new()
 		a.name = "Hum"
 		a.stream = Soundscape.looped("engine")
+		a.add_to_group("hum")
 		a.unit_size = 10.0
 		a.max_distance = 200.0
 		n.add_child(a)
