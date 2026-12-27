@@ -64,6 +64,25 @@ The user's words: the animations "are not even proper like the person is doing s
     and jumps a gap between roofs, on every kind of thing in the city, with a list of what fails.
     The old man's walking stick (user, 27 December): "stick should be a separate asset/item that the old man can remove and bring back from bag/inventory". With it in the hand
     he leans on it when he stands and walks; without it both arms are free.
+    **Everyday moves first, all from Mixamo, in every situation** (user, 27 December: "these are few generic animations which we have to perfect in all scenarios (including edge
+    cases) using mixamo. This also includes perfecting collision so that the animations works correctly. After these only we can then look at more niche animations like prayer
+    tasbeeh and other stuff"). Each one: found on Mixamo (if not there, the other free libraries, and the user is told), fitted, tried at different heights, in tight places, with
+    different body sizes, for player and NPCs, hands and feet on the thing itself. Order:
+    a. Vehicles: open and shut the door, break the glass, low, high (truck: up by the step) and open (tuktuk) ones, bus door, get in, get out, pull somebody out.
+       "This breaking in the vehicle should be tested with all different varieties except planes bikes, quads, cycle".
+    b. Obstacles of every height, ladders.
+    c. Doors of rooms, fridges, wardrobes. Lie on a bed, sit on a bench. Crouch, walk crouched.
+    d. Pick up things small and large, pick up a weapon, push, pull, throw. Read a book, take out the phone.
+    e. Fighting: blows and combinations, use of each weapon, grab, throw, slam and choke somebody.
+    f. Only then niche ones: prayer, tasbeeh and others.
+    **Edge cases for a later visit** (user, 27 December: "keep the edge cases (like trucks or buses) and rare edge cases for later and speed up other animations. Keep all exhaustive
+    set of edge cases noted for later visit. We should not waste our time in perfecting animations where it is very difficult or is failing after multiple attempts"):
+    - Bus: the driver still appears in the seat. Needs a front door of its own on the kerb side (the painted one overlaps the wheel arch), folding leaves, a step, the way across, sitting down.
+    - Truck: the window is broken with a raised fist led by code, no recording of its own. Mixamo has no climb into a truck; the recorded entry is led over the step (`climb_in.gd`).
+    - Vehicle doors: getting in from the right-hand door, next to a wall, on a slope, and children still use the older made movement. A tuktuk with something beside it: no steps, one just sits.
+    - The ambulance does not exist as a vehicle yet; when it comes it is a van with a high seat.
+    - Van's sliding door, sport's ragged roof edge over the open door, bonnets and boots by hand.
+    - Head goes under low roofs by the recording alone; very tall people not tried.
 12. **Every asset checked for realism and collisions** (user, 27 December: "I don't see the accuracy part and collision check for all assets and perfect realism task"). NEXT after batch 12:
     a test goes through every building, prop, plant, vehicle, person, animal and weapon and compares the collision shape with the picture (gaps, invisible walls,
     things one can walk through, floating or sunken things); size against real measures; weight and how it slides, tips and bounces; where hands, feet and wheels touch.

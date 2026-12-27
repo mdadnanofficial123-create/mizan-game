@@ -45,6 +45,7 @@ var _held := 0.0
 var _last := {}
 # Feet. Whoever moves the body says that it stands or walks, how fast, and (for the player) what it stands on.
 var feet_on := false
+var tread := Callable()  # (side, ankle in the world) -> where the ankle has to be. For steps, sills and floors that a recording knows nothing of.
 var feet_speed := 0.0
 var feet_rays := false
 var feet_not: Array[RID] = []
@@ -132,6 +133,13 @@ func _process_modification_with_delta(delta: float) -> void:
 		_turn("spine", Basis(Vector3.RIGHT, lean.x) * Basis(Vector3.BACK, lean.y))
 	_dt = delta
 	_plant(delta)
+	if tread.is_valid():
+		var there := sk.get_global_transform_interpolated()
+		for side: String in [".L", ".R"]:
+			var ankle := there * sk.get_bone_global_pose(ix["foot" + side]).origin
+			var goal: Vector3 = tread.call(side, ankle)
+			if goal.distance_squared_to(ankle) > 0.000004:
+				_leg_to(side, there.affine_inverse() * goal)
 	if not solid.is_empty():
 		for side: String in [".L", ".R"]:
 			_clear(side)
@@ -151,7 +159,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _held > 0.0:
 		for side: String in _last:
 			_hand(side, _last[side] if grips_by == Transform3D() else _held_world * (grips_on * (_last[side] as Vector3)), _held)
-	_seen_fresh = _held > 0.0 or not solid.is_empty()
+	_seen_fresh = _held > 0.0 or not solid.is_empty() or tread.is_valid()
 	if _seen_fresh:
 		_seen.resize(sk.get_bone_count())
 		_seen_hips = sk.get_bone_pose_position(ix["hips"])

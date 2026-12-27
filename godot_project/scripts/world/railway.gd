@@ -121,7 +121,7 @@ static func _track(w: Node3D, from: float, to: float) -> void:
 			_crossing(w, c[0], c[1])
 
 static func _fence(n: Node3D, x: float, long: float, m: Material) -> void:
-	n.get_parent().frail("wire", Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)), Vector3(0.2, 2.2, long), Vector3(0, 1.1, 0), func(q: Node3D) -> void:
+	n.get_parent().frail("wire", Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)), Vector3(0.12, 1.25, long), Vector3(0, 0.625, 0), func(q: Node3D) -> void:
 		for y: float in [0.45, 0.8, 1.15]:
 			Kit.box(q, Vector3(0.04, 0.04, long), Vector3(0, y, 0), m)
 		Kit.box(q, Vector3(0.09, 1.25, 0.09), Vector3(0, 0.62, long / 2.0 - 0.1), m), n)

@@ -168,8 +168,12 @@ func _smash(c: CharacterBody3D) -> void:
 	var box := pane.mesh.get_aabb()
 	var mid: Vector3 = pane.global_transform * box.get_center()
 	var out: Vector3 = c.global_basis.x.normalized() * (1.0 if id == "door_fl" else -1.0)
+	# A high cab: the fist, at the lower part of the pane, and one stands an arm further off.
+	var high: bool = pane.global_transform.origin.y + box.position.y - p.global_position.y > 1.3
+	if high:
+		mid.y += box.size.y * -0.5 + 0.18
 	# The recorded elbow lands ahead and to the left of where one stood.
-	var stand := mid + out * REACH - out.cross(Vector3.UP) * ASIDE
+	var stand := mid + out * (REACH + (0.22 if high else 0.0)) - out.cross(Vector3.UP) * ASIDE
 	stand.y = p.global_position.y
 	var way := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	p._play("walk")
@@ -182,10 +186,17 @@ func _smash(c: CharacterBody3D) -> void:
 	p.anim.speed_scale = 1.0
 	p.anim.play(clip, 0.0)
 	var long: float = p.anim.get_animation(clip).length
-	await game.actions.wait(long * BLOW)
+	if high:
+		await game.actions.wait(long * BLOW - 0.2)
+		p.alive.grips = {".R": mid - out * 0.04}
+		p.alive.grip = 1.0
+		await game.actions.wait(0.2)
+	else:
+		await game.actions.wait(long * BLOW)
 	if not is_instance_valid(pane):
 		return
 	pane.visible = false
+	p.alive.grip = 0.0
 	c.state["pane"] = id
 	c.state["glass"] = minf(float(c.state.get("glass", 100.0)), 88.0)  # The garage puts in a new one.
 	game.city.breakage.burst(Transform3D(c.global_basis.orthonormalized(), mid), Vector3(0.05, box.size.y * 0.8, box.size.z * 0.8), -out * 2.2, 70)
@@ -199,7 +210,7 @@ func _smash(c: CharacterBody3D) -> void:
 	await game.actions.wait(long * (1.0 - BLOW))
 	p._play("idle")
 
-const REACH := 1.06  # How far from the pane one stands, and how far to the side.
+const REACH := 1.13  # How far from the pane one stands, and how far to the side.
 const ASIDE := 0.5
 
 ## Sitting at the wheel: the engine has to be brought to life. True when it runs.

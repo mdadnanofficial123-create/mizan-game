@@ -2,6 +2,7 @@ extends Node3D
 ## Getting around: the bicycle, the bus, a lift from Father, and driving the family car.
 
 const Wheel := preload("res://scripts/world/wheel.gd")
+const ClimbIn := preload("res://scripts/world/climb_in.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -349,6 +350,8 @@ func _get_out_near(to: Dictionary) -> void:
 func _door() -> Array:
 	var kind: String = car.spec["model"]
 	var first := Panels.drivers_door(kind)
+	if kind in ClimbIn.OPEN and Wheel.recorded(player.model, kind):
+		return ["", 1.0, 0.0]
 	if first == "":
 		return []
 	var lost: Dictionary = car.state.get("lost", {})
@@ -381,7 +384,7 @@ func get_in(opened := false, first := Callable()) -> void:
 		return
 	var door := _door()
 	var c := car
-	if door.is_empty() or c.flood > 0.2 or c.state.get("burnt", false) or not Panels.split(Panels.model(c), c.spec["model"]):
+	if door.is_empty() or c.flood > 0.2 or c.state.get("burnt", false) or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
 		if first.is_valid():
 			stepping = true
 			var goes: bool = await first.call()
@@ -395,12 +398,13 @@ func get_in(opened := false, first := Callable()) -> void:
 	player.spring_arm.spare(c.get_rid())
 	var side: float = door[1]
 	var kind: String = c.spec["model"]
-	var begins := IN_OPEN if opened else IN
+	var begins := IN_OPEN if opened or door[0] == "" else IN
 	var seat_clip := Wheel.clip_root(player.model, kind, "car_in", IN_SAT) if side > 0.0 and Wheel.recorded(player.model, kind) else Vector3.INF
-	var to := _at_door(side)
+	var aside := maxf(0.0, float(c.spec["wide"]) + 0.16 - seat_clip.x - 0.64) if door[0] == "" and seat_clip != Vector3.INF else 0.0
+	var to := _at_door(side) if door[0] != "" else c.to_global(Vector3(float(c.spec["wide"]) + 0.55, 0, 0.1))
 	if seat_clip != Vector3.INF:
 		var start := Wheel.hips_at(player.model, "car_in", begins)
-		var spot := c.to_global((seat_clip + start.origin * player.model.scale - Vector3(CLOSER, 0, 0)) * Vector3(1, 0, 1))
+		var spot := c.to_global((seat_clip + start.origin * player.model.scale - Vector3(CLOSER - aside, 0, 0)) * Vector3(1, 0, 1))
 		spot.y = player.global_position.y
 		if _room_at(spot):
 			to = spot
@@ -429,8 +433,8 @@ func get_in(opened := false, first := Callable()) -> void:
 		await t.finished
 	var made := Panels.model(c)
 	var leaf := Panels.part(made, door[0])
-	if seat_clip != Vector3.INF and leaf:
-		await _step_in(c, made, leaf, door, seat_clip, begins, opened)
+	if seat_clip != Vector3.INF and (leaf or door[0] == ""):
+		await _step_in(c, made, leaf, door, seat_clip, begins, opened, aside)
 		var stays: bool = await first.call() if first.is_valid() and mode == "" and is_instance_valid(c) else true
 		stepping = false
 		if mode != "" or not is_instance_valid(c):
@@ -442,6 +446,18 @@ func get_in(opened := false, first := Callable()) -> void:
 		Panels.join(made)
 		if not stays:
 			get_out()
+		return
+	if door[0] == "":  # Something is in the way of the recorded steps.
+		stepping = false
+		if first.is_valid():
+			stepping = true
+			var goes: bool = await first.call()
+			stepping = false
+			if not goes:
+				player.set_frozen(false)
+				player.get_node("CollisionShape3D").set_deferred("disabled", false)
+				return
+		_drive()
 		return
 	player._play("idle")
 	player.face(c.to_global(Vector3(0, 0, c.to_local(to).z + 0.2)))
@@ -471,36 +487,51 @@ func get_in(opened := false, first := Callable()) -> void:
 
 ## As recorded: hand on the handle, the door comes open, a leg in, down into the seat, the other leg, and the door is pulled shut.
 ## Times are those of the clip "car_in".
-func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, begins: float, opened: bool) -> void:
+func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, begins: float, opened: bool, aside := 0.0) -> void:
 	var p := player
 	var ground: float = c.hull.to_local(p.global_position).y
 	var stood := p.global_position
 	var yaw: float = p.yaw
-	var heard := [opened]  # A list, because a lambda keeps its own copy of anything simpler.
+	var kind: String = c.spec["model"]
+	var heard := [opened or leaf == null]  # A list, because a lambda keeps its own copy of anything simpler.
+	var now := [begins]
+	var step: Dictionary = ClimbIn.STEPS.get(kind, {})
 	p.alive.feet_on = false
 	var at := func(s: float) -> Vector3:
-		return Vector3(seat.x - CLOSER * (1.0 - smoothstep(1.7, 2.5, s)), lerpf(ground, seat.y, smoothstep(2.65, IN_SAT, s)), seat.z)
-	Wheel.act(p.model, c.hull, "car_in", begins, IN_SAT, PACE, at)
-	var hand := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	hand.tween_method(func(s: float) -> void:
-		if not is_instance_valid(c) or not is_instance_valid(leaf):
+		var up := smoothstep(2.0, 2.42, s) * float(step.get("lift", 0.0))
+		var ahead := smoothstep(2.0, 2.35, s) * (1.0 - smoothstep(2.6, 3.2, s)) * float(step.get("ahead", 0.0))
+		return Vector3(seat.x - CLOSER * (1.0 - smoothstep(1.7, 2.5, s)) + aside * (1.0 - smoothstep(2.3, 3.0, s)), lerpf(ground + up, seat.y, smoothstep(2.65, IN_SAT, s)), seat.z + ahead)
+	var planted := seat.x + aside + 0.64
+	p.alive.tread = func(side: String, ankle: Vector3) -> Vector3:
+		if not is_instance_valid(c):
+			return ankle
+		var car_: Transform3D = c.hull.global_transform.orthonormalized()
+		return car_ * ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, car_.affine_inverse() * ankle, smoothstep(1.76, 2.06, now[0]) * (1.0 - smoothstep(2.95, 3.2, now[0])))
+	var led := func(s: float) -> void:
+		now[0] = s
+		if not is_instance_valid(c) or (leaf != null and not is_instance_valid(leaf)):
 			return
-		if not opened:
+		if not opened and leaf:
 			if s > 1.0 and not heard[0]:
 				heard[0] = true
 				game.sound.play("car_door_open", c.global_position)
 				p.spring_arm.spare(Panels.solid(made, door[0], true).get_rid())
 			leaf.transform = Panels.pose(made, door[0], float(door[2]) * smoothstep(1.02, 1.75, s))
-			_hold_leaf(leaf, HANDLE, s > 0.72 and s < 1.72)
+			_hold_leaf(leaf, HANDLE + Vector3(0, step.get("lift", 0.0), 0), s > 0.72 and s < 1.72)
+		if not step.is_empty() and leaf and s > 1.85:  # Up by the handle on the inside of the door.
+			_hold_leaf(leaf, PULL + Vector3(0, 0.45, 0), s < 2.7)
+		elif leaf == null and ClimbIn.HOLDS.has(kind):  # By the post of the roof.
+			p.alive.grip = 1.0 if s > 1.85 and s < 3.1 else 0.0
+			p.alive.grips = {".L": c.hull.to_global(ClimbIn.HOLDS[kind])}
 		p.yaw = lerp_angle(yaw, c.rotation.y + PI, smoothstep(begins, IN_SAT, s))
 		var keep: Transform3D = p.model.global_transform
 		p.global_position = stood.lerp(c.global_position + Vector3(0, 0.4, 0), smoothstep(begins + 0.4, IN_SAT, s))
-		p.model.global_transform = keep, begins, IN_SAT, (IN_SAT - begins) / PACE)
-	await hand.finished
+		p.model.global_transform = keep
+	await Wheel.act(p.model, c.hull, "car_in", ClimbIn.parts(kind, begins, IN_SAT, 1.76, 2.75, PACE), at, led).finished
 	if not is_instance_valid(c) or mode != "":
+		p.alive.tread = Callable()
 		return
 	# Sat down: the feet find the pedals while the left hand pulls the door shut, then both hands are on the wheel.
-	var kind: String = c.spec["model"]
 	var last := Wheel.root(p.model, kind)
 	Wheel.Postures.take(p.model, Wheel.pose(p.model, kind), 0.55)
 	var shut := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -513,9 +544,11 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 			leaf.transform = Panels.pose(made, door[0], float(door[2]) * (1.0 - smoothstep(0.25, 1.0, k)))
 			_hold_leaf(leaf, PULL, k > 0.08 and k < 0.82), 0.0, 1.0, 0.55)
 	await shut.finished
-	_hold_leaf(leaf, PULL, false)
-	Panels.solid(made, door[0], false)
-	game.sound.play("car_door_close", c.global_position)
+	p.alive.tread = Callable()
+	if leaf:
+		_hold_leaf(leaf, PULL, false)
+		Panels.solid(made, door[0], false)
+		game.sound.play("car_door_close", c.global_position)
 
 ## The left hand goes with a place on the door.
 func _hold_leaf(leaf: Node3D, place: Vector3, on: bool) -> void:
@@ -523,37 +556,56 @@ func _hold_leaf(leaf: Node3D, place: Vector3, on: bool) -> void:
 	player.alive.grips = {".L": leaf.to_global(place)} if on and is_instance_valid(leaf) else {}
 
 ## Out as recorded, times of the clip "car_out": the door, a leg out, up, round, and the door pushed shut.
-func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, spot: Vector3) -> void:
+func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, spot: Vector3, ends: float, aside := 0.0) -> void:
 	var p := player
 	var ground: float = c.hull.to_local(spot).y
 	var sat := p.global_position
 	c.driving = false
 	Wheel.let_go(p.model)
 	var heard := [false]
-	p.spring_arm.spare(Panels.solid(made, door[0], true).get_rid())
-	var at := func(s: float) -> Vector3: return Vector3(seat.x, lerpf(seat.y, ground, smoothstep(1.0, 1.75, s)), seat.z)
-	Wheel.act(p.model, c.hull, "car_out", OUT, OUT_DONE, PACE, at)
-	var hand := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	hand.tween_method(func(s: float) -> void:
-		if not is_instance_valid(c) or not is_instance_valid(leaf):
+	var kind: String = c.spec["model"]
+	var now := [OUT]
+	var step: Dictionary = ClimbIn.STEPS.get(kind, {})
+	if leaf:
+		p.spring_arm.spare(Panels.solid(made, door[0], true).get_rid())
+	var at := func(s: float) -> Vector3:
+		var ahead := smoothstep(1.2, 1.7, s) * (1.0 - smoothstep(2.25, 2.7, s)) * float(step.get("ahead", 0.0))
+		var y := lerpf(seat.y, ground, smoothstep(1.0, 1.75, s))
+		if not step.is_empty():
+			y = lerpf(lerpf(seat.y, ground + float(step["lift"]), smoothstep(1.2, 2.0, s)), ground, smoothstep(2.12, 2.5, s))
+		return Vector3(seat.x + aside * smoothstep(1.0, 1.7, s), y, seat.z + ahead)
+	var planted := seat.x + aside + 0.70
+	p.alive.tread = func(side: String, ankle: Vector3) -> Vector3:
+		if not is_instance_valid(c):
+			return ankle
+		var car_: Transform3D = c.hull.global_transform.orthonormalized()
+		return car_ * ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, car_.affine_inverse() * ankle, smoothstep(1.3, 1.62, now[0]) * (1.0 - smoothstep(2.5, 2.85, now[0])))
+	var led := func(s: float) -> void:
+		now[0] = s
+		if not is_instance_valid(c):
+			return
+		var keep: Transform3D = p.model.global_transform
+		p.global_position = sat.lerp(spot, smoothstep(1.2, ends - 0.3, s))
+		p.model.global_transform = keep
+		if not is_instance_valid(leaf):
 			return
 		var open := smoothstep(0.72, 1.35, s) * (1.0 - smoothstep(3.45, 4.0, s))
 		leaf.transform = Panels.pose(made, door[0], float(door[2]) * open)
 		if s > 3.95 and not heard[0]:
 			heard[0] = true
 			game.sound.play("car_door_close", c.global_position)
-		_hold_leaf(leaf, PULL if s < 2.0 else HANDLE, s < 1.3 or s > 3.4 and s < 3.98)
-		var keep: Transform3D = p.model.global_transform
-		p.global_position = sat.lerp(spot, smoothstep(1.2, OUT_DONE - 0.3, s))
-		p.model.global_transform = keep, OUT, OUT_DONE, (OUT_DONE - OUT) / PACE)
-	await hand.finished
+		_hold_leaf(leaf, (PULL if s < 2.0 else HANDLE) + Vector3(0, step.get("lift", 0.0), 0), s < 1.3 or s > 3.4 and s < 3.98)
+	await Wheel.act(p.model, c.hull, "car_out", ClimbIn.parts(kind, OUT, ends, 1.3, 2.6, PACE), at, led).finished
+	p.alive.tread = Callable()
+	if not is_instance_valid(c):
+		return
 	_hold_leaf(leaf, HANDLE, false)
 	if mode != "drive" or car != c:
 		return
 	var sk: Skeleton3D = p.alive.sk
 	var before := sk.global_transform
 	release(spot)
-	p.model.rotation.y = c.rotation.y + Wheel.hips_at(p.model, "car_out", OUT_DONE).basis.get_euler().y
+	p.model.rotation.y = c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y
 	p.alive.rebase(before)
 	p.reset_physics_interpolation()
 
@@ -577,24 +629,31 @@ func _shut(made: Node3D, id: String) -> void:
 func get_out() -> void:
 	var c := car
 	var door := _door()
-	if door.is_empty() or c.over or c.flood > 0.0 or c.has_node("Burning") or not Panels.split(Panels.model(c), c.spec["model"]):
+	if door.is_empty() or c.over or c.flood > 0.0 or c.has_node("Burning") or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
 		_stop_driving()
 		return
 	stepping = true
 	var made := Panels.model(c)
 	c.speed = 0.0
-	game.sound.play("car_door_open", c.global_position)
 	var leaf := Panels.part(made, door[0])
-	if leaf and door[1] > 0.0 and Wheel.recorded(player.model, c.spec["model"]):
+	if leaf:
+		game.sound.play("car_door_open", c.global_position)
+	if (leaf or door[0] == "") and door[1] > 0.0 and Wheel.recorded(player.model, c.spec["model"]):
 		var seat := Wheel.clip_root(player.model, c.spec["model"], "car_out", OUT)
-		var spot := c.to_global((seat + Wheel.hips_at(player.model, "car_out", OUT_DONE).origin * player.model.scale) * Vector3(1, 0, 1))
+		var ends := OUT_DONE if leaf else 3.1  # No door to shut.
+		var aside := maxf(0.0, float(c.spec["wide"]) + 0.16 - seat.x - 0.70) if leaf == null else 0.0
+		var spot := c.to_global((seat + Vector3(aside, 0, 0) + Wheel.hips_at(player.model, "car_out", ends).origin * player.model.scale) * Vector3(1, 0, 1))
 		spot.y = c.global_position.y
 		if _room_at(spot):
-			await _step_out(c, made, leaf, door, seat, spot)
+			await _step_out(c, made, leaf, door, seat, spot, ends, aside)
 			stepping = false
-			if is_instance_valid(made) and mode == "":
+			if leaf and is_instance_valid(made) and mode == "":
 				Panels.join(made)
 			return
+	if door[0] == "":
+		stepping = false
+		_stop_driving()
+		return
 	if Panels.part(made, door[0]):
 		await Panels.swing(made, door[0], door[2], 0.32).finished
 	if mode != "drive" or car != c:

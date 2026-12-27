@@ -98,24 +98,29 @@ static func recorded(model: Node3D, kind: String) -> bool:
 	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	return AT.has(kind) and anim != null and anim.has_animation("car_in") and anim.has_animation("car_out")
 
-## Plays the clip from `a` to `b` while the model goes with the car. `at` tells where it stands at each moment (seconds of the clip).
-static func act(model: Node3D, car: Node3D, id: String, a: float, b: float, speed: float, at: Callable) -> Tween:
+## Plays a clip while the model goes with the car. `parts` are the stretches of it, one after the other: [from, to, pace], in seconds of
+## the clip. `at` tells where it stands at each moment, `also` is told the moment after that.
+static func act(model: Node3D, car: Node3D, id: String, parts: Array, at: Callable, also := Callable()) -> Tween:
 	var sk := Look.skeleton_of(model)
 	var alive: Node = model.get_meta("alive")
 	var before := sk.global_transform
 	Postures.stop(model)
 	alive.flow(0.22)
-	stand(model, car.global_transform, at.call(a))
+	stand(model, car.global_transform, at.call(parts[0][0]))
 	alive.rebase(before)
 	model.reset_physics_interpolation()
 	var anim := model.get_node("AnimationPlayer") as AnimationPlayer
 	anim.speed_scale = 1.0
-	anim.play(id, 0.0, speed)
-	anim.seek(a, true)
+	anim.play(id, 0.0, parts[0][2])
+	anim.seek(parts[0][0], true)
 	var t := model.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	t.tween_method(func(s: float) -> void:
-		if is_instance_valid(car):
-			stand(model, car.global_transform, at.call(s)), a, b, (b - a) / speed)
+	for p: Array in parts:
+		t.tween_method(func(s: float) -> void:
+			if is_instance_valid(car):
+				anim.speed_scale = float(p[2]) / float(parts[0][2])
+				stand(model, car.global_transform, at.call(s))
+				if also.is_valid():
+					also.call(s), p[0], p[1], (p[1] - p[0]) / p[2])
 	return t
 
 static func half(side: float) -> Dictionary:

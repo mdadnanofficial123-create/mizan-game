@@ -373,7 +373,7 @@ func _carry_body(delta: float) -> void:
 	var now := Vector2(velocity.x, velocity.z).length() if not frozen and ride == null and seat.is_empty() and not swimming and ladder.is_empty() else 0.0
 	var turn := angle_difference(turned, model.rotation.y) / delta
 	turned = model.rotation.y
-	alive.feet_on = anim != null and anim.is_playing() and is_on_floor() and ride == null and seat.is_empty() and not swimming and ladder.is_empty() and not down
+	alive.feet_on = anim != null and anim.is_playing() and is_on_floor() and ride == null and seat.is_empty() and not swimming and ladder.is_empty() and not down and not alive.tread.is_valid()
 	alive.feet_speed = now
 	alive.lean_goal = Vector2(clampf((now - speed_before) / delta * 0.014, -0.10, 0.13), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
 	speed_before = now
@@ -526,6 +526,8 @@ func mantle(flying := false) -> bool:
 		_step_up(face_, ahead)
 	elif rise < 0.84 and room:
 		_climb_on(face_, ahead, base, 0.0)
+	elif room and beyond.is_empty() and not flying and edge - base.y > 1.62 and not Recorded.travel(model, "wall_up").is_empty():
+		_wall_up(face_, ahead)
 	else:
 		_pull_up(face_, ahead, rise, room and beyond.is_empty())
 	return true
@@ -605,6 +607,52 @@ func _vault(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, pace_now: 
 		_off(ahead * maxf(pace_now * 0.9, 2.0))
 		was_on_floor = true
 		stepped.emit())
+
+## The recorded run at a wall higher than the head: a foot on the wall, both hands on the edge, pulled up into a crouch on top.
+const WALL := {"from": 0.30, "off": 0.40, "touch": 0.72, "leave": 1.36, "edge": 3.72, "top": 2.78}
+
+func _wall_up(edge: Vector3, ahead: Vector3) -> void:
+	var long: float = anim.get_animation("wall_up").length
+	var way := Recorded.travel(model, "wall_up")
+	var leg := Recorded.leg_of(model.get_meta("skeleton"))
+	var from := global_position
+	var mark: float = WALL["edge"] * leg
+	var need := mark - Recorded.on_way(way, float(WALL["from"]) / long).x
+	var near := (edge - from).dot(ahead)
+	var up: float = edge.y - from.y - way[-1].y
+	var low := Recorded.on_way(way, float(WALL["from"]) / long).y
+	anim.speed_scale = 1.0
+	alive.flow(0.16)
+	anim.play("wall_up", 0.0)
+	anim.seek(WALL["from"], true)
+	_grip(edge, ahead)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(s: float) -> void:
+		var w := Recorded.on_way(way, s / long)
+		var held := smoothstep(WALL["off"], WALL["touch"], s)
+		# Where it was recorded against the wall. Until the hands hold, the way there is as long as it really was.
+		var x := w.x - mark
+		var short := (x + need) * near / need - near
+		# Both feet well onto it while they are in the air.
+		var at := edge + ahead * (lerpf(short, x, held) + 0.18 * leg * smoothstep(1.16, 1.5, s))
+		at.y = from.y + w.y - low * (1.0 - held) + up * held
+		alive.grip = 1.0 if s > float(WALL["touch"]) - 0.08 and s < float(WALL["leave"]) else 0.0
+		if winded and s > 0.9:  # Out of breath: the arms give way, and one falls.
+			lose_hold()
+			tipped.emit(-ahead)
+			return
+		global_position = at, float(WALL["from"]), long, long - float(WALL["from"]))
+	t.tween_callback(func() -> void:
+		# The feet are a little ahead of where the body was led along: from here on it stands over them.
+		var before: Transform3D = alive.sk.global_transform
+		alive.flow(0.4)
+		global_position += ahead * 0.27 * leg
+		alive.rebase(before)
+		reset_physics_interpolation()
+		_off(Vector3.ZERO)
+		was_on_floor = true
+		_play("idle"))
 
 ## Whether somebody can come down there: nothing in the way, and ground at about the same height.
 func _lands(middle: Vector3, by: Vector3, ground: float) -> bool:

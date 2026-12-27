@@ -2,7 +2,8 @@ extends SceneTree
 ## Does every thing in the world stop you exactly where it can be seen? Compares each kind of collision shape with the visible
 ## meshes, both ways round. AIR: something stops you, or bears you, where nothing can be seen. OPEN: something can be seen, and
 ## you walk through it. Of things that are alike (same size, same meshes) two are looked at.
-## godot --headless --path godot_project -s tests/collisions.gd        Env: PART and PARTS, ONLY (air, open), MOST (lines, default 80)
+## Needs a window: without one the places of repeated things cannot be read.
+## godot --path godot_project -s tests/collisions.gd        Env: PART and PARTS, ONLY (air, open), MOST (lines, default 80)
 
 const CELL := 6.0
 const NEAR := 0.13  # So far may a shape stand out from what is seen.
@@ -12,6 +13,7 @@ var space: PhysicsDirectSpaceState3D
 var cells := {}
 var big := []
 var meshes := {}
+var faces := {}
 var part := 0
 var parts := 1
 var seen := {}
@@ -51,12 +53,11 @@ func _initialize() -> void:
 		for cs: CollisionShape3D in shapes:
 			_air(cs)
 	if only != "air":
-		for t: Array in things:
-			_open(t)
+		_open_all(things)
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for f: Array in found.slice(0, int(OS.get_environment("MOST")) if OS.has_environment("MOST") else 80):
 		print(f[1])
-	print("COLLISIONS part %d: %d kinds of shapes, %d kinds of things, %d do not match" % [part, looked[0], looked[1], found.size()])
+	print("COLLISIONS part %d: %d kinds of shapes, %d squares, %d do not match" % [part, looked[0], looked[1], found.size()])
 	quit(1 if found.size() > 0 else 0)
 
 func _add(things: Array, n: Node3D, mesh: Mesh, at: Transform3D) -> void:
@@ -147,38 +148,97 @@ func _air(cs: CollisionShape3D) -> void:
 	if bad.size() > 0:
 		found.append([worst, "AIR   %-52s %s at %s, %.2f high: %s" % [_name(cs.get_parent().get_parent()), box.size.snappedf(0.01), t.origin.snappedf(0.1), (t * box).end.y, ", ".join(bad)]])
 
-## Points on what can be seen, from the knee to the head: is there something solid close by?
-func _open(p: Array) -> void:
-	var box: AABB = p[0]
-	if box.size.y < 0.3 or maxf(box.size.x, box.size.z) < 0.12 or not _mine("%s %s" % [(p[2] as Mesh).get_aabb().size.snappedf(0.05), str((p[3] as Node).name).rstrip("0123456789@")]):
-		return
-	var f: PackedVector3Array = (p[2] as Mesh).get_faces()
-	if f.is_empty():
-		return
-	looked[1] += 1
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 5
-	var tried := 0
-	var open := 0
-	var where := Vector3.ZERO
-	var ball := SphereShape3D.new()
-	ball.radius = 0.16
-	for i in 160:
-		if tried >= 30:
-			break
-		var k := luck.randi() % (f.size() / 3) * 3
-		var a := luck.randf()
-		var b := luck.randf() * (1.0 - a)
-		var q: Vector3 = (p[1] as Transform3D) * (f[k] + (f[k + 1] - f[k]) * a + (f[k + 2] - f[k]) * b)
-		var ray := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 0.02, 0), q + Vector3(0, -2.2, 0)))
-		if ray.is_empty() or q.y - ray["position"].y < 0.3 or q.y - ray["position"].y > 1.8:
+## All that can be seen between the knee and the chest, in squares of 20 cm. Squares next to each other in which nothing stops
+## anybody are one piece.
+func _open_all(things: Array) -> void:
+	const SQUARE := 0.2
+	var soft := _soft()
+	var marks := {}
+	for n in things.size():
+		var p: Array = things[n]
+		var box: AABB = p[0]
+		if box.end.y < 0.35 or box.position.y > 1.25 or box.size.x * box.size.z > 40000.0 or soft.has((p[3] as Node).get_instance_id()):
 			continue
-		tried += 1
-		var ask := PhysicsShapeQueryParameters3D.new()
-		ask.shape = ball
-		ask.transform.origin = q
-		if space.intersect_shape(ask, 1).is_empty():
-			open += 1
-			where = q
-	if tried >= 6 and open > tried * 0.6:
-		found.append([box.size.x * box.size.y + box.size.z * box.size.y, "OPEN  %-52s %s at %s: %d of %d" % [_name(p[3]), box.size.snappedf(0.01), where.snappedf(0.1), open, tried]])
+		if not faces.has(p[2]):
+			faces[p[2]] = (p[2] as Mesh).get_faces()
+		var v: PackedVector3Array = (p[1] as Transform3D) * (faces[p[2]] as PackedVector3Array)
+		for i in range(0, v.size(), 3):
+			var a := v[i]
+			if absi(floori(a.x / 24.0)) % parts != part:
+				continue
+			var b := v[i + 1]
+			var c := v[i + 2]
+			var low := minf(a.y, minf(b.y, c.y))
+			var high := maxf(a.y, maxf(b.y, c.y))
+			if high < 0.35 or low > 1.25:
+				continue
+			var long := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
+			var steps := clampi(int(long / 0.15), 1, 60)
+			for j in steps + 1:
+				for k in steps + 1 - j:
+					var q := a + (b - a) * j / steps + (c - a) * k / steps
+					if q.y > 0.35 and q.y < 1.25:
+						var cell := Vector2i(floori(q.x / SQUARE), floori(q.z / SQUARE))
+						if not marks.has(cell):
+							marks[cell] = [q.y, n]
+	var ball := SphereShape3D.new()
+	ball.radius = 0.15
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = ball
+	var open := {}
+	for cell: Vector2i in marks:
+		looked[1] += 1
+		var clear := true
+		for y: float in [marks[cell][0], 0.45, 0.9]:
+			ask.transform.origin = Vector3((cell.x + 0.5) * SQUARE, y, (cell.y + 0.5) * SQUARE)
+			if not space.intersect_shape(ask, 1).is_empty():
+				clear = false
+				break
+		if clear:
+			open[cell] = marks[cell]
+	while open.size() > 0:
+		var group: Array = [open.keys()[0]]
+		var by := {}
+		by[open[group[0]][1]] = 1
+		open.erase(group[0])
+		var low := Vector2(group[0])
+		var high := low
+		var k := 0
+		while k < group.size():
+			for x in range(-1, 2):
+				for z in range(-1, 2):
+					var c: Vector2i = group[k] + Vector2i(x, z)
+					if open.has(c):
+						by[open[c][1]] = by.get(open[c][1], 0) + 1
+						open.erase(c)
+						group.append(c)
+						low = low.min(Vector2(c))
+						high = high.max(Vector2(c))
+			k += 1
+		if group.size() < 2:
+			continue
+		var most: int = by.keys().reduce(func(a: int, b: int) -> int: return a if by[a] > by[b] else b)
+		var mid := (low + high + Vector2.ONE) / 2.0 * SQUARE
+		found.append([group.size(), "OPEN  %4d squares, %.1f x %.1f at (%.1f, %.1f), %s: %s %s" % [group.size(), (high.x - low.x + 1.0) * SQUARE, (high.y - low.y + 1.0) * SQUARE, mid.x, mid.y,
+			"indoors" if g.world.is_indoors(Vector3(mid.x, 0, mid.y)) else "outside", (things[most][2] as Mesh).get_aabb().size.snappedf(0.1), _look_of(things[most][3], things[most][2])]])
+
+func _look_of(n: GeometryInstance3D, mesh: Mesh) -> String:
+	var m: Material = n.material_override if n.material_override else mesh.surface_get_material(0)
+	if m == null:
+		return _name(n)
+	if m is StandardMaterial3D:
+		return "%s %s %s" % [_name(n), m.albedo_color.to_html(false), m.albedo_texture.resource_path.get_file() if m.albedo_texture else ""]
+	return "%s %s" % [_name(n), (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else ""]
+
+## Leaves, grass and flowers may be walked through.
+func _soft() -> Dictionary:
+	var out := {}
+	for n: Node in g.world.find_children("*", "GeometryInstance3D", true, false):
+		var m: Material = n.material_override
+		if m == null and n is MeshInstance3D and n.mesh and n.mesh.get_surface_count() > 0:
+			m = n.mesh.surface_get_material(0)
+		if m == null and n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh and n.multimesh.mesh.get_surface_count() > 0:
+			m = n.multimesh.mesh.surface_get_material(0)
+		if m is ShaderMaterial and m.shader and (m.shader.code.contains("sway") or m.shader.code.contains("wind")):
+			out[n.get_instance_id()] = 1
+	return out
