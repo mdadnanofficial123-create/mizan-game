@@ -8,6 +8,16 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## New from playing `27fc3f3` (user, 27 December 2026), in this order
+
+A. Done: speed and fuel in a ring, slimmer bars, a clearer minimap with the road ahead, markers that come in at the rim at any speed, and a new map with legend, keys, scale and compass.
+B. Short stutters since batch 8 to 10 (about 18 to 31 in a test run).
+C. Rain: vehicles skid too much, "make it a bit less".
+D. A blast in a car throws its parts off (doors, bonnet, boot, bumpers, wheels).
+E. Rolling over: not reached by driving in different ways. "Dont make it too heavy just to get the topple, give it a real driving feel."
+F. Police: being caught is still a cutscene with choices. Either off for now, or more real and not scripted. Goes with 13, real police.
+Then breakable parts for everything (below), 11 ragdoll, 12 and on.
+
 ## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)
 
 "I think after the reset we should work these on other stuffs too and not only limit it to vehicles." Comes before 11 ragdoll.

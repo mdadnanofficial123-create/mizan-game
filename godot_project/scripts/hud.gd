@@ -53,6 +53,8 @@ var corner: VBoxContainer  # Hour, prayers, small map and body.
 var calm_edge: TextureRect
 var meter_text: Label
 var meter_big: Label
+var meter_ring: Control
+var ring_speed := 0.0
 var news := 8.0  # Seconds that name, coins, Deen and Barakah still show. They come when something changes, and with Tab.
 var last_stats := ""
 var meter_bar: ProgressBar
@@ -193,13 +195,19 @@ func _build_bottom() -> void:
 	meter_box.add_child(meter_bar)
 	meter_box.hide()
 	add_child(meter_box)
+	meter_ring = Control.new()  # Drawn behind the number: speed on the outside, fuel on the inside.
+	meter_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meter_ring.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	meter_ring.draw.connect(_draw_ring)
+	add_child(meter_ring)
+	move_child(meter_ring, meter_box.get_index())
 	meter_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	meter_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	meter_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	meter_box.offset_left = -190
 	meter_box.offset_right = -26
-	meter_box.offset_top = -24
-	meter_box.offset_bottom = -24
+	meter_box.offset_top = -40
+	meter_box.offset_bottom = -40
 	prompt_box = HBoxContainer.new()
 	prompt_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	prompt_box.add_theme_constant_override("separation", 8)
@@ -399,11 +407,37 @@ func show_prompt(text: String) -> void:
 ## Speed in large figures with the rest below it, or any other measure, over a thin bar from 0 to 1. An empty text takes it away.
 func meter(text: String, value: float) -> void:
 	meter_box.visible = text != ""
+	meter_ring.visible = false
 	var at := text.find(" km/h")
 	meter_big.visible = at > 0
 	meter_big.text = text.left(maxi(at, 0))
 	meter_text.text = "km/h" + text.substr(at + 5).replace("    ", "   ·   ") if at > 0 else text
 	meter_bar.value = value
+	var round_ := at > 0 and text.contains("Fuel")
+	meter_ring.visible = round_
+	meter_bar.modulate.a = 0.0 if round_ else 1.0
+	var how := HORIZONTAL_ALIGNMENT_CENTER if round_ else HORIZONTAL_ALIGNMENT_RIGHT
+	meter_big.horizontal_alignment = how
+	meter_text.horizontal_alignment = how
+	if round_:
+		meter_text.text = "km/h\n" + text.get_slice("Fuel", 1).strip_edges()
+		ring_speed = lerpf(ring_speed, float(meter_big.text.to_int()), 0.25)
+		meter_ring.queue_redraw()
+
+func _draw_ring() -> void:
+	var c := Vector2(-108, -92)
+	var from := PI * 0.75
+	var all := PI * 1.5
+	meter_ring.draw_circle(c, 74.0, Color(0.05, 0.07, 0.09, 0.42), true, -1.0, true)
+	meter_ring.draw_arc(c, 67.0, from, from + all, 72, Color(1, 1, 1, 0.13), 5.0, true)
+	var share := clampf(ring_speed / 160.0, 0.0, 1.0)
+	if share > 0.004:
+		var tone := Color("f2f6f8").lerp(Color("ff8a5c"), smoothstep(0.55, 0.95, share))
+		meter_ring.draw_arc(c, 67.0, from, from + all * share, 72, tone, 5.0, true)
+		meter_ring.draw_circle(c + Vector2.from_angle(from + all * share) * 67.0, 4.2, tone, true, -1.0, true)
+	var fuel: float = meter_bar.value
+	meter_ring.draw_arc(c, 58.5, from, from + all, 64, Color(1, 1, 1, 0.08), 2.5, true)
+	meter_ring.draw_arc(c, 58.5, from, from + all * clampf(fuel, 0.004, 1.0), 64, Style.ROSE if fuel < 0.15 else Color("7fc9a8"), 2.5, true)
 
 ## Dark, soft edges around the view while the player is still in prayer.
 func vignette(alpha: float) -> void:

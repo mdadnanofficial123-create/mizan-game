@@ -5,7 +5,11 @@ extends Control
 const Style := preload("res://scripts/ui/style.gd")
 const Art := preload("res://scripts/ui/map_art.gd")
 const Railway := preload("res://scripts/world/railway.gd")
-const SIDE := 212.0  # The legend.
+const SIDE := 262.0  # The legend.
+const GLASS := Color("10171d")  # Panels.
+const TEXT := Color("eef2f4")
+const DIM := Color("93a1ab")
+const BLUE := Color("4aa7f0")
 const MOST := 4.0  # Dots for a metre when closest.
 const RULER := [2000, 1000, 500, 200, 100, 50, 20]
 
@@ -79,7 +83,7 @@ func _process(_delta: float) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func paper() -> Rect2:
-	return Rect2(0, 0, size.x - (SIDE if legend else 0.0), size.y) if world.wide else Rect2(size / 2.0 - Vector2.ONE * 103.0 * scale_now(), Vector2.ONE * 206.0 * scale_now())
+	return Rect2(SIDE if legend else 0.0, 0, size.x - (SIDE if legend else 0.0), size.y) if world.wide else Rect2(size / 2.0 - Vector2.ONE * 103.0 * scale_now(), Vector2.ONE * 206.0 * scale_now())
 
 func scale_now() -> float:
 	return zoom if world.wide else (size.y - 70.0) / 206.0
@@ -136,8 +140,12 @@ func _input(event: InputEvent) -> void:
 			centre -= event.relative / zoom
 			_keep()
 
+## The button that folds the legend away.
+func _knob() -> Rect2:
+	return Rect2(SIDE - 42, 12, 30, 30) if legend else Rect2(12, 12, 98, 32)
+
 func _click(at: Vector2) -> void:
-	if Rect2(size.x - SIDE, 0, SIDE, 34).has_point(at):
+	if _knob().has_point(at):
 		legend = not legend
 	elif paper().has_point(at):
 		var p := (at - middle()) / zoom
@@ -183,8 +191,8 @@ func _draw_over() -> void:
 		var p: Vector3 = world.Streets.stop_place(s)
 		var at := o + Vector2(p.x, p.z) * k
 		if k > 0.45 and paper().has_point(at):
-			over.draw_rect(Rect2(at - Vector2(5.5, 5.5), Vector2(11, 11)), Color("fbf4e4"))
-			over.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), Color("2f7d6b"))
+			Style.pane(over, Rect2(at - Vector2(7.5, 7.5), Vector2(15, 15)), 1.0, 5, Color.WHITE)
+			Style.pane(over, Rect2(at - Vector2(6, 6), Vector2(12, 12)), 1.0, 4, Color("2f7d6b"))
 			over.draw_string(get_theme_default_font(), at + Vector2(-3.2, 3.8), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 	for s: Dictionary in GameState.city.get("vehicles", []) if world.wide else []:
 		if s["at"].size() == 4:
@@ -207,8 +215,15 @@ func _draw_over() -> void:
 	var here := o + Vector2(player.global_position.x, player.global_position.z) * k
 	var face: float = guide.facing() if guide else player.model.global_rotation.y
 	var ahead := Vector2(sin(face), cos(face))
-	over.draw_circle(here, 12.0, Color(Style.INK, 0.85), true, -1.0, true)
-	over.draw_colored_polygon(PackedVector2Array([here + ahead * 10.0, here - ahead * 7.0 + ahead.orthogonal() * 7.0, here - ahead * 3.0, here - ahead * 7.0 - ahead.orthogonal() * 7.0]), Color.WHITE)
+	var cone := PackedVector2Array([here])
+	var tones := PackedColorArray([Color(BLUE, 0.5)])
+	for i in 9:
+		cone.append(here + ahead.rotated((i - 4) * 0.13) * 54.0)
+		tones.append(Color(BLUE, 0.0))
+	over.draw_polygon(cone, tones)
+	over.draw_circle(here + Vector2(0, 1.5), 12.5, Color(0, 0, 0, 0.25), true, -1.0, true)
+	over.draw_circle(here, 11.5, Color.WHITE, true, -1.0, true)
+	over.draw_colored_polygon(PackedVector2Array([here + ahead * 8.6, here - ahead * 6.2 + ahead.orthogonal() * 6.0, here - ahead * 3.0, here - ahead * 6.2 - ahead.orthogonal() * 6.0]), Color("2478c8"))
 	_foot(k)
 	if world.wide and art.ready:
 		_side(art)
@@ -316,67 +331,89 @@ func _streets(art: RefCounted, k: float, o: Vector2) -> void:
 ## What one can do here, where the way leads, and how long 100 m are.
 func _foot(k: float) -> void:
 	var font := get_theme_default_font()
-	var text := "North is up, towards the qibla    B is a bus stop    " + ("Wheel: closer    Drag: move    Click: set your mark    " if world.wide else "") + "M or Esc closes"
-	var box := paper() if world.wide else paper().grow_side(SIDE_BOTTOM, 34.0)
-	Style.pane(over, Rect2(box.position.x + 10, box.end.y - 32, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20, 24), 0.8, 8, Style.INK)
-	over.draw_string(font, Vector2(box.position.x + 20, box.end.y - 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.SOFT)
+	var box := paper() if world.wide else paper().grow_side(SIDE_BOTTOM, 38.0)
+	var x := box.position.x + 14.0
+	for h: Array in ([["Wheel", "Zoom"], ["Drag", "Move"], ["Click", "Set mark"]] if world.wide else []) + [["M", "Close"]]:
+		var key := font.get_string_size(h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var word := font.get_string_size(h[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		Style.pane(over, Rect2(x, box.end.y - 40, key + word + 30, 28), 0.86, 14, GLASS)
+		Style.pane(over, Rect2(x + 4, box.end.y - 36, key + 12, 20), 1.0, 10, Color("e9eef1"))
+		over.draw_string(font, Vector2(x + 10, box.end.y - 21.5), h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GLASS)
+		over.draw_string(font, Vector2(x + key + 21, box.end.y - 21.5), h[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, TEXT)
+		x += key + word + 36
 	var more := said
 	if more == "" and guide and guide.on:
-		more = "To %s, %d m    Right click takes the mark away" % [guide.name_text, int(guide.left)]
+		more = "To %s  ·  %d m  ·  right click clears it" % [guide.name_text, int(guide.left)]
 	if more != "":
-		Style.pane(over, Rect2(box.position.x + 10, box.end.y - 62, font.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20, 26), 0.85, 8, Style.INK)
-		over.draw_string(font, Vector2(box.position.x + 20, box.end.y - 44), more, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("9fd0f7"))
+		var wide := font.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		Style.pane(over, Rect2(box.get_center().x - wide / 2.0 - 18, box.position.y + 14, wide + 36, 34), 0.9, 17, GLASS)
+		over.draw_string(font, Vector2(box.get_center().x - wide / 2.0, box.position.y + 36), more, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("9fd0f7"))
 	if world.wide:
-		var metres: int = RULER.filter(func(m: int) -> bool: return m * k < 190.0)[0]
-		var to := Vector2(box.end.x - 16, box.end.y - 16)
-		over.draw_line(to, to - Vector2(metres * k, 0), Color("fbf4e4"), 5.0)
-		over.draw_line(to, to - Vector2(metres * k, 0), Art.INK, 2.0)
-		over.draw_string_outline(font, to - Vector2(metres * k, 7), "%d m" % metres, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color("fbf4e4"))
-		over.draw_string(font, to - Vector2(metres * k, 7), "%d m" % metres, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Art.INK)
+		var metres: int = RULER.filter(func(m: int) -> bool: return m * k < 150.0)[0]
+		var text := "%d m" % metres if metres < 1000 else "%d km" % (metres / 1000)
+		var to := Vector2(box.end.x - 26, box.end.y - 21)
+		Style.pane(over, Rect2(to.x - metres * k - 12, to.y - 21, metres * k + 24, 31), 0.86, 10, GLASS)
+		over.draw_string(font, to - Vector2(metres * k, 6), text, HORIZONTAL_ALIGNMENT_CENTER, metres * k, 12, TEXT)
+		over.draw_polyline(PackedVector2Array([to + Vector2(-metres * k, -4), to - Vector2(metres * k, 0), to, to + Vector2(0, -4)]), TEXT, 1.5)
+		# The compass: north is up, and that is the way to the qibla.
+		var c := Vector2(box.end.x - 40, box.position.y + 40)
+		over.draw_circle(c, 24.0, Color(GLASS, 0.86), true, -1.0, true)
+		over.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -14), c + Vector2(5, 0), c + Vector2(-5, 0)]), Color("f0685f"))
+		over.draw_colored_polygon(PackedVector2Array([c + Vector2(0, 14), c + Vector2(5, 0), c + Vector2(-5, 0)]), Color("c9d2d8"))
+		over.draw_string(font, c + Vector2(-40, 39), "Qibla", HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Art.INK)
 
 func _side(art: RefCounted) -> void:
 	var font := get_theme_default_font()
-	var x := size.x - SIDE
-	var box := Rect2(x, 0, SIDE, size.y if legend else 34.0)
-	over.draw_rect(box, Art.PAPER)
-	over.draw_rect(box, Color("c99234"), false, 2.0)
-	over.draw_string(bold, Vector2(x + 12, 24), "Jazirat al-Mizan" if legend else "Show the legend", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Art.INK)
+	var knob := _knob()
 	if not legend:
+		Style.pane(over, knob, 0.9, 16, GLASS)
+		over.draw_string(font, knob.position + Vector2(0, 21), "Legend", HORIZONTAL_ALIGNMENT_CENTER, knob.size.x, 13, TEXT)
 		return
-	over.draw_string(font, Vector2(x + 12, 40), "Click here to hide this", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("8a7a64"))
+	over.draw_rect(Rect2(0, 0, SIDE, size.y), GLASS)
+	Style.pane(over, knob, 1.0, 15, Color("24303a"))
+	over.draw_polyline(PackedVector2Array([knob.get_center() + Vector2(2.5, -5), knob.get_center() + Vector2(-2.5, 0), knob.get_center() + Vector2(2.5, 5)]), TEXT, 1.8, true)
+	over.draw_string(font, Vector2(20, 34), "Jazirat al-Mizan", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, TEXT)
+	# Everything fits whatever the height of the window: the rows move closer.
 	var list: Array = art.data["signs"].keys().filter(func(id: String) -> bool: return str(art.data["signs"][id][3])[0] == str(art.data["signs"][id][3])[0].to_upper())
-	var y := 58.0
-	for i in list.size():
-		var at := Vector2(x + 20 + (i % 2) * 100, y + (i / 2) * 21)
-		art.sign_at(over, list[i], at, 7.5)
-		over.draw_string(font, at + Vector2(13, 4), str(art.data["signs"][list[i]][3]).get_slice(",", 0), HORIZONTAL_ALIGNMENT_LEFT, 80, 11, Art.INK)
-	y += (list.size() + 1) / 2 * 21 + 4
-	var row := func(at_y: float, text: String, draw_it: Callable) -> void:
-		draw_it.call(Vector2(x + 14, at_y))
-		over.draw_string(font, Vector2(x + 62, at_y + 4), text, HORIZONTAL_ALIGNMENT_LEFT, 145, 11, Art.INK)
-	for w: Array in [["motorway", "Motorway", 8.0], ["highway", "Highway", 7.0], ["avenue", "Avenue", 7.0], ["street", "Street", 5.0], ["alley", "Alley, on foot", 4.0], ["track", "Track", 2.0]]:
-		row.call(y, w[1], func(at: Vector2) -> void:
-			over.draw_line(at, at + Vector2(38, 0), Color(Art.WAYS[w[0]][0]), w[2] + 2.0)
-			over.draw_line(at, at + Vector2(38, 0), Color(Art.WAYS[w[0]][1]), w[2]))
-		y += 17
-	for w: Array in [["Railway, not built yet", "4c4a50"], ["City Line", "2f6f7a"]]:
-		row.call(y, w[0], func(at: Vector2) -> void:
-			over.draw_line(at, at + Vector2(38, 0), Color(w[1]), 2.0)
-			for i in 5:
-				over.draw_line(at + Vector2(4 + i * 7.5, -4), at + Vector2(4 + i * 7.5, 4), Color(w[1]), 1.5))
-		y += 17
-	y += 6
-	for w: Array in [["Place you do not know yet", "a99f90"], ["Your vehicle", "33506e"]]:
-		row.call(y, w[0], func(at: Vector2) -> void:
-			over.draw_circle(at + Vector2(19, 0), 5.0, Color("fbf4e4"), true, -1.0, true)
-			over.draw_circle(at + Vector2(19, 0), 3.8, Color(w[1]), true, -1.0, true))
-		y += 17
-	for w: Array in [["Forest", "8fae7c"], ["Fields", "cbd59b"], ["Desert", "ead09c"], ["Marsh", "a9c4a4"]]:
-		row.call(y, w[0], func(at: Vector2) -> void: over.draw_rect(Rect2(at + Vector2(8, -6), Vector2(22, 12)), Color(w[1])))
-		y += 16
-	row.call(y, "Pale: not open yet", func(at: Vector2) -> void:
-		over.draw_rect(Rect2(at + Vector2(0, -6), Vector2(19, 12)), Color("bd9f88"))
-		over.draw_rect(Rect2(at + Vector2(19, -6), Vector2(19, 12)), Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5)))
-	var c := Vector2(x + SIDE - 26, size.y - 34)
-	over.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -20), c + Vector2(6, 4), c, c + Vector2(-6, 4)]), Art.INK)
-	over.draw_string(font, c + Vector2(-86, 0), "North, qibla", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Art.INK)
+	var rows := (list.size() + 1) / 2
+	var step := clampf((size.y - 66.0 - 4 * 34.0) / (rows + 4 + 2 + 3 + 0.5), 14.0, 25.0)
+	var y := [62.0]
+	var head := func(text: String) -> void:
+		over.draw_string(font, Vector2(20, y[0] + 8), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, DIM)
+		over.draw_line(Vector2(20 + font.get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10, y[0] + 4), Vector2(SIDE - 20, y[0] + 4), Color(1, 1, 1, 0.1), 1.0)
+		y[0] += 26.0
+	# Two in each row: a picture of what is meant, and its name.
+	var pairs := func(what: Array) -> void:
+		for i in what.size():
+			var at := Vector2(20 + (i % 2) * 118, y[0] + (i / 2) * step)
+			what[i][1].call(at)
+			over.draw_string(font, at + Vector2(29, 4), what[i][0], HORIZONTAL_ALIGNMENT_LEFT, 88, 12, TEXT)
+		y[0] += (what.size() + 1) / 2 * step + 6.0
+	head.call("Places")
+	pairs.call(list.map(func(id: String) -> Array: return [str(art.data["signs"][id][3]).get_slice(",", 0), func(at: Vector2) -> void: art.sign_at(over, id, at + Vector2(10, 0), minf(9.0, step * 0.42))]))
+	var road := func(kind: String, wide: float) -> Callable:
+		return func(at: Vector2) -> void:
+			over.draw_line(at, at + Vector2(21, 0), Color(Art.WAYS[kind][0]), wide + 2.0, true)
+			over.draw_line(at, at + Vector2(21, 0), Color(Art.WAYS[kind][1]), wide, true)
+	var rail := func(tone: Color) -> Callable:
+		return func(at: Vector2) -> void:
+			over.draw_line(at, at + Vector2(21, 0), tone, 2.0)
+			for i in 4:
+				over.draw_line(at + Vector2(3 + i * 5, -3.5), at + Vector2(3 + i * 5, 3.5), tone, 1.5)
+	head.call("Roads and rail")
+	pairs.call([["Motorway", road.call("motorway", 7.0)], ["Highway", road.call("highway", 6.0)], ["Avenue", road.call("avenue", 6.0)], ["Street", road.call("street", 4.0)], ["Alley", road.call("alley", 3.0)], ["Track", road.call("track", 2.0)], ["City Line", rail.call(Color("58aab6"))], ["Railway*", rail.call(Color("9aa0a8"))]])
+	var dot := func(tone: Color) -> Callable:
+		return func(at: Vector2) -> void:
+			over.draw_circle(at + Vector2(10, 0), 6.0, Color.WHITE, true, -1.0, true)
+			over.draw_circle(at + Vector2(10, 0), 4.6, tone, true, -1.0, true)
+	head.call("Yours")
+	pairs.call([["Your vehicle", dot.call(Color("33506e"))], ["Not found yet", dot.call(Color("a99f90"))], ["Bus stop", func(at: Vector2) -> void:
+		Style.pane(over, Rect2(at + Vector2(3, -7), Vector2(14, 14)), 1.0, 4, Color("2f7d6b"))
+		over.draw_string(font, at + Vector2(6.4, 4.2), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)], ["Goal", func(at: Vector2) -> void:
+		at += Vector2(10, 0)
+		over.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(5.6, 0), at + Vector2(0, 7), at + Vector2(-5.6, 0)]), Style.BRASS)]])
+	var field := func(tone: Color) -> Callable:
+		return func(at: Vector2) -> void: Style.pane(over, Rect2(at + Vector2(0, -6), Vector2(21, 12)), 1.0, 4, tone)
+	head.call("Land")
+	pairs.call([["Forest", field.call(Color("8fae7c"))], ["Fields", field.call(Color("cbd59b"))], ["Desert", field.call(Color("ead09c"))], ["Marsh", field.call(Color("a9c4a4"))], ["Not open yet", field.call(Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5))]])
+	over.draw_string(font, Vector2(20, size.y - 10), "* not built yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, DIM)

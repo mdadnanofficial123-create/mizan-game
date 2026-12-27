@@ -18,6 +18,18 @@ var guide: Node
 var flying := false
 var marks: Control
 var drawn := ""
+var ahead_of := 0.0  # At speed the arrow sits lower, so that more of the road ahead is seen.
+
+## Where the arrow stands, from the middle of the disc.
+func foot() -> Vector2:
+	return Vector2(0, R * 0.42 * ahead_of)
+
+## Where they are drawn just now, not where the last step of the world left them.
+func spot() -> Vector2:
+	var game: Node3D = player.get_parent()
+	var n: Node3D = game.rides.car if game.rides and game.rides.mode == "drive" else player
+	var p := n.get_global_transform_interpolated().origin
+	return Vector2(p.x, p.z)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -47,7 +59,8 @@ func _process(delta: float) -> void:
 			flying = not flying
 		var speed := absf(player.get_parent().rides.car.speed) if how == "drive" else 9.0
 		reach = lerpf(reach, 11.0 if player.indoors else (130.0 if flying else (34.0 if how in ["", "bike"] else 44.0 + 2.6 * speed)), minf(1.0, delta * 2.5))
-		var here := Vector2(player.global_position.x, player.global_position.z)
+		ahead_of = move_toward(ahead_of, clampf(speed / 9.0, 0.0, 1.0) if how == "drive" else 0.0, delta * 1.5)
+		var here := spot()
 		var art := Art.of(world)
 		var state := "%s %d" % [art.ready, art.shapes]
 		if state != drawn:
@@ -55,7 +68,7 @@ func _process(delta: float) -> void:
 			ground.queue_redraw()
 		plate.position = size / 2.0
 		marks.position = size / 2.0
-		ground.transform = Transform2D(player.yaw, Vector2.ZERO).scaled_local(Vector2.ONE * R / reach).translated_local(-here)
+		ground.transform = Transform2D(player.yaw, foot()).scaled_local(Vector2.ONE * R / reach).translated_local(-here)
 		way.transform = ground.transform
 		way.visible = guide != null and guide.on
 		if way.visible:
@@ -63,7 +76,8 @@ func _process(delta: float) -> void:
 		marks.queue_redraw()
 
 func _draw() -> void:
-	draw_circle(size / 2.0, R + 3.0, Color(Style.INK, 0.75), true, -1.0, true)
+	draw_circle(size / 2.0, R + 5.0, Color("0d1216", 0.28), true, -1.0, true)
+	draw_circle(size / 2.0, R + 3.0, Color("10161b", 0.85), true, -1.0, true)
 
 ## Drawn once, then only moved and turned.
 func _draw_ground() -> void:
@@ -81,25 +95,26 @@ func _draw_way() -> void:
 func _draw_marks() -> void:
 	if player == null:
 		return
-	var here := Vector2(player.global_position.x, player.global_position.z)
+	var here := spot()
+	var base := foot()
 	var k := R / reach
 	var turn: float = player.yaw
 	_signs(here, turn, k)
 	for id: String in people:
 		var p: Vector3 = people[id].global_position
-		var at := (Vector2(p.x, p.z) - here).rotated(turn) * k
+		var at := base + (Vector2(p.x, p.z) - here).rotated(turn) * k
 		if at.length() < R - 3.0:
 			marks.draw_circle(at, 3.6, Style.INK, true, -1.0, true)
 			marks.draw_circle(at, 2.4, Style.CREAM, true, -1.0, true)
 	for id: String in world.landmarks:
-		_landmark(id, (world.landmarks[id] - here).rotated(turn) * k)
+		_landmark(id, base + (world.landmarks[id] - here).rotated(turn) * k)
 	for id: String in goals.call():
 		if world.places.has(id):
 			var p: Vector3 = world.places[id]["pos"]
-			var at := ((Vector2(p.x, p.z) - here).rotated(turn) * k).limit_length(R - 5.0)
+			var at := (base + (Vector2(p.x, p.z) - here).rotated(turn) * k).limit_length(R - 5.0)
 			marks.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Style.INK)
 			marks.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4.4), at + Vector2(3.6, 0), at + Vector2(0, 4.4), at + Vector2(-3.6, 0)]), Style.BRASS)
-	marks.draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 64, Color(Style.CREAM, 0.55), 1.5, true)
+	marks.draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 64, Color(1, 1, 1, 0.22), 1.2, true)
 	# The qibla is north. A small Kaaba marks it on the rim.
 	var q := Vector2(0, -1).rotated(turn) * (R + 1.0)
 	marks.draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Color("17181a"))
@@ -107,26 +122,40 @@ func _draw_marks() -> void:
 	var face: float = guide.facing() if guide else player.model.global_rotation.y
 	var ahead := Vector2(sin(face), cos(face)).rotated(turn)
 	var side := ahead.orthogonal()
-	marks.draw_circle(Vector2.ZERO, 10.5, Color(Style.INK, 0.85), true, -1.0, true)
-	marks.draw_colored_polygon(PackedVector2Array([ahead * 9.0, -ahead * 6.0 + side * 6.0, -ahead * 3.0, -ahead * 6.0 - side * 6.0]), Color.WHITE)
+	# What they see lies in a pale cone, and the arrow stands in a disc of its own.
+	var cone := PackedVector2Array([base])
+	var tones := PackedColorArray([Color(0.29, 0.65, 0.94, 0.42)])
+	for i in 9:
+		cone.append((base + ahead.rotated((i - 4) * 0.13) * 34.0).limit_length(R - 1.0))
+		tones.append(Color(0.29, 0.65, 0.94, 0.0))
+	marks.draw_polygon(cone, tones)
+	marks.draw_circle(base, 9.6, Color(0, 0, 0, 0.25), true, -1.0, true)
+	marks.draw_circle(base, 8.4, Color.WHITE, true, -1.0, true)
+	marks.draw_colored_polygon(PackedVector2Array([base + ahead * 6.4, base - ahead * 4.6 + side * 4.4, base - ahead * 2.2, base - ahead * 4.6 - side * 4.4]), Color("2478c8"))
 
-## Shops and services stay upright while the map turns. At speed only what one looks for from a car.
+## Shops and services stay upright while the map turns. They come in at the rim and grow, so that nobody drives past before
+## seeing them. What one looks for from a car is drawn larger at speed, everything else smaller.
 func _signs(here: Vector2, turn: float, k: float) -> void:
 	var art := Art.of(world)
 	if not art.ready or not world.wide or player.indoors:
 		return
-	var fast := reach > 60.0
-	for one: Array in art.near(here, reach * 0.9):
-		if one[3] and (not fast or one[1] in Art.VITAL):
-			art.sign_at(marks, one[1], (one[0] - here).rotated(turn) * k, 6.5)
+	var fast := smoothstep(50.0, 75.0, reach)
+	for one: Array in art.near(here, reach * (1.0 + 0.42 * ahead_of)):
+		if one[3]:
+			_sign(art, one[1], one[0] - here, turn, k, fast)
 	var known: Dictionary = GameState.city.get("known", {})
 	for id: String in known:
 		if world.venues.has(id):
 			var v: Dictionary = world.venues[id]
-			var at := Vector2(v["door"].x, v["door"].z) - here
-			var what: String = Art.SIGN_OF.get(v["kind"], "grocer")
-			if at.length() < reach * 0.9 and (not fast or what in Art.VITAL):
-				art.sign_at(marks, what, at.rotated(turn) * k, 6.5)
+			_sign(art, Art.SIGN_OF.get(v["kind"], "grocer"), Vector2(v["door"].x, v["door"].z) - here, turn, k, fast)
+
+func _sign(art: RefCounted, what: String, off: Vector2, turn: float, k: float, fast: float) -> void:
+	var at := foot() + off.rotated(turn) * k
+	var rim := R - at.length()
+	if rim < 5.0:
+		return
+	var big := lerpf(6.5, 7.0 if what in Art.VITAL else 4.4, fast)
+	art.sign_at(marks, what, at, big * lerpf(0.7, 1.0, clampf((rim - 5.0) / 8.0, 0.0, 1.0)))
 
 func _landmark(id: String, at: Vector2) -> void:
 	if at.length() > R - 8.0:

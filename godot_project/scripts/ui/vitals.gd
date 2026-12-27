@@ -4,7 +4,7 @@ extends Control
 
 const Style := preload("res://scripts/ui/style.gd")
 const WIDE := 190.0
-const ROWS := [["health", Color("ee5f57")], ["stamina", Color("8fd676")]]
+const ROWS := [["health", Color("f0685f")], ["stamina", Color("7fd6a0")]]
 const HIGH := 27.0
 
 var game: Node3D
@@ -45,7 +45,7 @@ func _draw() -> void:
 			tone = tone.lerp(Color.WHITE, 0.3 + 0.3 * sin(time * 6.0))
 		var y := 2.0 + i * 13.0
 		_icon(id, Vector2(6, y + 4), tone)
-		Style.gauge(self, Rect2(18, y, WIDE - 20, 7), v / 100.0, tone, trace / 100.0 if i == 0 else 0.0)
+		Style.gauge(self, Rect2(18, y + 1, WIDE - 20, 5), v / 100.0, tone, trace / 100.0 if i == 0 else 0.0)
 		if spent:
 			draw_rect(Rect2(18 + (WIDE - 20) * 0.2, y - 1, 1.5, 9), Style.CREAM)
 		if i == 1 and game.city.needs.rested() > 0.0:  # Well rested: a gold edge above the bar, as long as it lasts.

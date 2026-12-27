@@ -89,7 +89,7 @@ static func pane(on: CanvasItem, box: Rect2, alpha := 0.5, round := 8, color := 
 ## A rounded bar from 0 to 1. `trace` shows where it stood a moment ago.
 static func gauge(on: CanvasItem, box: Rect2, share: float, color: Color, trace := 0.0) -> void:
 	var round := int(box.size.y / 2.0)
-	pane(on, box.grow(1), 0.62 * color.a, round + 1)
+	pane(on, box.grow(1.5), 0.5 * color.a, round + 1)
 	for part: Array in [[trace, Color("ffe6cf"), 0.7], [share, color, color.a]]:
 		var wide: float = box.size.x * clampf(part[0], 0.0, 1.0)
 		if wide >= 1.0:
