@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measures flicker: the city stands still while the camera glides, or only the sun moves. A smooth picture changes evenly from one
 ## frame to the next; what jumps back and forth is flicker. Writes raw frames, tests/flicker.py works out the numbers and a picture.
-## godot --path godot_project --resolution 1280x720 --fixed-fps 60 -s tests/flicker.gd    Env: SHOT_DIR, TAG, VIEWS (0,1,..), HOUR, WALK=1 (sudden jumps on the way),
+## godot --path godot_project --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tests/flicker.gd    Env: SHOT_DIR, TAG, VIEWS (0,1,..), HOUR, WALK=1 (sudden jumps on the way),
 ## SETS (names from _change, instead of the three usual rounds)
 
 const VIEWS := [[Vector3(-42, 1.7, 30), Vector3(-42, 3, -60)], [Vector3(42, 1.7, 0), Vector3(66, 9, 24)], [Vector3(0, 32, 40), Vector3(60, 4, 90)], [Vector3(84, 1.7, 160), Vector3(60, 14, -60)], [Vector3(-84, 1.7, -78), Vector3(-104, 4, -100)]]

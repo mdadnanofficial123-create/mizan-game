@@ -8,6 +8,16 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## GO ON HERE (28 December 2026, 01:35, written before the usage limit was reached)
+
+1. Commit `1001d2d` (stage 1) was in its full test. `.run/finish.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
+   `final-set/.run/ship_1001d2d.txt`. If it is not on GitHub: mend what failed, `ship2.sh` again, `autopush.sh`. The user's copy is only updated while the game is closed there.
+2. Four unfinished jobs, each in `.claude/worktrees/agent-<id>`, branch `worktree-agent-<id>`; the last commits say what is unfinished. Not tested as a whole, not to be pushed as they are:
+   a7114a8b01e10ea1e cloth, stall roofs, clothes, plants; a2834b6f1faf4f5c7 truck, bus door, phone, reading, drivers; a7b8302d558f31edd exact shapes of Blender assets, bot `contacts`; af554151028761a3c kitchen, home, loose things.
+   Finish one at a time, join it into `mechanics-fixes` (things.gd, fitted.gd, play.gd and tile.gd are changed in more than one), then `AGAIN=1 tests/solids.gd`, `tests/fit.gd`, pictures, full test, push. One push for each.
+3. Tests: one or two at a time (user). `MIZAN_FIRST=1` goes before all that wait. Windows need `--disable-vsync`, or they hardly move on while hidden.
+4. Open: blue-green picture at the corner -90, -196 looking 1.21 (glass before the camera, or a fault? take a picture from a few steps back); small faults in BUG_LOG.md; the user decides which lens effects are on at first (proposed: grain off).
+
 ## ORDER FROM 28 DECEMBER 2026 (this one counts; the older lists below keep the details)
 
 The user: "Half built stuffs should be completed tested and pushed. Then assets and collisions and after that we sorted all the remaining work in order of quickest and highest ROI items".

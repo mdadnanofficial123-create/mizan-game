@@ -340,7 +340,8 @@ static func surface(at: PackedVector3Array) -> ConcavePolygonShape3D:
 static func put(parent: Node, key: String, meshes: Array, moving := false) -> PhysicsBody3D:
 	if not moving:
 		return exact(parent, meshes)
-	var body: PhysicsBody3D = AnimatableBody3D.new()
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false  # It goes where its parent goes. Otherwise it would stay behind, and a door would be solid where it hung when shut.
 	for b: AABB in boxes(key, meshes):
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()

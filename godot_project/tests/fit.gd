@@ -7,7 +7,7 @@ extends SceneTree
 const Things := preload("res://scripts/world/things.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Fitted := preload("res://scripts/world/fitted.gd")
-const HELD := ["stick", "bat", "umbrella", "pan", "pipe", "bottle", "spade", "plank", "torch", "rod"]
+const HELD := ["umbrella_open", "stick", "bat", "umbrella", "pan", "pipe", "bottle", "spade", "plank", "torch", "rod"]
 var bad := 0
 
 class Ground2:

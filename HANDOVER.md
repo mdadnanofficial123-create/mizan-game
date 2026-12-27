@@ -53,7 +53,7 @@ The branches of the working copies exist only on this computer. GitHub has `main
   What fell stays until the morning; beyond 160 goods or 140 broken pieces some go that are far away or out of sight. User: what one can pick up or use and larger broken parts have to stay; small bits (under 35 cm) may vanish (`make_room` in `breakage.gd`, in `mechanics-fixes`). Bot `resting`.
 - **Cloth, leaves, grass:** the shaders took time times strength of the wind, so everything jumped with every change of the wind, worse the longer one played. They now follow `wind_way`, the strength added up (`nature.gd`). **Rule: never multiply TIME by something that changes.**
 
-**In `mechanics-fixes` (commit `e233171` and later), UNFINISHED, not on GitHub, not tested as a whole:**
+**The batch of 28 December 2026 (umbrellas, hinged doors, exact broken pieces, lens effects), from `mechanics-fixes`; `git log origin/main` tells whether it is on GitHub. What was open in it and is done now: wardrobe and fridge doors (solid shape follows the door, bot `hinges`), pictures and cost of the lens effects (`tools/run/pictures/lens.gd`, 1.1 ms together, flicker measured in one view), flicker of lit windows. Faults: `BUG_LOG.md`. Four jobs run side by side in `.claude/worktrees/agent-*`, branches `worktree-agent-*` (cloth and plants; vehicles and phone; exact shapes; kitchen and home). As it stood before:**
 
 | Part | State | Files |
 |---|---|---|
