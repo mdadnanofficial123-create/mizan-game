@@ -1,7 +1,7 @@
 # The bigger world: plan
 
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
-districts, desert and names stand. Step 1 of part 8 is built; step 2 is next. The layout of Mecca (part 10) is approved by the user as well
+districts, desert and names stand. Steps 1 to 3 of part 8 are built; step 4 (rooms, shops and people in Crescent Heights) is next and needs approval. The layout of Mecca (part 10) is approved by the user as well
 ("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
@@ -196,9 +196,9 @@ The island is built from the same pieces as the city, through the same functions
 | Piece | On the island today (checked in the code, 27 December) | Needed in step 2 |
 |---|---|---|
 | Lamps, trees | come from the functions of the city; the new Blender lamps and trees are connected (27 December) | keep it so |
-| Kerbs, gutters, road surface, paint, crossings, paving, alleys | drawn by `bigger/ribbons.gd` with old materials | the pieces and shaders of `world/street_kit.gd`, bent along the curve |
-| Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | not there | placed along every road by its kind, from `street_kit.gd` |
-| Breaking, puddles, tyre grip and sound by ground | not there | the same lists as in the city |
+| Kerbs, gutters, road surface, paint, crossings, paving | from `world/street_line.gd` and `street_kit.gd` (step 2) | done |
+| Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | placed along every road by its kind (step 2) | done; poles only at highways and tracks |
+| Breaking, tyre grip and sound by ground | the same lists as in the city (step 2) | done; puddles come from the shared shader of the ground |
 
 Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
 and fails when one kind is missing.
@@ -225,18 +225,44 @@ Different from the plan, and still open:
   Step 2 must choose among near roads.
 - Setting up all traffic lights of the island at once takes about 0.3 s. In step 2 they belong to the tiles.
 
-### Step 2: unfinished, paused on 27 December 2026
+### Step 2: built and tested, 27 December 2026: the way into Crescent Heights
 
-**Written on the branch `claude/bigger-world-82e614` only, and never run: not even checked that the scripts load. Do not merge it.**
+- Rose Avenue and College Avenue lead out of the city over two new level crossings, which stop traffic for trains. `Roads.OPEN` is the part one can enter; walls nobody sees close it.
+- `bigger/island.gd` joins the tiles to the game: what breaks, parked cars, traffic lights and lamps belong to the city while their tile stands, and are taken out when it goes.
+- The streets are made of the pieces of the city (`world/street_line.gd`, begun by the street-models session): kerbs, drains, paint, crossings, covers, wear, lamps, signs, tree pits.
+  Overhead lines stand only along highways and tracks, so there are none in Crescent Heights.
+- Bus line 7: two buses, four stops. Steps sound by ground, and grip of tyres too.
+- Island streets lie at the height of the city. The false towers in the north are gone. `Kit.lock` guards shared lists, because tiles are built on a second thread.
+- Mended on the way: vehicles that came to a road shorter than themselves did not look before the next junction and could stand in one another; lanes widen together with an avenue that leaves the city.
 
-- `bigger/island.gd` joins the tiles to the game: what breaks, parked cars, traffic lights and lamps belong to the city while their tile stands.
-- `Roads.OPEN` is the part one can enter, Crescent Heights; walls nobody sees close it. Rose Avenue and College Avenue lead there over two new level crossings, which stop traffic.
-- Island streets lie at the height of the city now. The false towers in the north are gone; the real island stands there.
-- `Kit.lock` guards shared lists, because tiles are built on a second thread. Traffic far away moves to a road near the player.
-- Tests: bot `island` in `tests/play.gd`, pictures of city and island streets with `tests/island_views.gd`.
+Tests: `tests/roads.gd`, `tests/street_line.gd` and the bot `island` (counts 11 kinds of pieces), all without a failure; the bots city, drive, travel, rides, guide, motor, street, paths, people, breaks, save, walk, visit too.
 
-Next: merge the new main, load all scripts, run bot and pictures, then connect the street pieces (`street_line.gd`, agreed with the street-models session: kerbs, surface, crossings, signs, bollards,
-drains, poles) and add bus stops, puddles and sound by ground. The bot must then count every kind. Still to do as well: move the shared insides at x = -430, people on the pavements, old saves, speed and memory.
+Speed (1920 x 1080, alone on the laptop, `tests/island_speed.gd`):
+
+| Where | Mean | 99 of 100 frames under | Longest |
+|---|---|---|---|
+| Home | 13.3 ms | 16.2 ms | 17.3 ms |
+| Driving in at 14 m/s | 10.9 ms | 27.3 ms | 47.1 ms |
+| Standing in Crescent Heights | 9.7 ms | 12.9 ms | 13.1 ms |
+| Big map open | 12.7 ms | 16.7 ms | 17.5 ms |
+
+Graphics memory rises from 4.1 to 4.8 GB on the way in.
+
+Not there yet: people on the pavements of Crescent Heights (step 4), rooms behind its shop doors (step 4). A frame of up to 47 ms while driving in can be felt as a small jerk.
+Not measured: how the speed at home compares with the version before. The rooms at x = -430 must move before Old Medina opens; they are not in the way of Crescent Heights.
+
+### Step 3: built and tested, 27 December 2026: the new maps
+
+Asked for by the user on 27 December 2026: "update the map and minimap with the new world design".
+
+- `scripts/ui/map_art.gd` makes one drawing for both maps: painted land from `tools/world/draw_map.py` (run it with `game`), and roads, railways, houses and the old city as meshes from `data/world`.
+- The big map (M): wheel, drag, click for your mark, right click takes it away; districts, landmarks, street names closer in, signs of shops and services, legend, ruler. The mouse over a sign shows its name.
+- What cannot be entered yet lies under a pale veil and says "not open yet"; a click there sets no mark. Planned roads inside today's city are faded.
+- The small map turns with the player and shows 34 m on foot, and 44 to about 120 m by the speed of the car. At speed it keeps only masjids, clinics, pharmacies, police, fuel, stations and markets.
+- The way of the guide follows the bends of the roads on both maps.
+- The shops shown in Crescent Heights are the ones of the plan. One cannot go in yet, and the map says so.
+
+Tests: `tests/map.gd`, 9 checks, no failure. The story of the neighbourhood (without the open city) keeps its small, still map in the new colours; no picture of it was looked at.
 
 ## 9. Risks
 

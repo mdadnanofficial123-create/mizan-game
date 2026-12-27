@@ -483,5 +483,10 @@
     "id": "plant_pictures",
     "export_path": "godot_project/assets/ready/plants/{leaf,bark}_<name>.webp, <kind>_far.webp, and _n.webp for their relief",
     "notes": "Twigs of modelled leaves, bark, and whole plants seen from 8 sides and 3 heights. Made with tools/blender/plants.py. Own work"
+  },
+  {
+    "id": "map",
+    "export_path": "godot_project/assets/ready/map/{land,land_near,signs}.webp",
+    "notes": "Painted land of the island and the signs of its places, for the maps in the game. Made with tools/world/draw_map.py. Own work"
   }
 ]

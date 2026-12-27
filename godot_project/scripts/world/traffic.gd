@@ -345,7 +345,8 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 				free = minf(free, o["s"] - o["half"] - front - 1.8)
 		for o: Dictionary in on_lane.get([c["b"], c["next"]], []):
 			free = minf(free, length - front + o["s"] - o["half"] - 1.8)
-	if c["curve"] == null and c["next"] != Vector2i(-1, -1) and front < length + 0.4:
+	# On a road shorter than the vehicle its front is over the next line at once: then it looks as soon as it arrives.
+	if c["curve"] == null and c["next"] != Vector2i(-1, -1) and (front < length + 0.4 or c["s"] < 0.6):
 		var j: Dictionary = junctions[c["b"]]
 		var stop: bool = j["lit"] and _light(j, c["a"]) != "green"
 		# Never enter a junction that cannot be left again.

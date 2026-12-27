@@ -4,7 +4,6 @@ extends SceneTree
 ## godot --path godot_project --resolution 1280x720 -s tests/street_line.gd     Env: SHOT_DIR takes pictures, HOUR, ONLY, TAG
 
 const Kit := preload("res://scripts/world/kit.gd")
-const Streets := preload("res://scripts/world/streets.gd")
 const StreetKit := preload("res://scripts/world/street_kit.gd")
 const Lines := preload("res://scripts/world/street_line.gd")
 ## Kind, the way it leaves the junction in degrees, how much it bends in degrees over its length, its length.
@@ -12,9 +11,12 @@ const ARMS := [["street", 0.0, 70.0, 130.0], ["avenue", 75.0, -40.0, 170.0], ["s
 const KINDS := {"motorway": [11.0, 0.0, 6], "highway": [5.5, 0.0, 2], "avenue": [7.0, 3.6, 4], "street": [3.5, 2.6, 2], "alley": [1.6, 0.0, 0]}
 const VIEWS := {"junction": [Vector3(-13, 9, 17), Vector3(0, 0, 0)], "corner": [Vector3(6.5, 1.7, 14.5), Vector3(8, 0, 4)], "top": [Vector3(0, 42, 1), Vector3(0, 0, 0)]}
 
-class World extends "res://scripts/world/city_world.gd":
-	func _ready() -> void:
-		pass
+## An empty piece of world. Loaded late, because the scripts of the city need the autoloads.
+func _world() -> Node3D:
+	var s := GDScript.new()
+	s.source_code = "extends \"res://scripts/world/city_world.gd\"\nfunc _ready() -> void:\n\tpass\n"
+	s.reload()
+	return s.new()
 
 func _curve(from: Vector2, way: float, bend: float, long: float) -> PackedVector2Array:
 	var out := PackedVector2Array([from])
@@ -26,7 +28,7 @@ func _curve(from: Vector2, way: float, bend: float, long: float) -> PackedVector
 
 func _road(kind: String, line: PackedVector2Array, id: int, start: float) -> Dictionary:
 	var end := {"lights": true, "may": "slr", "yields": false}
-	return {"id": id, "kind": kind, "line": line, "from": -INF, "to": INF, "start": start, "end": Lines.Line.new(line).long - 1.0, "half": func(_s: float) -> float: return KINDS[kind][0], "walk": KINDS[kind][1], "lanes": KINDS[kind][2], "ends": [end, {"yields": kind == "street"}]}
+	return {"id": id, "kind": kind, "line": line, "from": 0.0, "to": Lines.Line.new(line).long, "start": start, "end": Lines.Line.new(line).long - 1.0, "half": func(_s: float) -> float: return KINDS[kind][0], "walk": KINDS[kind][1], "lanes": KINDS[kind][2], "ends": [end, {"yields": kind == "street"}]}
 
 func _strip(w: Node3D, line: PackedVector2Array, a: float, b: float, from: float, to: float, y: float, m: Material) -> void:
 	var l := Lines.Line.new(line)
@@ -46,13 +48,13 @@ func _strip(w: Node3D, line: PackedVector2Array, a: float, b: float, from: float
 	Kit.put(w, Kit.shaped(v, n), m)
 
 func _pieces(road: Dictionary, cuts: Array) -> Array:
-	var w := World.new()
+	var w := _world()
 	root.add_child(w)
 	for i in cuts.size() - 1:
 		road["from"] = cuts[i]
 		road["to"] = cuts[i + 1]
 		Lines.dress(w, road)
-	var out := w.street.map(func(s: Array) -> String: return "%s %s %s" % [s[0], s[1], (s[2] as Transform3D).origin.snappedf(0.001)] + str((s[2] as Transform3D).basis.x.snappedf(0.001)))
+	var out: Array = w.street.map(func(s: Array) -> String: return "%s %s %s" % [s[0], s[1], (s[2] as Transform3D).origin.snappedf(0.001)] + str((s[2] as Transform3D).basis.x.snappedf(0.001)))
 	out.sort()
 	w.free()
 	return out
@@ -62,24 +64,27 @@ func _initialize() -> void:
 	var bad := 0
 	for kind: String in KINDS:
 		var line := _curve(Vector2(500, 0), 20.0, 110.0, 260.0)
-		var whole := _pieces(_road(kind, line, 7, 9.0), [-INF, INF])
-		var cut := _pieces(_road(kind, line, 7, 9.0), [9.0, 71.0, 130.0, 131.5, 200.0, 259.0])
+		var t := Time.get_ticks_usec()
+		var whole := _pieces(_road(kind, line, 7, 9.0), [0.0, 260.0])
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		var cut := _pieces(_road(kind, line, 7, 9.0), [0.0, 71.0, 130.0, 131.5, 200.0, 260.0])
 		var same := whole == cut
 		var twice := 0
 		for i in range(1, whole.size()):
 			twice += int(whole[i] == whole[i - 1])
 		bad += int(not same or twice > 0)
-		print("%s  %s: %d pieces whole, %d in stretches, %d doubled" % ["PASS" if same and twice == 0 else "FAIL", kind, whole.size(), cut.size(), twice])
+		print("%s  %s: %d pieces whole, %d in stretches, %d doubled, 260 m in %.1f ms" % ["PASS" if same and twice == 0 else "FAIL", kind, whole.size(), cut.size(), twice, ms])
 	if OS.get_environment("SHOT_DIR") != "":
 		await _show()
 	quit(bad)
 
 func _show() -> void:
-	var w := World.new()
+	var w := _world()
 	w.wide = true
 	root.add_child(w)
 	Kit.building = true
 	Kit.put(w, _plane(900), Kit.lawn_mat(Color("7d9a52")), Vector3(0, -0.03, 0))
+	var Streets: GDScript = load("res://scripts/world/streets.gd")
 	var tar := Kit.ground_mat(Streets.ASPHALT)
 	var paving := Kit.ground_mat(Streets.PAVING, 0.6)
 	var ways := ARMS.map(func(a: Array) -> Vector2: return Vector2.from_angle(deg_to_rad(a[1])))

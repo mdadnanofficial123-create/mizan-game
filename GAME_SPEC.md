@@ -85,7 +85,8 @@ All paths are inside `godot_project/`.
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
 | Home and furniture | `scripts/world/home.gd`, `furnish.gd`, `tv_screen.gd`, `wall_clock.gd` (same folder) |
-| Roads, streets, traffic | `scripts/world/roads.gd` (what everybody asks), `road_graph.gd` (the net behind it: roads may bend and meet at any angle, the city is a grid in it), `streets.gd`, `traffic.gd`, `car.gd` (same folder). `Roads.use(net)` puts another net in place of the city; only `tests/roads.gd` does so yet, with the island of `BIGGER_WORLD_PLAN.md` |
+| Roads, streets, traffic | `scripts/world/roads.gd` (what everybody asks), `road_graph.gd` (the net behind it: roads may bend and meet at any angle, the city is a grid in it), `streets.gd`, `traffic.gd`, `car.gd` (same folder). `Roads.use(net)` puts another net in place of the city; only `tests/roads.gd` does so, with the island of `BIGGER_WORLD_PLAN.md` |
+| The island (open: Crescent Heights) | `scripts/bigger/island.gd` (joins tiles to the city), `streamer.gd`, `tile.gd`, `ribbons.gd`; `scripts/world/street_line.gd` (street pieces along bends); `Roads.OPEN` is the part one can enter; data in `data/world/` (made by `tools/world/make_world.py`). Bus line 7: `streets.gd` HEIGHTS |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
 | Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
 | Masjid, wudu area, wudu | `scripts/world/masjid.gd`, `scripts/wudu.gd` |
@@ -97,7 +98,7 @@ All paths are inside `godot_project/`.
 | Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. `behind(at)` tells how much wall stands before a sound and `veil` makes it soft and dull; engines that go on belong to the group `hum`. `_step_back` lowers the city for a voice, a loud sound close by and the adhan. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
 | Layers of sound | `scripts/systems/layers.gd` says how much is heard of rain on roofs, cars and the umbrella, tyres by speed, ground and wet, wind by height and speed, people close by and the far city by the hour (`BUSY`). The loops in `assets/audio/layers/` are made from noise by `tools/make_layers.py`. Bot `layers` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
-| HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
+| HUD, maps, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd` (both drawn from `scripts/ui/map_art.gd`; its land, signs and `data/world/map.json` come from `python tools/world/draw_map.py game`), `scripts/encounter_popup.gd` |
 | Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
 | A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `goods.gd` |
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
@@ -192,6 +193,8 @@ All paths are inside `godot_project/`.
 ## Speed
 
 - People and cars look only at who is near: `crowd.around(point)`, `traffic.on_lane`. Do not loop over everyone for everyone.
+- `PLAN=island` walks and drives into Crescent Heights and counts the street pieces there. `tests/street_line.gd` (headless) checks that a road cut into tiles gets each piece once.
+- `tests/map.gd` tries the big map and the small one (SHOT_DIR for pictures). `tests/island_views.gd` takes pictures of island streets, `tests/island_speed.gd` measures frames there.
 - `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.
 - `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker.
 - `tests/tower_doors.gd` checks that every downtown tower has its front door in the outer wall. `tests/light_cost.gd` measures what shadows and other light effects cost.
