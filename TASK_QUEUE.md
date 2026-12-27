@@ -8,6 +8,23 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## ORDER FROM 28 DECEMBER 2026 (this one counts; the older lists below keep the details)
+
+The user: "Half built stuffs should be completed tested and pushed. Then assets and collisions and after that we sorted all the remaining work in order of quickest and highest ROI items".
+What the user reports from playing comes before the next item. The order inside each stage was proposed by Claude and waits for the user's yes.
+
+**Stage 1. The held batch (`mechanics-fixes`):** 1 rename one `fridge_case`, solid shapes of wardrobe and fridge into `solids.json`. 2 umbrellas and sticks. 3 wardrobe, fridge, room doors, also with somebody in the way.
+4 haze, motion blur, grain, bloom: pictures on and off by day, night, fog and indoors, flicker and speed test; the user then decides what is on at first. 5 broken pieces. 6 test scripts work from the project, not from a temporary folder. 7 full test, push, note.
+
+**Stage 2. Other half-built things:** 1 stall roofs one cannot pass, torn cloth, clothes in movement. 2 lighter plants (`claude/plants-e94426`). 3 real people at the wheel (`drivers.gd` is in the game; see what is missing).
+4 truck and bus in and out. 5 phone (recording is there) and reading. 6 loose things in homes and offices. Nothing left to take over from `claude/recorded-motion-265847` (knee fix is in main), `claude/physics-mechanics-542ede`, `claude/street-models-bf12e3`; deleted only after the user's yes.
+Step 4 of the bigger world is half built as well, but large: stage 4.
+
+**Stage 3. Assets and collisions:** 1 the 125 small mismatches. 2 what code still makes solid as plain boxes. 3 every door, gate and lid. 4 people by body part, vehicles by panel. 5 Blender batches 1 (rest) to 8, breaking by material with each. 6 everything against everything (table at the end).
+
+**Stage 4. The rest, quickest and most useful first:** 1 stutters, flicker, 60 pictures a second. 2 smarter people. 3 story outline (text, for approval). 4 fighting. 5 blood and bruises. 6 gym, ring, barber, clothing shop. 7 surface relief. 8 police, chases, court, prison.
+9 animals and horse. 10 bigger world from step 4. 11 Noor Quarter (plan first). 12 voices, sound, music (plan first). 13 phases 6B (rest), 7, 6, then 8 to 13, each after a yes.
+
 ## Order by quickest win and highest return (asked for by the user on 27 December 2026, shown to them; they may still change it)
 
 1 goods and loose things: finish, push. 2 short stutters: the goods cost nothing (87 against 87, 27 stutters against 33), the older ones are still there. 3 diagonal running: built. 4 push and pull from Mixamo: built; phone and reading open.

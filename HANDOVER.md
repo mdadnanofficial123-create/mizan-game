@@ -19,7 +19,7 @@ The user judges it against big commercial games and wants AAA quality step by st
 
 | What | Where |
 |---|---|
-| Repository (public since at least 28 December 2026: anyone can read it; the user has been told) | GitHub `mdadnanofficial123-create/mizan-game`, branch `main` |
+| Repository (public, and stays so: decision of the user, 28 December 2026) | GitHub `mdadnanofficial123-create/mizan-game`, branch `main` |
 | The user's own copy, always equal to `main` | `C:\MyVibeGame`, project in `godot_project`. The user plays and has the editor open here. Never work in it, never stop their Godot |
 | Working copy | `C:\MyVibeGame\.claude\worktrees\mechanics-fixes`, branch `mechanics-fixes` |
 | Copy for the full test and the push | `C:\MyVibeGame\.claude\worktrees\final-set`, branch `final-set`. Do not touch it while a test runs |
@@ -63,6 +63,8 @@ The branches of the working copies exist only on this computer. GitHub has `main
 | Broken pieces and torn off vehicle parts are solid in their own shape, not as a box; small bits (under 35 cm) go first when there are too many | built, bots `breaks`, `smash`, `crashes` passed; no full test | `piece_shape` and `make_room` in `breakage.gd`, `_fling_part` in `wreck.gd` |
 
 ## 4. What to do next, in this order
+
+Since 28 December 2026 the order at the top of `TASK_QUEUE.md` ("ORDER FROM 28 DECEMBER 2026") counts. The list here gives details for it.
 
 1. Done: `198941f` is pushed.
 2. Done: `mechanics-fixes` holds all of `main`.

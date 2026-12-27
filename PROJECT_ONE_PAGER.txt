@@ -5,6 +5,8 @@ Last updated: 28 December 2026
 NOW
   28 December 2026: on GitHub is `198941f` (59 of 59 bots). Held on this computer in branch `mechanics-fixes`, no full test yet: umbrellas and sticks that fall, wardrobe and fridge with
   hinged doors, solid room doors, haze, motion blur, grain, bloom, broken pieces solid in their own shape. Next: finish and test these, see HANDOVER.md sections 3 and 4.
+  Decisions of the user, 28 December 2026: the repository stays public. First what is half built is finished, tested and pushed, then assets and collisions, then the rest by quickest win and highest
+  return (order: top of TASK_QUEUE.md). Haze, blur, grain and bloom are tested with pictures and a speed test before it is decided whether they are on at first. Softer distant shadows: no yes, left for later.
   Full handover for a model or person with no context: HANDOVER.md (state, unfinished work, next steps, tests, known faults, history).
   Loose things (27 December 2026, late): what falls stays above the ground (`systems/footing.gd`) and stays where it lies until the morning; only beyond 160 goods or 140 broken pieces some go,
   far away or out of sight first. Bot `resting`: 1,480 goods from everywhere are knocked down. Cloth, leaves and grass jumped with every change of the wind (time times strength in the shaders); they now follow the added up way of the wind.
