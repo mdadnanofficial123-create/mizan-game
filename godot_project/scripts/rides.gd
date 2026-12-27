@@ -23,6 +23,17 @@ var bike_spot: Area3D
 var bike_shape: CollisionShape3D  # Stops people while the bicycle stands by itself.
 var car: CharacterBody3D  # The one being driven, or the family car.
 var car_spot: Area3D
+## Moments of the recorded ways in and out, in seconds of the clip.
+const IN := 0.55
+const IN_OPEN := 1.7  # The door is open already.
+const IN_SAT := 3.35
+const OUT := 0.6
+const OUT_DONE := 4.3
+const PACE := 1.5
+const CLOSER := 0.15  # The recorded car was wider than ours: this much nearer at the start.
+const HANDLE := Vector3(0.05, 0.85, -0.85)  # On the driver's door, from its hinge.
+const PULL := Vector3(-0.08, 0.80, -0.60)
+
 var fleet: Array[CharacterBody3D] = []
 var speed_seen := 0.0
 var seat := {}  # The vehicle in the traffic that carries the player.
@@ -377,7 +388,18 @@ func get_in(opened := false) -> void:
 	player.set_frozen(true)
 	player.spring_arm.spare(c.get_rid())
 	var side: float = door[1]
+	var kind: String = c.spec["model"]
+	var begins := IN_OPEN if opened else IN
+	var seat_clip := Wheel.clip_root(player.model, kind, "car_in", IN_SAT) if side > 0.0 and Wheel.recorded(player.model, kind) else Vector3.INF
 	var to := _at_door(side)
+	if seat_clip != Vector3.INF:
+		var start := Wheel.hips_at(player.model, "car_in", begins)
+		var spot := c.to_global((seat_clip + start.origin * player.model.scale - Vector3(CLOSER, 0, 0)) * Vector3(1, 0, 1))
+		spot.y = player.global_position.y
+		if _room_at(spot):
+			to = spot
+		else:
+			seat_clip = Vector3.INF
 	to.y = player.global_position.y
 	# Round the front or the back when they stand on the other side.
 	var way: Array[Vector3] = []
@@ -399,9 +421,20 @@ func get_in(opened := false) -> void:
 		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		t.tween_property(player, "global_position", p, far / 2.6)
 		await t.finished
-	player._play("idle")
 	var made := Panels.model(c)
 	var leaf := Panels.part(made, door[0])
+	if seat_clip != Vector3.INF and leaf:
+		await _step_in(c, made, leaf, door, seat_clip, begins, opened)
+		stepping = false
+		if mode != "" or not is_instance_valid(c):
+			_stand_up()
+			player.set_frozen(false)
+			return
+		car = c
+		_drive(true)
+		Panels.join(made)
+		return
+	player._play("idle")
 	player.face(c.to_global(Vector3(0, 0, c.to_local(to).z + 0.2)))
 	if leaf:
 		player.touch(leaf.to_global(Vector3(0.05 * side, 0.85, -0.85)), 0.25)
@@ -410,7 +443,6 @@ func get_in(opened := false) -> void:
 			game.sound.play("car_door_open", c.global_position)
 		await Panels.swing(made, door[0], door[2], 0.01 if opened else 0.38).finished
 	# One leg over the sill and the head under the roof, then down into the seat, and the other leg follows.
-	var kind: String = c.spec["model"]
 	var seat_at: Vector3 = Wheel.root(player.model, kind)
 	player.alive.feet_on = false
 	await Wheel.move(player.model, c.hull, Vector3(side * (float(c.spec["wide"]) + 0.10), minf(seat_at.y, 0.25), seat_at.z), 0.0, Wheel.half(side), 0.42).finished
@@ -424,6 +456,100 @@ func get_in(opened := false) -> void:
 	car = c
 	_drive()
 	_shut(made, door[0])
+
+## As recorded: hand on the handle, the door comes open, a leg in, down into the seat, the other leg, and the door is pulled shut.
+## Times are those of the clip "car_in".
+func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, begins: float, opened: bool) -> void:
+	var p := player
+	var ground: float = c.hull.to_local(p.global_position).y
+	var stood := p.global_position
+	var yaw: float = p.yaw
+	var heard := [opened]  # A list, because a lambda keeps its own copy of anything simpler.
+	p.alive.feet_on = false
+	var at := func(s: float) -> Vector3:
+		return Vector3(seat.x - CLOSER * (1.0 - smoothstep(1.7, 2.5, s)), lerpf(ground, seat.y, smoothstep(2.65, IN_SAT, s)), seat.z)
+	Wheel.act(p.model, c.hull, "car_in", begins, IN_SAT, PACE, at)
+	var hand := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	hand.tween_method(func(s: float) -> void:
+		if not is_instance_valid(c) or not is_instance_valid(leaf):
+			return
+		if not opened:
+			if s > 1.0 and not heard[0]:
+				heard[0] = true
+				game.sound.play("car_door_open", c.global_position)
+			leaf.transform = Panels.pose(made, door[0], float(door[2]) * smoothstep(1.02, 1.75, s))
+			_hold_leaf(leaf, HANDLE, s > 0.72 and s < 1.72)
+		p.yaw = lerp_angle(yaw, c.rotation.y + PI, smoothstep(begins, IN_SAT, s))
+		var keep: Transform3D = p.model.global_transform
+		p.global_position = stood.lerp(c.global_position + Vector3(0, 0.4, 0), smoothstep(begins + 0.4, IN_SAT, s))
+		p.model.global_transform = keep, begins, IN_SAT, (IN_SAT - begins) / PACE)
+	await hand.finished
+	if not is_instance_valid(c) or mode != "":
+		return
+	# Sat down: the feet find the pedals while the left hand pulls the door shut, then both hands are on the wheel.
+	var kind: String = c.spec["model"]
+	var last := Wheel.root(p.model, kind)
+	Wheel.Postures.take(p.model, Wheel.pose(p.model, kind), 0.55)
+	var shut := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	shut.tween_method(func(k: float) -> void:
+		if not is_instance_valid(c):
+			return
+		p.global_position = c.global_position + Vector3(0, 0.4, 0)
+		Wheel.stand(p.model, c.hull.global_transform, seat.lerp(last, smoothstep(0.0, 1.0, k * 1.24)))
+		if is_instance_valid(leaf):
+			leaf.transform = Panels.pose(made, door[0], float(door[2]) * (1.0 - smoothstep(0.25, 1.0, k)))
+			_hold_leaf(leaf, PULL, k > 0.08 and k < 0.82), 0.0, 1.0, 0.55)
+	await shut.finished
+	_hold_leaf(leaf, PULL, false)
+	game.sound.play("car_door_close", c.global_position)
+
+## The left hand goes with a place on the door.
+func _hold_leaf(leaf: Node3D, place: Vector3, on: bool) -> void:
+	player.alive.grip = 1.0 if on else 0.0
+	player.alive.grips = {".L": leaf.to_global(place)} if on and is_instance_valid(leaf) else {}
+
+## Out as recorded, times of the clip "car_out": the door, a leg out, up, round, and the door pushed shut.
+func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, spot: Vector3) -> void:
+	var p := player
+	var ground: float = c.hull.to_local(spot).y
+	var sat := p.global_position
+	c.driving = false
+	Wheel.let_go(p.model)
+	var heard := [false]
+	var at := func(s: float) -> Vector3: return Vector3(seat.x, lerpf(seat.y, ground, smoothstep(1.0, 1.75, s)), seat.z)
+	Wheel.act(p.model, c.hull, "car_out", OUT, OUT_DONE, PACE, at)
+	var hand := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	hand.tween_method(func(s: float) -> void:
+		if not is_instance_valid(c) or not is_instance_valid(leaf):
+			return
+		var open := smoothstep(0.72, 1.35, s) * (1.0 - smoothstep(3.45, 4.0, s))
+		leaf.transform = Panels.pose(made, door[0], float(door[2]) * open)
+		if s > 3.95 and not heard[0]:
+			heard[0] = true
+			game.sound.play("car_door_close", c.global_position)
+		_hold_leaf(leaf, PULL if s < 2.0 else HANDLE, s < 1.3 or s > 3.4 and s < 3.98)
+		var keep: Transform3D = p.model.global_transform
+		p.global_position = sat.lerp(spot, smoothstep(1.2, OUT_DONE - 0.3, s))
+		p.model.global_transform = keep, OUT, OUT_DONE, (OUT_DONE - OUT) / PACE)
+	await hand.finished
+	_hold_leaf(leaf, HANDLE, false)
+	if mode != "drive" or car != c:
+		return
+	var sk: Skeleton3D = p.alive.sk
+	var before := sk.global_transform
+	release(spot)
+	p.model.rotation.y = c.rotation.y + Wheel.hips_at(p.model, "car_out", OUT_DONE).basis.get_euler().y
+	p.alive.rebase(before)
+	p.reset_physics_interpolation()
+
+func _room_at(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.28
+	q.shape = ball
+	q.transform.origin = at + Vector3(0, 0.9, 0)
+	q.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func _shut(made: Node3D, id: String) -> void:
 	if not is_instance_valid(made) or Panels.part(made, id) == null:
@@ -443,6 +569,17 @@ func get_out() -> void:
 	var made := Panels.model(c)
 	c.speed = 0.0
 	game.sound.play("car_door_open", c.global_position)
+	var leaf := Panels.part(made, door[0])
+	if leaf and door[1] > 0.0 and Wheel.recorded(player.model, c.spec["model"]):
+		var seat := Wheel.clip_root(player.model, c.spec["model"], "car_out", OUT)
+		var spot := c.to_global((seat + Wheel.hips_at(player.model, "car_out", OUT_DONE).origin * player.model.scale) * Vector3(1, 0, 1))
+		spot.y = c.global_position.y
+		if _room_at(spot):
+			await _step_out(c, made, leaf, door, seat, spot)
+			stepping = false
+			if is_instance_valid(made) and mode == "":
+				Panels.join(made)
+			return
 	if Panels.part(made, door[0]):
 		await Panels.swing(made, door[0], door[2], 0.32).finished
 	if mode != "drive" or car != c:
@@ -468,11 +605,12 @@ func get_out() -> void:
 		await get_tree().create_timer(0.45, false, true).timeout
 	_shut(made, door[0])
 
-func _drive() -> void:
+func _drive(seated := false) -> void:
 	mode = "drive"
-	game.sound.play("car_door_open")
-	game.sound.later("car_door_close", 0.55)
-	game.sound.later("engine_start", 0.9)
+	if not seated:
+		game.sound.play("car_door_open")
+		game.sound.later("car_door_close", 0.55)
+	game.sound.later("engine_start", 0.35 if seated else 0.9)
 	if car.flood > 0.2:
 		mode = ""
 		game.hud.show_toast("Water in the engine, water in the seats. Only a tow truck gets this out. Call one on your phone.")
@@ -485,7 +623,8 @@ func _drive() -> void:
 		game.city.rollover.upright(car)
 	car.hull.rotation = Vector3.ZERO
 	car.driving = true
-	player.set_frozen(true)
+	if not seated:  # It would play the standing pose for a moment.
+		player.set_frozen(true)
 	var open_air: bool = car.open_air()
 	player.model.visible = open_air or Wheel.has(car.spec["model"])
 	if open_air:

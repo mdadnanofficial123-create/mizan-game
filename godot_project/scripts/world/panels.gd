@@ -106,7 +106,9 @@ static func swing(made: Node3D, id: String, open: float, seconds: float) -> Twee
 	var from := float(mi.get_meta("open", 0.0))
 	mi.set_meta("open", open)
 	var t := mi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if open > from else Tween.EASE_IN)
-	t.tween_method(func(k: float) -> void: mi.transform = pose(made, id, k), from, open, seconds)
+	t.tween_method(func(k: float) -> void:
+		if part(made, id):
+			mi.transform = pose(made, id, k), from, open, seconds)
 	return t
 
 ## What a blow at this place (in the space of the model) does to the parts: [[part, "hang" or "off"], ...]. `lost` remembers it.

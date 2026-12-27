@@ -222,6 +222,11 @@ static func aim(sk: Skeleton3D, bone: String, dir: Vector3) -> void:
 	var up := sk.get_bone_global_pose(sk.get_bone_parent(i)).basis.orthonormalized()
 	sk.set_bone_pose_rotation(i, (up.inverse() * want).get_rotation_quaternion())
 
+static func stop(model: Node3D) -> void:
+	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
+	if old is Tween and (old as Tween).is_valid():
+		(old as Tween).kill()
+
 static func release(model: Node3D) -> void:
 	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
 	if old is Tween and (old as Tween).is_valid():

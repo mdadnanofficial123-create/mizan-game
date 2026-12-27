@@ -8,6 +8,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 ## Seat (x, y, z), the middle of the wheel, and how far the back leans.
 const AT := {"car": [Vector3(0.353, 0.43, 0.08), Vector3(0.37, 0.90, 0.53), -0.16], "sport": [Vector3(0.343, 0.28, -0.12), Vector3(0.35, 0.77, 0.37), -0.34], "pickup": [Vector3(0.358, 0.66, 0.22), Vector3(0.38, 1.10, 0.65), -0.16],
 	"van": [Vector3(0.407, 0.62, 0.72), Vector3(0.42, 1.12, 1.11), -0.16], "truck": [Vector3(0.456, 0.98, 2.02), Vector3(0.42, 1.38, 2.37), -0.16], "bus": [Vector3(0.62, 1.05, 3.65), Vector3(0.62, 1.34, 3.98), -0.16], "tuktuk": [Vector3(0, 0.60, 0.20), Vector3(0, 1.0, 0.53), -0.16]}
+const Rig := preload("res://scripts/world/rig.gd")
 const HIPS := 0.305
 const RIM := 0.175
 ## Half in: the inner leg is over the sill, the head goes under the roof. For a door on the left; the other side is its mirror.
@@ -76,6 +77,45 @@ static func move(model: Node3D, car: Node3D, to: Vector3, yaw: float, p: Diction
 	t.tween_method(func(k: float) -> void:
 		if is_instance_valid(car):
 			stand(model, car.global_transform, at.lerp(to, k), lerp_angle(turned, yaw, k)), 0.0, 1.0, seconds)
+	return t
+
+## The recorded way in and out ("car_in", "car_out") is one with the seat: the clip holds the whole way from beside the car. This is
+## where the model stands, in the space of the car, so that at `t` of the clip its hips are on the seat.
+static func clip_root(model: Node3D, kind: String, id: String, t: float) -> Vector3:
+	var goal: Vector3 = Rig.solve(Look.skeleton_of(model), pose(model, kind))["hips"]
+	return root(model, kind) + (goal - hips_at(model, id, t).origin) * model.scale
+
+## The hips at this moment of a clip, as the model sees them: where, and turned to the side by how much.
+static func hips_at(model: Node3D, id: String, t: float) -> Transform3D:
+	var sk := Look.skeleton_of(model)
+	var a := (model.get_node("AnimationPlayer") as AnimationPlayer).get_animation(id)
+	var path := NodePath(str(model.get_path_to(sk)) + ":hips")
+	var rest := sk.get_bone_global_rest(sk.find_bone("hips")).basis
+	var turned := Basis(a.rotation_track_interpolate(a.find_track(path, Animation.TYPE_ROTATION_3D), t)) * rest.inverse()
+	return Transform3D(Basis(Vector3.UP, atan2(turned.z.x, turned.z.z)), a.position_track_interpolate(a.find_track(path, Animation.TYPE_POSITION_3D), t))
+
+static func recorded(model: Node3D, kind: String) -> bool:
+	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	return AT.has(kind) and anim != null and anim.has_animation("car_in") and anim.has_animation("car_out")
+
+## Plays the clip from `a` to `b` while the model goes with the car. `at` tells where it stands at each moment (seconds of the clip).
+static func act(model: Node3D, car: Node3D, id: String, a: float, b: float, speed: float, at: Callable) -> Tween:
+	var sk := Look.skeleton_of(model)
+	var alive: Node = model.get_meta("alive")
+	var before := sk.global_transform
+	Postures.stop(model)
+	alive.flow(0.22)
+	stand(model, car.global_transform, at.call(a))
+	alive.rebase(before)
+	model.reset_physics_interpolation()
+	var anim := model.get_node("AnimationPlayer") as AnimationPlayer
+	anim.speed_scale = 1.0
+	anim.play(id, 0.0, speed)
+	anim.seek(a, true)
+	var t := model.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_method(func(s: float) -> void:
+		if is_instance_valid(car):
+			stand(model, car.global_transform, at.call(s)), a, b, (b - a) / speed)
 	return t
 
 static func half(side: float) -> Dictionary:

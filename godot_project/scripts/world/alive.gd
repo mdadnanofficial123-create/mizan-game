@@ -85,6 +85,13 @@ func flow(seconds := 0.3) -> void:
 	blend_time = seconds
 	blend_left = seconds
 
+## The model was put somewhere else just after flow(): what the pose leads over from stays where it was in the world.
+func rebase(before: Transform3D) -> void:
+	var by := sk.global_transform.affine_inverse() * before
+	var hips: int = ix["hips"]
+	from_hips = by * from_hips
+	from[hips] = by.basis.get_rotation_quaternion() * from[hips]
+
 ## The next moments lead over from how the loose body lies.
 func settle(loose: Node, seconds := 0.55) -> void:
 	loose.carry(sk)
