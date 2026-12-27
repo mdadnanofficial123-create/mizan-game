@@ -427,7 +427,7 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 				for x: Mesh in meshes:
 					list.append([x, kilos * _bulk(x) / maxf(all, 0.0001)])
 			for e: Array in list:
-				if of == "cloth":
+				if of == "cloth" and Drape.live < 3:  # Of more at once the rest comes down stiff, under the others.
 					_drape(e[0], place, float(e[1]), way * speed * share * 0.6, state)
 					continue
 				var piece := MeshInstance3D.new()
@@ -473,7 +473,7 @@ var cloths: Array[Node3D] = []  # See drape.gd.
 ## Cloth that nothing holds any more falls and lies there in its folds.
 func _drape(mesh: Mesh, place: Transform3D, kilos: float, push: Vector3, state: Dictionary) -> void:
 	cloths.assign(cloths.filter(func(c: Variant) -> bool: return is_instance_valid(c) and not c.is_queued_for_deletion()))
-	var c: Node3D = Drape.fall(game.world, mesh, place, kilos, push, 1 | PIECES)
+	var c: Node3D = Drape.fall(game.world, mesh, place, kilos, push, 1)
 	cloths.append(c)
 	state["pieces"].append(c)
 	for old: Node3D in game.city.footing.spare(cloths, CLOTHS):

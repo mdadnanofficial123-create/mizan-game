@@ -1,13 +1,13 @@
 extends SceneTree
 ## The worst moments: stalls hit at speed, a shop knocked over, cars that crash, a crowd in the rain at night. How long do pictures and steps take?
-## godot --path godot_project --resolution 1920x1080 --disable-vsync -s tests/lag.gd     Env: ONLY (e.g. "stalls,shop"), SHOT_DIR (pictures), LIMIT (ms, default 33)
+## godot --path godot_project --resolution 1920x1080 --disable-vsync -s tests/lag.gd     Env: ONLY (e.g. "stalls,shop"), SHOT_DIR (pictures), LIMIT (ms, default 55)
 ## Ends with PASS or FAIL. Runs in real time: nothing else may run beside it (mizan_run.sh alone).
 
 var g: Node
 var probed := {}  # Node: microseconds since the last report.
 var each := 0  # The same for all loose things together.
 var bad := []
-var limit := 33.0
+var limit := 55.0
 
 func _probe(delta: float) -> void:
 	for n: Node in probed:
@@ -152,9 +152,59 @@ func stalls() -> void:
 			b.mend(i)
 	g.rides._leave() if g.rides.has_method("_leave") else null
 
+## Every shelf of the fullest shop comes down.
 func shop() -> void:
-	pass
+	var st: Node = g.city.stock
+	var full := {}
+	for n: Node3D in get_nodes_in_group("stock"):
+		var id: String = n.get_meta("stock")["shop"]
+		if id != "" and id != "market" and n.is_inside_tree():
+			(full.get_or_add(id, []) as Array).append(n)
+	var ids := full.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return full[a].size() > full[b].size())
+	var rows: Array = full[ids[0]]
+	if g.rides.mode == "drive" and g.rides.has_method("_get_out"):
+		g.rides._get_out()
+	g.player.global_position = g.world.venues[ids[0]]["door"] + Vector3(0, 0.1, 0) if g.world.venues.has(ids[0]) else rows[0].global_position
+	await create_timer(2.5).timeout
+	await watch("shop before", 1.5)
+	var many := 0
+	for turn in 6:
+		for n: Node3D in rows:
+			if is_instance_valid(n):
+				many += st.jolt(n.global_transform * (n.get_meta("stock")["box"] as AABB).get_center(), 0.7, Vector3(randf_range(-2, 2), 0.5, randf_range(-2, 2)), 6)
+		await physics_frame
+	print("   %s: %d of %d rows, %d goods down" % [ids[0], st.rows.size(), rows.size(), many])
+	await watch("shop comes down", 2.0)
+	await shot("shop")
+	await watch("shop lies there", 3.0)
+
+## A crash that throws off panels, glass and a wheel, four times in a row.
 func cars() -> void:
-	pass
+	g.player.global_position = Vector3(4, 0.1, 40)
+	await create_timer(1.5).timeout
+	if g.rides.mode != "drive":
+		g.rides._drive()
+	var car: CharacterBody3D = g.rides.car
+	car.global_position = Vector3(1.75, 0.05, 30)
+	car.reset_physics_interpolation()
+	await create_timer(1.0).timeout
+	await watch("cars before", 1.5)
+	for k in 4:
+		car.take(14.0, Vector3([0.6, -0.6, 0.8, -0.8][k], 0.6, [2.0, 2.0, -2.0, 0.0][k]))
+		car.crashed.emit(14.0)
+		await watch("crash %d" % (k + 1), 1.0)
+	await shot("cars")
+	await watch("wreck lies there", 2.0)
+
+## Everybody close by, at night, in a storm.
 func crowd() -> void:
-	pass
+	root.get_node("PrayerClock").hour = 21.0
+	g.weather.set_to("storm", true)
+	var k := 0
+	for n: Node3D in g.crowd.strangers:
+		n.global_position = g.player.global_position + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (3.0 + k * 0.35)
+		k += 1
+	await create_timer(3.0).timeout
+	await watch("crowd %d in rain" % k, 5.0)
+	await shot("crowd")

@@ -4,7 +4,9 @@ extends Node3D
 
 const BEAT := 0.25  # Seconds from look to look at how far it has moved.
 const STILL := 0.03  # Metres that the fastest point may go in one of them.
-const LONGEST := 12.0  # Seconds. Then the folds are kept as soon as it no longer falls.
+const LONGEST := 4.0  # Seconds. Then the folds are kept as soon as it no longer falls.
+
+static var live := 0  # That are falling now. Each costs as much as twenty boards.
 
 var soft: SoftBody3D
 var age := 0.0
@@ -39,16 +41,22 @@ static func fall(parent: Node, mesh: Mesh, place: Transform3D, kilos: float, pus
 	c.linear_stiffness = 0.6
 	c.damping_coefficient = 0.06
 	c.drag_coefficient = 0.4
-	c.simulation_precision = 6
+	c.simulation_precision = 3
 	c.top_level = true
 	c.transform = place
 	it.add_child(c)
 	it.soft = c
+	live += 1
 	c.apply_central_impulse(push * c.total_mass)
 	return it
 
 func lies() -> bool:
 	return soft == null
+
+func _exit_tree() -> void:
+	if soft and is_queued_for_deletion():
+		live -= 1
+		soft = null
 
 func points() -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -121,4 +129,5 @@ func keep(at: PackedVector3Array) -> void:
 	kept.reset_physics_interpolation()
 	soft.queue_free()
 	soft = null
+	live -= 1
 	set_physics_process(false)
