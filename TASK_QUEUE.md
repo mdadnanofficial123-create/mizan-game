@@ -14,6 +14,7 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
    `final-set/.run/ship_1001d2d.txt`. If it is not on GitHub: mend what failed, `ship2.sh` again, `autopush.sh`. The user's copy is only updated while the game is closed there.
 2. Four unfinished jobs, each in `.claude/worktrees/agent-<id>`, branch `worktree-agent-<id>`; the last commits say what is unfinished. Not tested as a whole, not to be pushed as they are:
    a7114a8b01e10ea1e cloth, stall roofs, clothes, plants; a2834b6f1faf4f5c7 truck, bus door, phone, reading, drivers; a7b8302d558f31edd exact shapes of Blender assets, bot `contacts`; af554151028761a3c kitchen, home, loose things.
+   Wish of the user: a7114a8b (cloth, plants) and a2834b6f (vehicles, phone) go out first and whole; of a7b8302d (shapes) and af554151 (kitchen) the part that is finished and tested goes with them, the rest later.
    Finish one at a time, join it into `mechanics-fixes` (things.gd, fitted.gd, play.gd and tile.gd are changed in more than one), then `AGAIN=1 tests/solids.gd`, `tests/fit.gd`, pictures, full test, push. One push for each.
 3. Tests: one or two at a time (user). `MIZAN_FIRST=1` goes before all that wait. Windows need `--disable-vsync`, or they hardly move on while hidden.
 4. Open: blue-green picture at the corner -90, -196 looking 1.21 (glass before the camera, or a fault? take a picture from a few steps back); small faults in BUG_LOG.md; the user decides which lens effects are on at first (proposed: grain off).
