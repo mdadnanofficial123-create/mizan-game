@@ -605,10 +605,9 @@ func _fire_on(n: Node3D, half: float) -> Array:
 		if f[3] > 0.0:
 			fire.preprocess = 0.0
 			fire.emitting = false
-			get_tree().create_timer(f[3], false).timeout.connect(func() -> void:
-				if is_instance_valid(fire):
-					fire.emitting = true)
 		on.add_child(fire)
+		if f[3] > 0.0:  # Goes with the fire when that is put out before.
+			fire.create_tween().tween_callback(fire.set_emitting.bind(true)).set_delay(f[3])
 		out.append(fire)
 	var l := OmniLight3D.new()
 	l.light_color = Color("ff8a2a")
