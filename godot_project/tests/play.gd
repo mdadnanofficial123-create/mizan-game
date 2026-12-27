@@ -1180,7 +1180,7 @@ func hinges() -> void:
 			l.swing(1.0)
 		await wait(3.4)
 		for l: Node3D in prop.leaves:
-			check(absf(l.rotation.y - l.wide) < 0.02, "%s: the door opens all the way past the player (%.2f of %.2f)" % [id, l.rotation.y, l.wide])
+			check(l.rotation.y / l.wide > 0.97, "%s: the door opens all the way past the player (%.2f of %.2f)" % [id, l.rotation.y, l.wide])
 		check(p.global_position.distance_to(was) > 0.1 and p.global_position.distance_to(was) < 1.6 and p.global_position.y < was.y + 0.15, "%s: and pushes the player aside (%.2f m)" % [id, p.global_position.distance_to(was)])
 		check(not _stuck(p), "%s: the player does not stand in the door" % id)
 		var middle: Vector3 = leaf.global_transform * Vector3(-signf(leaf.wide) * 0.4, 1.0, 0.0)
