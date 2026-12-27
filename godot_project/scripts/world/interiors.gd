@@ -643,15 +643,24 @@ static func single(parent: Node3D, id: String, at: Transform3D, far := 24.0, loo
 
 ## Puts a loose thing on top of a table, a chest or any other piece, at `at` from its middle.
 static func on(piece_: Node3D, id: String, at: Vector2, yaw := 0.0, look := -1) -> MultiMeshInstance3D:
-	return single(piece_, id, Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, top_of(piece_), at.y)), 24.0, look)
+	return single(piece_, id, Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, top_of(piece_, at), at.y)), 24.0, look)
 
-static func top_of(piece_: Node3D) -> float:
-	var top := 0.0
-	for c: Node in piece_.get_children():
-		if c is MeshInstance3D:
-			top = maxf(top, (c.transform * Kit.bounds(c.mesh)).end.y)
-		elif c is Node3D and not c is CollisionObject3D and not c.has_meta("stock"):
-			top = maxf(top, c.position.y + top_of(c))
+## How high the piece is at that place: what one would touch from above, not its highest edge.
+static func top_of(piece_: Node3D, at := Vector2.ZERO) -> float:
+	return maxf(0.0, _touch(piece_, Transform3D(), at))
+
+static func _touch(n: Node3D, t: Transform3D, at: Vector2) -> float:
+	var top := -INF
+	for c: Node in n.get_children():
+		if c is CollisionObject3D or not c is Node3D or c.has_meta("stock"):
+			continue
+		var here: Transform3D = t * c.transform
+		if c is MeshInstance3D and c.mesh:
+			var back := here.affine_inverse()
+			var hit: Dictionary = Kit.real(c.mesh).generate_triangle_mesh().intersect_ray(back * Vector3(at.x, 4.0, at.y), (back.basis * Vector3.DOWN).normalized())
+			if not hit.is_empty():
+				top = maxf(top, (here * (hit["position"] as Vector3)).y)
+		top = maxf(top, _touch(c, here, at))
 	return top
 
 ## A picture on the wall: "hills", "sea", "flowers" or "stars". `p` is the middle of it, on the wall itself; it looks along `yaw`.

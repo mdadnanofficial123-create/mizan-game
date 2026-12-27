@@ -189,7 +189,7 @@ static func _kitchen(w: Node3D) -> void:
 	Furnish.put(w, "hoodModern", Vector3(-14.21, 1.75, -19.6), 0.0, 0.8, {}, false)
 	Interiors.on(run[4], "microwave", Vector2(0, -0.06), 0.0, 0)
 	Interiors.on(run[2], "toaster", Vector2(0.1, -0.12), 0.1, 0)
-	Interiors.single(w, "pots", Transform3D(Basis(), Vector3(-14.35, 0.03 + Interiors.top_of(run[0]) + 0.036, -19.5)))
+	Interiors.single(w, "pots", Transform3D(Basis(), Vector3(-14.35, 0.03 + Interiors.top_of(run[3], Vector2(-0.14, -0.08)), -19.5)))
 	for i in 3:
 		Interiors.on(run[0], "kitchen_jar", Vector2(-0.33 + i * 0.125, -0.2), i * 0.2, i)
 	Interiors.on(run[0], "cutting_board", Vector2(0.24, 0.05), 0.1)
@@ -202,7 +202,7 @@ static func _kitchen(w: Node3D) -> void:
 		Interiors.on(table, "plates", Vector2(x, -0.25))
 		Interiors.on(table, "mug", Vector2(x + 0.2, -0.12), x, 1)
 	Furnish.put(w, "trashcan", Vector3(-12.6, 0.03, -19.55), 0.0, 0.32)
-	Furnish.put(w, "plantSmall1", Vector3(-15.42, 0.03 + Interiors.top_of(run[2]), -19.66), 0.0, 0.16, {}, false)
+	Furnish.put(w, "plantSmall1", Vector3(-15.42, 0.03 + Interiors.top_of(run[2], Vector2(-0.28, -0.24)), -19.66), 0.0, 0.16, {}, false)
 	Interiors.on(Furnish.put(w, "sideTable", Vector3(-11.45, 0.03, -15.3), -PI / 2.0, 0.9, {}, true, 0.82), "radio", Vector2(0, -0.05))
 
 ## The toilet faces east, neither towards nor away from the qibla.
