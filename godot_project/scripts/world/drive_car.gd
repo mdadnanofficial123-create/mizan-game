@@ -297,6 +297,12 @@ func _physics_process(delta: float) -> void:
 				hit_at = get_slide_collision(0).get_position()
 				hit_at.y = maxf(hit_at.y, global_position.y + 0.55)
 				hit_on = get_slide_collision(0).get_collider()
+				# Touched in the middle of a step, it still rolled a part of the way. What is left of its speed along the wall tells the whole blow.
+				var square := get_slide_collision(0).get_normal().dot(flat.z)  # 1 or -1: head on. Near 0: along a wall.
+				var rest := speed * (1.0 - square * square)
+				if absf(rest) < absf(real) and not (hit_on is RigidBody3D and hit_on.mass < 25.0):
+					real = rest
+					force = absf(speed) - absf(real)
 			if hit_on is Node and hit_on.has_meta("edge"):  # Nothing that anybody can see: no crash.
 				force = 6.0
 				speed = 0.0

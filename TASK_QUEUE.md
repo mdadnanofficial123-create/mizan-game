@@ -15,34 +15,46 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 1. Built, 27 December: driving feel: slowing down without the accelerator, brake marks, exhaust smoke (physics, point 6)
 2. Built, 27 December: plane controls and slowing down in the air (physics, point 6). Not built: landing gear that folds and flaps one can see, both need parts in Blender
    Built with it: no key hints and no small comments on the screen
-3. Smoke and fire made in Blender
-4. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
-5. Health and stamina only, and running that obeys the bar (same section, point 4). Look at diagonal running here too: if it is only a turning fault in the code, mend it now
-6. A cleaner screen and better looking talks (same section as 3, point 5)
-7. Grass and plants under wheels and feet (physics, point 4)
-8. Realistic road cracks
-9. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
-10. Ragdoll
-11. Diagonal running and the other recorded movements (movement, all points)
-12. Real police with own vehicles, officers and uniforms, chases and arrests
-13. The rest of what is described below: animals, cargo ship and other big structures, doors, other physics
+3. Built, 27 December: smoke and fire made in Blender
+4. All vehicles alike, better drifting, drivers and people who do not all react the same way ("After a hit")
+5. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
+6. Health and stamina only, and running that obeys the bar (same section, point 4). Look at diagonal running here too: if it is only a turning fault in the code, mend it now
+7. A cleaner screen and better looking talks (same section as 3, point 5)
+8. Grass and plants under wheels and feet (physics, point 4)
+9. Realistic road cracks
+10. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
+11. Ragdoll
+12. Diagonal running and the other recorded movements (movement, all points)
+13. Real police with own vehicles, officers and uniforms, chases and arrests
+14. The rest of what is described below: animals, cargo ship and other big structures, doors, other physics
 
 Older wishes of the user, not placed yet; the user may move any of them up:
 
-14. Scenes instead of text: court, prison time, Jumu'ah with khutbah and a full crowd, reading the Qur'an and other books with the page readable, more short scenes
-15. Shops and looks: barber, clothing shop, mutton shop, real models for every fruit and thing one buys
-16. Gym with working equipment, fighting ring with boxing and grappling
-17. Climbing low fences and walls, resting and sleeping under trees and on benches
-18. Horse riding (needs the horse from "Animals"), sprint swimming, view from inside vehicles
-19. People who talk with each other and with the player on their own
-20. Voices, adhan and prayers in sound (adhan and Qur'an only as recordings of people, never a computer voice), listening through the city sound
-21. Lawns and far crops made lighter (branch `claude/plants-e94426`), clothes that show skin or cut through in movement
-22. The Mecca map, after a person of knowledge has looked at it
+15. Scenes instead of text: court, prison time, Jumu'ah with khutbah and a full crowd, reading the Qur'an and other books with the page readable, more short scenes
+16. Shops and looks: barber, clothing shop, mutton shop, real models for every fruit and thing one buys
+17. Gym with working equipment, fighting ring with boxing and grappling
+18. Climbing low fences and walls, resting and sleeping under trees and on benches
+19. Horse riding (needs the horse from "Animals"), sprint swimming, view from inside vehicles
+20. People who talk with each other and with the player on their own
+21. Voices, adhan and prayers in sound (adhan and Qur'an only as recordings of people, never a computer voice), listening through the city sound
+22. Lawns and far crops made lighter (branch `claude/plants-e94426`), clothes that show skin or cut through in movement
+23. The Mecca map, after a person of knowledge has looked at it
 Outside this order: the bigger world (rest of step 4 and on), which goes on when the user says so. Work, trade and factions come after it.
 
 The bigger world goes on when the user says so.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
+
+## After a hit (added by the user on 27 December)
+
+> Few things to look at. all cars and not only player cars should have smoke and brake marks and other things in them. I also checked few more things which we have to include, if we hit other vehicle with our vehicle the other vehicle stops and don't start back. We should have options like few of them starts back normally and try to avoid other should get aggresive and start ramming in us. Same goes with fighting, if we hit someone all other npcs react in the same way and starts fighting back, some of them should just run away. All hud and dialogue and interaction updates are either not pushed or not implemented correctly (if pushed). Vehicle drift is still not at its best, I don't see the brake marks or proper smoke (again these should be there for all vehicles including npcs) either they are not pushed or implemented correctly not sure
+
+The user said this while playing `2c8d053` or older: brake marks, exhaust and the cleaner screen were built but not yet pushed.
+
+1. Brake marks, tyre smoke, exhaust, damage smoke and fire on every vehicle, also those in traffic. Exhaust is there for near traffic already.
+2. Drifting: the back slides out under hand brake and power and can be held with steering; tyre smoke and curved marks with it.
+3. A driver who was hit waits a moment, then: most drive on and keep away from the player, some get out or sound the horn, a few chase and ram. Nobody stands in the road for good.
+4. People who are struck or see it differ by character: some run away, some call for help, some fight back. Children always run and are never hurt.
 
 ## The world never stops: questions, police, screen and one energy (added by the user on 27 December)
 

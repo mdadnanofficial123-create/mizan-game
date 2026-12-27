@@ -1509,6 +1509,12 @@ func wheels() -> void:
 	car.state["dents"] = 90.0
 	await wait(1.0)
 	load("res://scripts/options.gd").flags["mortal"] = false
+	var Smoke: GDScript = load("res://scripts/world/smoke.gd")
+	var burns: Dictionary = g.city.wreck.known[car]
+	g.city.wreck._show(car, burns, 3)
+	check(burns["smoke"].mesh.material == Smoke.look("puff") and burns["fire"].mesh.material == Smoke.look("fire") and burns["light"] != null, "a burning car has the smoke and flames made in Blender, and their light")
+	g.city.wreck._show(car, burns, 0)
+	check(burns["smoke"] == null and burns["fire"] == null and burns["light"] == null, "and nothing of it stays when it is out")
 	g.city.wreck._burst(car, g.city.wreck.known[car])
 	wall.queue_free()
 	await wait(6.0)

@@ -2,6 +2,9 @@ extends Node
 ## Vehicles that break: the body crumples where it was hit, a hurt engine smokes, and a wreck can burn.
 ## Smoke first, then black smoke, then fire. There is always time to get out and to use the extinguisher.
 
+const Smoke := preload("res://scripts/world/smoke.gd")
+const FLICKER := preload("res://scripts/world/firelight.gd")
+const SMALL := 0.25  # Sparks, splinters and drops below this size stay simple.
 const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
 const BURN := 13.0
@@ -246,6 +249,24 @@ func _cloud(color: Color, amount: int, size: float, life: float, rise: float, gl
 	p.initial_velocity_max = rise * 1.2
 	p.angular_velocity_min = -60
 	p.angular_velocity_max = 60
+	var curve := Curve.new()
+	curve.max_value = 2.2
+	if size >= SMALL:
+		Smoke.dress(p, "fire" if glow else "puff", size)
+		p.angular_velocity_min = -14
+		p.angular_velocity_max = 14
+		curve.add_point(Vector2(0, 0.45))
+		curve.add_point(Vector2(1, 2.0))
+		p.scale_amount_curve = curve
+		p.scale_amount_min = 0.75
+		p.scale_amount_max = 1.25
+		var thin := Gradient.new()
+		thin.set_color(0, Color(color, 0.0))
+		thin.add_point(0.08, color)
+		thin.add_point(0.55, Color(color, color.a * 0.8))
+		thin.set_color(thin.get_point_count() - 1, Color(color.lightened(0.15), 0.0))
+		p.color_ramp = thin
+		return p
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
 	var m := StandardMaterial3D.new()
@@ -259,10 +280,8 @@ func _cloud(color: Color, amount: int, size: float, life: float, rise: float, gl
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	q.material = m
 	p.mesh = q
-	var curve := Curve.new()
 	curve.add_point(Vector2(0, 0.35 if not glow else 0.9))
 	curve.add_point(Vector2(1, 1.8 if not glow else 0.15))
-	curve.max_value = 2.0
 	p.scale_amount_curve = curve
 	var g := Gradient.new()
 	g.set_color(0, Color(color, 0.0 if not glow else 0.9))
@@ -299,11 +318,57 @@ func _puff(at: Vector3, color: Color, amount: int, life: float, speed: float, si
 	get_tree().create_timer(life + 0.4, false).timeout.connect(p.queue_free)
 	return p
 
+## Fire that burns on and on over a patch of this size, from flames of this height.
+func flames(tall: float, amount: int, patch: Vector3) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	Smoke.dress(p, "fire", tall)
+	p.amount = amount
+	p.lifetime = 1.8
+	p.lifetime_randomness = 0.3
+	p.preprocess = 1.8
+	p.anim_speed_min = 0.65
+	p.anim_speed_max = 0.85
+	p.local_coords = true
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = patch
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.15
+	var g := Gradient.new()
+	g.set_color(0, Color(0.09, 0.08, 0.075, 0.0))
+	g.add_point(0.2, Color(0.09, 0.08, 0.075, 0.55))
+	g.add_point(0.7, Color(0.09, 0.08, 0.075, 0.55))
+	g.set_color(g.get_point_count() - 1, Color(0.09, 0.08, 0.075, 0.0))
+	p.color_ramp = g
+	return p
+
+## The fireball of an explosion with the black cloud it turns into, and what is thrown about.
+func _fireball(at: Vector3, reach: float) -> void:
+	var p := _puff(at + Vector3(0, reach * 0.1, 0), Color(0.06, 0.055, 0.05, 1.0), 7, 4.2, reach * 0.16, reach * 0.85)
+	Smoke.dress(p, "blast", reach * 0.85)
+	p.emission_sphere_radius = reach * 0.13
+	p.gravity = Vector3(0.3, 0.5, 0.1)
+	p.damping_min = 0.5
+	p.damping_max = 0.9
+	p.scale_amount_min = 0.6
+	_puff(at, Color(0.09, 0.082, 0.075, 0.95), 14, 5.0, reach * 0.2, reach * 0.34)
+	var sparks := _puff(at, Color("ffb050"), 40, 1.2, reach * 1.1, 0.06)
+	sparks.gravity = Vector3(0, -9, 0)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ff9a3c")
+	l.omni_range = reach * 2.2
+	l.light_energy = 9.0
+	game.add_child(l)
+	l.global_position = at + Vector3(0, reach * 0.25, 0)
+	var t := l.create_tween()
+	t.tween_property(l, "light_energy", 0.0, 0.9).set_ease(Tween.EASE_OUT)
+	t.tween_callback(l.queue_free)
+
 func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
 	if s == 0:
 		return null
 	var nose := Vector3(0, 0.95, half * 0.68)
-	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.30), Color(0.22, 0.21, 0.2, 0.5), Color(0.10, 0.09, 0.09, 0.72)][s - 1], [14, 26, 44][s - 1], [0.5, 0.75, 1.1][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
+	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.5), Color(0.13, 0.125, 0.12, 0.95), Color(0.045, 0.042, 0.04, 1.0)][s - 1], [10, 18, 26][s - 1], [0.7, 1.15, 1.8][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
 	smoke.position = nose
 	c.add_child(smoke)
 	return smoke
@@ -318,15 +383,15 @@ func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	var nose := Vector3(0, 0.95, float(c.spec["half"]) * 0.68)
 	k["smoke"] = _smoke(c, s, float(c.spec["half"]))
 	if s == 3:
-		var fire := _cloud(Color(1.0, 0.55, 0.12, 0.85), 46, 0.62, 0.62, 1.9, true)
-		fire.position = nose
-		fire.emission_sphere_radius = 0.5
+		var fire := flames(1.5, 7, Vector3(0.6, 0.02, 0.5))
+		fire.position = nose - Vector3(0, 0.12, 0)
 		c.add_child(fire)
 		k["fire"] = fire
 		var l := OmniLight3D.new()
 		l.light_color = Color("ff8a2a")
 		l.omni_range = 9.0
 		l.position = nose + Vector3(0, 0.8, 0)
+		l.set_script(FLICKER)
 		c.add_child(l)
 		k["light"] = l
 	elif s == 1 and game.rides.car == c and game.rides.mode == "drive":
@@ -378,8 +443,7 @@ func _put_out() -> void:
 
 ## A great fire at one place, for what is not a car.
 func blast(at: Vector3, reach: float, inside := false) -> void:
-	_puff(at, Color(1.0, 0.6, 0.15, 0.95), 80, 0.9, reach * 0.8, reach * 0.24)
-	_puff(at, Color(0.1, 0.09, 0.09, 0.8), 80, 4.0, reach * 0.45, reach * 0.3)
+	_fireball(at, reach)
 	game.sound.play("crash", null, 5.0, 0.6)
 	game.sound.play("thunder", null, -3.0, 1.3)
 	_push(at, reach, inside)
@@ -412,8 +476,7 @@ func fling(n: Node3D, push: Vector3, amount: float, how: String) -> void:
 ## The tank goes. People near it are thrown back.
 func _burst(c: CharacterBody3D, k: Dictionary) -> void:
 	var at := c.global_position + Vector3(0, 0.9, 0)
-	_puff(at, Color(1.0, 0.6, 0.15, 0.95), 60, 0.7, 6.0, 1.5)
-	_puff(at, Color(0.1, 0.09, 0.09, 0.8), 60, 3.0, 3.2, 1.9)
+	_fireball(at, 7.5)
 	game.sound.play("crash", null, 5.0, 0.6)
 	game.sound.play("thunder", null, -3.0, 1.3)
 	var inside: bool = game.rides.mode == "drive" and game.rides.car == c

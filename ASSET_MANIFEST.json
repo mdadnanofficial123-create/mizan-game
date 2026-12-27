@@ -499,5 +499,16 @@
     "id": "map",
     "export_path": "godot_project/assets/ready/map/{land,land_near,signs}.webp",
     "notes": "Painted land of the island and the signs of its places, for the maps in the game. Made with tools/world/draw_map.py. Own work"
+  },
+  {
+    "id": "smoke_and_fire",
+    "blender_name": "none, fluid simulation",
+    "export_path": "godot_project/assets/textures/fx/*.png",
+    "dimensions_m": [
+      0,
+      0,
+      0
+    ],
+    "notes": "puff, fire and blast, two sheets each. Made with tools/blender/smoke.py. Own work"
   }
 ]

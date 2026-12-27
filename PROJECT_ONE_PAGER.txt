@@ -51,6 +51,8 @@ BIGGER WORLD (map approved, steps in BIGGER_WORLD_PLAN.md)
 [x] 1. Roads as curves  [x] 2. Tiles that load  [x] 3. New map  [ ] 4-10. Districts, countryside, desert, coast, lines
 One can walk, drive or take bus line 7 out of the city into Crescent Heights. Its houses cannot be entered yet and it has no shops or people of its own:
 that is step 4, approved on 27 December. It was begun and is paused at the user's wish: first quick wins from TASK_QUEUE.md, one after the other.
+Quick win 3, smoke and fire: worked out in Blender as moving pictures that the sun, lamps and the fire itself light; on hurt and burning cars,
+explosions, planes and exhaust. A fire near by costs about 0.3 ms a picture. A crash now always counts in full (it could be felt at half its force).
 Quick win 2, planes and screen: the throttle stays where it is set, air brake, flaps, rudder, easy or full flying (settings); no key hints and no small
 comments on the screen, Esc closes the map. Seen in pictures and tested by bots. Folding landing gear and flaps one can see need parts in Blender.
 Quick win 1, driving feel: vehicles slow down by themselves off the accelerator, hard braking and sliding leave tyre marks (tracks on soft ground), engines smoke from the exhaust.

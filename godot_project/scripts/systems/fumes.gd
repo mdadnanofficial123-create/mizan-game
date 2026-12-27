@@ -2,6 +2,7 @@ extends Node
 ## What comes out of the exhausts: thin when an engine idles, a puff when it starts or pulls away, blue and thick from a worn one,
 ## darker from heavy ones, and whiter in the cool of the morning. Only the vehicles close to the eye have any, never more than MOST.
 
+const Smoke := preload("res://scripts/world/smoke.gd")
 const Car := preload("res://scripts/world/car.gd")
 const MOST := 8
 const NEAR := 42.0
@@ -14,7 +15,6 @@ var look := 0.0
 var since := 0.0  # Seconds since the player's engine was started.
 var before := {}  # vehicle: speed, to see who pulls away
 
-static var _mesh: QuadMesh
 
 func _ready() -> void:
 	for i in MOST:
@@ -31,7 +31,11 @@ func _ready() -> void:
 		p.angle_max = 360.0
 		p.angular_velocity_min = -40.0
 		p.angular_velocity_max = 40.0
-		p.mesh = _quad()
+		Smoke.dress(p, "wisp", 0.24)
+		p.anim_offset_min = 0.3  # Never the round ball it begins with.
+		p.anim_offset_max = 0.45
+		p.anim_speed_min = 0.5
+		p.anim_speed_max = 0.55
 		var grow := Curve.new()
 		grow.max_value = 6.0
 		grow.add_point(Vector2(0, 0.6))
@@ -49,34 +53,6 @@ func _ready() -> void:
 		add_child(p)
 		pool.append(p)
 		takes.append([])
-
-## A ragged wisp instead of a round ball, so that many of them run together into one cloud.
-static func _wisp() -> Texture2D:
-	var n := FastNoiseLite.new()
-	n.seed = 7
-	n.frequency = 0.045
-	n.fractal_octaves = 3
-	var im := Image.create(64, 64, true, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var far := Vector2(x - 31.5, y - 31.5).length() / 31.5
-			var soft := pow(clampf(1.0 - far, 0.0, 1.0), 1.6)
-			im.set_pixel(x, y, Color(1, 1, 1, clampf(soft * (0.75 + 1.1 * n.get_noise_2d(x, y)), 0.0, 1.0)))
-	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
-
-static func _quad() -> QuadMesh:
-	if _mesh == null:
-		_mesh = QuadMesh.new()
-		_mesh.size = Vector2.ONE * 0.26
-		var m := StandardMaterial3D.new()
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_texture = _wisp()
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_mesh.material = m
-	return _mesh
 
 func _physics_process(delta: float) -> void:
 	var own: CharacterBody3D = game.rides.car if game.rides.mode == "drive" else null
@@ -155,7 +131,7 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 		var worn := clampf((70.0 - float(n.state.get("engine", 100.0))) / 60.0, 0.0, 1.0)
 		thick += 0.3 * worn
 		tint = tint.lerp(Color("6f7683"), worn * 0.8)
-	p.color = Color(tint, minf(thick, 0.7))
+	p.color = Color(tint, minf(thick * 0.42, 0.3))
 	p.initial_velocity_min = 0.7 + 1.3 * gains
 	p.initial_velocity_max = 1.2 + 2.2 * gains
 	p.emitting = true
