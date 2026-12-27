@@ -40,6 +40,14 @@ The user's words: the animations "are not even proper like the person is doing s
 5. Falling and parachute: one falls out of a plane or from a height with real air drag; a key opens the parachute; it steers and lands; without it the fall hurts as in reality.
 6. Flying with real lift, stall, weight and wind; the same check for boats, two-wheelers, trains, heavy vehicles.
 7. Collisions: blows, weapons and vehicles touch exactly where the picture shows it. "accurate to perfection"
+8. Fighting (user, 27 December, after the seven above asked for "the same animation and realism in fighting"): recorded punches, kicks, blocks and reactions;
+   the blow lands where the picture shows it and moves the body part it hits (ragdoll takes over when somebody is knocked down); it is felt: weight, sound, a short halt, stagger.
+   More options: light and heavy blows, combinations, dodge, counter, grabs, throws and slams, onto the ground and onto or with things. Anything near can be used as a weapon, and each has its own way of swinging.
+   Stays as it is: children cannot be hurt, striking without cause is a wrong, calming down and walking away always work.
+   Weapons and things to hold (stick, umbrella, bat, pan, pipe, bottle, spade, plank, torch, rod) are still built in code. LATER, own task: make them in Blender, and more things to pick up and throw.
+9. Cars (user, 27 December): breaking the window to open the door, with a real movement; better small games for the lock and for starting it without a key (in the game only: signs and timing, no real instructions).
+10. Real people in vehicles in place of the dummy: same people as in the street, with clothes and faces, hands on the wheel, sitting right in every kind of vehicle; simple versions far away, so that it stays fast.
+    Belongs with 2 (getting in and out, dragging out), because the one who is dragged out has to be the one who sat there.
 Then breakable parts for everything (below), 11 ragdoll, 12 and on.
 
 ## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)
