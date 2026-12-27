@@ -33,10 +33,10 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 27 December 2026
 
-**On GitHub:** `e4e3d58` at the time of writing (goods, stall, diagonal running). The next version, `86a62ec`, was in its full test when this was written.
-Look with `git fetch; git log --oneline -3 origin/main`. If `86a62ec` or something newer is there, it passed and is pushed.
+**On GitHub:** `e4e3d58` (goods, stall, diagonal running) when this was written. The crash version `86a62ec` was held back by its full test (57 of 58 bots): a broken plank sank through the ground.
+That is mended in the commit that brought this file. If `git log origin/main` shows this file, that version passed its full test and is pushed.
 
-**In `86a62ec` (branch `final-set`), the crash version:**
+**The crash version (branch `final-set`):**
 
 - Heavy things are pushed and pulled as in Mixamo recordings, with both hands on them.
 - Damage goes by what is hit: walls most, vehicles by weight, breakables little, people next to none; the person gets the injury.
@@ -49,6 +49,10 @@ Look with `git fetch; git log --oneline -3 origin/main`. If `86a62ec` or somethi
   so stepping from key to key goes round in a circle. **Rule: never loop directly over a Dictionary with nodes as keys; loop over `.keys()` and throw freed ones out.** Mended in `wreck.gd` for `known` and `others`.
   Tests `smash_car, smash_truck, smash_motorbike, smash_tuktuk, smash_sport, smash_bus`, `smash`, `tempers` guard all this.
 
+- **Things that fall:** `scripts/systems/footing.gd` looks back on the way of every awake thing; what passed a floor or wall between two steps is set down on the side it came from (at most three times in 4 seconds, or wedged things tremble).
+  What fell stays until the morning; beyond 160 goods or 140 broken pieces some go that are far away or out of sight. Bot `resting`.
+- **Cloth, leaves, grass:** the shaders took time times strength of the wind, so everything jumped with every change of the wind, worse the longer one played. They now follow `wind_way`, the strength added up (`nature.gd`). **Rule: never multiply TIME by something that changes.**
+
 **In `mechanics-fixes` (commit `e233171` and later), UNFINISHED, not on GitHub, not tested as a whole:**
 
 | Part | State | Files |
@@ -59,14 +63,10 @@ Look with `git fetch; git log --oneline -3 origin/main`. If `86a62ec` or somethi
 
 ## 4. What to do next, in this order
 
-1. See that `86a62ec` is pushed (section 6). If its test failed, mend what it names, commit in `final-set`, start again. Then a short note to the user: version number, what it adds, what is held for the next push.
-2. In `mechanics-fixes`: `git merge final-set`, so that the mended crash code is there too.
-3. **Loose things (user, first after the push).** "few goes below the floor and vanishes and few vanishes even before falling ... things that fell properly should stay there for us to pick up".
-   Vanishing is allowed only before the fall, only where memory needs it, few and hardly to be seen. The user suspects the solid shapes: incomplete or put on wrongly. Not traced yet. Where to look:
-   `scripts/systems/stock.gd` (`wake` makes the body; `_tidy` removes the oldest when there are more than `MOST` and all after `BACK` seconds beyond 45 m, also what has fallen properly: that is against the wish; `morning` puts all back),
-   `scripts/world/loose.gd` (`good`, shape and mass), `continuous_cd` for small fast things, floors of rooms, stalls and pavements (is there a solid floor below, how thick is it), layers and masks,
-   and whether a body starts inside a shelf and is pushed down through it. Do: a bot that knocks down every kind of good in shops, at stalls, in homes and by the road, waits, and checks that each lies on what is seen and is still there and can be picked up.
-4. **Cloth of the stalls glitches too much**, "and maybe other cloths too": calm it. `breakage.gd` (torn cloth, `cloths`, at most 6), `assets/shaders` for the swaying of roofs, skirts, blinds, washing, flags; clothes of people. The roof of a stall lets one through.
+1. See that this version is pushed (section 6). If its test failed, mend what it names, commit in `final-set`, start again. Then a short note to the user: version number, what it adds, what is held for the next push.
+2. In `mechanics-fixes`: `git merge final-set`.
+3. Loose things, what is left: the user plays it and says whether anything still sinks or vanishes; the bot covers goods, not yet things in homes and offices, vehicles driving over things, or a person standing on them.
+4. Cloth, what is left: torn cloth that falls (`_drape` in `breakage.gd`, a soft body, at most 6; the oldest vanishes in sight) was not looked at; clothes of people in movement; the roof of a stall lets one through.
 5. Finish the three parts of the table in section 3. Pictures with `tools/run/pictures/drop.gd` and `cup.gd` (its camera uses places local to the house as if they were in the world: take the global place of the door).
    New shapes: `AGAIN=1 -s tests/solids.gd` with a window (about 80 s), then `tests/fit.gd` headless. Haze, blur, grain, bloom: a picture with each switch on and off, and the speed test.
 6. Broken pieces get the shape of the piece instead of a box: `_fling_part` in `wreck.gd`, `_loose` in `breakage.gd`.
@@ -131,7 +131,7 @@ With every step the project files are brought up to date in the same commit (rul
 
 | Branch | Last commit | What it holds |
 |---|---|---|
-| `mechanics-fixes` | `e233171`+ | section 3, the current work |
+| `mechanics-fixes` | see `git log` | section 3, the current work |
 | `claude/bigger-world-82e614` | `0d22a3f` | step 4 of the bigger world: first street of Crescent Heights. Paused by the user, last loading change not tested |
 | `claude/recorded-motion-265847` | `fb88bbd` | knee fix in `rig.gd`, not tested, do not merge |
 | `claude/physics-mechanics-542ede` | `9febf7c` | wind and wake; the content was merged to main later, compare before use |
@@ -142,7 +142,7 @@ With every step the project files are brought up to date in the same commit (rul
 
 ## 9. Known faults
 
-- Stall roofs let one through; stall cloth glitches; loose things sink or vanish (section 4).
+- Stall roofs let one through; torn cloth was not checked for trembling (section 4).
 - Stutters of 50 to 85 ms when something breaks for the first time. About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
 - New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.
 - Truck: the person jumps a little after getting out. Bus: the driver appears in the seat. Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.

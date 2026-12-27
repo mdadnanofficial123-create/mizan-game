@@ -58,6 +58,7 @@ All paths are inside `godot_project/`.
 | Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director`, `body`, `harm`, `impact`, `wreck`, `meals`, `gym`, `homes`, `trains`, `flights`, `boats`, `arms`, `grapple`, `theft`, `breakage`. Each is a module of its own |
 | Encounters | `data/encounters.json`, `scripts/systems/director.gd` |
 | People talking with each other, questions to strangers | `data/talk.json`, `scripts/systems/banter.gd`; shown by `overhear` in `scripts/hud.gd` as "Name: words" |
+| What falls stays above the ground, and which things may go when there are too many | `scripts/systems/footing.gd`; bot `resting` |
 | Cutting things into pieces | `scripts/world/shards.gd` (planes through the place of the blow; runs on a second thread), used by `_wreckage` in `scripts/systems/breakage.gd` |
 | Rolling over | `TIPS` and `_tip` in `scripts/world/drive_car.gd`; bots `rolls` and `banter` in `tests/play.gd` |
 | Homes, friends, rumours | `scripts/systems/folk.gd` |
