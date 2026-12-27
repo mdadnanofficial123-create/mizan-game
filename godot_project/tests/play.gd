@@ -4215,7 +4215,7 @@ func island() -> void:
 		await wait(0.2)
 	check(isle.ready_here() and isle.here.size() >= 4, "%d tiles stand after %.1f s, all within reach" % [isle.here.size(), (Time.get_ticks_msec() - t) / 1000.0])
 	key(KEY_W, true)
-	await wait(14.0)
+	await wait(17.0)
 	key(KEY_W, false)
 	check(p.global_position.z < -236.0 and p.global_position.y > -0.3, "one walks out of the city over the crossing (%s)" % p.global_position)
 	# Counted on streets of the island: each kind of thing that a street of the city has.

@@ -9,6 +9,7 @@ const Ribbons := preload("res://scripts/bigger/ribbons.gd")
 
 ## Stands in for the world: it only has to put up the poles of the lights.
 class Town extends Node3D:
+	var street := []
 	func frail(_kind: String, t: Transform3D, _size: Vector3, _mid: Vector3, make: Callable, up: Node) -> Dictionary:
 		var n := Node3D.new()
 		n.transform = t

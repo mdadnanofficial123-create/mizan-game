@@ -21,6 +21,12 @@ func setup() -> void:
 func wanted(p: Array) -> bool:
 	return p[1] < FROM
 
+## The first row of tiles reaches into the city. Only what lies beyond the ring line counts.
+func gap(k: Vector2i, p: Vector3) -> float:
+	var box := Rect2(Vector2(k) * ribbons.tile, Vector2.ONE * ribbons.tile)
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(q.clamp(box.position, Vector2(box.end.x, minf(box.end.y, FROM))))
+
 func _mine(k: Vector2i) -> bool:
 	return (k.y + 0.5) * ribbons.tile < FROM + 40.0
 
