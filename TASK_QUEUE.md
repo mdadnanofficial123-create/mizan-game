@@ -56,7 +56,10 @@ The user said this while playing `2c8d053` or older: brake marks, exhaust and th
 3. A driver who was hit waits a moment, then: most drive on and keep away from the player, some get out or sound the horn, a few chase and ram. Nobody stands in the road for good.
 4. People who are struck or see it differ by character: some run away, some call for help, some fight back. Children always run and are never hurt.
 
-Added by the user on 27 December: "while driving all npcs vehicles follow a very specific pattern, we should have a bit randomness not all drivers are very good, also when they see player car coming they should try to go to other lane give way, some time try to overtake, give it a real world type feel". Built: every driver has habits (speed, distance, how straight), gives way to the player from behind, and goes round slow or standing vehicles. Not built: flames on traffic vehicles (they smoke and limp), and witnesses who run away.
+Added by the user on 27 December: "while driving all npcs vehicles follow a very specific pattern, we should have a bit randomness not all drivers are very good, also when they see player car coming they should try to go to other lane give way, some time try to overtake, give it a real world type feel". Built: every driver has habits (speed, distance, how straight), gives way to the player from behind, and goes round slow or standing vehicles. Not built: witnesses who run away.
+
+Also added on 27 December: "flames on other cars should also come if they are damaged a lot, like first few crashes should deform vehicle, then after some more crash smoke starts coming then flame catches then after some time it bursts" and "I mean all vehicles too". Built for every kind, driven, in traffic or parked: dents, grey smoke, black smoke, flames, explosion after 13 seconds. The people in a burning vehicle in traffic get out and run.
+"Smoke from car are coming our constantly in the same proportion ... Think about how real vehicles exhaust smoke looks". Built: a warm engine shows nothing; vapour in cool air until it is warm, one burst under a hard push, dark from heavy vehicles, haze from old ones. Damage smoke comes in gusts and thickens with the damage.
 
 ## The world never stops: questions, police, screen and one energy (added by the user on 27 December)
 

@@ -96,10 +96,10 @@ func _physics_process(delta: float) -> void:
 		rest_for = 0.4
 	elif rest_for <= 0.0:
 		stamina = minf(1.0, stamina + delta / (8.0 if moving < 0.3 else 12.0) * (1.4 if rested or not p.seat.is_empty() else 1.0))
-	if stamina <= 0.0 and not p.winded and game.sport.phase == "":
+	if stamina <= 0.0 and not p.winded and not game.sport.racing:
 		p.winded = true
 		game.sound.play("breath")
-	elif p.winded and stamina > 0.2 and game.sport.phase == "":
+	elif p.winded and stamina > 0.2 and not game.sport.racing:
 		p.winded = false
 	# Wounds close slowly, and faster on a seat.
 	var hours := delta / PrayerClock.seconds_per_hour * PrayerClock.pace if PrayerClock.running else 0.0

@@ -79,6 +79,8 @@ func _physics_process(delta: float) -> void:
 				if d < best:
 					best = d
 					near = {"parked": w, "node": w["node"], "kind": w["kind"]}
+	if not near.is_empty() and game.city.wreck.lost(near["node"]):
+		near = {}
 	# Never in the way of one's own car.
 	if game.rides.car.global_position.distance_to(at) < best:
 		near = {}

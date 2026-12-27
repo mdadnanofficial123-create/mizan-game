@@ -27,7 +27,7 @@ func start() -> void:
 
 ## The player has driven into a vehicle in traffic.
 func struck(c: Dictionary, force: float) -> void:
-	if c.has("chase"):
+	if c.has("chase") or c.has("wreck"):
 		return
 	c["struck"] = int(c.get("struck", 0)) + 1
 	c["dwell"] = maxf(float(c["dwell"]), rng.randf_range(1.4, 3.0) + force * 0.08)
@@ -38,6 +38,13 @@ func struck(c: Dictionary, force: float) -> void:
 	if c["mood"] == "angry":
 		c["dwell"] = 1.3
 		game.world.traffic.hooted.emit(c["node"].position)
+
+## This driver has had enough: the vehicle burns, and stays where it stands.
+func calm(c: Dictionary) -> void:
+	chasing.erase(c)
+	c.erase("mood")
+	if c.has("chase"):  # The mark stays, so that nothing pulls the wreck back into its lane.
+		c["chase"]["v"] = 0.0
 
 func _physics_process(delta: float) -> void:
 	if game == null or not GameState.explore:
@@ -263,19 +270,20 @@ func of(n: Node3D) -> String:
 	return "fight" if h < 42 else ("call" if h < 60 else "run")
 
 ## Away from the player, by the pavements, and out of breath after a while.
-func run(n: Node3D, help := false) -> void:
+func run(n: Node3D, help := false, away := Vector3.INF) -> void:
 	if n.has_meta("down") or n.has_meta("dead") or n.has_meta("dying"):
 		return
 	n.busy = false
 	n.rest_pose = ""
 	n.anim.speed_scale = 1.0
 	var line: Array = ["Help! Somebody call the police!", "Stop them! Did you all see that?"] if help else ["Leave me alone!", "I want no trouble!", "Fear Allah!", "Get away from me!"]
-	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), line.pick_random()], 3.0)
+	if away == Vector3.INF:
+		game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), line.pick_random()], 3.0)
 	if not n.has_meta("calm_pace"):
 		n.set_meta("calm_pace", n.pace)
 	n.pace = 4.3 * n.tall / 1.75
 	var paths: RefCounted = game.crowd.paths
-	var from: Vector3 = game.player.global_position
+	var from: Vector3 = game.player.global_position if away == Vector3.INF else away
 	var here: int = paths.nearest(n.position)
 	var best := here
 	var most := -INF

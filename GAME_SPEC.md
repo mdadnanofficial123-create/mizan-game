@@ -107,6 +107,7 @@ All paths are inside `godot_project/`.
 | A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `goods.gd` |
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
+| Damage stages of all vehicles (dents, smoke from 48, black from 78, flames from 92, explosion), exhaust | `scripts/systems/wreck.gd` (`_catch_fire`, `_burst_other` for traffic and parked ones), `scripts/world/gusts.gd`, `scripts/systems/fumes.gd` |
 | Drivers and people who were hit: drive on, ram, run, fight or call | `scripts/systems/nerve.gd`; habits, giving way and overtaking in `scripts/world/traffic.gd` |
 | Furniture of special rooms, goods on shelves | `scripts/world/interiors.gd`, called by `rooms.gd` |
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |

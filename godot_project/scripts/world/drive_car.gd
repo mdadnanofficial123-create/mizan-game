@@ -167,7 +167,7 @@ func take(force: float, at: Vector3) -> void:
 	spin = clampf(spin + at.x / float(spec["wide"]) * signf(at.z) * force * 0.05, -0.9, 0.9)
 	if state.is_empty():
 		return
-	state["dents"] = minf(100.0, float(state["dents"]) + force * 1.4)
+	state["dents"] = minf(100.0, float(state["dents"]) + minf(force * 2.2, 34.0))  # Never from whole to burning in one blow.
 	var half: float = spec["half"]
 	var hurt := {"engine": 0.4, "steering": 0.4}
 	if at.z > half * 0.5:

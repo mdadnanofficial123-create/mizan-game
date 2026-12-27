@@ -398,10 +398,19 @@ func dialogue() -> void:
 	await tap(KEY_2)
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
-	# In the open city nobody is held: walking on is an answer as well, and so is waiting too long.
-	var explore: bool = gs.explore
+
+func quiet() -> Node:
+	var g := current_scene
+	await settle()
+	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
+	clock.running = false
+	clock.hour = 6.9
+	return g
+
+## In the open city nobody is held: walking on is an answer as well, and so is waiting too long.
+func free_talk() -> void:
+	var got := [-1]
 	var p: CharacterBody3D = current_scene.player
-	gs.explore = true
 	got[0] = -1
 	var street := func(secs: float) -> void: got[0] = await popup.ask("Test", "Pick one.", ["First", "Second"], popup.LAST, secs)
 	street.call(0.0)
@@ -421,15 +430,6 @@ func dialogue() -> void:
 	street.call(1.0)
 	await wait(1.6)
 	check(got[0] == 1 and not popup.visible, "waiting too long is an answer")
-	gs.explore = explore
-
-func quiet() -> Node:
-	var g := current_scene
-	await settle()
-	g.missions.process_mode = Node.PROCESS_MODE_DISABLED
-	clock.running = false
-	clock.hour = 6.9
-	return g
 
 ## Presses E until the choice opens, then picks the answer with this text.
 func pick(text: String) -> void:
@@ -2518,6 +2518,46 @@ func tempers() -> void:
 		if not g.actions.is_child(n):
 			kinds[nerve.of(n)] = int(kinds.get(nerve.of(n), 0)) + 1
 	check(kinds.size() == 3, "the city has all kinds of people (%s)" % str(kinds))
+	# Every vehicle goes the same way: dents, smoke, black smoke, flames, explosion.
+	load("res://scripts/options.gd").flags["mortal"] = false
+	if g.rides.mode == "drive":
+		g.rides._stop_driving()
+	g.world.traffic.set_process(true)
+	var w: Node = g.city.wreck
+	var road: Node3D = g.world.traffic
+	var legs: Array = road.BUS_ROUTE
+	for i in 7:
+		var kind: String = ["bus", "car", "van", "truck", "pickup", "sport", "tuktuk"][i]
+		road.add_car(kind, Color("4f7a8c"), legs[i], legs[i + 1], 6.0)
+	var some := {}
+	for z: Dictionary in g.world.traffic.cars:
+		if not z.has("chase") and not some.has(z["kind"]):
+			some[z["kind"]] = [z["node"], z, z["kind"]]
+	var still: Dictionary = g.world.parked_cars[0]
+	some["parked"] = [still["node"], {}, still["kind"]]
+	var seen := {}
+	for k: String in some:
+		var v: Array = some[k]
+		seen[k] = [Vector3(v[0].global_position)]
+		g.player.global_position = Vector3(v[0].global_position) + Vector3(0, 0.1, 20)
+		for blow in 3:
+			w.dent(v[0], v[1], Vector3(0, 0.7, 1.5), 12.0, v[2])
+			w._mind_others(0.01)
+			seen[k].append(w.others[v[0]]["stage"])
+	check(some.size() == 8 and seen.values().all(func(a: Array) -> bool: return a.slice(1) == [0, 1, 3]), "all vehicles: dents, then smoke, then flames (%s)" % [seen.keys()])
+	check(w.lost(still["node"]), "nobody gets into a burning vehicle")
+	g.player.global_position = LAWN
+	await wait(3.0)
+	check(some.values().all(func(v: Array) -> bool: return v[1].is_empty() or float(v[1]["v"]) == 0.0), "a burning vehicle stands still")
+	for k: String in some:
+		if w.others.has(some[k][0]):
+			w.others[some[k][0]]["burning"] = 0.05
+	await wait(0.4)
+	check(some.values().all(func(v: Array) -> bool: return not is_instance_valid(v[0]) or not w.others.has(v[0]) or w.others[v[0]].has("burnt")), "then it blows up, and a black shell stays")
+	await wait(1.0)
+	g.player.global_position = Vector3(0, 0.1, 700)
+	await wait(0.5)
+	check(g.world.traffic.cars.filter(func(c: Dictionary) -> bool: return c["bus"] and not c.has("wreck")).size() == 1, "the bus line gets another bus")
 
 func handling() -> void:
 	var g := await quiet()
@@ -2622,7 +2662,25 @@ func handling() -> void:
 	check(lines.laid > bare + 4, "and every wheel leaves a track in sand (%d)" % (lines.laid - bare))
 	car.ground_at = real
 	var fumes: Node = g.rides.get_node("Fumes")
-	check(fumes.takes.any(func(t_: Array) -> bool: return not t_.is_empty() and t_[0] == car) and fumes.pool.any(func(q: CPUParticles3D) -> bool: return q.emitting), "smoke comes from the exhaust while the engine runs")
+	var puffs := func() -> bool: return range(fumes.MOST).any(func(q: int) -> bool: return not fumes.takes[q].is_empty() and fumes.takes[q][0] == car and fumes.pool[q].emitting)
+	var hour_was: float = clock.hour
+	clock.hour = 13.0
+	fumes.engines[car] = {"warm": 1.0, "load": 0.0, "worn": 0.0, "beat": 0.0}
+	car.state["engine"] = 100.0
+	car.speed = 0.0
+	fumes.since = 10.0
+	await wait(1.0)
+	check(not puffs.call(), "a warm engine in order shows no smoke")
+	fumes.engines[car]["load"] = 1.0
+	await wait(0.1)
+	check(puffs.call(), "a hard push gives a burst")
+	await wait(1.2)
+	check(not puffs.call(), "which is over at once")
+	clock.hour = 6.0
+	fumes.engines[car]["warm"] = 0.0
+	await wait(0.3)
+	check(puffs.call(), "a cold engine steams in the morning")
+	clock.hour = hour_was
 	for kind: String in ["car", "sport", "pickup", "van", "bus", "truck", "tuktuk", "motorbike", "scooter", "quad"]:
 		var ends: Array = load("res://scripts/world/car.gd").pipes(kind)
 		check(not ends.is_empty() and ends[0].z < 0.2 and ends[0].y > 0.1, "%s has a pipe (%s)" % [kind, ends])
@@ -3299,6 +3357,7 @@ func living() -> void:
 	var c: Dictionary = gs.city
 	var bag: Node = g.city.bag
 	g.hands.auto = 0.9
+	await free_talk()
 	# The body.
 	c["health"] = 50.0
 	g.city.needs.eat(g.city.bag.items["dates"], "dates")

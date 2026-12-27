@@ -1,6 +1,6 @@
 extends Node
-## What comes out of the exhausts: thin when an engine idles, a puff when it starts or pulls away, blue and thick from a worn one,
-## darker from heavy ones, and whiter in the cool of the morning. Only the vehicles close to the eye have any, never more than MOST.
+## What comes out of the exhausts. A warm engine in order shows nothing. There is a puff when a cold one starts, white
+## vapour in cool air until it is warm, one burst under a hard push (dark from heavy vehicles), and blue haze from worn ones. Only the vehicles close to the eye have any, never more than MOST.
 
 const Smoke := preload("res://scripts/world/smoke.gd")
 const Car := preload("res://scripts/world/car.gd")
@@ -13,6 +13,8 @@ var pool: Array[CPUParticles3D] = []
 var takes: Array[Array] = []  # For each of them: [vehicle, pipe, kind, traffic car or null]
 var look := 0.0
 var since := 0.0  # Seconds since the player's engine was started.
+var engines := {}  # vehicle: {warm, load, worn, beat}
+var rng := RandomNumberGenerator.new()
 var before := {}  # vehicle: speed, to see who pulls away
 
 
@@ -105,6 +107,9 @@ func _choose(own: CharacterBody3D) -> void:
 	for n: Variant in before.keys():
 		if not is_instance_valid(n) or not takes.any(func(t: Array) -> bool: return not t.is_empty() and t[0] == n):
 			before.erase(n)
+	for n: Variant in engines.keys():
+		if not is_instance_valid(n):
+			engines.erase(n)
 
 func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	var n: Node3D = t[0]
@@ -114,24 +119,39 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	var gains := clampf((v - float(before.get(n, v))) / maxf(delta, 0.001) / 5.0, 0.0, 1.0)
 	if t[1] == Car.pipes(t[2]).size() - 1 or not own:
 		before[n] = v
-	var thick := 0.15 + 0.2 * gains * clampf(1.4 - v / 14.0, 0.35, 1.0)
-	var tint := Color("a9adb2")
-	if t[2] in HEAVY:
-		thick *= 1.35
-		tint = Color("77787c")
-	var hour: float = PrayerClock.hour
-	if hour < 8.0 or hour > 21.0:  # Cool air shows the breath of an engine.
-		thick *= 1.3
-		tint = tint.lerp(Color("dfe3e8"), 0.5)
+	if not engines.has(n):  # Vehicles in traffic have been on the road for a while. Some are old.
+		engines[n] = {"warm": 0.0 if own else rng.randf_range(0.5, 1.0), "load": 0.0, "worn": 0.6 if not own and rng.randf() < 0.14 else 0.0, "beat": rng.randf() * 9.0}
+	var e: Dictionary = engines[n]
+	var share := 1.0 / Car.pipes(t[2]).size() if own else 1.0
+	e["beat"] += delta * share
+	if own and since < delta * 1.5:  # It has cooled a little while it stood.
+		e["warm"] = maxf(0.0, float(e["warm"]) - 0.5)
+	e["warm"] = minf(1.0, float(e["warm"]) + delta * share * (0.012 + 0.002 * v))
 	if own:
+		e["worn"] = clampf((65.0 - float(n.state.get("engine", 100.0))) / 55.0, 0.0, 1.0)
 		if since < 0.9:  # The starter still turns.
 			p.emitting = false
 			return
-		thick += 0.25 * clampf(1.9 - since, 0.0, 1.0)
-		var worn := clampf((70.0 - float(n.state.get("engine", 100.0))) / 60.0, 0.0, 1.0)
-		thick += 0.3 * worn
-		tint = tint.lerp(Color("6f7683"), worn * 0.8)
-	p.color = Color(tint, minf(thick * 0.42, 0.3))
+	# A hard push on the pedal makes one burst, and then the engine burns clean again.
+	e["load"] = maxf(gains if gains > 0.45 else 0.0, move_toward(float(e["load"]), 0.0, delta * share * 1.6))
+	var heavy: bool = t[2] in HEAVY
+	var pulse := 0.75 + 0.3 * sin(e["beat"] * 5.3) * sin(e["beat"] * 1.7 + 0.6)
+	var steam := 0.2 * _cold() * (1.0 - float(e["warm"])) * clampf(1.15 - v / 10.0, 0.0, 1.0)
+	var soot := float(e["load"]) * (0.55 if heavy else 0.13) + (0.05 if heavy and v < 1.0 else 0.0)
+	var oil := float(e["worn"]) * (0.22 + 0.4 * float(e["load"]))
+	if own:  # The first turns of a cold engine.
+		soot += 0.4 * clampf(2.2 - since, 0.0, 1.0) * (1.0 - 0.6 * float(e["warm"]))
+	var all := steam + soot + oil
+	var thick := all * pulse
+	p.emitting = thick > 0.045  # A warm engine in order shows nothing.
+	if not p.emitting:
+		return
+	p.color = Color((Color("e6e9ec") * steam + Color("4a4a4d" if heavy else "8b8d91") * soot + Color("77808f") * oil) / all, minf(thick * 0.6, 0.38))
 	p.initial_velocity_min = 0.7 + 1.3 * gains
 	p.initial_velocity_max = 1.2 + 2.2 * gains
-	p.emitting = true
+
+## How well breath shows in the air: at night and in the morning, less in the rain, hardly at noon.
+func _cold() -> float:
+	var hour: float = PrayerClock.hour
+	var by_hour := clampf(maxf((9.5 - hour) / 3.0, (hour - 20.0) / 3.0), 0.08, 1.0)
+	return maxf(by_hour, 0.5) if game.weather.raining() else by_hour

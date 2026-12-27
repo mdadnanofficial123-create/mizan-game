@@ -4,6 +4,7 @@ extends Node
 
 const Smoke := preload("res://scripts/world/smoke.gd")
 const FLICKER := preload("res://scripts/world/firelight.gd")
+const GUSTS := preload("res://scripts/world/gusts.gd")
 const SMALL := 0.25  # Sparks, splinters and drops below this size stay simple.
 const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
@@ -43,6 +44,8 @@ func _process(delta: float) -> void:
 		if s != k["stage"]:
 			k["stage"] = s
 			_show(c, k, s)
+		if s in [1, 2] and k["smoke"] != null:
+			k["smoke"].much = 0.15 if c.state.get("burnt", false) else clampf(maxf((float(c.state["dents"]) - 45.0) / 45.0, (38.0 - float(c.state["engine"])) / 38.0), 0.0, 1.0)
 		if k["burning"] > 0.0 and c.flood > 0.2:
 			k["burning"] = 0.0  # The water puts it out.
 		if k["burning"] > 0.0:
@@ -75,7 +78,7 @@ func _crashed(force: float, c: CharacterBody3D) -> void:
 		return
 	if c.two_wheels() and force > 6.0:
 		game.rides.thrown_off(c.basis.z * force * 0.55 + Vector3(0, 2.6, 0))
-	if (float(c.state["dents"]) >= 92.0 or force > 15.0) and not c.state.get("burnt", false) and known[c]["burning"] <= 0.0:
+	if (float(c.state["dents"]) >= 92.0) and not c.state.get("burnt", false) and known[c]["burning"] <= 0.0:
 		ignite(c)
 
 func _traffic_car(body: Node) -> Dictionary:
@@ -132,7 +135,9 @@ func dent(node: Node3D, car: Dictionary, at: Vector3, force: float, kind := "") 
 	if not others.has(node):
 		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind if kind != "" else car["kind"]].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0}
 	var o: Dictionary = others[node]
-	o["dents"] = minf(100.0, float(o["dents"]) + force * 4.0)
+	o["dents"] = minf(100.0, float(o["dents"]) + minf(force * 4.0, 34.0))
+	if float(o["dents"]) >= 92.0 and not o.has("burning") and not o.has("burnt") and not car.get("rider", false):
+		_catch_fire(node, o)
 	var deep := minf(force * 0.028, 0.34)
 	(o["marks"] as Array).append([at.x, at.y, at.z, deep])
 	if (o["marks"] as Array).size() > 14:
@@ -150,6 +155,10 @@ func _mind_others(delta: float) -> void:
 			continue
 		var o: Dictionary = others[node]
 		var car: Dictionary = o["car"]
+		if o.has("burning"):
+			o["burning"] = float(o["burning"]) - delta
+			if float(o["burning"]) <= 0.0:
+				_burst_other(node, o)
 		if not car.is_empty():
 			var bent: Array = car.get("knock", [Vector3.ZERO, 0.0])
 			var on := float(car["v"]) > 0.6
@@ -160,17 +169,23 @@ func _mind_others(delta: float) -> void:
 				o["twist"] = 0.0
 			game.rides.traffic._put(car)
 			# Far away it goes to a garage, and another one takes its place on the road.
-			if (node as Node3D).global_position.distance_to(game.player.global_position) > 120.0 and not car["bus"] and not car["rider"]:
-				game.rides.traffic.remove_car(car)
-				game.rides.traffic.refill(game.player.global_position)
+			if (node as Node3D).global_position.distance_to(game.player.global_position) > 120.0 and (not car["bus"] or o.has("burnt")) and not car["rider"]:
+				var traffic: Node3D = game.rides.traffic
+				traffic.remove_car(car)
+				if car["bus"]:  # The line gets another one.
+					traffic.add_car("bus", Color(str(car["color"])), car["way"][0], car["way"][1], 4.0, int(car["line"]))
+				else:
+					traffic.refill(game.player.global_position)
 				others.erase(node)
 				continue
-		var s := 2 if float(o["dents"]) > 78.0 else (1 if float(o["dents"]) > 48.0 else 0)
+		var s := 3 if o.has("burning") else (1 if o.has("burnt") else 2 if float(o["dents"]) > 78.0 else (1 if float(o["dents"]) > 48.0 else 0))
 		if s != o["stage"]:
 			o["stage"] = s
 			if o["smoke"] != null:
 				o["smoke"].queue_free()
 			o["smoke"] = _smoke(node, s, o["half"])
+		if s in [1, 2]:
+			o["smoke"].much = clampf((float(o["dents"]) - 45.0) / 45.0, 0.0, 1.0) if not o.has("burnt") else 0.15
 
 ## The marks go with a vehicle that is taken.
 func inherit(node: Node3D, state: Dictionary) -> void:
@@ -377,6 +392,8 @@ func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
 	var nose := Vector3(0, 0.95, half * 0.68)
 	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.5), Color(0.13, 0.125, 0.12, 0.95), Color(0.045, 0.042, 0.04, 1.0)][s - 1], [10, 18, 26][s - 1], [0.7, 1.15, 1.8][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
 	smoke.position = nose
+	if s < 3:
+		smoke.set_script(GUSTS)
 	c.add_child(smoke)
 	return smoke
 
@@ -390,21 +407,65 @@ func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	var nose := Vector3(0, 0.95, float(c.spec["half"]) * 0.68)
 	k["smoke"] = _smoke(c, s, float(c.spec["half"]))
 	if s == 3:
-		var fire := flames(1.5, 7, Vector3(0.6, 0.02, 0.5))
-		fire.position = nose - Vector3(0, 0.12, 0)
-		c.add_child(fire)
-		k["fire"] = fire
-		var l := OmniLight3D.new()
-		l.light_color = Color("ff8a2a")
-		l.omni_range = 9.0
-		l.position = nose + Vector3(0, 0.8, 0)
-		l.set_script(FLICKER)
-		c.add_child(l)
-		k["light"] = l
+		var fire := _fire_on(c, nose)
+		k["fire"] = fire[0]
+		k["light"] = fire[1]
 	elif s == 1 and game.rides.car == c and game.rides.mode == "drive":
 		game.hud.show_toast("Smoke from the bonnet. The garage should look at this.", 4.0)
 	elif s == 2 and game.rides.car == c and game.rides.mode == "drive":
 		game.hud.show_toast("Black smoke. One more knock and it will burn.", 4.0)
+
+func _fire_on(on: Node3D, nose: Vector3) -> Array:
+	var fire := flames(1.5, 7, Vector3(0.6, 0.02, 0.5))
+	fire.position = nose - Vector3(0, 0.12, 0)
+	on.add_child(fire)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ff8a2a")
+	l.omni_range = 9.0
+	l.position = nose + Vector3(0, 0.8, 0)
+	l.set_script(FLICKER)
+	on.add_child(l)
+	return [fire, l]
+
+# Every vehicle goes the same way: dents, grey smoke from 48, black smoke from 78, flames from 92, and then the tank.
+# Whoever sits in a vehicle in traffic stops, gets out and runs before it goes.
+func _catch_fire(node: Node3D, o: Dictionary) -> void:
+	o["burning"] = BURN
+	o["flames"] = _fire_on(node, Vector3(0, 0.95, float(o["half"]) * 0.68))
+	game.sound.play("crash", node.global_position)
+	var car: Dictionary = o["car"]
+	if car.is_empty():
+		return
+	game.city.nerve.calm(car)
+	car["ruined"] = true
+	car["wreck"] = true
+	car["v"] = 0.0
+	car["dwell"] = 1e9
+	for i in (3 if car["bus"] else 1):
+		var n: Node3D = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
+		if n == null:
+			return
+		var side: Vector3 = node.global_basis.x.normalized()
+		n.global_position = node.global_position + side * (float(car["wide"]) + 0.6) - node.global_basis.z * 1.1 * i
+		n.global_position.y = game.player.global_position.y if game.rides.mode == "" else 0.02
+		n.reset_physics_interpolation()
+		game.city.nerve.run(n, false, node.global_position)
+
+func _burst_other(node: Node3D, o: Dictionary) -> void:
+	o.erase("burning")
+	o["burnt"] = true
+	for part: Node in o["flames"]:
+		part.queue_free()
+	o.erase("flames")
+	blast(node.global_position + Vector3(0, 0.9, 0), 7.5)
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = Kit.mat(Color("1b1918"), 0.95)
+	for l: Light3D in node.find_children("*", "Light3D", true, false):
+		l.visible = false
+
+## Nobody gets into a vehicle that burns or is burnt out.
+func lost(node: Node3D) -> bool:
+	return others.has(node) and (others[node].has("burning") or others[node].has("burnt"))
 
 func ignite(c: CharacterBody3D) -> void:
 	if not known.has(c):
