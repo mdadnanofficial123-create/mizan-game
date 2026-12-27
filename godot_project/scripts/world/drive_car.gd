@@ -14,6 +14,8 @@ const ROUGH := {"pickup": 0.55, "quad": 0.35, "truck": 0.75, "motorbike": 0.8, "
 
 signal ran_red
 signal crashed(force: float)
+
+var room := Vector2(INF, INF)  # Metres ahead and behind until the open part of the island ends, see bigger/edge.gd.
 signal ran_dry
 signal sliding
 signal dressed
@@ -235,6 +237,9 @@ func _physics_process(delta: float) -> void:
 		state["fuel"] = maxf(0.0, float(state["fuel"]) - delta * (0.004 + absf(speed) * 0.0022 * (1.3 if pedal > 0.0 else 0.6)) * float(spec["thirst"]))
 		if float(state["fuel"]) <= 0.0:
 			ran_dry.emit()
+	var left := room.x if speed >= 0.0 else room.y
+	if left < INF:  # The open part of the island ends there: it rolls to a stop before the rails, and can always go back.
+		speed = signf(speed) * minf(absf(speed), sqrt(14.0 * maxf(left - float(spec["half"]) - 8.2, 0.0)))
 	_mind_people()
 	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
 	var turn: float = steer * clampf(speed / 5.0, -1.0, 1.0) * lerpf(1.5, 0.7, clampf(absf(speed) / 18.0, 0.0, 1.0)) * float(spec["steer"]) * (1.25 if hand_brake else 1.0)
@@ -283,8 +288,14 @@ func _physics_process(delta: float) -> void:
 				hit_at = get_slide_collision(0).get_position()
 				hit_at.y = maxf(hit_at.y, global_position.y + 0.55)
 				hit_on = get_slide_collision(0).get_collider()
-			crashed.emit(force)
-			take(force, to_local(hit_at))
+			if hit_on is Node and hit_on.has_meta("edge"):  # Nothing that anybody can see: no crash.
+				force = 6.0
+				speed = 0.0
+			elif hit_on is RigidBody3D and hit_on.mass < 25.0:  # A cone, a ball, a box: it flies off, the car goes on.
+				force = 0.0
+			else:
+				crashed.emit(force)
+				take(force, to_local(hit_at))
 		speed = real if force < 6.0 else -signf(speed) * minf(force * 0.07, 1.1)
 	if not state.is_empty():
 		var far := moved.length()

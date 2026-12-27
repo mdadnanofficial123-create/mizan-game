@@ -5,8 +5,24 @@ Whoever starts a task reads its entry first, and the user's words count more tha
 After each task: all bots, a speed test, pictures or a short film looked at, push, short note to the user.
 
 Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). **The bigger world is the main priority** (the user).
-Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and is running: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
+Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
+
+## The order for now: quickest win first
+
+> Once the bigger world main issue is solved, let's pause it for a second and start another subtask serially in the order of quick and fastest wins
+
+1. Driving feel: slowing down without the accelerator, brake marks, exhaust smoke (physics, point 6)
+2. Plane controls and slowing down in the air (physics, point 6)
+3. Diagonal walking (movement, points 1 and 2)
+4. Grass and plants under wheels and feet (physics, point 4)
+5. Realistic road cracks
+6. Smoke and fire made in Blender
+7. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
+8. Ragdoll
+9. The rest: animals, big structures, other recorded movements
+
+The bigger world goes on when the user says so.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
 
@@ -53,7 +69,16 @@ Only the 90 approved CMU recordings are there. If they do not hold what is neede
    Vehicles hit each other with their real mass, speed and point of impact: they are pushed, spun and dented on both sides, passing traffic included. A car taken too fast into a turn slides, and tall ones tip and
    roll over; one can come to rest on its side or roof. Bumpers, doors, bonnet, mirrors, wheels and glass come loose and lie on the road. Today a vehicle is a steered body (`drive_car.gd`), damage is kept by part
    (`wreck.gd`) and both cars take damage; check first whether rolling over needs a real rigid body once control is lost. Driving normally must stay easy. Needs the separate parts from "Breakable parts in Blender" below.
-6. Parked before and asked for by the user as well: ground that deforms, walls that break, spreading fire, live cloth and hair, ropes and chains. Say what each costs in speed, then let the user choose.
+6. Added by the user on 27 December, on driving and flying:
+
+   > In the physics section - vehicle friction (like slowing down if button accelerate button is not held). Front brake or brake marks on the road, smoke from the rear of vehicle when moving (usual ignition smoke whenever car engine is on), plane slow down option is not there at all, plane controls can be improved with more control options.
+
+   - A vehicle slows down by itself when the accelerator is let go: engine braking by gear, rolling and air resistance. The code has a weak form of it (`drive_car.gd`, about 1 to 2 m/s each second), which the user does not feel.
+   - Braking: nose dips, front wheels brake harder and lock without grip, dark tyre marks that follow the wheels, start and end softly, bend with the slide, fade with time; tyre smoke and sound. Other marks on grass, sand and mud.
+   - Exhaust from the real pipe whenever an engine runs: thin when idling, a puff when starting and pulling away, thicker in the cold and from old or damaged engines; none from electric ones. Passing traffic near the player as well.
+   - Planes: throttle that stays where it is set, slowing down in the air (throttle back, flaps, air brakes), wheel brakes and reverse on the ground, pitch, roll and rudder on their own keys, trim, landing gear, stall and
+     its warning. Speed, height and throttle on the screen, keys shown in the help and changeable in the settings. An easy and a full way of flying.
+7. Parked before and asked for by the user as well: ground that deforms, walls that break, spreading fire, live cloth and hair, ropes and chains. Say what each costs in speed, then let the user choose.
 
 ## Big structures in Blender (no session yet; a task of its own)
 
@@ -80,6 +105,24 @@ From the same words of the user: "these can be built properly in their respectiv
   movement task. Look at the doors of houses and shops at the same time, so that all doors behave alike.
 - Other things: benches, bins, stalls, crates, shelters, signs and fences in pieces that break where the real thing would; bushes and saplings with a stump and loose branches.
 - One naming rule for all, so that the physics finds the parts by itself. Joined into one mesh until something breaks, so that the speed stays.
+
+## Smoke and fire made in Blender
+
+> Smoke assets and fire assets can and should also be built in blender.
+
+Smoke and fire worked out in Blender's own simulation and drawn into picture sheets with depth, or as moving shapes: exhaust, tyre smoke, engine smoke in its stages, car fire, cooking and camp fires, chimneys, dust,
+explosion. One set used by every system (`wreck.gd`, vehicles, kitchens, camps). They light what is near, move with the wind, cost little and are never flat squares when seen from the side.
+Check the simulation's time and size on a small one first.
+
+## Animals
+
+> Animal models also needs to be created using blender, try looking for online realistic assets too if there are to speed up stuff. Add these in the instructions too
+
+1. List what the game has (cats, birds and others are built from code) and what each place needs: cats, stray and herding dogs, sheep, goats, cows, donkeys, horses, camels in the desert, chickens, doves, gulls, storks, fish.
+2. Look for free realistic models with bones and movements whose licence allows use in a sold game. Show the user the list with pictures and licences and **ask before any download**. No money is spent.
+   Credits pages: CC0 first; CC-BY needs the credits page the user has not yet agreed to.
+3. What is not found is made in Blender: body with fur or feathers, bones, walk, run, eat, rest, look, flee. Several colours and sizes of each, simpler forms for the distance.
+4. Horse riding, asked for earlier, builds on the horse. Animals are treated kindly in the game; no scenes of cruelty.
 
 ## Also waiting
 

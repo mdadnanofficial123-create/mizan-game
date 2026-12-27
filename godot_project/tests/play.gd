@@ -4353,6 +4353,43 @@ func island() -> void:
 	await wait(5.0)
 	key(KEY_W, false)
 	check(p.global_position.z > -685.0, "the district ends at its edge (%s)" % p.global_position)
+	# A car at full speed towards the end of the open part stops before the rails, unharmed, and can go back.
+	var c: CharacterBody3D = g.rides.car
+	check(g.world.edge.places.size() > 15, "roads that go on are closed for the eye (%d)" % g.world.edge.places.size())
+	var hits: Array[String] = []
+	var note := func(force: float) -> void:
+		var on: Variant = c.hit_on
+		hits.append("%.0f at %s by %s" % [force, c.global_position.snapped(Vector3.ONE * 0.1), "%s %s at %s" % [on.get_class(), on.get_parent().name, on.global_position.snapped(Vector3.ONE * 0.1)] if is_instance_valid(on) else "?"])
+	c.crashed.connect(note)
+	var end_road: Vector3 = g.world.edge.places.filter(func(v: Vector3) -> bool: return absf(v.x + 57.0) < 3.0 and v.z < -670.0)[0]
+	var lane_at: Vector3 = Roads.net().closest(Vector2(-60, -645))[2].lane(8.0)
+	for other: float in [8.0, 20.0, 32.0]:  # A spot on the right side of the road, clear of its middle.
+		var spot: Vector3 = Roads.net().closest(Vector2(-60, -645))[2].lane(other)
+		if spot.distance_to(Vector3(-60, 0, -632)) < lane_at.distance_to(Vector3(-60, 0, -632)):
+			lane_at = spot
+	for one: Array in [[lane_at + Vector3(0, 0.1, 0), 0.0], [lane_at + Vector3(0, 0.1, 0), 0.02]]:
+		one[1] += atan2(end_road.x + 4.0 - lane_at.x, end_road.z - lane_at.z)
+		c.global_position = one[0]
+		c.rotation.y = one[1]
+		p.global_position = one[0] + Vector3(1.8, 0, 0)
+		await wait(0.5)
+		g.rides._drive()
+		await wait(0.8)
+		var dents: float = c.state["dents"]
+		c.speed = 16.0
+		key(KEY_W, true)
+		await wait(6.0)
+		key(KEY_W, false)
+		var end: float = c.global_position.z
+		check(c.state["dents"] == dents and end < -655.0 and end > -678.0 and absf(c.speed) < 0.6, "the car rolls to a stop at the closed road, unharmed (z %.1f, speed %.1f, dents %.0f to %.0f, hits %s)" % [end, c.speed, dents, c.state["dents"], hits])
+		key(KEY_S, true)
+		await wait(2.5)
+		key(KEY_S, false)
+		check(c.global_position.z > end + 2.0, "and can go back (%.1f m)" % (c.global_position.z - end))
+		c.speed = 0.0
+		g.rides.let_go()
+		await wait(0.8)
+	c.crashed.disconnect(note)
 	# A barrier stops the traffic on the avenue.
 	var here_d: float = Rail.along(0, 88.0)
 	g.city.trains.trains[0].merge({"d": fposmod(here_d - 100.0, Rail.total()), "stop": 0, "dwell": 0.0, "v": 9.0}, true)

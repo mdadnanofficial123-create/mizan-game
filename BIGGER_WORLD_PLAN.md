@@ -266,6 +266,13 @@ Asked for by the user on 27 December 2026: "update the map and minimap with the 
 
 Tests: `tests/map.gd`, 9 checks, no failure. The story of the neighbourhood (without the open city) keeps its small, still map in the new colours (`STORY=1`).
 
+### The closed edge: built and tested, 27 December 2026
+
+The user's car suddenly smoked and swerved in the new region. Cause found by driving there: at the edge of `Roads.OPEN` stood an unseen wall while the road went on for the eye, and hitting it counted as a full crash (engine and steering damaged).
+Now `scripts/bigger/edge.gd` closes every road there with rails, no-entry signs and cones, vehicles roll to a stop before them and can go back, and the unseen wall never damages anything. When a district opens and `Roads.OPEN` grows, the
+closures move along by themselves. Also looked for and not found: unseen things on the lanes (4,944 places) and tiles that stand there without being drawn.
+Step 4 is paused by the user since then, see `TASK_QUEUE.md`.
+
 ### Detailed and fast at the same time (the user, 27 December 2026)
 
 > Bigger world and map is our main priority with blender made detailed assets, but try to make sure we are using optimisation strategies and also they should not make the world look less realistic in any way so subtle optimisations needs to be added parallely in the world making

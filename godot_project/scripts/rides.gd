@@ -418,10 +418,16 @@ func _physics_process(delta: float) -> void:
 	if mode == "bike" and game.world.is_indoors(player.global_position):
 		leave_bike()
 		game.hud.show_toast("The bicycle stays outside.")
+	if mode != "drive" and seat.is_empty() and game.world.get("edge") and Vector2(player.velocity.x, player.velocity.z).length() > 0.5:
+		game.world.edge.mind(game, player.global_position, Vector3(player.velocity.x, 0, player.velocity.z).normalized(), 3.0)
 	if not seat.is_empty():
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
+		if game.world.get("edge"):
+			car.room = Vector2(game.world.edge.room(car.global_position, car.basis.z), game.world.edge.room(car.global_position, -car.basis.z))
+			if absf(car.speed) > 0.5:
+				game.world.edge.mind(game, car.global_position, car.basis.z * signf(car.speed), 35.0)
 		if car.flood > 0.35:
 			game.sound.motor(-1.0)
 		else:

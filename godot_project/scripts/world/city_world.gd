@@ -84,6 +84,7 @@ var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehi
 var street := []  # Pieces of the street until StreetKit.draw(): [piece, part, place, breakable thing or null].
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
+var edge: Node  # Where the open part of the island ends, see bigger/edge.gd.
 var island: Node3D  # What lies beyond the ring line, see bigger/island.gd.
 var outer := []  # Where the city ends: [west, east, north, south].
 
@@ -130,6 +131,9 @@ func build() -> void:
 		island = load("res://scripts/bigger/island.gd").new()
 		add_child(island)
 		island.setup()
+		edge = load("res://scripts/bigger/edge.gd").new()
+		add_child(edge)
+		edge.setup(self, island.ribbons)
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws
@@ -509,22 +513,26 @@ func _ladder(l: Dictionary) -> void:
 
 # --- Surroundings ------------------------------------------------------------
 
+## The end of what one can enter. Nobody sees it, so nobody is hurt by it either.
+func _end_of_world(size: Vector3, at: Vector3) -> void:
+	Kit.block(self, size, at).set_meta("edge", true)
+
 func _bounds() -> void:
 	if wide:
 		# West of the railway lies the airport, south of the river.
-		Kit.block(self, Vector3(1, 20, 580), Vector3(outer[1] + 0.5, 6, 60))
-		Kit.block(self, Vector3(1, 20, 375), Vector3(outer[0] - 0.5, 6, -39))
-		Kit.block(self, Vector3(1, 20, 196), Vector3(-350.5, 6, 247))
-		Kit.block(self, Vector3(127, 20, 1), Vector3(-287, 6, 149.0))
+		_end_of_world(Vector3(1, 20, 580), Vector3(outer[1] + 0.5, 6, 60))
+		_end_of_world(Vector3(1, 20, 375), Vector3(outer[0] - 0.5, 6, -39))
+		_end_of_world(Vector3(1, 20, 196), Vector3(-350.5, 6, 247))
+		_end_of_world(Vector3(127, 20, 1), Vector3(-287, 6, 149.0))
 		# To the north lies the part of the island that is open. Its edges are walls nobody sees, until the next district is built.
 		var open := Roads.OPEN
 		for s: float in [-1.0, 1.0]:
 			var side := open.position.x if s < 0.0 else open.end.x
-			Kit.block(self, Vector3(1, 20, open.size.y), Vector3(side + s * 0.5, 6, open.get_center().y))
-			Kit.block(self, Vector3(absf(side) - outer[1], 20, 1), Vector3(s * (absf(side) + outer[1]) / 2.0, 6, outer[2] + 0.5))
-		Kit.block(self, Vector3(open.size.x, 20, 1), Vector3(open.get_center().x, 6, open.position.y - 0.5))
+			_end_of_world(Vector3(1, 20, open.size.y), Vector3(side + s * 0.5, 6, open.get_center().y))
+			_end_of_world(Vector3(absf(side) - outer[1], 20, 1), Vector3(s * (absf(side) + outer[1]) / 2.0, 6, outer[2] + 0.5))
+		_end_of_world(Vector3(open.size.x, 20, 1), Vector3(open.get_center().x, 6, open.position.y - 0.5))
 		Kit.block(self, Vector3(900, 6, 520), Vector3(0, -3, -580))
-		Kit.block(self, Vector3(580, 20, 1), Vector3(-62, 6, outer[3] + 0.5))
+		_end_of_world(Vector3(580, 20, 1), Vector3(-62, 6, outer[3] + 0.5))
 		Kit.block(self, Vector3(900, 6, 420), Vector3(0, -3, -110))
 		Kit.block(self, Vector3(900, 1, 60), Vector3(0, -3.5, 122))
 		return
