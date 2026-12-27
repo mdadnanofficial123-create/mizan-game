@@ -32,9 +32,15 @@ Later, as it takes time (user, 27 December): Noor Quarter, the older city, gets 
 
 ## Realistic movement and physics (user, 27 December 2026): moved up, comes next after batch 11
 
+**State, 27 December (batch 12, first part):** built: 2 for standing, jumping, landing, rolling and getting up; 3; 4 for falls, lost balance and people who are thrown;
+5; the walking stick. Partly: 1 (the body turns to what it does; not yet tested for every action), 4 (blows and vehicles come next), 10 (begun, branch `drivers-wip`).
+Hand-made moves still to be replaced by recordings, with the recordings found: list in `tools/motion/README.md`.
+Known gaps: fences and walls over 2.45 m and things without a level top cannot be climbed; the shin passes through the edge for up to 7 frames on things
+of 1.5 to 1.65 m, the head brushes what hangs low above one 1.66 m thing; no recording of a vault, of free fall or of getting into a car could be found that a game may use.
+
 The user's words: the animations "are not even proper like the person is doing some action/animation and he is facing in some other direction these are really bad and no where near realistic"; walking, sprinting, idle, jump, opening and leaving a vehicle, dragging people out "and all other available animations"; "We have to do something and it should be close to real world." Order:
 1. Facing: whoever does something first turns to it and stands at the right distance (doors, people, things, vehicles). For every action, with a test.
-2. Recorded movements in place of the made ones: idle, walk, run, sprint, start, stop, turn, diagonal, jump, land; then vehicle door, getting in and out, dragging somebody out. (90 CMU files are allowed. Anything else: show the find and its licence first.)
+2. Recorded movements in place of the made ones: idle, walk, run, sprint, start, stop, turn, diagonal, jump, land; then vehicle door, getting in and out, dragging somebody out. (The user allowed downloading free recordings on 27 December: "feel free to download them if you feel they are better". Only where the licence allows use in a game.)
 3. Climbing at several heights: step over, vault (waist), climb (up to the head), jump and pull up (above the head), each with its own movement; fences as well as walls.
 4. Ragdoll: falls, being hit by a vehicle, blows, blasts; and getting up again from where one lies.
 5. Falling and parachute: one falls out of a plane or from a height with real air drag; a key opens the parachute; it steers and lands; without it the fall hurts as in reality.
@@ -53,6 +59,18 @@ The user's words: the animations "are not even proper like the person is doing s
     Bruises come slowly and change: red, then blue and purple, then green and yellow, then gone over days; swelling at eye and lip. Cuts close and dry.
     Blood runs down the skin with gravity, soaks into cloth, drips from the wound while one walks or stands, leaves drops and prints, dries dark, and is washed off by water and rain.
     Heavy bleeding makes weak until it is bound. Stays: the switch "Blood: off" shows bruises only, children are never hurt, and no open body or torn limbs.
+    Climbing, further (user, 27 December): "Climbing is still far from realistic. Also these animation should work on all different type of assets wherever they are applicable,
+    like jumping over building, jumping over fence and other stuffs so make these exhaustive". So: a test that steps over, vaults, climbs, pulls up, catches an edge out of a jump
+    and jumps a gap between roofs, on every kind of thing in the city, with a list of what fails.
+    The old man's walking stick (user, 27 December): "stick should be a separate asset/item that the old man can remove and bring back from bag/inventory". With it in the hand
+    he leans on it when he stands and walks; without it both arms are free.
+12. **Every asset checked for realism and collisions** (user, 27 December: "I don't see the accuracy part and collision check for all assets and perfect realism task"). NEXT after batch 12:
+    a test goes through every building, prop, plant, vehicle, person, animal and weapon and compares the collision shape with the picture (gaps, invisible walls,
+    things one can walk through, floating or sunken things); size against real measures; weight and how it slides, tips and bounces; where hands, feet and wheels touch.
+    A list with the worst first, then mended. What cannot be measured is looked at in pictures.
+13. **A large store of recorded movement** (user, 27 December: "try downloading as much realistic mocap animations and fit them as per our need, having more of those is better for future stages").
+    Whole CMU library (about 2,500 recordings) and the free part of Quaternius Universal Animation 1 and 2 (CC0) on this computer, not in git; fitted as they are needed.
+    "Go through all websites to get free options": looked at CMU, Quaternius, Kinemiq (its parkour moves are Quaternius' own), Rokoko, Bandai Namco, LAFAN1, 100STYLE, ACCAD, LAAS parkour. See `tools/motion/README.md`.
 Then breakable parts for everything (below), 11 ragdoll, 12 and on.
 
 ## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)

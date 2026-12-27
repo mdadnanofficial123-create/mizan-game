@@ -140,6 +140,20 @@ func measure(m: Node3D) -> void:
 		var first: Vector3 = sk.get_bone_global_pose(sk.find_bone("foot.L")).origin
 		check(first.z > (0.0 if run else 0.05) * tall, "%s: the left foot is in front as the clip begins" % body)
 		check(a.length > 0.5 and a.length < 1.7, "%s: two steps take %.2f s" % [body, a.length])
+	for id: String in Recorded._known[who]["found"]:
+		var once: Animation = Recorded._known[who]["found"][id]
+		if once.loop_mode != Animation.LOOP_NONE or not Recorded.is_on(id):
+			continue
+		var worst := 0.0
+		var where := ""
+		for t in once.get_track_count():
+			if once.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				for n in range(1, once.track_get_key_count(t)):
+					var turn: float = (once.track_get_key_value(t, n) as Quaternion).angle_to(once.track_get_key_value(t, n - 1))
+					if turn > worst:
+						worst = turn
+						where = once.track_get_path(t).get_concatenated_subnames()
+		check(worst < deg_to_rad(60), "%s %s: no joint snaps (%.0f degrees at most, %s)" % [who, id, rad_to_deg(worst), where])
 	body = who
 	if anim.has_animation("wave") and Recorded._files.has("wave"):
 		var w := anim.get_animation("wave")

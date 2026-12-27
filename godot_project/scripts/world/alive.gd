@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 ## into its movement, and a hand reaches for the very thing it uses.
 
 const Rig := preload("res://scripts/world/rig.gd")
+const Moves := preload("res://scripts/world/moves.gd")
 
 var d: Dictionary
 var sk: Skeleton3D
@@ -22,6 +23,23 @@ var hand_side := ".R"
 var hand_time := -1.0
 var hand_in := 0.28
 var hand_hold := 0.2
+var limp: Node = null  # The loose body that carries this one, while it falls. See ragdoll.gd.
+var solid := {}  # {face, ahead, top, thick}: something that is being climbed. Feet and knees stay out of it.
+var _seen: Array[Quaternion] = []  # The pose as it was shown, with everything put right.
+var _seen_hips := Vector3.ZERO
+var _seen_fresh := false
+const LEANS := ["idle", "walk", "stroll", "brisk", "talk", "talk_open", "talk_count", "listen", "wave"]  # On the stick, while there is one.
+var stick: MeshInstance3D
+var _lean_on := 0.0
+var _clips: AnimationPlayer
+var _sides := {}  # Which way elbows and knees point: [direction, frame].
+var _kept := {}
+var _knees := {}
+var _dt := 0.0
+var grips := {}  # {".L": point, ".R": point}: hands that hold on to something in the world.
+var grip := 0.0  # How firmly, 0 to 1.
+var _held := 0.0
+var _last := {}
 # Feet. Whoever moves the body says that it stands or walks, how fast, and (for the player) what it stands on.
 var feet_on := false
 var feet_speed := 0.0
@@ -47,10 +65,29 @@ func setup(skeleton: Skeleton3D) -> void:
 func flow(seconds := 0.3) -> void:
 	var k := _share()
 	var hips: int = ix["hips"]
+	if _seen_fresh:  # While climbing hands and feet are put right, and that was on the screen too.
+		_seen_fresh = false
+		from_hips = _seen_hips
+		for i in body_bones:
+			from[i] = _seen[i]
+		_kept.clear()
+		_knees.clear()
+		blend_time = seconds
+		blend_left = seconds
+		return
 	from_hips = from_hips.lerp(sk.get_bone_pose_position(hips), k)
 	for i in body_bones:
 		var now := sk.get_bone_pose_rotation(i)
 		from[i] = from[i].slerp(now, k) if k < 1.0 else now
+	blend_time = seconds
+	blend_left = seconds
+
+## The next moments lead over from how the loose body lies.
+func settle(loose: Node, seconds := 0.55) -> void:
+	loose.carry(sk)
+	from_hips = sk.get_bone_pose_position(ix["hips"])
+	for i in body_bones:
+		from[i] = sk.get_bone_pose_rotation(i)
 	blend_time = seconds
 	blend_left = seconds
 
@@ -69,6 +106,9 @@ func touch(point: Vector3, hold := 0.2, reach_in := 0.28) -> void:
 func _process_modification_with_delta(delta: float) -> void:
 	if sk == null:
 		return
+	if limp:
+		limp.carry(sk)
+		return
 	if blend_left > 0.0:
 		blend_left -= delta
 		var k := _share()
@@ -80,10 +120,31 @@ func _process_modification_with_delta(delta: float) -> void:
 	lean = lean.lerp(lean_goal, 1.0 - exp(-delta * 7.0))
 	if lean.length_squared() > 0.00003:
 		_turn("spine", Basis(Vector3.RIGHT, lean.x) * Basis(Vector3.BACK, lean.y))
+	_dt = delta
 	_plant(delta)
+	if not solid.is_empty():
+		for side: String in [".L", ".R"]:
+			_clear(side)
+	elif not _kept.is_empty():
+		_kept.clear()
+		_knees.clear()
+	if stick:
+		_stick(delta)
 	_look(delta)
 	if hand_time >= 0.0:
 		_reach(delta)
+	if not grips.is_empty():
+		_last = grips
+	_held = move_toward(_held, grip if not grips.is_empty() else 0.0, delta * 9.0)
+	if _held > 0.0:
+		for side: String in _last:
+			_hand(side, _last[side], _held)
+	_seen_fresh = _held > 0.0 or not solid.is_empty()
+	if _seen_fresh:
+		_seen.resize(sk.get_bone_count())
+		_seen_hips = sk.get_bone_pose_position(ix["hips"])
+		for i in body_bones:
+			_seen[i] = sk.get_bone_pose_rotation(i)
 
 ## A foot that is down stays where it is, on whatever is under it. Standing still, a foot that is out of place
 ## takes a small step of its own, one foot at a time.
@@ -110,6 +171,8 @@ func _plant(delta: float) -> void:
 		if f["held"]:
 			off = f["spot"] - at
 			off.y = 0.0
+			if off.length() > 0.28 * H:  # Put somewhere else: nothing holds the foot to where it was.
+				off = Vector3.ZERO
 			var other: Dictionary = _foot[".R" if side == ".L" else ".L"]
 			var still := feet_speed < 0.15
 			if not down or off.length() > (0.16 if still else 0.10) * H or (still and off.length() > 0.022 * H and other.get("step", 0.0) <= 0.0 and other.get("held", true)):
@@ -132,6 +195,17 @@ func _plant(delta: float) -> void:
 			var hit := sk.get_world_3d().direct_space_state.intersect_ray(q)
 			var want := 0.0
 			var up := Vector3.UP
+			var pull := Vector3.ZERO
+			if hit.is_empty() and feet_speed < 0.5:  # Over an edge: the foot is set where there is something to stand on.
+				for k: float in [0.35, 0.7, 1.0]:
+					var to := (world.origin - at).slide(Vector3.UP) * k
+					q.from = above + to
+					q.to = q.from - Vector3(0, 0.84, 0)
+					hit = sk.get_world_3d().direct_space_state.intersect_ray(q)
+					if hit:
+						pull = to + to.normalized() * 0.03 * H
+						break
+			f["pull"] = (f.get("pull", Vector3.ZERO) as Vector3).lerp(pull, 1.0 - exp(-delta * 12.0))
 			if hit and (hit["normal"] as Vector3).y > 0.6:
 				want = clampf(hit["position"].y - world.origin.y, -0.34, 0.34)
 				up = hit["normal"]
@@ -142,7 +216,7 @@ func _plant(delta: float) -> void:
 	_drop = lerpf(_drop, least, 1.0 - exp(-delta * 14.0))
 	var big: bool = absf(_drop) > 0.002
 	for side: String in [".L", ".R"]:
-		big = big or (_foot[side]["off"] as Vector3).length() > 0.002 or absf(_foot[side]["rise"]) > 0.002 or _foot[side]["step"] > 0.0
+		big = big or (_foot[side].get("pull", Vector3.ZERO) as Vector3).length() > 0.002 or (_foot[side]["off"] as Vector3).length() > 0.002 or absf(_foot[side]["rise"]) > 0.002 or _foot[side]["step"] > 0.0
 	if not big:
 		return
 	var ankles := {}
@@ -156,7 +230,7 @@ func _plant(delta: float) -> void:
 	for side: String in [".L", ".R"]:
 		var f: Dictionary = _foot[side]
 		var foot: Transform3D = ankles[side]
-		var off: Vector3 = into.basis * (f["off"] as Vector3)
+		var off: Vector3 = into.basis * ((f["off"] as Vector3) + (f.get("pull", Vector3.ZERO) as Vector3))
 		var lift: float = f["rise"] + sin(PI * clampf(f["step"] / 0.30, 0.0, 1.0)) * 0.030 * H
 		var goal := foot.origin + (off + Vector3(0, lift, 0)) * _feet
 		var th: int = ix["thigh" + side]
@@ -177,6 +251,134 @@ func _plant(delta: float) -> void:
 			foot.basis = Basis(Basis(Quaternion(Vector3.UP, up)).get_rotation_quaternion().slerp(Quaternion.IDENTITY, 1.0 - _feet)) * foot.basis
 		foot.origin = sk.get_bone_global_pose(ix["foot" + side]).origin
 		sk.set_bone_global_pose(ix["foot" + side], foot)
+
+## The left arm leans on the walking stick, which goes with the other foot. The stick is a thing of its own: where it is
+## put away, or where a hand is needed for something else, the arm is free.
+func _stick(delta: float) -> void:
+	if _clips == null:
+		_clips = sk.owner.get_node_or_null("AnimationPlayer") if sk.owner else sk.get_parent().find_child("AnimationPlayer", false, false)
+		if _clips == null:
+			return
+	var on := stick.visible and _clips.is_playing() and String(_clips.current_animation) in LEANS and _held <= 0.0
+	_lean_on = move_toward(_lean_on, 1.0 if on else 0.0, delta * 4.0)
+	stick.layers = 1 if _lean_on > 0.05 else 0
+	if _lean_on <= 0.0:
+		return
+	var w := smoothstep(0.0, 1.0, _lean_on)
+	var H: float = d["H"]
+	var ahead := sk.get_bone_global_pose(ix["foot.R"]).origin.z - sk.get_bone_global_pose(ix["foot.L"]).origin.z
+	var arm := Moves.stick_arm(clampf(ahead / H, -0.3, 0.3) * 0.2)
+	var up: int = ix["upper_arm.L"]
+	var fore: int = ix["forearm.L"]
+	var hand: int = ix["hand.L"]
+	var a := sk.get_bone_global_pose(up)
+	var ways := Rig.reach(a.origin, (arm["to"] as Vector3) * H, (d["local"][fore] as Transform3D).origin.length(), (d["local"][hand] as Transform3D).origin.length(), arm["elbow"])
+	a.basis = Basis(a.basis.get_rotation_quaternion().slerp(_aimed(a.basis, ways[0]).get_rotation_quaternion(), w))
+	sk.set_bone_global_pose(up, a)
+	var b := sk.get_bone_global_pose(fore)
+	b.basis = Basis(b.basis.get_rotation_quaternion().slerp(_aimed(b.basis, ways[1]).get_rotation_quaternion(), w))
+	sk.set_bone_global_pose(fore, b)
+	var h := sk.get_bone_global_pose(hand)
+	h.basis = Basis(h.basis.get_rotation_quaternion().slerp(Rig.facing(arm["hand"], arm["palm"]).get_rotation_quaternion(), w))
+	sk.set_bone_global_pose(hand, h)
+	var curl: float = arm["curl"]
+	for f: Array in [["fingers1.L", 1.35], ["fingers2.L", 1.6], ["index1.L", 1.15], ["index2.L", 1.36], ["thumb1.L", 0.3], ["thumb2.L", 0.54]]:
+		var i: int = ix[f[0]]
+		var round_it := ((d["local"][i] as Transform3D).basis * Basis(Vector3.RIGHT, float(f[1]) * curl)).get_rotation_quaternion()
+		sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(round_it, w))
+
+## Which way an elbow or a knee points. There are always two ways to bend a limb between two points; this one turns from
+## where it pointed to `want` no faster than a body can, and never switches. `now` is where the joint is in the pose.
+func _steady(key: String, from_: Vector3, to: Vector3, now: Vector3, want: Vector3) -> Vector3:
+	var n := (to - from_).normalized()
+	var frame := Engine.get_process_frames()
+	var was: Vector3 = now - from_
+	if _sides.has(key) and frame - int(_sides[key][1]) < 3:
+		was = _sides[key][0]
+	was -= n * was.dot(n)
+	want -= n * want.dot(n)
+	if want.length() < 0.001:
+		want = was
+	if was.length() < 0.001:
+		was = want
+	was = was.normalized()
+	want = want.normalized()
+	var by := was.signed_angle_to(want, n)
+	var out := was.rotated(n, clampf(by, -14.0 * _dt, 14.0 * _dt)) if n.is_normalized() else want
+	_sides[key] = [out, frame]
+	return out
+
+## Bends a leg so that its ankle comes to `goal` (seen from the skeleton). `pole`: extra pull on the knee.
+func _leg_to(side: String, goal: Vector3, pole := Vector3.ZERO) -> void:
+	var foot := sk.get_bone_global_pose(ix["foot" + side])
+	var th: int = ix["thigh" + side]
+	var sh: int = ix["shin" + side]
+	var a := sk.get_bone_global_pose(th)
+	var b := sk.get_bone_global_pose(sh)
+	var ways := Rig.reach(a.origin, goal, a.origin.distance_to(b.origin), b.origin.distance_to(foot.origin), _steady("knee" + side, a.origin, goal, b.origin, a.basis.z.normalized() + a.basis.y.normalized() * 0.05 + pole))
+	a.basis = _aimed(a.basis, ways[0])
+	sk.set_bone_global_pose(th, a)
+	b = sk.get_bone_global_pose(sh)
+	b.basis = _aimed(b.basis, ways[1])
+	sk.set_bone_global_pose(sh, b)
+	foot.origin = sk.get_bone_global_pose(ix["foot" + side]).origin
+	sk.set_bone_global_pose(ix["foot" + side], foot)
+
+## Keeps a leg out of the thing that is climbed: a foot goes over it, stands on it or stays before it, never inside.
+func _clear(side: String) -> void:
+	var world := sk.get_global_transform_interpolated()
+	var into := world.affine_inverse()
+	var ahead: Vector3 = solid["ahead"]
+	var face: Vector3 = solid["face"]
+	var top: float = solid["top"]
+	var thick: float = solid["thick"]
+	var H: float = d["H"]
+	var sole := (d["rest"][ix["foot" + side]] as Transform3D).origin.y
+	var ankle := world * sk.get_bone_global_pose(ix["foot" + side]).origin
+	var toe := world * sk.get_bone_global_pose(ix["toes" + side]).origin
+	var by := Vector3.ZERO
+	if solid.has("lift"):  # Higher than the recorded step: the feet go up as much more as it takes, all along their way.
+		by.y = maxf(0.0, minf(ankle.y - sole, toe.y) - float(solid["ground"])) * (float(solid["lift"]) - 1.0)
+	if solid.has("extra"):  # Onto something higher than in the recording: see _step_up in player.gd.
+		var extra: float = solid["extra"]
+		var up_now: float = solid["up"]
+		var h := minf(ankle.y - sole, toe.y) - float(solid["ground"]) - extra * up_now
+		by.y = extra * (smoothstep(0.0, float(solid["step"]), h) - up_now)
+	var deep_a := (ankle - face).dot(ahead)
+	var deep_t := (toe - face).dot(ahead) + 0.045 * H  # The tip of the shoe.
+	var first := maxf(deep_a, deep_t) + 0.015
+	var last := minf(deep_a, deep_t) - 0.03 * H
+	var low := minf(ankle.y - sole, toe.y - 0.012 * H) + by.y
+	if first > 0.0 and last < thick and low < top:  # The shortest way out: up, back, or on.
+		var up := top - low
+		var on := thick - last
+		if up <= first and up <= on or (first > 0.34 and on > 0.34):
+			by.y += up
+		elif first <= on:
+			by -= ahead * first
+		else:
+			by += ahead * on
+	if thick < 0.6 and not solid.has("lift"):  # Legs that swing over something thin rise before they get there.
+		var near := maxf(0.0, maxf(-first, last - thick))
+		var close := 1.0 - smoothstep(0.30, 0.55, top - low)
+		by = by.lerp(Vector3(0, maxf(0.0, top + 0.03 - low) * (1.0 - smoothstep(0.02, 0.32, near)), 0), close)
+	# Never from one frame to the next.
+	var was: Vector3 = _kept.get(side, Vector3.ZERO)
+	by = was.lerp(by, 1.0 - exp(-_dt * 30.0))
+	_kept[side] = by
+	if by.length() > 0.001:
+		_leg_to(side, into * (ankle + by))
+	# The knee before the wall goes no further than the wall.
+	var knee := world * sk.get_bone_global_pose(ix["shin" + side]).origin
+	var bent: float = _knees.get(side, 0.0)
+	var in_ := (knee - face).dot(ahead) + 0.035 * H
+	var held := in_ > -0.02 and knee.y < top + 0.01 and in_ < thick + 0.07 * H
+	bent = move_toward(bent, 1.0 if held else 0.0, _dt * (9.0 if held else 4.0))
+	_knees[side] = bent
+	if bent > 0.0:
+		var ankle_at := sk.get_bone_global_pose(ix["foot" + side]).origin
+		var out := world.basis.x.normalized() * (1.0 if side == ".L" else -1.0)
+		_leg_to(side, ankle_at, into.basis * (out * 0.9 - ahead * 0.5) * bent)
 
 func _turn(bone: String, by: Basis) -> void:
 	var i: int = ix[bone]
@@ -204,17 +406,21 @@ func _reach(delta: float) -> void:
 	if out > 0.36:
 		hand_time = -1.0
 		return
-	var w := smoothstep(0.0, hand_in, hand_time) * (1.0 - smoothstep(0.0, 0.36, out))
-	var up: int = ix["upper_arm" + hand_side]
-	var fore: int = ix["forearm" + hand_side]
+	_hand(hand_side, hand_at, smoothstep(0.0, hand_in, hand_time) * (1.0 - smoothstep(0.0, 0.36, out)))
+
+func _hand(side: String, point: Vector3, w: float) -> void:
+	var up: int = ix["upper_arm" + side]
+	var fore: int = ix["forearm" + side]
 	var a := sk.get_bone_global_pose(up)
 	var b := sk.get_bone_global_pose(fore)
 	var l1: float = (d["local"][fore] as Transform3D).origin.length()
-	var l2: float = (d["local"][ix["hand" + hand_side]] as Transform3D).origin.length()
-	var goal := sk.global_transform.affine_inverse() * hand_at
+	var l2: float = (d["local"][ix["hand" + side]] as Transform3D).origin.length()
+	var goal := sk.global_transform.affine_inverse() * point
 	goal -= (goal - a.origin).normalized() * 0.05 * float(d["H"])  # The fingers touch it, not the wrist.
-	var m := 1.0 if hand_side == ".L" else -1.0
-	var ways := Rig.reach(a.origin, goal, l1, l2, Vector3(m * 0.6, -1.0, -0.35))
+	var m := 1.0 if side == ".L" else -1.0
+	# An elbow points down when the arm goes ahead, back when it hangs, and always a little out. That never turns over.
+	var n := (goal - a.origin).normalized()
+	var ways := Rig.reach(a.origin, goal, l1, l2, _steady("elbow" + side, a.origin, goal, b.origin, Vector3(m * 0.55, -n.z, n.y)))
 	a.basis = Basis(a.basis.get_rotation_quaternion().slerp(_aimed(a.basis, ways[0]).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(up, a)
 	b.origin = sk.get_bone_global_pose(fore).origin

@@ -66,6 +66,8 @@ static func person(kind: String, look: Dictionary) -> Node3D:
 	sk.add_child(alive)
 	alive.setup(sk)
 	model.set_meta("alive", alive)
+	alive.stick = sk.get_node_or_null("Stick")
+	alive._clips = anim
 	apply(model, kind, look)
 	return model
 

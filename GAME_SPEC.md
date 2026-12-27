@@ -143,6 +143,10 @@ All paths are inside `godot_project/`.
 | Far city | `massing.gd` collects blocks nobody comes near in `w.towers`; `facade.gd` `draw_towers` makes one mesh for each quarter of the horizon; `tower.gdshader` calculates the windows. `surface.gdshader` `part` shows either the near or the far version of a wall section |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
+| Free fall and parachute | `pilot.gd` `_fall` (drag: about 53 m/s flat, 78 head down), `open_chute`, `_hang`, `_hit_ground` (hurt by real speed). `scripts/world/parasail.gd` leads the shape keys of `assets/ready/gear/parachute.glb` (canopy, lines, slider, pack), made by `tools/blender/parachute.py` |
+| Bodies that fall loose | `scripts/world/ragdoll.gd` (11 parts with joints, at most 7 people at once), used by `tumble.gd`; `alive.gd` `limp` and `settle` lead over into getting up |
+| Climbing | `scripts/player.gd` `mantle`: `_step_over`, `_step_up`, vault, `_climb_on`, `_pull_up`, `_swing_over`; `alive.gd` `solid` keeps feet and knees out of the thing. `_balance` lets somebody fall whose middle is over nothing |
+| Walking stick | `scripts/systems/stick.gd`: item `stick`, `city.leans` (absent: in the hand). `alive.gd` `_stick` lays the arm on it while it is seen |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
@@ -206,6 +210,8 @@ All paths are inside `godot_project/`.
 - `tests/map.gd` tries the big map and the small one (SHOT_DIR for pictures). `tests/island_views.gd` takes pictures of island streets, `tests/island_speed.gd` measures frames there.
   `tests/island_stress.gd` (with a window) jumps in and out so that tiles are built on the second thread all the time. Without a window they are built on the main thread: Godot's headless mesh lists are not safe for two. `tests/leave.gd` (with a window) goes to the menu and closes
   the game at the moment a tile is being built; a freeze is a fault. The main thread takes the shared lock only through `Kit.take()`.
+- `tests/climbs.gd` (headless, `--fixed-fps 60`; `PART` and `PARTS` share it out over several processes) tries every kind of thing in 12 places and gaps between roofs, and counts frames in which the body is inside something.
+- `tests/bones.gd` (headless) checks rest pose, scale, directions of the limbs against the recordings, joints that fold the wrong way and jumps between frames.
 - `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.
 - `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker.
 - `tests/tower_doors.gd` checks that every downtown tower has its front door in the outer wall. `tests/light_cost.gd` measures what shadows and other light effects cost.

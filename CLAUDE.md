@@ -20,12 +20,24 @@ Write what is not tested or not finished as plainly as what is.
 - Push each new feature or fix to GitHub on its own, once its tests pass and it has been checked, and tell the user
   in a short note what was pushed. They test it on another computer. (User, 26 December 2026.)
 
-- Work in batches: build 3 to 4 things, then one full test of them together, and mend what it finds in one go. Give a short
-  overview of all tasks and their stage at regular intervals. (User, 27 December 2026.)
+- Work in batches: build 5 to 6 things, then one complete test of them together, and mend what it finds in one go. Go fast where work
+  repeats or cannot break anything; go step by step where something could break. Give a short overview of all tasks and
+  their stage at regular intervals. (User, 27 December 2026; before that it was 3 to 4.)
+
+## Assets
+
+- Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of
+  separate, named parts that similar objects can use again (a canopy, its lines, its slider, its pack), and its behaviour sits
+  in a script of its own that other objects can use too. Every object behaves with real-world physics: weight, momentum,
+  drag, balance, contact, breaking. (User, 27 December 2026.)
+
+- Every animation comes from real motion capture. Make one by hand only when a search of the libraries in `third_party/motion`
+  and of the web found no recording whose licence allows use in a game, and write it into the list of hand-made moves in
+  `tools/motion/README.md` with what was searched. (User, 27 December 2026.)
 
 ## Checks
 
-- Run all the bots after each batch of 3 to 4 changes and always before a push (see Tests in `GAME_SPEC.md`).
+- Run all the bots after each batch of 5 to 6 changes and always before a push (see Tests in `GAME_SPEC.md`).
 - Small updates (at most about 120 changed lines, nothing that touches saves, streets or the world) go faster: script check,
   the bots `start travel drive save settings` and those that fit the change, then push. The next batch gets the full test
   over them. (User, 27 December 2026: "test the small updates fast and push them quickly".)

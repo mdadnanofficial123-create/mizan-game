@@ -4109,7 +4109,13 @@ func pilot() -> void:
 	await wait(0.4)
 	await tap(KEY_E)
 	await wait(1.0)
-	check(g.rides.mode == "chute" and not a.chute.is_empty(), "you jump, and the parachute opens")
+	check(g.rides.mode == "chute" and not a.chute.is_empty() and a.chute["open"] <= 0.0 and a.chute["v"].y < -6.0, "you jump, and fall freely")
+	var top := p.global_position.y
+	await wait(1.0)
+	check(a.chute["v"].y < -13.0 and p.global_position.y < top - 8.0, "faster and faster (%.0f m/s)" % -a.chute["v"].y)
+	await tap(KEY_SPACE)
+	await wait(2.6)
+	check(not a.chute.is_empty() and a.chute["open"] >= 1.0 and a.chute["v"].y > -6.0, "Space opens the parachute, and it slows down")
 	var health: float = g.city.body.health
 	for i in 3600:
 		await physics_frame

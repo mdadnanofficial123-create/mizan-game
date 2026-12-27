@@ -1,4 +1,4 @@
 {
 	"on": true,
-	"clips": {"run": false, "jog": false, "sit_down": false, "stand_up": false, "pick_up": false}
+	"clips": {"pick_up": false}
 }

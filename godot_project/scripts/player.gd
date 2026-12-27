@@ -8,6 +8,7 @@ signal splashed
 signal fell(speed: float)
 signal stepped
 signal jumped
+signal tipped(way: Vector3)  # Lost the balance at an edge.
 
 const Options := preload("res://scripts/options.gd")
 const Door := preload("res://scripts/world/door.gd")
@@ -19,7 +20,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 
 @export var walk_speed := 2.15
 @export var run_speed := 5.8
-@export var jump_velocity := 4.5
+@export var jump_velocity := 3.1  # Half a metre, as people jump.
 @export var turn_speed := 12.0
 @export var mouse_sensitivity := 0.003
 
@@ -52,6 +53,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
 var was_on_floor := true
 var landing := 0.0
+var push_off := -1.0  # Time until the feet leave the ground: the knees bend first.
+var rolling := 0.0
+var roll_way := PackedVector2Array()
 var yaw := 0.0
 var pitch := -0.3
 var frozen := false
@@ -104,13 +108,74 @@ func _use_model(m: Node3D, turn: float) -> void:
 	anim = m.get_node("AnimationPlayer") as AnimationPlayer
 	_play("idle")
 
+var tilting := 0.0
+
+## The weight has to be over something. Whoever stands with the middle of the body over nothing tips over the edge:
+## a step down if it is low, a real fall if it is not.
+func _balance(delta: float, grounded: bool) -> void:
+	if not grounded or push_off >= 0.0 or rolling > 0.0 or down:
+		tilting = 0.0
+		return
+	var at := global_position
+	if not _ray(at + Vector3(0, 0.3, 0), at - Vector3(0, 0.38, 0)).is_empty():
+		tilting = 0.0
+		return
+	tilting += delta
+	var firm := Vector3.ZERO  # Where there still is something under the rim of the feet.
+	for i in 8:
+		var way := Vector3(sin(i * TAU / 8), 0, cos(i * TAU / 8))
+		if not _ray(at + way * 0.24 + Vector3(0, 0.3, 0), at + way * 0.24 - Vector3(0, 0.3, 0)).is_empty():
+			firm += way
+	var off := -firm.normalized() if firm.length() > 0.1 else Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+	if tilting > 0.22:
+		tilting = 0.0
+		var deep := _ray(at + off * 0.45, at + off * 0.45 - Vector3(0, 1.3, 0)).is_empty()
+		if deep and Vector2(velocity.x, velocity.z).length() < 2.6:
+			tipped.emit(off)
+		else:
+			shove = off * 2.2
+
+func grounded_move(move_dir: Vector3) -> bool:
+	return move_dir.length() > 0.1 and not blocking and is_on_floor()
+
 func _play(n: String) -> void:
 	anim.speed_scale = 1.0
 	if anim.current_animation != n:
 		anim.play(n, 0.24)
 
-## Plays a one-off clip such as "pick_up" or "interact" before walking resumes.
+const ALONE := ["fall", "rise", "dodge", "reel_low", "warm_up", "cap_on", "cap_off", "heave"]  # Not done to anything in front.
+var doing: Variant = null  # Where the thing is that the player busies himself with.
+var doing_at := 0.0
+
+## What the player has in front of him from now on: the body turns to it with every movement of the hands.
+func attend(at: Vector3) -> void:
+	doing = at
+	doing_at = Time.get_ticks_msec() / 1000.0
+
+## Where the thing really is. The spot of a prompt often lies on the ground before it, so the nearest solid body counts.
+func _really_at(spot: Node3D) -> Vector3:
+	var at := spot.global_position
+	if spot is CharacterBody3D or spot.get_parent().has_meta("who") or "data" in spot.get_parent():
+		return at
+	var ball := SphereShape3D.new()
+	ball.radius = 0.95
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	q.transform.origin = Vector3(at.x, global_position.y + 1.05, at.z)
+	var hit := get_world_3d().direct_space_state.get_rest_info(q)
+	if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.7:
+		return at
+	var p: Vector3 = hit["point"]
+	return p if Vector2(p.x - global_position.x, p.z - global_position.z).length() > 0.2 else at
+
+## Plays a one-off clip such as "pick_up" or "interact" before walking resumes. The body turns to what it is done to.
 func act(n: String) -> void:
+	if doing != null and not n in ALONE:
+		var to: Vector3 = doing - global_position
+		if Vector2(to.x, to.z).length() < 3.2 and Time.get_ticks_msec() / 1000.0 - doing_at < 45.0 and (lock == null or stance == ""):
+			face(doing)
 	anim.speed_scale = 1.0
 	anim.play(n, 0.16)
 	action_time = minf(anim.get_animation(n).length, 0.9)
@@ -155,7 +220,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		stand_up()
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and focus:
 		get_viewport().set_input_as_handled()
-		face((focus as Node3D).global_position)
+		attend(_really_at(focus as Node3D))
+		face(doing)
 		if focus is Door:
 			act("interact")
 			touch(focus.handle(global_position), 0.15)
@@ -192,15 +258,25 @@ func _physics_process(delta: float) -> void:
 	dodging = maxf(dodging - delta, 0.0)
 	shove = shove.move_toward(Vector3.ZERO, delta * 9.0)
 	if not is_on_floor():
-		velocity.y -= gravity * delta
+		velocity.y -= gravity * (1.0 - minf(1.0, velocity.y * velocity.y / 2800.0) * (1.0 if velocity.y < 0.0 else -1.0)) * delta  # The air holds against it.
+	if not is_on_floor() and push_off < 0.0 and Input.is_action_pressed("jump") and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1 and velocity.y < 1.2 and mantle(true):
+		return  # An edge within reach, out of a jump or a fall.
 	if stance != "" and Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		dodge()
 	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0 and mantle():
 		return
-	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
-		velocity.y = jump_velocity
-		jumped.emit()
-		_play("jump")
+	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0 and push_off < 0.0:
+		var runs := Vector2(velocity.x, velocity.z).length() > 2.6
+		push_off = 0.06 if runs else 0.21  # As in the clips.
+		anim.speed_scale = 1.0
+		alive.flow(0.10)
+		anim.stop()
+		anim.play("jump_run" if runs else "jump", 0.0)
+	if push_off >= 0.0:
+		push_off -= delta
+		if push_off < 0.0 and is_on_floor():
+			velocity.y = jump_velocity
+			jumped.emit()
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var move_dir := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -214,8 +290,25 @@ func _physics_process(delta: float) -> void:
 	var speed := 1.3 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
 	# Weight: getting going takes a step, stopping a little less.
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
+	# Whoever runs does not turn on the spot: the way bends, and the sharper the bend the slower.
+	var was := Vector2(velocity.x, velocity.z)
+	if was.length() > 2.4 and move_dir.length() > 0.1 and shove.length() <= 0.1:
+		var to_go := was.angle_to(Vector2(move_dir.x, move_dir.z))
+		if is_on_floor():
+			var swing := clampf(to_go, -delta * 8.5, delta * 8.5)
+			var fast := move_toward(was.length(), speed * lerpf(1.0, 0.45, clampf(absf(to_go) / 2.4, 0.0, 1.0)), delta * (7.0 + speed * 2.2))
+			flat = was.normalized().rotated(swing) * fast
+		else:  # In the air there is nothing to push against.
+			flat = was.move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * 2.5)
 	velocity.x = flat.x
 	velocity.z = flat.y
+	if rolling > 0.0:
+		var long: float = anim.get_animation("roll").length
+		var k := 1.0 - rolling / long
+		rolling = maxf(0.0, rolling - delta)
+		var gone := (Recorded.on_way(roll_way, 1.0 - rolling / long).x - Recorded.on_way(roll_way, k).x) / delta
+		velocity.x = sin(model.rotation.y) * gone
+		velocity.z = cos(model.rotation.y) * gone
 	if shove.length() > 0.1:
 		velocity.x = shove.x
 		velocity.z = shove.z
@@ -234,21 +327,40 @@ func _physics_process(delta: float) -> void:
 	if facing_foe:
 		var to := lock.global_position - global_position
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(to.x, to.z), minf(1.0, 11.0 * delta))
-	elif move_dir.length() > 0.1 and not blocking:
+	elif flat.length() > 2.4 and grounded_move(move_dir):  # Feet and body point where one really goes.
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(flat.x, flat.y), minf(1.0, 18.0 * delta))
+	elif move_dir.length() > 0.1 and not blocking and is_on_floor():
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(move_dir.x, move_dir.z), turn_speed * delta)
 
 	landing = maxf(landing - delta, 0.0)
 	var grounded := is_on_floor()
 	if grounded and not was_on_floor:
-		landing = 0.25
-		_play("land")
+		var hard := falling < -7.0
+		var rolls := hard and flat.length() > 3.0 and not carrying and not holds_brolly() and Recorded.is_on("roll")
+		landing = 0.9 if hard else (0.0 if flat.length() > 1.2 else 0.5)
+		if rolls:  # Whoever lands running rolls off, and it hurts less.
+			roll_way = Recorded.travel(model, "roll")
+			rolling = anim.get_animation("roll").length
+			action_time = rolling
+			alive.flow(0.10)
+			anim.speed_scale = 1.0
+			anim.play("roll", 0.0)
+		elif hard:  # The knees take it, and that takes a moment.
+			_play("land_hard")
+			action_time = 0.55
+			velocity *= 0.3
+		elif landing > 0.0:
+			_play("land")
 		if falling < -9.0:
-			fell.emit(-falling)
+			fell.emit(-falling * (0.82 if rolls else 1.0))
 		falling = 0.0
 	was_on_floor = grounded
+	_balance(delta, grounded)
 	_find_focus()
 
-	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0:
+	if anim and not grounded and falling < -6.5 and rolling <= 0.0:
+		_play("plunge")
+	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0 or push_off >= 0.0:
 		return
 	if blocking:
 		_play("blocking")
@@ -309,30 +421,345 @@ static func shove_things(who: CharacterBody3D, force: float) -> void:
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, [get_rid()]))
 
-## Climbs onto a low wall, a crate or a river bank right in front. Returns false if there is none.
-func mantle() -> bool:
+## Whether somebody can stand there.
+func _fits(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CylinderShape3D.new()
+	c.radius = 0.2
+	c.height = tall * 0.92
+	q.shape = c
+	q.transform = Transform3D(Basis.IDENTITY, at + Vector3(0, 0.06 + tall * 0.46, 0))
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+const CLIMB_JUMP := 0.38
+const CLIMB_ASIDE := 0.29  # Getting up from all fours shifts the weight: legs to the left. "hips_to" in recipes.json.
+## Whether something bears a climber: everything that is built in, vehicles that stand still, and loose things that are heavy.
+func _firm(what: Object) -> bool:
+	if what is RigidBody3D:
+		return (what as RigidBody3D).mass >= 40.0 and (what as RigidBody3D).linear_velocity.length() < 0.2
+	if what is CharacterBody3D:
+		return "spec" in what and absf(what.speed) < 0.2
+	if what is AnimatableBody3D:  # A vehicle in traffic, a lift, a train.
+		var v: Vector3 = PhysicsServer3D.body_get_state((what as AnimatableBody3D).get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
+		return v.length() < 0.2
+	return true
+
+var refused := ""  # Why the last try to climb came to nothing. For the tests.
+const HANDS_UP := 1.22  # How high the hands of somebody who hangs are, as a share of the own height. See "pull_up" in moves.gd.
+
+## Gets over or onto what stands right in front: steps over what is knee-high, vaults what is hip-high, climbs onto what
+## reaches the chest, and jumps for the edge of what is higher than the head. Returns false if there is nothing to climb.
+## `flying`: out of the air, so only an edge that the hands can catch.
+func mantle(flying := false) -> bool:
+	refused = ""
 	var ahead := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
 	var base := global_position
 	var wall := {}
-	for h: float in [0.3, 0.7]:
+	for h: float in [0.18, 0.3, 0.7, 1.05, 1.35]:
 		wall = _ray(base + Vector3(0, h * tall, 0), base + Vector3(0, h * tall, 0) + ahead * 0.95)
 		if not wall.is_empty():
 			break
-	if wall.is_empty() or wall["collider"] is RigidBody3D or wall["collider"] is AnimatableBody3D or absf(wall["normal"].y) > 0.5:
+	if wall.is_empty() or not _firm(wall["collider"]) or absf(wall["normal"].y) > 0.5:
+		refused = "nothing firm in front"
 		return false
-	var over: Vector3 = Vector3(wall["position"].x, base.y, wall["position"].z) + ahead * 0.4
-	var top := _ray(over + Vector3(0, 1.12 * tall, 0), over + Vector3(0, 0.22 * tall, 0))
+	# Square to the wall, not at the angle one came.
+	var into := -(wall["normal"] as Vector3).slide(Vector3.UP).normalized()
+	if into.dot(ahead) > 0.5:
+		ahead = into
+	var face_ := Vector3(wall["position"].x, base.y, wall["position"].z)
+	var most := 1.12 if indoors or swimming or tall < 1.4 else 1.52
+	var top := {}
+	for deep: float in [0.12, 0.05, 0.4]:
+		top = _ray(face_ + ahead * deep + Vector3(0, most * tall, 0), face_ + ahead * deep + Vector3(0, 0.14 * tall, 0))
+		if not top.is_empty() and top["normal"].y > 0.7:
+			break
 	if top.is_empty() or top["normal"].y < 0.7:
+		refused = "no level top within reach"
 		return false
-	var room := _ray(top["position"] + Vector3(0, 0.1, 0), top["position"] + Vector3(0, tall * 0.95, 0))
-	if not room.is_empty() or not _ray(base + Vector3(0, 0.6, 0), base + Vector3(0, top["position"].y - base.y + 0.6, 0)).is_empty():
+	var edge: float = top["position"].y
+	var rise := (edge - base.y) / tall
+	# Nothing may be in the way above.
+	if not _ray(base + Vector3(0, 0.6, 0), base + Vector3(0, edge - base.y + 0.6, 0)).is_empty():
+		refused = "something is in the way above"
 		return false
+	# How deep is it? Ground on the other side within a step makes it a thing to get over.
+	var beyond := {}
+	for deep: float in [0.45, 0.7, 0.95] if not flying else []:
+		var g := _ray(face_ + ahead * deep + Vector3(0, edge - base.y + 0.35, 0), face_ + ahead * deep + Vector3(0, -2.5, 0))
+		if g.is_empty() or g["position"].y > edge - 0.22 * tall:
+			continue
+		var stand: Vector3 = face_ + ahead * (deep + 0.28)
+		stand.y = g["position"].y
+		if _ray(stand + Vector3(0, 0.3, 0), stand + Vector3(0, 0.95 * tall, 0)).is_empty() and _ray(Vector3(base.x, edge + 0.25, base.z), Vector3(stand.x, edge + 0.25, stand.z)).is_empty():
+			beyond = {"at": stand}
+			break
+	var room := _fits(Vector3(top["position"].x, edge, top["position"].z) + ahead * 0.22)
+	if beyond.is_empty() and (rise < 0.2 or not room):
+		refused = "no room on top" if not room else "low enough to walk"
+		return false
+	if flying and (rise < 0.45 or not room):
+		return false
+	var pace_now := Vector2(velocity.x, velocity.z).length()
+	# How thick it is, for feet and knees.
+	var thick := 2.0
+	if not beyond.is_empty():
+		var back: Vector3 = beyond["at"]
+		var behind := _ray(Vector3(back.x, edge - 0.06, back.z), Vector3(face_.x, edge - 0.06, face_.z))
+		if not behind.is_empty():
+			thick = maxf(0.03, (behind["position"] - face_).dot(ahead))
+	alive.feet_on = false
+	alive.solid = {"face": face_, "ahead": ahead, "top": edge, "thick": thick}
 	_leave_water()
 	velocity = Vector3.ZERO
 	falling = 0.0
 	frozen = true
-	_haul_up(top["position"] + Vector3(0, 0.05, 0))
+	_set_focus(null, "")
+	face(base + ahead)
+	face_.y = edge
+	if not beyond.is_empty() and rise < 0.34 and pace_now < 3.0:
+		_get_over("step_over", face_, ahead, beyond["at"], 0.0, pace_now)
+	elif not beyond.is_empty() and rise < 0.72:
+		_get_over("vault", face_, ahead, beyond["at"], 0.28, pace_now)
+	elif rise < 0.36 and room and anim.has_animation("step_up"):
+		_step_up(face_, ahead)
+	elif rise < 0.84 and room:
+		_climb_on(face_, ahead, base, 0.0)
+	else:
+		_pull_up(face_, ahead, rise, room and beyond.is_empty())
 	return true
+
+## Over it in one go. `over` is how high the top passes the body, as a share of the own height.
+func _get_over(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, over: float, pace_now: float) -> void:
+	anim.speed_scale = 1.0
+	alive.flow(0.12)
+	anim.play(clip, 0.0)
+	var from := global_position
+	var long: float = anim.get_animation(clip).length
+	var way := Recorded.travel(model, clip)
+	if over == 0.0 and not way.is_empty():
+		_step_over(clip, way, edge, ahead, to)
+		return
+	var high := maxf(edge.y - over * tall, maxf(from.y, to.y)) if over > 0.0 else maxf(from.y, to.y)
+	if over > 0.0:
+		_grip(edge, ahead, "R")
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(k: float) -> void:
+		var there := k
+		if over == 0.0:
+			there = Recorded.on_way(way, k).x / way[-1].x if not way.is_empty() else smoothstep(0.0, 1.0, k)
+		else:
+			alive.grip = 1.0 if k > 0.12 and k < 0.62 else 0.0
+		var at := from.lerp(to, there)
+		at.y = lerpf(from.y, to.y, k) + sin(minf(k * 1.06, 1.0) * PI) * maxf(0.0, high - (from.y + to.y) / 2.0)
+		global_position = at, 0.0, 1.0, long)
+	t.tween_callback(func() -> void:
+		_off(ahead * (maxf(pace_now * 0.8, 1.4) if over > 0.0 else 0.8))
+		was_on_floor = true
+		stepped.emit()
+		_play("idle"))
+
+const STEP_AT := 0.655  # Half way between the two places where the feet stand in the recording, in legs.
+const STEP_HIGH := 0.40  # How high the feet go there.
+
+## One leg after the other. The thing stands exactly where it stood for the person who was recorded.
+func _step_over(clip: String, way: PackedVector2Array, edge: Vector3, ahead: Vector3, to: Vector3) -> void:
+	var from := global_position
+	var long: float = anim.get_animation(clip).length
+	var leg := Recorded.leg_of(model.get_meta("skeleton"))
+	var start: Vector3 = edge + ahead * (float(alive.solid["thick"]) * 0.5 - STEP_AT * leg)
+	alive.solid["lift"] = maxf(1.0, (edge.y - from.y + 0.07) / (STEP_HIGH * leg))
+	alive.solid["ground"] = from.y
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(k: float) -> void:
+		var x := Recorded.on_way(way, k).x
+		var at := from.lerp(start + ahead * x, smoothstep(0.0, 0.16, k))
+		at.y = lerpf(from.y, to.y, smoothstep(0.35, 0.65, k))
+		global_position = at, 0.0, 1.0, long)
+	t.tween_callback(func() -> void:
+		_off(ahead * 0.8)
+		was_on_floor = true
+		stepped.emit()
+		_play("idle"))
+
+## A big step onto something as high as the knee. The recorded step was onto something lower: the body rises by as much
+## more as it takes, and so does each foot once it leaves the ground.
+func _step_up(edge: Vector3, ahead: Vector3) -> void:
+	anim.speed_scale = 1.0
+	alive.flow(0.16)
+	anim.play("step_up", 0.0)
+	var way := Recorded.travel(model, "step_up")
+	var from := global_position
+	var leg := Recorded.leg_of(model.get_meta("skeleton"))
+	var start := edge - ahead * 0.74 * leg
+	var top := way[-1].y
+	alive.solid["ground"] = from.y
+	alive.solid["step"] = top
+	alive.solid["extra"] = edge.y - from.y - top
+	alive.solid["up"] = 0.0
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(k: float) -> void:
+		var w := Recorded.on_way(way, k)
+		var at := from.lerp(start + ahead * w.x, smoothstep(0.0, 0.3, k))
+		alive.solid["up"] = w.y / top
+		at.y = lerpf(from.y, edge.y, w.y / top)
+		global_position = at
+		if k > 0.86 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+			climbing.kill()
+			alive.flow(0.2)
+			_off(ahead * 0.9), 0.0, 1.0, anim.get_animation("step_up").length)
+	t.tween_callback(func() -> void:
+		alive.flow(0.2)
+		_off(Vector3.ZERO)
+		was_on_floor = true
+		_play("idle"))
+
+## From hanging on a fence with straight arms: the legs swing over beside the hand, and down on the other side.
+func _swing_over(edge: Vector3, ahead: Vector3) -> void:
+	alive.flow(0.16)
+	anim.play("vault", 0.0)
+	anim.seek(0.14)
+	var from := global_position
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(k: float) -> void:
+		var at := from.lerp(edge + ahead * (float(alive.solid.get("thick", 0.1)) + 0.42), k)
+		at.y = lerpf(from.y, edge.y - 0.23 * tall, smoothstep(0.0, 0.45, k)) if k < 0.6 else edge.y - 0.23 * tall - (k - 0.6) * (k - 0.6) * 1.6
+		alive.grip = 1.0 if k < 0.7 else 0.0
+		global_position = at, 0.0, 1.0, 0.44)
+	t.tween_callback(func() -> void:
+		_off(ahead * 1.7 + Vector3(0, -0.6, 0))
+		was_on_floor = false
+		anim.play("jump", 0.2)
+		anim.seek(0.55))
+
+## The hands take hold of an edge, a shoulder's width apart.
+func _grip(edge: Vector3, ahead: Vector3, which := "LR") -> void:
+	var side := ahead.cross(Vector3.UP) * 0.125 * tall
+	alive.grips = {}
+	for w in which:
+		alive.grips["." + w] = edge + ahead * 0.05 + Vector3(0, 0.02, 0) + side * (-1.0 if w == "L" else 1.0)
+	alive.grip = 0.0
+
+var climbing: Tween
+
+## Whatever holds the player to a wall is over: a blow, or arms that give way.
+func lose_hold() -> void:
+	if climbing and climbing.is_valid():
+		climbing.kill()
+		_off(Vector3.ZERO)
+
+func _off(speed: Vector3) -> void:
+	alive.grips = {}
+	alive.solid = {}
+	alive.grip = 0.0
+	frozen = false
+	falling = 0.0
+	velocity = speed
+
+## Onto something: hands on the edge, up with a push of the legs, a knee over it, and up onto the feet.
+## The recording is of somebody at a ledge as high as the hip. What is higher takes more of a jump at the start.
+func _climb_on(edge: Vector3, ahead: Vector3, from: Vector3, begin: float) -> void:
+	anim.speed_scale = 1.0
+	var way := Recorded.travel(model, "climb_up")
+	if way.is_empty() or not anim.has_animation("climb_stand"):
+		_haul_up(edge + ahead * 0.28 + Vector3(0, 0.05, 0))
+		return
+	var long: float = anim.get_animation("climb_up").length
+	alive.flow(0.18)
+	anim.play("climb_up", 0.0)
+	anim.seek(begin)
+	if alive.grips.is_empty():
+		_grip(edge, ahead)
+	var leg := Recorded.leg_of(model.get_meta("skeleton"))
+	var left := Vector3.UP.cross(ahead)
+	var goes := way[-1].x
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(s: float) -> void:
+		var w := Recorded.on_way(way, s / long)
+		alive.grip = 1.0 if s > 0.08 else 0.0
+		# First they take the edge, then they lie on top, one after the other.
+		for side: String in [".L", ".R"]:
+			var on := smoothstep(0.0, 1.0, clampf((s - (0.05 if side == ".R" else 0.11)) / 0.20, 0.0, 1.0))
+			alive.grips[side] = edge + ahead * lerpf(0.05, 0.40, on) + Vector3(0, 0.02 + 0.07 * sin(on * PI), 0) + left * 0.125 * tall * (1.0 if side == ".L" else -1.0)
+		# Seen from the edge the body goes as recorded. Until the hands hold, it gets there from where it stood.
+		var k := smoothstep(0.0, 1.0, clampf((s - begin) / CLIMB_JUMP, 0.0, 1.0))
+		var at := edge + ahead * (w.x - goes + lerpf(0.115, 0.235, smoothstep(0.5, 1.0, s / long)) * leg)
+		at.y = edge.y + w.y - way[-1].y
+		var stood := from + ahead * w.x
+		stood.y = from.y + w.y
+		var aside := left * CLIMB_ASIDE * leg * smoothstep(0.0, 1.0, s / long)
+		global_position = (stood.lerp(at, k) if begin == 0.0 else from.lerp(at, k)) + aside, begin, long, long - begin)
+	t.tween_callback(_stand_up_there)
+
+## On all fours on top of it: a foot forward, and up.
+func _stand_up_there() -> void:
+	alive.flow(0.18)
+	alive.grip = 0.0
+	anim.play("climb_stand", 0.0)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(k: float) -> void:
+		# Whoever wants to go on does not wait until everything is straight.
+		if k > 0.72 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+			climbing.kill()
+			alive.flow(0.22)
+			_off(Vector3.ZERO), 0.0, 1.0, anim.get_animation("climb_stand").length)
+	t.tween_callback(func() -> void:
+		alive.flow(0.25)
+		_off(Vector3.ZERO)
+		_play("idle"))
+
+## Jumps for the edge, hangs, pulls the chest up to it, presses, and gets a foot on top. From there one stands up, or
+## goes down on the other side when it is only a fence.
+func _pull_up(edge: Vector3, ahead: Vector3, rise: float, stays: bool) -> void:
+	anim.speed_scale = 1.0
+	alive.flow(0.16)
+	anim.play("pull_up", 0.0)
+	# The clip, and where the hands are in it: at 0.32 they hang, at 0.84 the edge is at the chest, at 1.06 at the hips.
+	var hands := [[0.32, HANDS_UP], [0.44, 1.20], [0.62, 1.02], [0.84, 0.80], [1.06, 0.60], [1.30, 0.02]]
+	var begin := 0.0
+	if rise < HANDS_UP:  # The edge is in reach: no jump, the pull starts where the hands are.
+		for i in 3:
+			if rise <= hands[i][1] and rise >= hands[i + 1][1]:
+				begin = lerpf(hands[i][0], hands[i + 1][0], (hands[i][1] - rise) / maxf(0.001, hands[i][1] - hands[i + 1][1]))
+		anim.seek(begin)
+	var from := global_position
+	var near := edge - ahead * 0.175 * tall
+	var top := edge + ahead * (0.30 if stays else 0.08)
+	var last := 0.98  # From there on it is the same as climbing onto something lower.
+	_grip(edge, ahead)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(s: float) -> void:
+		var at := near
+		if s < 0.32:
+			var k := smoothstep(0.12, 0.32, s)
+			at = from.lerp(near, k)
+			at.y = lerpf(from.y, edge.y - HANDS_UP * tall, k)
+		else:
+			var y := 0.0
+			for i in hands.size() - 1:
+				if s >= hands[i][0]:
+					y = lerpf(hands[i][1], hands[i + 1][1], smoothstep(0.0, 1.0, minf(1.0, (s - hands[i][0]) / (hands[i + 1][0] - hands[i][0]))))
+			at = near.lerp(top, smoothstep(1.0, 1.30, s))
+			at.y = edge.y - y * tall + 0.03
+			at = from.lerp(at, smoothstep(0.0, 1.0, minf(1.0, (s - begin) / 0.14))) if begin > 0.0 else at
+		alive.grip = 1.0 if s > 0.24 and s < 1.24 else 0.0
+		if winded and s > 0.62:  # Out of breath: the arms give way, and one falls.
+			lose_hold()
+			tipped.emit(-ahead)
+			return
+		global_position = at, begin, last, last - begin)
+	t.tween_callback(func() -> void:
+		if stays:
+			_climb_on(edge, ahead, global_position, 0.12)
+		else:
+			_swing_over(edge, ahead))
 
 ## Hands on the edge, the weight over them, a knee up, and then standing.
 func _haul_up(to: Vector3) -> void:

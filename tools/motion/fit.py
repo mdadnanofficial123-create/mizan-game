@@ -373,6 +373,55 @@ def loop(b, least, most, still):
     return c, {"seconds": (j - i) / fps, "seam": float(seam)}
 
 
+def tilt(pitch, yaw, roll):
+    """Degrees: forward, to the left, and leaning to the right."""
+    x, y, z = np.radians([pitch, yaw, roll])
+    rx = np.array([[1, 0, 0], [0, np.cos(x), -np.sin(x)], [0, np.sin(x), np.cos(x)]])
+    ry = np.array([[np.cos(y), 0, np.sin(y)], [0, 1, 0], [-np.sin(y), 0, np.cos(y)]])
+    rz = np.array([[np.cos(z), -np.sin(z), 0], [np.sin(z), np.cos(z), 0], [0, 0, 1]])
+    return ry @ rx @ rz
+
+
+# How somebody stands at ease: the weight on the right leg, that hip a little higher, the other leg loose and turned
+# out, the back upright, the arms hanging with the palms towards the thighs. Lengths in legs.
+EASE = {
+    "pelvis": tilt(1, 2, 3.0), "spine": tilt(-1, 1, 0.5), "chest": tilt(0, 0, -1.8), "neck": tilt(4, 0, -0.8), "head": tilt(0, 0, 0),
+    "stand.L": [0.150, 0, 0.065], "stand.R": [-0.095, 0, -0.035], "yaw.L": 19, "yaw.R": -9, "hips": [-0.040, 0, -0.005],
+    "up.L": [0.13, -1, -0.02], "up.R": [-0.15, -1, -0.05], "fore.L": [0.03, -1, 0.17], "fore.R": [-0.04, -1, 0.20],
+    "hand.L": [-0.02, -1, 0.20], "hand.R": [0.0, -1, 0.24], "palm.L": [-1, 0.05, -0.40], "palm.R": [1, 0.05, -0.45],
+}
+
+
+def at_ease(b, arms):
+    """The recorded sway, breath and looks, on the stance above. The recordings of standing people have hips pushed
+    forward and bent knees, all of them, which comes from how their skeletons were made and not from the people.
+    arms: how much of the recorded movement of the arms is kept."""
+    n = frames(b)
+    for k in TRUNK:
+        q = quat(b[k])
+        usual = mat(unit(np.mean(q * np.sign(np.sum(q * q[0], -1, keepdims=True)), 0)))
+        b[k] = b[k] @ usual.T @ EASE[k]
+    for k in arrows_in(b):
+        if k.startswith("knee"):
+            a = np.radians(EASE["yaw." + k[-1]])
+            b[k] = np.tile([np.sin(a), 0, np.cos(a)], (n, 1))
+            continue
+        if arms is True:  # The arms are what this clip is about.
+            continue
+        usual, want = unit(np.mean(b[k], 0)), unit(np.array(EASE[k], float))
+        b[k] = unit(want + (b[k] - usual) * arms)
+    sway = (b["hips"] - b["hips"].mean(0)) * [1, 0, 0.6]
+    b["hips"] = np.array(EASE["hips"], float) + np.clip(sway, -0.03, 0.03)
+    for s in SIDES:
+        b["stand." + s] = np.tile(np.array(EASE["stand." + s], float), (n, 1))
+        b["foot." + s] = yaw_turn(np.full(n, np.radians(EASE["yaw." + s])))
+    # As high as the leg that carries reaches when it is straight, but not locked.
+    joint = b["hips"] + b["pelvis"] @ np.array([-0.105, 0, 0])
+    flat = (joint - b["stand.R"])[:, [0, 2]]
+    high = b["shape.R"][0] + np.sqrt(0.991 ** 2 - np.sum(flat ** 2, -1))
+    b["hips"][:, 1] = high - (joint - b["hips"])[:, 1]
+
+
 def busy(b):
     """From just before the first movement to just after the last."""
     fps = b["fps"]
@@ -392,6 +441,47 @@ def settle(b, where):
     shift(b, (spots[0] + spots[1]) / 2 * np.array([1, 0, 1]))
 
 
+def straight(b):
+    """Takes out every turn to the side: at each moment the person is turned about the hips until they face the front."""
+    front = soft(b["pelvis"][:, :, 2], 0.05 * b["fps"])
+    t = yaw_turn(yaw_of(front[0]) - np.unwrap(yaw_of(front)))
+    for k in turns_in(b):
+        b[k] = t @ b[k]
+    for k in arrows_in(b):
+        b[k] = np.einsum("fab,fb->fa", t, b[k])
+    for k in ("stand.L", "stand.R", "ankle.L", "ankle.R"):
+        b[k] = np.einsum("fab,fb->fa", t, b[k] - b["hips"]) + b["hips"]
+
+
+def travel(b, r, fps):
+    """Takes the way of the body out of the clip, so that the game can move the person itself: over the ground as the
+    hips go, and up "flight" (seconds from the start of the clip when the feet leave and touch the ground, falling
+    freely between) or "climb" (from the ground up onto where it ends)."""
+    n = frames(b)
+    hips = b["hips"]
+    way = np.zeros((n, 3))
+    way[:, 2] = soft(hips[:, 2:3], 0.08 * fps)[:, 0] if r["travel"] != "even" else np.linspace(hips[0, 2], hips[-1, 2], n)
+    way[:, 2] -= way[0, 2]
+    if "flight" in r:
+        t = np.arange(n) / fps
+        a, z = r["flight"]
+        fall = 9.81 / 0.88  # In legs, as everything here: the files do not say how long theirs are in metres.
+        way[:, 1] = np.where((t > a) & (t < z), 0.5 * fall * (t - a) * (z - t), 0.0)
+    if r["travel"] == "climb":
+        end = r["top"] if "top" in r else max(b["stand." + s][-1, 1] for s in SIDES)
+        k = (hips[:, 1] - hips[0, 1]) / (hips[-1, 1] - hips[0, 1])
+        way[:, 1] = end * np.maximum.accumulate(np.clip(soft(k[:, None], 0.1 * fps)[:, 0], 0, 1))
+        way[-1, 1] = end
+    if "hips_to" in r:  # [to the left, ahead]: the hips end where the next clip begins with them. The game moves the
+        # person aside by as much, evenly eased over the clip (player.gd, _climb_on).
+        ease = smooth(np.linspace(0, 1, n))
+        way[:, 2] += ease * (hips[-1, 2] - way[-1, 2] - r["hips_to"][1])
+        way[:, 0] -= ease * (r["hips_to"][0] - hips[-1, 0])
+    for k in ("hips", "stand.L", "stand.R", "ankle.L", "ankle.R"):
+        b[k] = b[k] - way
+    b["way"] = way
+
+
 # --- The whole way ---------------------------------------------------------------------------------------------------
 
 def clip(m, r, tpose):
@@ -400,6 +490,8 @@ def clip(m, r, tpose):
     fps = b["fps"] = r.get("fps", b["fps"])
     if "from" in r or "to" in r:
         b = cut(b, int(r.get("from", 0) * fps), int(r["to"] * fps) if "to" in r else frames(b))
+    if r.get("backwards"):  # Somebody who climbs down slowly is, the other way round, somebody who climbs up.
+        b = {k: v[::-1].copy() if isinstance(v, np.ndarray) and len(v) == frames(b) else v for k, v in b.items()}
     if r.get("mirror"):
         b = mirror(b)
     if "gaze" in r:  # Less looking about: the head stays closer to where the chest points.
@@ -421,9 +513,16 @@ def clip(m, r, tpose):
     elif kind == "loop":
         b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0), 0.0 if r.get("planted") is False else r.get("still", 0.08))
         settle(b, "mean")
+        if "ease" in r:
+            at_ease(b, r["ease"])
     else:
-        facts = {"seconds": (frames(b) - 1) / fps}
+        facts = {"seconds": (frames(b) - 1) / fps / r.get("speed", 1.0)}
+        if r.get("straight"):
+            straight(b)
         settle(b, r.get("face", "first"))
+        facts["hips_first"], facts["hips_last"] = b["hips"][0].copy(), b["hips"][-1].copy()
+        if "travel" in r:
+            travel(b, r, fps)
     facts["slid_before"] = slid
     facts.update({k: b[k] for k in ("askew", "crooked") if k in b})
     # Measured again on what comes out, against ground that moves back evenly.
@@ -462,5 +561,7 @@ def pack(b, r, facts):
     for q in ("arms", "time", "curl", "ends", "lead", "not"):
         if q in r:
             out[q] = r[q]
+    if "way" in b:
+        out["way"] = [round(float(v), 4) + 0.0 for v in mix(b["way"])[:, 1:].ravel()]
     out["rows"] = [round(float(v), 4) + 0.0 for v in rows.ravel()]
     return out

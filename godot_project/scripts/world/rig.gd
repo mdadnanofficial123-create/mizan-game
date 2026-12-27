@@ -216,7 +216,8 @@ static func _leg(d: Dictionary, g: Array, side: String, leg: Dictionary, H: floa
 		front = -front
 	g[th] = Transform3D(facing(a, front), start)
 	var knee := start + a * l1
-	g[sh] = Transform3D(facing(b, front - b * front.dot(b)), knee)
+	# Bent past a right angle, the front of the thigh would point out of the back of the shin.
+	g[sh] = Transform3D(facing(b, a - b * a.dot(b) if hinge.length() > 0.05 else front - b * front.dot(b)), knee)
 	var ankle := knee + b * l2
 	var foot_rest: Basis = (rest[ft] as Transform3D).basis
 	var foot: Vector3 = leg.get("foot", foot_rest.y)
@@ -275,6 +276,12 @@ static func _arm(d: Dictionary, g: Array, side: String, arm: Dictionary, H: floa
 	var palm: Vector3 = arm.get("palm", trunk * Vector3(-m, 0, -0.1))
 	var hand_basis := facing(hand, palm)
 	var upper := _swing(trunk * (rest[up] as Transform3D).basis, a)
+	# The upper arm turns in the shoulder until the elbow folds like a hinge, forward and never sideways.
+	var fold := b - a * b.dot(a)
+	if fold.length() > 0.17:
+		var by := upper.z.normalized().signed_angle_to(fold.normalized(), a)
+		var share := smoothstep(0.17, 0.6, fold.length()) * 0.85 * (1.0 - smoothstep(2.3, 3.0, absf(by)))
+		upper = Basis(a, by * share) * upper
 	g[up] = Transform3D(upper, begin)
 	var elbow := begin + a * l1
 	var free := _swing(upper, b)

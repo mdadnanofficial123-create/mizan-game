@@ -26,6 +26,14 @@ func start() -> void:
 	game.player.fell.connect(func(speed: float) -> void:
 		if speed > 10.5:
 			hurt((speed - 10.0) * 7.0, "a hard fall"))
+	game.player.tipped.connect(func(way: Vector3) -> void:
+		var from: float = game.player.global_position.y
+		var t := throw(way * 1.5 + Vector3(0, 0.2, 0), 1.0)
+		if t:
+			t.landed.connect(func() -> void:
+				var deep: float = from - game.player.global_position.y
+				if deep > 1.6:  # As fast as one is after falling so far.
+					hurt((sqrt(19.6 * deep) - 4.0) * 5.0, "a hard fall"), CONNECT_ONE_SHOT))
 	game.player.jumped.connect(func() -> void: spend(0.09))
 
 ## Uses breath. Returns false when there was not enough of it.
@@ -146,11 +154,12 @@ func throw(push: Vector3, lie := 1.4, back := false) -> Node:
 	if p.ride:
 		game.rides.leave_bike()
 	p.stand_up()
+	p.lose_hold()
 	p.down = true
 	p.set_frozen(true)
 	var t := Tumble.fling(p, push, lie, func(hard: float) -> void:
 		game.sound.play("thud", p.global_position, clampf(hard - 6.0, -8.0, 2.0)))
-	if back:
+	if back and not t.loose:
 		t.forward = false
 		p.Postures.apply(p.model, "flung_back", 0.16)
 	t.up.connect(func() -> void:

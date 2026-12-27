@@ -27,7 +27,7 @@ const WALK_PITCH := [[0.0, -20.0], [0.07, -6.0], [0.12, 0.0], [0.34, 0.0], [0.42
 const RUN_HIP := [[0.0, 32.0], [0.1, 26.0], [0.2, 11.0], [0.3, -4.0], [0.38, -9.0], [0.5, 8.0], [0.6, 28.0], [0.7, 45.0], [0.8, 50.0], [0.9, 42.0]]
 const RUN_KNEE := [[0.0, 16.0], [0.1, 34.0], [0.16, 38.0], [0.25, 28.0], [0.35, 17.0], [0.45, 42.0], [0.55, 80.0], [0.65, 98.0], [0.75, 86.0], [0.85, 48.0], [0.93, 22.0]]
 const RUN_PITCH := [[0.0, -9.0], [0.05, 0.0], [0.18, 0.0], [0.28, 24.0], [0.38, 56.0], [0.5, 74.0], [0.6, 62.0], [0.75, 34.0], [0.9, 2.0]]
-const LOOPS := ["idle", "blocking", "crouched", "talk", "talk_open", "talk_count", "listen", "carry", "guard", "hold", "warm_up"]
+const LOOPS := ["idle", "blocking", "crouched", "talk", "talk_open", "talk_count", "listen", "plunge", "skydive", "canopy", "carry", "guard", "hold", "warm_up"]
 
 static var _libraries := {}
 
@@ -84,7 +84,7 @@ static func _worked_out(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var path := str(model.get_path_to(sk))
 	var old := body.begins_with("elder")
 	for gait: String in GAITS:
-		lib.add_animation(gait, _clip(sk, path, _stride_frames(sk, gait, old, body == "elder_m"), true))
+		lib.add_animation(gait, _clip(sk, path, _stride_frames(sk, gait, old, false), true))
 	var clips := _clips(old, body.ends_with("_f"), (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["foot.L"]] as Transform3D).origin.y / float(Rig.info(sk)["H"]))
 	for id: String in clips:
 		lib.add_animation(id, _clip(sk, path, clips[id], id in LOOPS or id in Brawl.LOOPS))
@@ -377,7 +377,7 @@ static func _stride_frames(sk: Skeleton3D, id: String, old: bool, stick: bool) -
 				var s := -late * m * arms * (0.6 if old else 1.0)
 				p["arm_l" if left else "arm_r"] = {"up": Vector3(m * 0.17, -1, s * 0.27 - 0.03), "fore": Vector3(m * (0.02 - 0.07 * maxf(s, 0.0)), -1, s * 0.36 + 0.24 + 0.10 * maxf(s, 0.0)), "curl": 0.30}
 			if stick:
-				p["arm_l"] = _stick(swing * -0.05)
+				p["arm_l"] = stick_arm(swing * -0.05)
 			if id == "guard_walk":
 				p["arm"] = _fists()
 				p["pelvis"] += Vector3(5, -10, 0)
@@ -390,7 +390,8 @@ static func _stride_frames(sk: Skeleton3D, id: String, old: bool, stick: bool) -
 		frames.append([length * (1.1 if old else 1.0) * t, p])
 	return frames
 
-static func _stick(z: float) -> Dictionary:
+## The arm that leans on a walking stick. alive.gd lays it over whatever the body does, while there is a stick in the hand.
+static func stick_arm(z: float) -> Dictionary:
 	return {"to": Vector3(0.165, 0.515, 0.13 + z), "elbow": Vector3(0.5, -0.4, -1), "hand": Vector3(0.05, -0.62, 0.8), "palm": Vector3(-0.9, -0.35, 0), "curl": 0.8}
 
 static func _fists() -> Dictionary:
@@ -402,7 +403,7 @@ static func _carry() -> Dictionary:
 static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	var stoop := {"pelvis": Vector3(6, 0, 0), "spine": Vector3(14, 0, 0), "head": Vector3(-14, 0, 0)} if old else {}
 	if old and not female:
-		stoop["arm_l"] = _stick(0.0)
+		stoop["arm_l"] = stick_arm(0.0)
 	var st := func(more := {}) -> Dictionary:
 		var p: Dictionary = stoop.duplicate()
 		p.merge(more, true)
@@ -512,6 +513,46 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	crouched2["dip"] = Vector3(0, -0.126, -0.03)
 	var kick1 := {"dip": Vector3(0, -0.02, 0), "pelvis": Vector3(4, -14, 0), "leg_r": {"to": Vector3(-0.05, 0.13, -0.17), "foot": Vector3(0, -0.8, 0.6)}, "arm_l": {"up": Vector3(0.6, -0.7, 0.4), "fore": Vector3(0.3, -0.3, 0.8)}, "arm_r": {"up": Vector3(-0.5, -0.8, -0.4), "fore": Vector3(-0.3, -0.7, 0.2)}}
 	var kick2 := {"dip": Vector3(0, -0.02, 0.01), "pelvis": Vector3(-10, 14, 0), "leg_r": {"to": Vector3(-0.03, 0.16, 0.25), "foot": Vector3(0.1, -0.35, 1)}, "arm_l": {"up": Vector3(0.6, -0.7, -0.3), "fore": Vector3(0.3, -0.5, 0.5)}, "arm_r": {"up": Vector3(-0.5, -0.8, 0.4), "fore": Vector3(-0.2, -0.3, 0.8)}}
+	# Off the ground.
+	var off := {"dip": Vector3(0, 0.035, 0.01), "pelvis": Vector3(4, 0, 0), "spine": Vector3(-6, 0, 0), "head": Vector3(-6, 0, 0), "leg_l": {"thigh": Vector3(0.05, -1, 0.02), "shin": Vector3(0.0, -1, -0.10), "foot": Vector3(0, -0.92, 0.35)}, "leg_r": {"thigh": Vector3(-0.05, -1, -0.02), "shin": Vector3(0.0, -1, -0.12), "foot": Vector3(0, -0.92, 0.35)},
+		"arm": {"up": Vector3(0.35, 0.15, 0.9), "fore": Vector3(0.1, 0.7, 0.6), "curl": 0.35}}
+	var touch_down := {"dip": Vector3(0, 0.0, 0), "pelvis": Vector3(10, 0, 0), "head": Vector3(8, 0, 0), "leg_l": {"thigh": Vector3(0.08, -1, 0.34), "shin": Vector3(0, -1, -0.10), "foot": Vector3(0, -0.45, 0.9)}, "leg_r": {"thigh": Vector3(-0.08, -1, 0.22), "shin": Vector3(0, -1, -0.16), "foot": Vector3(0, -0.5, 0.85)},
+		"arm": {"up": Vector3(0.6, -0.75, 0.10), "fore": Vector3(0.35, -0.35, 0.8), "curl": 0.25}}
+	var low_land := squat.duplicate(true)
+	low_land.merge({"dip": Vector3(0, -0.23, -0.05), "pelvis": Vector3(44, 0, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-30, 0, 0), "arm": {"to": Vector3(0.13, 0.16, 0.18), "elbow": Vector3(1, 0, -0.4), "hand": Vector3(0, -0.6, 0.8), "palm": Vector3(0, -0.8, -0.6), "curl": 0.1}}, true)
+	# A leap out of a run: one knee leads, the other leg pushes, and they change over before the ground.
+	var bound1 := {"dip": Vector3(0, 0.02, 0.02), "pelvis": Vector3(10, -10, 0), "spine": Vector3(-2, 14, 0), "head": Vector3(-6, -4, 0), "leg_l": {"thigh": Vector3(0.05, -0.45, 0.9), "shin": Vector3(0, -1, -0.25), "foot": Vector3(0, -0.35, 0.95)}, "leg_r": {"thigh": Vector3(-0.04, -0.9, -0.42), "shin": Vector3(0, -0.85, -0.55), "foot": Vector3(0, -0.95, 0.1)},
+		"arm_l": {"up": Vector3(0.3, -0.8, -0.55), "fore": Vector3(0.1, -0.45, 0.9), "curl": 0.6}, "arm_r": {"up": Vector3(-0.25, -0.35, 0.9), "fore": Vector3(0.1, 0.8, 0.6), "curl": 0.6}}
+	var bound2 := {"dip": Vector3(0, 0.02, 0.0), "pelvis": Vector3(8, -6, 0), "spine": Vector3(4, 8, 0), "head": Vector3(-6, -2, 0), "leg_l": {"thigh": Vector3(0.05, -0.35, 0.95), "shin": Vector3(0, -0.75, 0.55), "foot": Vector3(0, 0.1, 1)}, "leg_r": {"thigh": Vector3(-0.05, -0.75, -0.62), "shin": Vector3(0, -0.35, -0.95), "foot": Vector3(0, -0.85, -0.5)},
+		"arm_l": {"up": Vector3(0.55, -0.7, -0.3), "fore": Vector3(0.3, -0.35, 0.9), "curl": 0.5}, "arm_r": {"up": Vector3(-0.5, -0.45, 0.65), "fore": Vector3(-0.1, 0.25, 1), "curl": 0.5}}
+	var bound3 := {"dip": Vector3(0, 0.0, 0.0), "pelvis": Vector3(8, 0, 0), "spine": Vector3(4, 0, 0), "head": Vector3(2, 0, 0), "leg_l": {"thigh": Vector3(0.05, -0.8, 0.6), "shin": Vector3(0, -1, 0.12), "foot": Vector3(0, -0.2, 1)}, "leg_r": {"thigh": Vector3(-0.05, -0.95, 0.1), "shin": Vector3(0, -0.6, -0.8), "foot": Vector3(0, -0.8, 0.0)},
+		"arm": {"up": Vector3(0.6, -0.7, 0.15), "fore": Vector3(0.35, -0.3, 0.85), "curl": 0.35}}
+	# A long fall: the arms look for balance and the legs for ground.
+	var plunge := func(k: float) -> Dictionary: return {"pelvis": Vector3(14 + 5 * k, k * 7.0, 0), "spine": Vector3(6, -k * 9.0, 0), "head": Vector3(14, 0, 0), "leg_l": {"thigh": Vector3(0.14, -0.85, 0.45 + 0.2 * k), "shin": Vector3(0, -0.9, -0.42)}, "leg_r": {"thigh": Vector3(-0.14, -0.85, 0.45 - 0.2 * k), "shin": Vector3(0, -0.9, -0.42)},
+		"arm_l": {"up": Vector3(0.9, 0.15 + 0.35 * k, 0.1 + 0.3 * k), "fore": Vector3(0.7, 0.55, 0.45), "curl": 0.1}, "arm_r": {"up": Vector3(-0.9, 0.15 - 0.35 * k, 0.1 - 0.3 * k), "fore": Vector3(-0.7, 0.55, 0.45), "curl": 0.1}}
+	# Belly to the wind (the model itself lies flat): arched back, arms and shins held out.
+	var dive := func(k: float) -> Dictionary: return {"pelvis": Vector3(-6 - 2 * k, 0, 0), "spine": Vector3(-14, 0, 0), "head": Vector3(-34, 0, 0), "leg": {"thigh": Vector3(0.30, -1, -0.12), "shin": Vector3(0.12, -0.75, -0.62 - 0.06 * k), "foot": Vector3(0, -0.9, -0.3)}, "arm": {"up": Vector3(0.95, 0.12 + 0.05 * k, -0.12), "fore": Vector3(0.35, 0.95, -0.05 - 0.05 * k), "curl": 0.08}}
+	var hang_on := func(k: float) -> Dictionary: return {"pelvis": Vector3(-6, 0, 0), "spine": Vector3(4, 0, 0), "head": Vector3(4, k * 8.0, 0), "leg_l": {"thigh": Vector3(0.10, -0.92, 0.36 + 0.05 * k), "shin": Vector3(0.02, -1, -0.20)}, "leg_r": {"thigh": Vector3(-0.10, -0.94, 0.28 - 0.05 * k), "shin": Vector3(-0.02, -1, -0.26)},
+		"arm": {"up": Vector3(0.55, 0.62, 0.32), "fore": Vector3(-0.12, 1, 0.05), "hand": Vector3(-0.1, 1, 0.1), "curl": 0.9}}
+	# Over something knee-high, one leg after the other.
+	var over1 := {"dip": Vector3(0.025, 0.0, 0.0), "pelvis": Vector3(2, 0, -4), "head": Vector3(14, 0, 0), "leg_l": easy["leg_l"], "leg_r": {"to": Vector3(-0.07, 0.34, 0.17), "knee": Vector3(-0.35, 0.6, 1), "foot": Vector3(-0.1, -0.2, 1)}, "arm": {"up": Vector3(0.45, -0.85, 0.1), "fore": Vector3(0.3, -0.6, 0.6), "curl": 0.3}}
+	var over2 := {"dip": Vector3(-0.01, -0.035, 0.03), "pelvis": Vector3(8, 0, 0), "head": Vector3(12, 0, 0), "leg_l": {"to": Vector3(0.05, 0.10, -0.20), "foot": Vector3(0, -0.85, 0.5)}, "leg_r": {"to": Vector3(-0.055, 0.045, 0.16)}, "arm": {"up": Vector3(0.5, -0.85, 0.15), "fore": Vector3(0.3, -0.5, 0.7), "curl": 0.3}}
+	var over3 := {"dip": Vector3(-0.025, 0.0, 0.0), "pelvis": Vector3(4, 0, 4), "head": Vector3(8, 0, 0), "leg_r": {"to": Vector3(-0.055, 0.045, 0.02)}, "leg_l": {"to": Vector3(0.08, 0.32, -0.10), "knee": Vector3(0.6, 0.4, 1), "foot": Vector3(0.1, -0.6, 0.8)}, "arm": {"up": Vector3(0.45, -0.85, 0.05), "fore": Vector3(0.25, -0.6, 0.6), "curl": 0.3}}
+	# A hand on the top and the legs through beside it. The body goes over with the top at 0.28 of its height.
+	var vault1 := {"dip": Vector3(0, -0.05, 0.01), "pelvis": Vector3(20, 0, 0), "head": Vector3(-6, 0, 0), "leg_l": {"thigh": Vector3(0.05, -0.8, 0.6), "shin": Vector3(0, -1, -0.3)}, "leg_r": {"to": Vector3(-0.05, 0.05, -0.12), "foot": Vector3(0, -0.8, 0.55)}, "arm": {"up": Vector3(0.25, -0.25, 0.95), "fore": Vector3(0, -0.4, 0.95), "hand": Vector3(0, 0.3, 1), "palm": Vector3(0, -1, 0.3), "curl": 0.15}}
+	var vault2 := {"pelvis": Vector3(26, -8, 22), "spine": Vector3(6, 0, 10), "head": Vector3(-16, 0, -20), "leg_l": {"thigh": Vector3(0.75, -0.25, 0.65), "shin": Vector3(0.55, -0.7, -0.15)}, "leg_r": {"thigh": Vector3(0.40, -0.65, 0.55), "shin": Vector3(0.45, -0.65, -0.55)},
+		"arm_r": {"to": Vector3(-0.13, 0.30, 0.15), "elbow": Vector3(-1, 0, -0.5), "hand": Vector3(-0.2, -0.15, 1), "palm": Vector3(0, -1, 0), "curl": 0.05}, "arm_l": {"up": Vector3(0.75, 0.1, 0.5), "fore": Vector3(0.5, 0.35, 0.7), "curl": 0.2}}
+	var vault3 := {"pelvis": Vector3(16, -6, 34), "spine": Vector3(8, 0, 12), "head": Vector3(-14, 0, -30), "leg_l": {"thigh": Vector3(0.80, -0.05, 0.60), "shin": Vector3(0.75, -0.35, 0.35)}, "leg_r": {"thigh": Vector3(0.62, -0.35, 0.62), "shin": Vector3(0.75, -0.45, 0.05)},
+		"arm_r": {"to": Vector3(-0.15, 0.29, -0.02), "elbow": Vector3(-1, 0.1, -0.6), "hand": Vector3(-0.3, -0.2, 1), "palm": Vector3(0, -1, 0), "curl": 0.05}, "arm_l": {"up": Vector3(0.9, 0.25, 0.2), "fore": Vector3(0.6, 0.5, 0.4), "curl": 0.2}}
+	var vault4 := {"pelvis": Vector3(8, 0, 12), "spine": Vector3(6, 0, 4), "head": Vector3(2, 0, -10), "leg_l": {"thigh": Vector3(0.28, -0.7, 0.68), "shin": Vector3(0.05, -1, 0.10)}, "leg_r": {"thigh": Vector3(0.12, -0.85, 0.50), "shin": Vector3(0.05, -1, -0.15)},
+		"arm_r": {"to": Vector3(-0.16, 0.36, -0.20), "elbow": Vector3(-1, 0.2, -0.6), "hand": Vector3(-0.2, -0.6, -0.6), "palm": Vector3(0, -0.7, -0.7), "curl": 0.1}, "arm_l": {"up": Vector3(0.8, -0.3, 0.2), "fore": Vector3(0.4, 0.1, 0.8), "curl": 0.2}}
+	# Hands on an edge at `y` of the own height, the feet walk up the wall.
+	var hang := func(y: float, k: float) -> Dictionary: return {"dip": Vector3(0, 0, 0.0), "pelvis": Vector3(4 + 8 * k, 0, 0), "spine": Vector3(-4, 0, 0), "head": Vector3(-22, 0, 0), "arm": {"to": Vector3(0.115, y, 0.175), "elbow": Vector3(0.8, -1, 0.25), "hand": Vector3(0, 0.75, 0.65), "palm": Vector3(0, -0.65, 0.75), "curl": 0.55},
+		"leg_l": {"to": Vector3(0.055, 0.07 + 0.22 * k, 0.12), "knee": Vector3(0.35, 0.3, 1), "foot": Vector3(0, 0.55, 0.85)}, "leg_r": {"to": Vector3(-0.055, 0.05 + 0.08 * k, 0.02 + 0.08 * k), "knee": Vector3(-0.3, 0.2, 1), "foot": Vector3(0, -0.3 + 0.5 * k, 0.9)}}
+	var press := {"pelvis": Vector3(24, 0, 4), "spine": Vector3(16, 0, 0), "head": Vector3(-26, 0, 0), "arm": {"to": Vector3(0.125, 0.60, 0.175), "elbow": Vector3(1, 0.3, -0.7), "hand": Vector3(-0.2, -0.1, 1), "palm": Vector3(0, -1, 0), "curl": 0.1}, "leg_l": {"thigh": Vector3(0.05, -1, 0.10), "shin": Vector3(0, -1, -0.30), "foot": Vector3(0, -0.8, 0.6)},
+		"leg_r": {"thigh": Vector3(-0.45, -0.25, 0.85), "shin": Vector3(0, -1, -0.35), "foot": Vector3(-0.1, -0.3, 1)}}
+	var on_top := {"dip": Vector3(0, -0.20, 0.02), "pelvis": Vector3(38, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(-34, 0, 0), "arm": {"to": Vector3(0.14, 0.09, 0.22), "elbow": Vector3(1, 0.3, -0.6), "hand": Vector3(0, -0.2, 1), "palm": Vector3(0, -1, 0), "curl": 0.1},
+		"leg_l": {"to": Vector3(0.06, 0.07, -0.14), "knee": Vector3(0.2, 0, 1), "foot": Vector3(0.1, -0.8, 0.8), "toes": Vector3(0, 0, 1)}, "leg_r": {"to": Vector3(-0.06, 0.045, 0.12), "knee": Vector3(-0.3, 0, 1)}}
 	var out := {
 		"idle": [[0.0, breathe.call(0.0)], [1.6, breathe.call(1.0)], [3.6, breathe.call(0.35)], [5.0, breathe.call(0.0)]],
 		"talk": [[0.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))], [0.7, st.call(say.call(0.11, -0.01, -5.0, -1.0))], [1.4, st.call(say.call(0.06, -0.035, 0.0, -1.0))], [2.2, st.call(say.call(0.10, 0.015, 6.0, -1.0))], [3.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))]],
@@ -527,8 +568,16 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 		"pick_up": [[0.0, stand], [0.35, low], [0.52, hold_low], [0.95, stand]],
 		"crouch": [[0.0, stand], [0.35, low], [1.6, low], [2.0, stand]],
 		"crouched": [[0.0, crouched], [1.2, crouched2], [2.4, crouched]],
-		"jump": [[0.0, squat], [0.14, air], [0.6, air]],
+		"jump": [[0.0, squat], [0.10, off], [0.30, air], [0.62, touch_down]],
+		"jump_run": [[0.0, bound1], [0.16, bound2], [0.36, bound3], [0.62, touch_down]],
 		"land": [[0.0, squat], [0.25, stand]],
+		"land_hard": [[0.0, squat], [0.12, low_land], [0.40, low_land], [0.95, stand]],
+		"plunge": [[0.0, plunge.call(1.0)], [0.35, plunge.call(-1.0)], [0.70, plunge.call(1.0)]],
+		"skydive": [[0.0, dive.call(0.0)], [0.6, dive.call(1.0)], [1.2, dive.call(0.0)]],
+		"canopy": [[0.0, hang_on.call(0.0)], [1.1, hang_on.call(1.0)], [2.2, hang_on.call(0.0)]],
+		"step_over": [[0.0, stand], [0.22, over1], [0.42, over2], [0.60, over3], [0.80, stand]],
+		"vault": [[0.0, vault1], [0.16, vault2], [0.34, vault3], [0.50, vault4], [0.66, touch_down]],
+		"pull_up": [[0.0, squat], [0.14, off], [0.32, hang.call(1.22, 0.0)], [0.44, hang.call(1.20, 0.3)], [0.62, hang.call(1.02, 1.0)], [0.84, hang.call(0.80, 0.2)], [1.06, press], [1.30, on_top], [1.62, stand]],
 		"kick": [[0.0, stand], [0.16, kick1], [0.30, kick2], [0.40, kick2], [0.65, stand]],
 		"greet": [[0.0, stand], [0.35, heart], [1.2, heart], [1.6, stand]],
 		"wave": [[0.0, stand], [0.3, wave.call(-1.0)], [0.5, wave.call(1.0)], [0.7, wave.call(-1.0)], [0.9, wave.call(1.0)], [1.1, wave.call(0.0)], [1.5, stand]],

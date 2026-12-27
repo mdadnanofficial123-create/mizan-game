@@ -1,6 +1,7 @@
 extends Node
 ## Flying on your own: a small aeroplane, the passenger jet and helicopters. They can be rented, or taken without
-## asking. They crash into what is really there. E in the air means jumping out, and the parachute opens by itself.
+## asking. They crash into what is really there. E in the air means jumping out, falling freely until Space or E opens the
+## parachute. Who never opens it hits the ground as fast as they fall.
 
 const Airport := preload("res://scripts/world/airport.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -17,7 +18,13 @@ const ROOM := 1000.0  # Farther out than this, the tower calls you back.
 var game: Node3D
 var crafts: Array[Dictionary] = []
 var mine := {}  # What the player flies now.
-var chute := {}  # {sail, v} while hanging under the parachute.
+var pack: Node3D
+var chute := {}  # {v, yaw, open, sail} from the jump to the ground. `open` goes from 0 to 1 while the cloth fills with air.
+const SHOULDERS := 0.825  # Of the height: where the straps hold.
+const Look := preload("res://scripts/world/character_look.gd")
+const Parasail := preload("res://scripts/world/parasail.gd")
+const BELLY := 53.0  # How fast one falls in the end, flat on the air. Head down it is faster.
+const HEAD_DOWN := 78.0
 var walls: Array[RID] = []  # The edge of the city holds people, not aeroplanes.
 var said := 0.0
 var sweep := 0.0
@@ -189,7 +196,10 @@ func _physics_process(delta: float) -> void:
 	if not mine.is_empty():
 		_ride(delta)
 	if not chute.is_empty():
-		_hang(delta)
+		if float(chute["open"]) > 0.0:
+			_hang(delta)
+		else:
+			_fall(delta)
 
 ## The feet: 1 to the right, -1 to the left.
 func rudder() -> float:
@@ -490,8 +500,12 @@ func morning() -> void:
 func let_go() -> void:
 	mine = {}
 	if not chute.is_empty():
-		(chute["sail"] as Node3D).queue_free()
+		if chute["sail"]:
+			(chute["sail"] as Node3D).queue_free()
 		chute = {}
+		_pack_off()
+		game.player.model.position = Vector3.ZERO
+		game.player.model.rotation = Vector3(0, game.player.model.rotation.y, 0)
 	_on_foot(game.player.global_position)
 
 # --- The parachute -----------------------------------------------------------
@@ -499,28 +513,132 @@ func let_go() -> void:
 func jump() -> void:
 	var n: Node3D = mine["node"]
 	var p: CharacterBody3D = game.player
+	# One leaves as fast as one was flying.
+	var v: Vector3 = mine["v"] if mine["kind"] == "heli" and mine.has("v") else n.global_basis.z.normalized() * float(mine["speed"])
 	mine = {}
-	_on_foot(n.global_position + n.global_basis.x * 3.0 + Vector3(0, 1.0, 0))
+	_on_foot(n.global_position + n.global_basis.x * 3.0 + Vector3(0, -1.0, 0))
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	game.rides.mode = "chute"
 	p.set_frozen(true)
-	p.spring_arm.spring_length = 7.0
-	p.anim.play("hands_up", 0.2)
-	var sail := Node3D.new()
+	p.spring_arm.spring_length = 5.5
+	p.alive.flow(0.5)
+	p.anim.play("skydive", 0.0)
+	p.model.rotation = Vector3(0, n.rotation.y, 0)
+	pack = Look.attach(p.model, "chest", Vector3(0, SHOULDERS * Look.height(p.model) / p.model.scale.y, -0.02))
+	pack.add_child(Parasail.pack())
+	chute = {"sail": null, "v": v + Vector3(0, -1.0, 0), "yaw": n.rotation.y, "open": 0.0, "tilt": 0.0}
+	game.hud.comment("You fall. Space opens the parachute. W dives, S spreads out, A and D turn.", 5.0)
+
+## Nothing but air. It holds against the weight more and more, until one falls no faster.
+func _fall(delta: float) -> void:
+	var p: CharacterBody3D = game.player
+	var turn := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+	var dive := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	chute["yaw"] = float(chute["yaw"]) + turn * delta * 1.3
+	chute["tilt"] = lerpf(float(chute["tilt"]), dive, minf(1.0, delta * 2.0))
+	var tilt := float(chute["tilt"])
+	var yaw := float(chute["yaw"])
+	var v: Vector3 = chute["v"]
+	var most := lerpf(BELLY, HEAD_DOWN, maxf(tilt, 0.0)) + minf(tilt, 0.0) * 6.0
+	v.y -= p.gravity * (1.0 - v.y * absf(v.y) / -(most * most)) * delta
+	# The air takes the speed of the aircraft away. Tilted, one glides ahead a little.
+	var glide := Vector3(sin(yaw), 0, cos(yaw)) * clampf(4.0 + tilt * 10.0, 0.0, 14.0) * clampf(-v.y / 30.0, 0.0, 1.0)
+	var flat := Vector3(v.x, 0, v.z).lerp(glide, 1.0 - exp(-delta * 0.45))
+	v = Vector3(flat.x, v.y, flat.z)
+	chute["v"] = v
+	var from := p.global_position
+	var at := from + v * delta
+	var low := ground(from)
+	p.global_position = at
+	# Flat on the belly, head down in a dive, one shoulder low in a turn. It takes a moment to get there after the jump.
+	var lie := clampf((-v.y - 4.0) / 14.0, 0.0, 1.0)
+	_hold_body(Vector3(lerpf(0.25, 1.35 + maxf(tilt, 0.0) * 0.75 + minf(tilt, 0.0) * 0.2, lie), lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), turn * -0.45 * lie))
+	game.rides._follow_behind(yaw, delta)
+	game.hud.meter("Height %d m   %d km/h" % [int(maxf(0.0, at.y - low)), int(-v.y * 3.6)], clampf((at.y - low) / 300.0, 0.0, 1.0))
+	if at.y <= low + 0.3:
+		_hit_ground(Vector3(at.x, low, at.z), v)
+
+## The parachute comes out. It takes a second and a half to fill, and that far one goes on falling.
+func open_chute() -> void:
+	var p: CharacterBody3D = game.player
+	var sail := Parasail.new()
+	sail.top_level = true
+	sail.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	p.add_child(sail)
-	var cloth := [Color("d8412f"), Color("f4efe4")]
-	for i in 8:  # Eight strips of cloth, bent over like a wing.
-		var a := lerpf(-0.95, 0.95, i / 7.0)
-		var strip := Kit.box(sail, Vector3(0.78, 0.12, 2.0), Vector3(sin(a) * 2.9, 3.0 + cos(a) * 1.7, 0), Kit.mat(cloth[i % 2], 0.8))
-		strip.rotation.z = -a
-		if i % 2 == 1:
-			for s: float in [-0.8, 0.8]:
-				Kit.limb(sail, Vector3(0.22 * signf(a), 1.75, 0), Vector3(sin(a) * 2.9, 2.95 + cos(a) * 1.7, s), 0.008, 0.008, Kit.mat(Color("e9e6de")), 4)
-	sail.scale = Vector3(0.1, 0.4, 0.1)
-	create_tween().tween_property(sail, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	chute = {"sail": sail, "v": Vector3(0, -9.0, 0), "yaw": n.rotation.y}
+	chute["sail"] = sail
+	chute["open"] = 0.01
+	chute["swing"] = 0.0
+	chute["pull"] = Vector2.ZERO
+	# At first it streams away with the wind, which comes from where one falls.
+	chute["up"] = -(chute["v"] as Vector3).normalized()
+	p.alive.flow(1.1)
+	p.anim.play("canopy", 0.0)
 	game.sound.play("cloth", null, 2.0, 0.7)
-	game.hud.comment("The parachute opens. A and D turn, W dives, S floats. Behind you nobody is flying the aircraft.", 6.0)
+	game.hud.comment("The parachute opens. A and D turn, W dives, S floats and brakes before the ground.", 5.0)
+
+## Turns the body about the shoulders, where the straps are, and not about the feet.
+func _hold_body(turned: Vector3) -> void:
+	var m: Node3D = game.player.model
+	var high := Vector3(0, 1.45 * m.scale.y, 0)
+	m.rotation = turned
+	m.position = high - Basis.from_euler(turned) * high
+
+func _pack_off() -> void:
+	game.player.alive.grips = {}
+	if is_instance_valid(pack):
+		pack.get_parent().queue_free()
+	pack = null
+
+## The cloth is drawn anew for every picture, exactly above the shoulders as they are seen.
+func _process(delta: float) -> void:
+	if chute.is_empty() or chute["sail"] == null:
+		return
+	var m: Node3D = game.player.model
+	var sail: Parasail = chute["sail"]
+	var up: Vector3 = chute["up"]
+	var yaw := m.get_global_transform_interpolated().basis.get_euler().y if absf(m.rotation.x) < 1.2 else float(chute["yaw"])
+	var side := Vector3(cos(yaw), 0, -sin(yaw))
+	side = (side - up * side.dot(up)).normalized()
+	sail.global_transform = Transform3D(Basis(side, up, side.cross(up)), pack.get_global_transform_interpolated().origin)
+	sail.pull = [(chute["pull"] as Vector2).x, (chute["pull"] as Vector2).y]
+	sail.shape(chute["open"], delta)
+	if float(chute["open"]) > 0.8:  # Then the hands take the two handles of the brakes, and stay on them.
+		game.player.alive.grip = 1.0
+		for i in 2:
+			game.player.alive.grips[".L" if i == 0 else ".R"] = sail.global_transform * Vector3(0.27 if i == 0 else -0.27, 0.47 - 0.45 * float(sail.pull[i]), 0.07)
+
+func _hit_ground(at: Vector3, v: Vector3) -> void:
+	var p: CharacterBody3D = game.player
+	var speed := v.length()
+	if chute["sail"]:
+		var sail: Node3D = chute["sail"]
+		sail.reparent(game.world)
+		# The air goes out of it and it sinks down in front, lines slack.
+		var yaw := float(chute["yaw"])
+		sail.global_transform = Transform3D(Basis(Vector3.UP, yaw), sail.global_position)
+		var stood := sail.global_position
+		var last := [0.0]
+		sail.create_tween().tween_method(func(k: float) -> void:
+			sail.gone = smoothstep(0.0, 1.0, k)
+			sail.global_position = stood.lerp(at + Vector3(0, 1.40, 0), minf(1.0, k * 3.0))
+			sail.shape(1.0, k * 2.2 - float(last[0]))
+			last[0] = k * 2.2, 0.0, 1.0, 2.2)
+		get_tree().create_timer(20.0).timeout.connect(sail.queue_free)
+	chute = {}
+	_pack_off()
+	p.model.position = Vector3.ZERO
+	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
+	_on_foot(at + Vector3(0, 0.05, 0))
+	p.set_frozen(false)
+	p.velocity = Vector3.ZERO
+	var wet: bool = not game.world.water_at(at).is_empty()
+	if speed < 7.5 and not wet:
+		p._play("land")
+		p.landing = 0.5
+	if speed > 7.5 and not wet:
+		game.city.body.throw(Vector3(v.x, 0, v.z).limit_length(9.0) + Vector3(0, minf(2.5, speed * 0.05), 0), 1.0)
+	if speed > (12.0 if wet else 7.5):  # At that speed water is not much softer than the street.
+		game.city.body.hurt((speed - (12.0 if wet else 6.5)) * 6.0, "a hard fall" if speed > 14.0 else "a hard landing")
 
 func _hang(delta: float) -> void:
 	var p: CharacterBody3D = game.player
@@ -529,7 +647,12 @@ func _hang(delta: float) -> void:
 	chute["yaw"] = float(chute["yaw"]) + turn * delta * 0.9
 	var yaw := float(chute["yaw"])
 	var want := Vector3(sin(yaw), 0, cos(yaw)) * (6.0 + dive * 3.0) + Vector3(0, -3.6 - dive * 2.0, 0)
-	chute["v"] = (chute["v"] as Vector3).lerp(want, minf(1.0, delta * 1.6))
+	# While the cloth fills it takes hold little by little, never harder than a body bears.
+	var open := minf(1.0, float(chute["open"]) + delta / 2.0)
+	chute["open"] = open
+	var hold := smoothstep(0.26, 0.85, open)  # Nothing holds before the lines are tight.
+	var was: Vector3 = chute["v"]
+	chute["v"] = was + ((want - was) * lerpf(0.0, 2.4, hold)).limit_length(36.0) * delta + Vector3(0, -p.gravity * (1.0 - hold) * 0.3 * delta, 0)
 	var at := p.global_position + (chute["v"] as Vector3) * delta
 	var skip: Array[RID] = walls.duplicate()
 	skip.append(p.get_rid())
@@ -537,26 +660,24 @@ func _hang(delta: float) -> void:
 	if not game.get_world_3d().direct_space_state.intersect_ray(way).is_empty():  # A wall: slide down along it.
 		at = p.global_position + Vector3(0, (chute["v"] as Vector3).y * delta, 0)
 	p.global_position = at
-	p.model.rotation = Vector3(0, lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), turn * -0.2)
-	(chute["sail"] as Node3D).rotation = Vector3(0, yaw, turn * -0.3)
+	p.spring_arm.spring_length = lerpf(p.spring_arm.spring_length, 12.5, minf(1.0, delta * 1.2))  # Far enough to see the whole cloth.
+	# The body hangs from the shoulders like a weight on a string. The jerk pulls it upright, the legs swing through and settle.
+	var lean := clampf(((chute["v"] as Vector3) - was).dot(Vector3(sin(yaw), 0, cos(yaw))) / delta * -0.02, -0.3, 0.3)
+	chute["swing"] = float(chute["swing"]) + ((lean - p.model.rotation.x) * (2.0 + 9.0 * hold) * hold - float(chute["swing"]) * (0.5 + 1.0 * hold)) * delta
+	_hold_body(Vector3(p.model.rotation.x + float(chute["swing"]) * delta, lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), lerpf(p.model.rotation.z, turn * -0.25, minf(1.0, delta * 2.5))))
+	chute["up"] = (chute["up"] as Vector3).lerp(Vector3(sin(yaw) * 0.10, 1.0, cos(yaw) * 0.10) + Vector3(cos(yaw), 0, -sin(yaw)) * turn * 0.35, minf(1.0, delta * lerpf(0.6, 3.5, hold))).normalized()
+	chute["pull"] = (chute["pull"] as Vector2).lerp(Vector2(maxf(turn, 0.0) + maxf(-dive, 0.0) * 0.8, maxf(-turn, 0.0) + maxf(-dive, 0.0) * 0.8), minf(1.0, delta * 3.0))
 	game.rides._follow_behind(yaw, delta)
 	var low := ground(at)
 	game.hud.meter("Height %d m" % int(at.y - low), clampf((at.y - low) / 120.0, 0.0, 1.0))
 	if at.y <= low + 0.05:
-		var sail: Node3D = chute["sail"]
-		var speed := (chute["v"] as Vector3).length()
-		chute = {}
-		sail.reparent(game.world)
-		create_tween().tween_property(sail, "scale", Vector3(1.0, 0.05, 1.0), 1.2)
-		get_tree().create_timer(20.0).timeout.connect(sail.queue_free)
-		_on_foot(Vector3(at.x, low + 0.05, at.z))
-		p.set_frozen(false)
-		p.anim.play("idle", 0.3)
-		if speed > 8.5 and game.world.water_at(at).is_empty():
-			game.city.body.throw(Vector3(sin(yaw), 0.2, cos(yaw)) * 3.0, 1.0)
-			game.city.body.hurt(8.0, "a hard landing")
+		_hit_ground(Vector3(at.x, low, at.z), chute["v"])
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not chute.is_empty() and float(chute["open"]) <= 0.0 and not event.is_echo() and (event.is_action_pressed("jump") or event.is_action_pressed("interact")):
+		get_viewport().set_input_as_handled()
+		open_chute()
+		return
 	if not mine.is_empty() and mine["kind"] != "heli" and event.is_action_pressed("flaps") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		mine["flaps"] = (int(mine["flaps"]) + 1) % 3

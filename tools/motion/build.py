@@ -14,6 +14,7 @@ import numpy as np
 
 import bvh
 import fit
+import gltf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -40,14 +41,17 @@ def make(clips, raw, out, tpose, credit):
     for name, r in clips.items():
         path = os.path.join(raw, r["file"])
         try:
-            if path not in seen:
-                seen = {path: bvh.read(path)}
-            clip, facts = fit.clip(seen[path], r, r.get("tpose", tpose))
+            key = (path, r.get("part"))
+            if key not in seen:
+                seen = {key: gltf.read(path, r["part"]) if path.endswith(".glb") else bvh.read(path)}
+            clip, facts = fit.clip(seen[key], r, r.get("tpose", "rest" if path.endswith(".glb") else tpose))
         except Exception as e:  # One bad recording must not stop the others. It is named at the end.
             failed.append("%s (%s): %s" % (name, r["file"], e))
             continue
         save(out, name, clip, r.get("credit", credit))
         done[name] = (clip, facts)
+        if "hips_first" in facts and "-v" in sys.argv:
+            print("  hips from", facts["hips_first"].round(3), "to", facts["hips_last"].round(3))
         print("%-14s %5.2f s  feet slid up to %4.1f %% of a leg, now %.1f%s%s" % (name, facts["seconds"], 100 * facts["slid_before"], 100 * facts["slid_after"],
               "  steps %.2f legs" % facts["trip"] if "trip" in facts else "", "  seam %.2f" % facts["seam"] if "seam" in facts else ""),
               " head %.0f, feet %.0f degrees askew" % (facts.get("askew", 0), facts.get("crooked", 0)))
@@ -111,4 +115,4 @@ def main(args):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main([a for a in sys.argv[1:] if a != "-v"]))

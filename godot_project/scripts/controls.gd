@@ -16,11 +16,11 @@ const LIST := {
 const WAYS := [
 	["Car, motorbike", "W and S drive and brake, A and D steer, Space is the hand brake, H the horn. Stop, then E to get out"],
 	["Bicycle", "WASD to ride, Shift to go faster, E to get off"],
-	["Aeroplane", "W rolls on the ground, S lifts the nose. In the air W dives, S climbs, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down, on the ground it brakes. Z and X rudder, F flaps. E jumps out with a parachute"],
+	["Aeroplane", "W rolls on the ground, S lifts the nose. In the air W dives, S climbs, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down, on the ground it brakes. Z and X rudder, F flaps. E jumps out"],
 	["Helicopter", "Space goes up, Ctrl goes down. W forward, S back, A and D turn, Z and X slide sideways. E gets out on the ground"],
 	["Boat", "W and S for the motor, A and D to steer. E steps off"],
 	["Train", "W gives power, S brakes. E gets out while the doors are open"],
-	["Parachute", "A and D turn, W dives, S floats"],
+	["Parachute", "First you fall: Space or E opens it. A and D turn, W dives, S floats and brakes before the ground"],
 	["Fight", "Left mouse strikes, hold right mouse to block. Space steps away. G grabs and throws, hold right mouse then to choke, E lets go"],
 	["Everywhere", "M map, Tab all goals, Esc pause"]]
 

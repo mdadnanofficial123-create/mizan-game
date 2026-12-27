@@ -573,6 +573,8 @@ func meter(text: String, value: float) -> void:
 	meter_box.visible = text != ""
 	meter_ring.visible = false
 	var at := text.find(" km/h")
+	if not text.left(maxi(at, 0)).strip_edges().is_valid_int():
+		at = -1  # Only a speed is written large.
 	meter_big.visible = at > 0
 	meter_big.text = text.left(maxi(at, 0))
 	meter_text.text = "km/h" + text.substr(at + 5).replace("    ", "   ·   ") if at > 0 else text

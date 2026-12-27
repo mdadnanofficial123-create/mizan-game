@@ -104,6 +104,26 @@ static func over(made: AnimationLibrary, sk: Skeleton3D, path: String) -> Animat
 		_keep(fitted, body, kept)
 	return k["lib"]
 
+## The way a body goes in a clip that leaves it to the game: metres [forward, up], evenly over the clip. Empty if it stays.
+static func travel(model: Node3D, id: String) -> PackedVector2Array:
+	_read()
+	var out := PackedVector2Array()
+	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var key := _file_for(id, sk.get_meta("body"))
+	if key == "" or not is_on(id) or not _files[key].has("way"):
+		return out
+	var leg := leg_of(sk)
+	var way: Array = _files[key]["way"]
+	for i in range(0, way.size(), 2):
+		out.append(Vector2(way[i + 1], way[i]) * leg)
+	return out
+
+## Where that way is at a share of the clip.
+static func on_way(way: PackedVector2Array, k: float) -> Vector2:
+	var x := clampf(k, 0.0, 1.0) * (way.size() - 1)
+	var i := mini(int(x), way.size() - 2)
+	return way[i].lerp(way[i + 1], x - i)
+
 ## The recorded way to do something the game works out by itself, such as "sit_down". Null if there is none.
 static func way(model: Node3D, id: String) -> Animation:
 	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
@@ -257,7 +277,7 @@ static func frames(sk: Skeleton3D, data: Dictionary, seconds: float) -> Array:
 			for k: String in ["up", "fore"]:
 				arm[k] = (arm[k] + away * maxf(0.0, -(arm[k] as Vector3).dot(trunk[2].y))).normalized()
 			p["arm_l" if side == 0 else "arm_r"] = arm
-		_arms(p, String(data.get("arms", "")), body, ankles, n, H)
+		_arms(p, String(data.get("arms", "")))
 		held.append(firm)
 		out.append([seconds * n / (count - 1), p])
 	_reach(sk, hips, ankles, held, out, loop)
@@ -265,18 +285,27 @@ static func frames(sk: Skeleton3D, data: Dictionary, seconds: float) -> Array:
 		var turned: Basis = (out[n][1]["trunk"][0] as Basis) * hips_rest
 		out[n][1]["hips"] = (hips[n] - turned * joints) / H
 		out[n][1]["hips"].y = maxf(out[n][1]["hips"].y, 0.062)
+		# A leg in the air never quite stretches, otherwise the knee would snap as it bends again.
+		for side in 2:
+			var half := ((d["local"][ix["thigh.L"]] as Transform3D).origin - (d["local"][ix["thigh.R"]] as Transform3D).origin) / 2.0
+			var joint: Vector3 = hips[n] + turned * half * (1.0 if side == 0 else -1.0)
+			var way: Vector3 = ankles[side][n] - joint
+			var most := leg * 0.99
+			var soft := leg * 0.07
+			var far := way.length()
+			if far > most - soft:
+				var less := most - soft * exp(-(far - most + soft) / soft)
+				var free: float = 1.0 - rows[n * ROW + 33 + side * SIDE]
+				out[n][1]["leg_l" if side == 0 else "leg_r"]["to"] = (joint + way * lerpf(1.0, less / far, free)) / H
 	return out
 
-## Arms that belong to the clip and not to the recording: a load, a guard, or the stick of an old man.
-static func _arms(p: Dictionary, kind: String, body: String, ankles: Array, n: int, H: float) -> void:
+## Arms that belong to the clip and not to the recording: a load, or a guard.
+static func _arms(p: Dictionary, kind: String) -> void:
 	var Moves: GDScript = load("res://scripts/world/moves.gd")
 	if kind == "carry" or kind == "fists":
 		p.erase("arm_l")
 		p.erase("arm_r")
 		p["arm"] = Moves._carry() if kind == "carry" else Moves._fists()
-	elif body == "elder_m" and kind != "free":
-		# The stick goes with the other foot.
-		p["arm_l"] = Moves._stick(clampf(((ankles[1][n] as Vector3).z - (ankles[0][n] as Vector3).z) / H, -0.3, 0.3) * 0.2)
 
 ## Our legs are not those of the recorded person. Where a foot on the ground would be out of reach the hips come down,
 ## gently before and after.

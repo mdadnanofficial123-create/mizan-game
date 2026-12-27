@@ -1,8 +1,8 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 14 clips from the CMU library, chosen from 90 files that the user allowed on 27 December 2026.
-The 90 files (77 MB) come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
+**State:** 27 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
+The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
 ## Use
@@ -54,6 +54,12 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `not` | Bodies that keep the worked out clip, such as `["elder_m"]`, who has a stick in his hand |
 | `lead` | Share of the clip spent on leading over at each end, 0.2 unless said otherwise |
 | `tpose` | Number of the frame with the T-pose, or `rest` if the zero pose is one |
+| `ease` | Lays the sway of the recording on a relaxed stance: a share of it, or `true` to leave the arms as recorded. The CMU conversion stands with bent knees |
+| `straight` | Takes out turning on the way |
+| `backwards`, `speed` | Plays the recording from the end, or faster |
+| `travel` | `hips`, `even` or `climb`: how the body moves on. `climb` needs `top` (height of the ledge in legs), and takes `hips_to` (left, ahead) |
+| `flight` | From when to when the body is in the air |
+| `part` | Name of the movement inside a `.glb` |
 | `quick`, `ground`, `calm` | Fine tuning, see `fit.py` |
 
 A name like `walk.elder` or `walk.elder_m` is only for those bodies and comes before `walk`.
@@ -113,3 +119,34 @@ old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
 - Turning on the spot: the game turns the body by itself and plays no clip for it. That needs an addition to `player.gd`; 69_16 to 69_19 are recordings of it.
 - Falling after a crash or a blow uses poses in `tumble.gd`, not the clip `fall`.
 - Fingers are not recorded in these libraries and stay softly bent.
+
+## Where recordings come from
+
+| Library | Licence | Used |
+|---|---|---|
+| CMU, github.com/una-dinosauria/cmu-mocap | free for games, not to be sold as data | yes |
+| Quaternius Universal Animation Library 1 and 2 | CC0 | yes |
+| Cinevva, app.cinevva.com/tools/animations (260 clips) | CC0 | looked at, nothing for cars, vaults or falling |
+| ACCAD, 100STYLE (also through kinemiq.app) | CC BY | only once the game has a page of credits |
+| Bandai Namco, LAFAN1, SFU | not for commercial use | no |
+| LAAS parkour | no licence stated | no |
+
+Searched on 27 December 2026 without a free result a game may use: getting into and out of a car, free fall and parachute (only a paid pack), a vault over a wall.
+
+## Moves still made by hand, and the recording that can replace them
+
+| Move | Recording |
+|---|---|
+| `pull_up`, `mantle`, `canopy` (hanging) | 01_09, 01_12 (hang, pull up on bars) |
+| `limp` | 77_19 to 77_24, 91_16 |
+| `dodge` | 77_09 |
+| `jab`, `hook`, `strike`, `guard`, `block`, `warm_up` | 13_17, 14_01 to 14_03, 15_13, 17_10, 79_08, 80_10 |
+| `kick`, `front_kick` | 74_03 to 74_06, 111_19, 113_13 |
+| `clinch`, dragging somebody | 18_03 to 18_06 with 19_03 to 19_06 (two people) |
+| `shake`, `greet` | 18_01 with 19_01 |
+| `comfort`, `hug` | 22_03 to 22_07 with 23_03 to 23_07 |
+| `push`, `heave` | 81_05 to 81_11, 82_06 |
+| `crouch` | 77_33, 120_08 to 120_13 |
+| `tidy` | 79_55, 80_61 (sweeping) |
+| `hurt`, `reel_*` | ragdoll with a push, 91_26 |
+| `vault`, `skydive`, `plunge`, `cap_on`, `cap_off`, `cuffed`, `cuffing`, `hands_up`, `help`, `give`, `choke` | none found yet |

@@ -510,5 +510,16 @@
       0
     ],
     "notes": "puff, fire and blast, two sheets each. Made with tools/blender/smoke.py. Own work"
+  },
+  {
+    "id": "parachute",
+    "blender_name": "canopy, lines, slider, pack",
+    "export_path": "godot_project/assets/ready/gear/parachute.glb",
+    "dimensions_m": [
+      7.4,
+      6.0,
+      2.8
+    ],
+    "notes": "Shape keys: packed, streamed, half, flat, flutter_a, flutter_b, brake_l, brake_r. Made with tools/blender/parachute.py. Own work"
   }
 ]

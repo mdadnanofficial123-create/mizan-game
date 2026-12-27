@@ -4,23 +4,23 @@ import re
 # part: every name it goes by. The first that is found wins.
 NAMES = {
     "hips": ["hips", "pelvis", "hip", "root"],
-    "chest": ["chest4", "spine3", "chest3", "spine2", "chest2", "spine1", "thorax", "upperback", "chest", "spine"],
+    "chest": ["chest4", "spine3", "spine03", "spine003", "chest3", "spine2", "chest2", "spine1", "thorax", "upperback", "chest", "spine"],
     "neck": ["neck1", "neck", "upperneck", "lowerneck"],
     "head": ["head"],
     "shoulder": ["{s}arm", "{s}shoulder*", "{s}uparm", "{s}upperarm", "upperarm{s}", "{s}humerus"],
-    "elbow": ["{s}forearm", "{s}elbow", "{s}lowarm", "{s}lowerarm", "lowerarm{s}", "{s}radius"],
+    "elbow": ["{s}forearm", "{s}elbow", "{s}lowarm", "{s}lowerarm", "lowerarm{s}", "{s}radius", "forearm{s}"],
     "hand": ["{s}hand", "{s}wrist", "hand{s}"],
     "hip": ["{s}upleg", "{s}hip", "{s}thigh", "thigh{s}", "{s}upperleg", "{s}femur"],
-    "knee": ["{s}leg", "{s}knee", "{s}lowleg", "{s}shin", "calf{s}", "{s}lowerleg", "{s}tibia"],
+    "knee": ["{s}leg", "{s}knee", "{s}lowleg", "{s}shin", "calf{s}", "{s}lowerleg", "{s}tibia", "shin{s}"],
     "ankle": ["{s}foot", "{s}ankle", "foot{s}"],
-    "toe": ["{s}toebase", "{s}toe", "ball{s}", "{s}toes", "{s}foot_end", "{s}ankle_end"],
+    "toe": ["{s}toebase", "{s}toe", "ball{s}", "toe{s}", "{s}toes", "{s}foot_end", "{s}ankle_end"],
 }
 SIDES = {"L": ["left", "l"], "R": ["right", "r"]}
 
 
 def plain(name):
     end = name.endswith("_end")
-    name = re.sub(r"^.*:", "", name[:-4] if end else name).lower()
+    name = re.sub(r"^(.*:|DEF-)", "", name[:-4] if end else name).lower()
     return re.sub(r"[^a-z0-9]", "", name) + ("_end" if end else "")
 
 
