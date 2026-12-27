@@ -403,13 +403,27 @@ def course(s, path, prof, gap=.004, kind="stone", tint=None, vary=.0, seed=1):
 def stone_prof(far): return (lambda h: [(-.09, -.02), (-.09, h), (.075, h), (.092, h - .02), (.095, -.02)]) if far else (lambda h: [(-.09, -.02), (-.09, h - .010), (-.080, h - .002), (.040, h), (.062, h - .005), (.078, h - .017), (.086, h - .034), (.095, -.02)])
 def flush(a, b, y): return lambda h: [(a, -.02), (a, y), (b, y), (b, -.02)]
 HIGH, LOW = .080, .026
-def kerb(far):
-    """Four metres: four kerb stones, the gutter in front of them and a course of small stones behind."""
-    s = Piece(far); L = 4.0; xs = [L * i / 4 - L / 2 for i in range(5)] if not far else [-L / 2, L / 2]
+def kerb(far, L=4.0):
+    """Four metres: four kerb stones, the gutter in front of them and a course of small stones behind. Shorter ones go round bends."""
+    s = Piece(far); m = int(L); xs = [L * i / m - L / 2 for i in range(m + 1)] if not far else [-L / 2, L / 2]
     course(s, [(x, 0, HIGH) for x in xs], stone_prof(far), 0 if far else .006, "stone", KERB, .0025)
-    course(s, [(L * i / 8 - L / 2, 0, 0) for i in range(9)] if not far else [(x, 0, 0) for x in xs], flush(.096, .36, .021), 0 if far else .005, "concrete", GUTTER, .001, 4)
-    course(s, [(L * i / 20 - L / 2, 0, 0) for i in range(21)] if not far else [(x, 0, 0) for x in xs], flush(-.205, -.094, .012), 0 if far else .008, "stone", EDGE, .002, 9)
+    course(s, [(i / 2 - L / 2, 0, 0) for i in range(2 * m + 1)] if not far else [(x, 0, 0) for x in xs], flush(.096, .36, .021), 0 if far else .005, "concrete", GUTTER, .001, 4)
+    course(s, [(i / 5 - L / 2, 0, 0) for i in range(5 * m + 1)] if not far else [(x, 0, 0) for x in xs], flush(-.205, -.094, .012), 0 if far else .008, "stone", EDGE, .002, 9)
     return {"kerb": s}
+def guard(far):
+    """Four metres of crash barrier for the middle of a motorway: a folded steel rail on both sides of its posts. Along x."""
+    s = Piece(far); L = 4.0
+    for x in (-1, 1):
+        s.box((.10, .74, .06), (x, .37, 0), "zinc", 0 if far else .006)
+        if far: continue
+        for e in (1, -1): s.box((.16, .20, .07), (x, .60, e * .065), "zinc", .008); s.turned([(0, .012), (.014, .010), (.016, 0)], (x, .60, e * .178), "z", "zinc", 6)
+        s.turned([(.11, 0), (.10, .025), (0, .03)], (x, 0, 0), "y", "concrete", 10)
+    wave = [(.100, .76), (.118, .752), (.165, .715), (.172, .690), (.165, .665), (.115, .625), (.110, .600), (.115, .575), (.165, .535), (.172, .510), (.165, .485), (.118, .448), (.100, .44)] if not far else [(.10, .76), (.17, .70), (.115, .60), (.17, .50), (.10, .44)]
+    for e in (1, -1):
+        old = s.now(); rows = [[s.bm.verts.new((x, y, e * z)) for z, y in wave + [(z - .006, y) for z, y in wave[::-1]]] for x in (-L / 2, L / 2)]
+        s.strip(rows[0], rows[1], True); s.face(rows[0]); s.face(rows[1]); s.own(old, "zinc")
+        if not far: s.box((.10, .035, .012), (0, .60, e * .118), "plastic", .003, tint=hexa("c98a1c"))
+    return {"guard": s}
 def blisters(s, x0, z0, nx, nz):
     """Slabs of 0.4 m with rows of low domes, which the feet and the stick of a blind person find."""
     for i in range(nx):
@@ -588,6 +602,7 @@ ALL.update({"sign_" + k: sign(k, 2.35, 2.72 if k in ("warn", "school", "bump", "
 ALL.update({"plate_" + k: plate(k) for k in ("limit", "nopark", "stopno", "cross", "warn", "bump")})
 
 ALL.update({"kerb": kerb, "kerb_drop": kerb_drop, "kerb_corner": kerb_corner, "kerb_corner_high": lambda far: kerb_corner(far, False), "gully": gully, "pit": pit, "manhole": manhole, "cover": cover})
+ALL.update({"kerb_2": lambda far: kerb(far, 2.0), "kerb_1": lambda far: kerb(far, 1.0), "guard": guard, "mark_line": flatmark(lambda s: s.ground([quad(.12, 1.0, 0, i - 1.5) for i in range(4)], .030, "mark"))})
 ALL.update({"mark_dash": flatmark(lambda s: s.ground([quad(.14, 1.5)], .030, "mark")), "mark_zebra": flatmark(lambda s: s.ground([quad(.55, 1.6)], .032, "mark")), "mark_stop": flatmark(lambda s: s.ground([quad(3.2, .3)], .032, "mark")), "mark_bus": flatmark(bus_box), "mark_40": flatmark(number)})
 ALL.update({"mark_arrow_" + w: flatmark(lambda s, w=w: arrow(s, w)) for w in ("slr", "sl", "sr", "lr")})
 ALL.update({"patch_a": patch(1, 2.4, 1.3), "patch_b": patch(2, 1.1, .9), "patch_c": patch(3, 4.2, .75), "crack_a": crack(1, 4.5, 3), "crack_b": crack(5, 2.6, 2), "crack_c": crack(9, 5.8, 5)})

@@ -8,7 +8,7 @@ const NEAR := 38.0  # As far as the details go.
 const TILE := 48.0
 const TILE_FAR := 120.0
 ## How far each kind is drawn, and whether it makes a shadow. Whatever is not listed: 190 m with a shadow.
-const REACH := {"names": 110.0, "bus_flag": 130.0, "plate": 120.0, "sign": 130.0, "bollard": 90.0}
+const REACH := {"names": 110.0, "bus_flag": 130.0, "plate": 120.0, "sign": 130.0, "bollard": 90.0, "guard": 150.0}
 const FLAT := ["kerb", "gully", "manhole", "cover", "channel", "mark", "patch", "crack", "tactile", "pit"]  # Lies on the ground: no shadow.
 
 static var _files := {}
