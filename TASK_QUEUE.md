@@ -8,6 +8,19 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## SECOND PUSH: GO ON HERE FIRST (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
+
+1. MAJOR: heavy lag as soon as one drives into a food stall; the user thinks too many loose things fall at once. Measure first (bot + window: ms of physics, script, drawing, bodies awake, before and after a crash into 1 and 3 stalls), then mend.
+   Ideas: few real bodies at once (nearest, biggest), the rest fall as simple drawn things without physics and lie still; simple shape per fruit; let them sleep soon; spread the waking over frames; no fruit against fruit; fewer soft cloths.
+   What fell stays lying and can still be picked up. A bot has to hold the frame time from now on: the full test did not see this lag.
+2. Wardrobe: right door goes through the wall when open. Move the wardrobe in the room (the user's wish) until both doors swing free; with it its goods, spot and `props.json`; bot `hinges` checks doors against walls.
+3. Lens effects look like a downgrade to the user, above all volumetric haze and motion blur: both off at first, grain off too; bloom: ask. Existing settings must follow. Measure speed again (84 against 90, more hitches).
+4. Umbrella and stick: (a) in the hand there is no choice to throw or to put into the bag as with other things; (b) with the umbrella in hand a stick is offered, but does not show in the hand when taken; (c) after grabbing an old person a second stick appears
+   in their hand and goes seconds later: must be one and the same stick, never a copy; (d) both are weapons: attack key strikes with them, throw gets a key of its own. Look at the key table first, tell the user the new keys. Bot for all four.
+5. Then the four saved jobs (below): cloth and vehicles whole, of shapes and kitchen what is finished and tested. Review their code first, it was stopped unreviewed. Not before 1 is mended: more loose things in homes would make it worse.
+6. `godot_project/tests/tour.gd.uid` lies untracked in C:/MyVibeGame: commit it here; the update of the user's copy stops at untracked files.
+Push 1 to 4 first by themselves if 5 takes longer.
+
 ## GO ON HERE (28 December 2026, 01:35, written before the usage limit was reached)
 
 1. Stage 1 (`1001d2d` and one corrected line in the glass bot) was in its full test. `.run/finish2.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
