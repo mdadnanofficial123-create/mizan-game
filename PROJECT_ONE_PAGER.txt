@@ -222,7 +222,9 @@ WHAT WORKS TODAY
   bus shelters and the windows of your car break; a hard, heavy throw is enough, and the owner minds. Heavy crates and barrels are dragged,
   things are stacked, tip over, roll and sound like what they are made of. Things float or sink by weight,
   the river carries things and swimmers along, and boats gather and lose speed as in water.
-  Gusts of wind push loose things, wreckage and walkers; walls give shelter. State of all pieces: PHYSICS_PLAN.md.
+  Gusts of wind push loose things, wreckage and walkers; walls give shelter.
+- 27 December, the user's decision, to save tokens: sessions no longer work side by side. One task at a time, first the bigger world, with a new big
+  map and minimap in its design. Paused, unfinished on their branches: street pieces on curved roads, last plants, knee fix of the recorded motion. State of all pieces: PHYSICS_PLAN.md.
 - Fixed 27 December (bot-tested, not played), reported by the user: after buying a train ticket and choosing to stand and watch, nothing in the city
   could be used until the train came. The ticket now stays in your pocket, good at any station until used, and can be given back. Rain no longer
   throws the car about: wet asphalt holds better, the nose runs wide first, and a slide has an end. A crash now dents, pushes and smokes the other
