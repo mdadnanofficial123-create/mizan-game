@@ -48,6 +48,11 @@ The user's words: the animations "are not even proper like the person is doing s
 9. Cars (user, 27 December): breaking the window to open the door, with a real movement; better small games for the lock and for starting it without a key (in the game only: signs and timing, no real instructions).
 10. Real people in vehicles in place of the dummy: same people as in the street, with clothes and faces, hands on the wheel, sitting right in every kind of vehicle; simple versions far away, so that it stays fast.
     Belongs with 2 (getting in and out, dragging out), because the one who is dragged out has to be the one who sat there.
+11. Blood and bruises (user, 27 December: "make it real world level accurate, blood dripping"), built together with fighting (8), because the place of the blow comes from there:
+    marks exactly where the blow landed, on the face (brow, nose, lip, cheek, eye) and all other parts of the body; by kind: fist, edge, blunt thing, fall, vehicle.
+    Bruises come slowly and change: red, then blue and purple, then green and yellow, then gone over days; swelling at eye and lip. Cuts close and dry.
+    Blood runs down the skin with gravity, soaks into cloth, drips from the wound while one walks or stands, leaves drops and prints, dries dark, and is washed off by water and rain.
+    Heavy bleeding makes weak until it is bound. Stays: the switch "Blood: off" shows bruises only, children are never hurt, and no open body or torn limbs.
 Then breakable parts for everything (below), 11 ragdoll, 12 and on.
 
 ## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)
