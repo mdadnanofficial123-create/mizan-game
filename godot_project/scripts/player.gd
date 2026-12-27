@@ -50,6 +50,8 @@ var ladder := {}
 var bed_spot := Vector3.INF
 var rungs := 0.0  # How far up the ladder, in turns of the climb.
 var stroke := 0.0
+var slanted := Vector2.ZERO  # The last way with two keys, and how long it still counts.
+var slant_left := 0.0
 var falling := 0.0
 var strode := 0.0
 
@@ -277,6 +279,14 @@ func _physics_process(delta: float) -> void:
 			jumped.emit()
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	# Two keys are never let go in the same instant. For a moment the slanted way still counts, or one would swing round at the end.
+	if absf(input_dir.x) > 0.3 and absf(input_dir.y) > 0.3:
+		slanted = input_dir
+		slant_left = 0.08
+	elif slant_left > 0.0:
+		slant_left -= delta
+		if input_dir.length() > 0.1 and input_dir.dot(slanted) > 0.3:
+			input_dir = slanted
 	var move_dir := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if action_time > 0.0:
 		move_dir = Vector3.ZERO
@@ -293,8 +303,10 @@ func _physics_process(delta: float) -> void:
 	if was.length() > 2.4 and move_dir.length() > 0.1 and shove.length() <= 0.1:
 		var to_go := was.angle_to(Vector2(move_dir.x, move_dir.z))
 		if is_on_floor():
-			var swing := clampf(to_go, -delta * 8.5, delta * 8.5)
-			var fast := move_toward(was.length(), speed * lerpf(1.0, 0.45, clampf(absf(to_go) / 2.4, 0.0, 1.0)), delta * (7.0 + speed * 2.2))
+			var most := lerpf(4.2, 8.5, clampf((absf(to_go) - 0.8) / 1.2, 0.0, 1.0))  # A slight bend is run in a curve, only a sharp one is a turn on the foot.
+			var swing := clampf(to_go * minf(1.0, delta * 14.0), -delta * most, delta * most)
+			var bend := clampf((absf(to_go) - 0.5) / 1.9, 0.0, 1.0)
+			var fast := move_toward(was.length(), speed * lerpf(1.0, 0.45, bend), delta * (7.0 + speed * 2.2))
 			flat = was.normalized().rotated(swing) * fast
 		else:  # In the air there is nothing to push against.
 			flat = was.move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * 2.5)
