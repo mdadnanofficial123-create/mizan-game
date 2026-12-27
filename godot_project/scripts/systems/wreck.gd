@@ -2,6 +2,7 @@ extends Node
 ## Vehicles that break: the body crumples where it was hit, a hurt engine smokes, and a wreck can burn.
 ## Smoke first, then black smoke, then fire. There is always time to get out and to use the extinguisher.
 
+const Breakage := preload("res://scripts/systems/breakage.gd")
 const Smoke := preload("res://scripts/world/smoke.gd")
 const FLICKER := preload("res://scripts/world/firelight.gd")
 const GUSTS := preload("res://scripts/world/gusts.gd")
@@ -380,8 +381,7 @@ func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, forc
 		cs.shape = c
 		cs.rotation.z = PI / 2.0
 	else:
-		cs.shape = BoxShape3D.new()
-		(cs.shape as BoxShape3D).size = (box.size * 0.92).max(Vector3.ONE * 0.07)
+		cs.shape = Breakage.piece_shape(mi.mesh, Transform3D(Basis.IDENTITY, -box.get_center()))
 	b.add_child(cs)
 	b.add_child(mi)
 	mi.position = -box.get_center()

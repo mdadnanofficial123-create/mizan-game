@@ -1123,7 +1123,11 @@ func belongings() -> void:
 			break
 	await wait(0.5)
 	check(wet.brolly != null, "an umbrella in the rain (%.2f, busy %s, jamaah %s, %s, route %d, indoors %s)" % [g.crowd.rain, wet.busy, wet in g.crowd.jamaah, wet.get_meta_list(), wet.route.size(), g.world.is_indoors(wet.global_position)])
-	var hand: Vector3 = g.actions.Look.skeleton_of(wet.model).global_transform * g.actions.Look.skeleton_of(wet.model).get_bone_global_pose(g.actions.Look.skeleton_of(wet.model).find_bone("fingers1.R")).origin
+	var seen := {}  # Only right after the hand has been laid round the shaft: outside of that the bones show the plain movement.
+	var bones: Skeleton3D = g.actions.Look.skeleton_of(wet.model)
+	bones.skeleton_updated.connect(func() -> void: seen["hand"] = (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("fingers1.R"))).origin)
+	await wait(0.1)
+	var hand: Vector3 = seen.get("hand", Vector3.ZERO)
 	check(hand.distance_to(wet.brolly.global_position) < 0.09, "the hand holds the shaft (%.2f m)" % hand.distance_to(wet.brolly.global_position))
 	check(wet.brolly.visible, "the umbrella is open")
 	var high: float = (wet.brolly.global_transform * Vector3(0, 0.75, 0)).y - wet.global_position.y
@@ -1913,6 +1917,7 @@ func breaks() -> void:
 		if f.has("light"):
 			check(float(f["light"].get_meta("power")) == 0.0, "lamp: its light is out")
 		var bits: Array = b.hurt[i]["pieces"]
+		check(bits.all(func(r: Variant) -> bool: return not r is RigidBody3D or r.find_children("*", "CollisionShape3D", false, false).all(func(c: CollisionShape3D) -> bool: return not c.shape is BoxShape3D)), "%s: each piece is solid in its own shape" % kind)
 		if f.has("bears"):
 			check(b.hurt[f["bears"]]["broken"], "crossing: its arm falls with it")
 		car.speed = 0.0

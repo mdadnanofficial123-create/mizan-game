@@ -542,9 +542,28 @@ func _roll(heap: MeshInstance3D, place: Transform3D, way: Vector3, speed: float,
 		pieces.append(b)
 		state["pieces"].append(b)
 
+## The solid shape of a broken piece: tight round what is seen of it, sizes and turns already worked in.
+static func piece_shape(mesh: Mesh, by := Transform3D.IDENTITY) -> ConvexPolygonShape3D:
+	var s := mesh.create_convex_shape(true, false)
+	var points := PackedVector3Array()
+	if s:
+		points = by * s.points
+	var box := AABB(points[0], Vector3.ZERO) if points.size() > 0 else AABB()
+	for p in points:
+		box = box.expand(p)
+	if points.size() < 4 or box.size[box.size.min_axis_index()] < 0.004:  # As flat as paper: a hull needs some depth.
+		var thick := box.size.max(Vector3.ONE * 0.02)
+		box = AABB(box.get_center() - thick / 2.0, thick)
+		points.clear()
+		for i in 8:
+			points.append(box.get_endpoint(i))
+	s = ConvexPolygonShape3D.new()
+	s.points = points
+	return _slim(s)
+
 ## One body of wreckage. `list` holds meshes and where they are now.
 func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: float, state: Dictionary, of := "") -> void:
-	var exact := of != ""  # Parts have a shape of their own, the rest is boxes.
+	var exact := of != ""
 	if of == "":
 		of = KINDS[game.world.frails[state["i"]]["kind"]]["of"]
 	var box := AABB()
@@ -576,14 +595,7 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 			if real[real.max_axis_index()] < 0.25 and not exact:
 				continue
 			var cs := CollisionShape3D.new()
-			if exact:
-				cs.shape = _slim((m as MeshInstance3D).mesh.create_convex_shape(true, false))
-				cs.transform = m.transform
-				body.add_child(cs)
-				continue
-			cs.shape = BoxShape3D.new()
-			(cs.shape as BoxShape3D).size = real.max(Vector3.ONE * 0.06)
-			cs.transform = Transform3D(m.transform.basis.orthonormalized(), m.transform * own.get_center())
+			cs.shape = piece_shape((m as MeshInstance3D).mesh, m.transform)
 			body.add_child(cs)
 	game.world.add_child(body)
 	body.reset_physics_interpolation()
