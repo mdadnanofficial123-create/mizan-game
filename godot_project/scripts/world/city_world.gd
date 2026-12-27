@@ -420,7 +420,7 @@ func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 
 func _tree(pos: Vector3, h := 3.4, kind := "") -> void:
 	Flora.tree(self, pos, h / 3.4, kind)
-	Kit.block(self, Vector3(0.4, 3, 0.4), pos + Vector3(0, 1.5, 0))
+	Fitted.trunk(get_child(-1))
 	trees.append(Vector3(pos.x, h, pos.z))
 
 func _bench(pos: Vector3, yaw: float) -> void:

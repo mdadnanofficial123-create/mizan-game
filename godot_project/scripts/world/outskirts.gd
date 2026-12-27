@@ -3,6 +3,7 @@ extends RefCounted
 ## gardens, and over the river the docks, farms, hills and the forest camp.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -536,7 +537,7 @@ static func _hills(w: Node3D) -> void:
 			continue
 		if i % 3 == 0:
 			var rock: Node3D = w.Flora.fit(w, p - Vector3(0, 0.15, 0), "rock", i / 3 % 4, Vector3(w.rng.randf_range(0.6, 1.6), w.rng.randf_range(0.5, 1.1), w.rng.randf_range(0.6, 1.4)) * 1.9, i * 1.3)
-			(w.Flora as GDScript).hull(rock)
+			Fitted.trunk(rock)
 		else:
 			_pine(w, p, w.rng.randf_range(4.0, 7.0))
 	# A path of flat stones and a bench at the top.
@@ -553,7 +554,7 @@ static func _hills(w: Node3D) -> void:
 
 static func _pine(w: Node3D, p: Vector3, h: float) -> void:
 	w.Flora.tree(w, p, h / 7.0, "conifer")
-	Kit.block(w, Vector3(0.4, 3, 0.4), p + Vector3(0, 1.5, 0))
+	Fitted.trunk(w.get_child(-1))
 	w.trees.append(Vector3(p.x, p.y + h * 0.7, p.z))
 
 static func _camp(w: Node3D) -> void:

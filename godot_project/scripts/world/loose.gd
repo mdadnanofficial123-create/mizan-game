@@ -68,6 +68,19 @@ static func _thin(b: Variant) -> void:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			first = false
 
+## Gives a body all the solid pieces of a thing instead of the one shape it was made with. `mid`: where its middle lies in the model.
+static func _solid(b: RigidBody3D, pieces: Array[ConvexPolygonShape3D], mid := Vector3.ZERO) -> void:
+	for i in pieces.size():
+		var cs := b.get_child(0) as CollisionShape3D if i == 0 else CollisionShape3D.new()
+		if mid != Vector3.ZERO:
+			var points := pieces[i].points
+			for k in points.size():
+				points[k] -= mid
+			pieces[i].points = points
+		cs.shape = pieces[i]
+		if i > 0:
+			b.add_child(cs)
+
 ## A thing from Blender: weight, balance, grip and sound follow from the parts that it is made of.
 static func thing(w: Node3D, id: String, middle: Vector3, shape: Shape3D, tight: float, high: float, own := Color.WHITE, size := 1.0, kilos := 0.0) -> RigidBody3D:
 	var b := make(w, middle, shape, kilos if kilos > 0.0 else Things.kilos(id, size), tight, high)
@@ -76,6 +89,10 @@ static func thing(w: Node3D, id: String, middle: Vector3, shape: Shape3D, tight:
 	b.of = Things.of(id)
 	b.set_meta("thing", id)
 	b.set_meta("own", own)
+	if not id in Things.OWN:
+		var pieces := Things.solid(id, {}, size)
+		if pieces.size() > 1:
+			_solid(b, pieces)
 	b.add_child(Things.whole(id, own, size))
 	return b
 
@@ -117,6 +134,9 @@ static func good(w: Node3D, id: String, at: Transform3D, own: Color, group := {}
 	b.set_meta("names", names)
 	b.angular_damp = 0.5
 	if Things.has(id):
+		var pieces := Things.solid(id, group, size)
+		if pieces.size() > 1:
+			_solid(b, pieces, mid)
 		b.of = Things.of(id)
 		b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 		b.center_of_mass = Things.balance(id, size, names) - mid

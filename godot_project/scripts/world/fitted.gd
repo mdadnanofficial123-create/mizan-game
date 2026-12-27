@@ -100,7 +100,7 @@ static func _cubes(meshes: Array, whole: AABB, cell: float) -> Array:
 	var hz: PackedFloat32Array = high[2]
 	var fine := minf(s.x, minf(s.y, s.z)) if n.y > 1 else minf(s.x, s.z)
 	for m: Array in meshes:
-		var v: PackedVector3Array = (m[1] as Transform3D) * Kit.corners(m[0])
+		var v: PackedVector3Array = (m[1] as Transform3D) * firm(m[0])
 		for t in range(0, v.size() - 2, 3):
 			var a := v[t] - whole.position
 			var ab := v[t + 1] - v[t]
@@ -258,7 +258,7 @@ static var _exact := {}  # The sum of all corners: the shape, which all things o
 static func exact(parent: Node, meshes: Array, carried := false) -> StaticBody3D:
 	var at := PackedVector3Array()
 	for m: Array in meshes:
-		at.append_array((m[1] as Transform3D) * Kit.corners(m[0]))
+		at.append_array((m[1] as Transform3D) * firm(m[0]))
 	var cs := CollisionShape3D.new()
 	cs.shape = surface(at)
 	var body: StaticBody3D = AnimatableBody3D.new() if carried else StaticBody3D.new()
@@ -267,6 +267,50 @@ static func exact(parent: Node, meshes: Array, carried := false) -> StaticBody3D
 	body.add_child(cs)
 	parent.add_child(body)
 	return body
+
+## One model in many places, as a MultiMesh draws it: one body with the same surface at each place.
+static func many(parent: Node, mesh: Mesh, places: Array) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := surface(firm(mesh))
+	for t: Transform3D in places:
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.transform = t
+		body.add_child(cs)
+	parent.add_child(body)
+	return body
+
+## Trunk, boughs and thick branches of a plant, as Flora.stand or Flora.tree puts it up. Twigs and leaves give way, and so does
+## what grows over the heads. All plants of one form share the shape.
+static func trunk(plant: Node3D) -> StaticBody3D:
+	var near := plant.get_child(0) as MeshInstance3D
+	var cs := CollisionShape3D.new()
+	cs.shape = surface(wood(near.mesh))
+	cs.transform = near.transform
+	var body := StaticBody3D.new()
+	body.add_child(cs)
+	plant.add_child(body)
+	return body
+
+const REACH := 3.5  # Of a plant in its own size.
+const TWIG := 0.012  # The narrowest side of a face on what is too thin to stop anybody.
+static var _wood := {}
+
+static func wood(mesh: Mesh) -> PackedVector3Array:
+	Kit.take()
+	if not _wood.has(mesh):
+		var all := firm(mesh)
+		var out := PackedVector3Array()
+		for i in range(0, all.size(), 3):
+			var a := all[i]
+			var b := all[i + 1]
+			var c := all[i + 2]
+			if minf(a.y, minf(b.y, c.y)) < REACH and minf(a.distance_to(b), minf(b.distance_to(c), c.distance_to(a))) > TWIG:
+				out.append_array([a, b, c])
+		_wood[mesh] = out
+	var it: PackedVector3Array = _wood[mesh]
+	Kit.lock.unlock()
+	return it
 
 ## All that can be seen of a thing, solid as it is.
 static func skin(n: Node3D, carried := false) -> StaticBody3D:
@@ -329,6 +373,32 @@ static func _gather(n: Node, at: Transform3D, out: Array, under: float) -> void:
 		_gather(c, at, out, under)
 
 const SOFT := ["foliage", "leaves", "blades", "grass_wind", "far", "water"]  # The shaders of what gives way.
+
+static var _firm := {}
+
+## The corners of a mesh, three for each triangle, without its leaves.
+static func firm(mesh: Mesh) -> PackedVector3Array:
+	var gives := false
+	for s in mesh.get_surface_count():
+		gives = gives or soft(mesh.surface_get_material(s))
+	if not gives:
+		return Kit.corners(mesh)
+	Kit.take()
+	var out: PackedVector3Array = _firm.get(mesh, PackedVector3Array())
+	if out.is_empty():
+		for s in mesh.get_surface_count():
+			if soft(mesh.surface_get_material(s)):
+				continue
+			var a := mesh.surface_get_arrays(s)
+			var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if a[Mesh.ARRAY_INDEX] == null:
+				out.append_array(at)
+			else:
+				for i: int in a[Mesh.ARRAY_INDEX]:
+					out.append(at[i])
+		_firm[mesh] = out
+	Kit.lock.unlock()
+	return out
 
 ## Cloth and leaves that hang in the wind stop nobody.
 static func sways(mi: GeometryInstance3D) -> bool:

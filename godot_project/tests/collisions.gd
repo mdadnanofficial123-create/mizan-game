@@ -163,7 +163,7 @@ func _open_all(things: Array) -> void:
 		var box: AABB = p[0]
 		if box.end.y < 0.35 or box.position.y > 1.25 or box.size.x * box.size.z > 40000.0:
 			continue
-		var v: PackedVector3Array = (p[1] as Transform3D) * _firm(p[2], p[3])
+		var v: PackedVector3Array = (p[1] as Transform3D) * (Fitted.firm(p[2]) if not Fitted.soft((p[3] as GeometryInstance3D).material_override) else PackedVector3Array())
 		for i in range(0, v.size(), 3):
 			var a := v[i]
 			if absi(floori(a.x / 24.0)) % parts != part:
@@ -231,22 +231,3 @@ func _look_of(n: GeometryInstance3D, mesh: Mesh) -> String:
 	if m is StandardMaterial3D:
 		return "%s %s %s" % [_name(n), m.albedo_color.to_html(false), m.albedo_texture.resource_path.get_file() if m.albedo_texture else ""]
 	return "%s %s" % [_name(n), (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else ""]
-
-## What of a mesh stops somebody. Leaves, grass, flowers and hanging cloth may be walked through.
-func _firm(mesh: Mesh, n: GeometryInstance3D) -> PackedVector3Array:
-	var key := [mesh, n.material_override]
-	if not faces.has(key):
-		var out := PackedVector3Array()
-		if not Fitted.soft(n.material_override):
-			for s in mesh.get_surface_count():
-				if n.material_override == null and Fitted.soft(mesh.surface_get_material(s)):
-					continue
-				var a: Array = mesh.surface_get_arrays(s)
-				var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-				if a[Mesh.ARRAY_INDEX] == null:
-					out.append_array(at)
-				else:
-					for i: int in a[Mesh.ARRAY_INDEX]:
-						out.append(at[i])
-		faces[key] = out
-	return faces[key]

@@ -326,6 +326,86 @@ static func _corners(list: Array) -> PackedVector3Array:
 		out.append(Vector3(p[0], p[1], p[2]))
 	return out
 
+const PIECES := PLACE + "pieces.json"  # Made by tests/shapes.gd with MAKE=1.
+const OWN := ["umbrella_open", "ball"]  # What makes its solid shape itself, see belongings.gd and loose.gd.
+static var _pieces := {}
+
+## The solid shapes of a thing, or of one of its groups(). One tight hull is enough for most. What is hollow or crooked (a bucket,
+## a tyre, a spade) has several, which lie on its surface: [points, ...] at a size.
+static func solid(id: String, group := {}, size := 1.0) -> Array[ConvexPolygonShape3D]:
+	var out: Array[ConvexPolygonShape3D] = []
+	Kit.take()
+	if _pieces.is_empty():
+		_pieces = {"": []}
+		if FileAccess.file_exists(PIECES):
+			_pieces.merge(JSON.parse_string(FileAccess.get_file_as_string(PIECES)))
+	var name_ := piece_name(id, group)
+	if _pieces.has(name_):
+		var mark := mark_of(id, group)
+		if _pieces[name_]["of"] != mark:  # The model is newer.
+			print("PIECES only now: ", name_)
+			_pieces[name_] = {"of": mark, "hulls": cut_up(id, group)}
+		for list: Array in _pieces[name_]["hulls"]:
+			var points := PackedVector3Array()
+			for i in range(0, list.size(), 3):
+				points.append(Vector3(list[i], list[i + 1], list[i + 2]) * size)
+			var shape := ConvexPolygonShape3D.new()
+			shape.points = points
+			out.append(shape)
+	Kit.lock.unlock()
+	if out.is_empty():
+		var one := ConvexPolygonShape3D.new()
+		one.points = hull_of(group, size).points if not group.is_empty() else hull(id, size).points
+		out.append(one)
+	return out
+
+static func piece_name(id: String, group := {}) -> String:
+	return id if group.is_empty() else "%s %s" % [id, group["parts"][0]]
+
+static func meshes_of(id: String, group := {}) -> Array:
+	var out := []
+	var all := parts(id)
+	for p: String in all:
+		if group.is_empty() or p in group["parts"]:
+			out.append(all[p])
+	return out
+
+## Changes when the model does.
+static func mark_of(id: String, group := {}) -> String:
+	var box := AABB()
+	var many := 0
+	for mesh: Mesh in meshes_of(id, group):
+		many += Kit.corners(mesh).size() / 3
+		box = mesh.get_aabb() if box.size == Vector3.ZERO else box.merge(mesh.get_aabb())
+	return "%d %s" % [many, (box.size * 1000.0).round()]
+
+## Cuts a thing into convex pieces: [[x, y, z, x, ...], ...].
+static func cut_up(id: String, group := {}) -> Array:
+	var whole := ArrayMesh.new()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var at := PackedVector3Array()
+	for mesh: Mesh in meshes_of(id, group):
+		at.append_array(Kit.corners(mesh))
+	a[Mesh.ARRAY_VERTEX] = at
+	whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var how := MeshConvexDecompositionSettings.new()
+	how.max_concavity = 0.001
+	how.max_convex_hulls = 24
+	how.max_num_vertices_per_convex_hull = 24
+	how.resolution = 200000
+	var mi := MeshInstance3D.new()
+	mi.mesh = whole
+	mi.create_multiple_convex_collisions(how)
+	var out := []
+	for cs: CollisionShape3D in mi.find_children("*", "CollisionShape3D", true, false):
+		var list := []
+		for p in (cs.shape as ConvexPolygonShape3D).points:
+			list.append_array([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001)])
+		out.append(list)
+	mi.free()
+	return out
+
 ## The solid outside of one of the groups().
 static func hull_of(group: Dictionary, size := 1.0) -> ConvexPolygonShape3D:
 	var shape := ConvexPolygonShape3D.new()

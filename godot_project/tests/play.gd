@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "contacts", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "contacts", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -186,6 +186,7 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"crashes": await crashes()
+		"contacts": await contacts()
 		"smash": await smash()
 		"smash_car": await smash()
 		"smash_truck": await smash()
@@ -4370,12 +4371,13 @@ func pilot() -> void:
 	for c: Dictionary in a.crafts:
 		var n: Node3D = c["node"]
 		var q := PhysicsShapeQueryParameters3D.new()
-		var box := BoxShape3D.new()
-		box.size = a.KINDS[c["kind"]]["body"][0]
-		q.shape = box
 		q.exclude = [c["body"].get_rid()]
-		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(a.KINDS[c["kind"]]["mid"][0]) + 0.3, 0))
-		check(p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(), "the %s stands free at %s" % [c["kind"], n.global_position])
+		var free := true
+		for piece: Array in a._pieces(c):
+			q.shape = piece[0]
+			q.transform = n.global_transform * Transform3D(Basis.IDENTITY, piece[1])
+			free = free and p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+		check(free, "the %s stands free at %s" % [c["kind"], n.global_position])
 	# Renting needs skill.
 	p.global_position = small["node"].global_transform * Vector3(2.4, 0.1, 0)
 	await wait(0.6)
@@ -5241,6 +5243,208 @@ func banter() -> void:
 	popup.choose(2)
 	await wait(0.4)
 	check(done[0], "and one can say goodbye at any time")
+
+## Everything meets everything: whoever or whatever moves stops at what is solid, also fast, also thin things. Pairs of the table in
+## TASK_QUEUE.md that no other bot looks at (vehicles against each other: smash_car and its sisters).
+func contacts() -> void:
+	var g := await quiet()
+	g.city.director.gap = 1e9
+	var p: CharacterBody3D = g.player
+	load("res://scripts/options.gd").flags["mortal"] = false
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var Car: GDScript = load("res://scripts/world/car.gd")
+	var Loose: GDScript = load("res://scripts/world/loose.gd")
+	var Kit: GDScript = load("res://scripts/world/kit.gd")
+	var Fitted: GDScript = load("res://scripts/world/fitted.gd")
+	var Kits: GDScript = load("res://scripts/world/street_kit.gd")
+	var room := Vector3(150, 0.02, 226)
+	var bad := []
+	# What stands in the way: a thin wall, a railing, a tree, a vehicle. Each fills the way at z = 0 of its own node.
+	var wall := Node3D.new()
+	g.world.add_child(wall)
+	Kit.block(wall, Vector3(12, 4, 0.12), Vector3(0, 2, 0))
+	var rail := Node3D.new()
+	g.world.add_child(rail)
+	for k in 3:
+		Kits.piece(rail, "guard", Transform3D(Basis.IDENTITY, Vector3((k - 1) * 4.0, 0, 0)))
+	Fitted.skin(rail)
+	var tree := Node3D.new()
+	g.world.add_child(tree)
+	Fitted.trunk(g.world.Flora.stand(tree, Vector3.ZERO, "plane", 0, Basis.IDENTITY))
+	var van: Node3D = Car.build("van", Color("c98a2e"))
+	g.world.add_child(van)
+	van.rotation.y = PI / 2.0
+	var still := StaticBody3D.new()
+	Car.solid("van", still)
+	van.add_child(still)
+	var all := {"wall": wall, "rail": rail, "tree": tree, "van": van}
+	var only := func(name_: String) -> void:
+		for id: String in all:
+			(all[id] as Node3D).global_position = room if id == name_ else Vector3(0, -80, 0)
+	# Every vehicle at top speed, ahead and in reverse.
+	var car: CharacterBody3D = null
+	for kind: String in g.city.garage.kinds:
+		for v: float in [42.0, -9.0]:
+			for id: String in ["wall", "tree"] if v > 0.0 else ["wall"]:
+				only.call(id)
+				if car:
+					if g.rides.mode == "drive":
+						g.rides._stop_driving()
+					g.rides.let_go()
+					g.rides.fleet.erase(car)
+					g.rides.car = g.rides.fleet[0]
+					car.queue_free()
+				g.city.body.health = 100.0
+				g.city.body.fainting = false
+				gs.city["heat"] = 0.0
+				for t in p.get_children():
+					if t.get_script() == load("res://scripts/world/tumble.gd"):
+						t.queue_free()
+				p.down = false
+				p.set_frozen(false)
+				await physics_frame
+				car = g.rides.new_car(g.city.garage.new_state(kind, "33506e"))
+				g.rides.car = car
+				var half: float = (Car.SIZE[g.city.garage.kinds[kind]["model"]] as Vector3).z / 2.0
+				car.global_position = room - Vector3(0, 0, (half + 5.0) * signf(v))
+				car.rotation.y = 0.0
+				car.reset_physics_interpolation()
+				g.rides._drive()
+				await physics_frame
+				car.speed = v
+				car.last_speed = v
+				for i in 45:
+					await physics_frame
+				if (car.global_position.z - room.z) * signf(v) > 0.0 and absf(car.global_position.x - room.x) < 1.0 or not car.global_position.is_finite():
+					bad.append("%s at %d m/s is %.1f m past the %s" % [kind, v, (car.global_position.z - room.z) * signf(v), id])
+	check(bad.is_empty(), "no vehicle goes through a thin wall or a tree at top speed or in reverse %s" % str(bad))
+	bad.clear()
+	if g.rides.mode == "drive":
+		g.rides._stop_driving()
+	g.rides.let_go()
+	car.global_position = room + Vector3(30, 0, 30)
+	for t in p.get_children():
+		if t.get_script() == load("res://scripts/world/tumble.gd"):
+			t.queue_free()
+	p.down = false
+	g.city.body.health = 100.0
+	p.set_frozen(false)
+	await wait(0.3)
+	# The player walks, runs and leaps against each of them. The rail and the bonnet may be climbed, but not passed through.
+	for id: String in all:
+		for how: String in ["walk", "run", "jump"]:
+			only.call(id)
+			p.set_frozen(false)
+			p.global_position = room + Vector3(0.05, 0.05, -4.5)
+			p.velocity = Vector3.ZERO
+			p.yaw = PI
+			await wait(0.15)
+			key(KEY_W, true)
+			key(KEY_SHIFT, how != "walk")
+			var deep := 0.0
+			for i in 130:
+				await physics_frame
+				if how == "jump" and i == 45:
+					tap(KEY_SPACE)
+				if not p.frozen:
+					deep = maxf(deep, _sunk(p))
+			key(KEY_W, false)
+			key(KEY_SHIFT, false)
+			var past := p.global_position.z - room.z
+			if deep > 0.12:
+				bad.append("%s: %.2f m inside the %s" % [how, deep, id])
+			if id == "wall" and past > 0.0 or past < -4.0:
+				bad.append("%s: %.1f m from the %s" % [how, past, id])
+			await wait(0.5)
+	check(bad.is_empty(), "walking, running and jumping end at a wall, a railing, a tree and a van %s" % str(bad))
+	bad.clear()
+	# On the roof: one stands on it and does not sink in.
+	only.call("van")
+	p.set_frozen(false)
+	p.global_position = room + Vector3(0, 2.6, 0)
+	p.velocity = Vector3.ZERO
+	await wait(1.2)
+	check(p.global_position.y > 1.6 and p.global_position.y < 2.2, "one stands on the roof of a van (%.2f)" % p.global_position.y)
+	# Thrown hard: against a wall, and between a wall and a van.
+	for id: String in ["wall", "van", "between"]:
+		only.call("van" if id == "van" else "wall")
+		if id == "between":
+			van.global_position = room - Vector3(0, 0, 3.4)
+		await physics_frame
+		p.set_frozen(false)
+		p.global_position = room + Vector3(0.3, 0.1, -1.6 if id != "van" else -3.0)
+		p.velocity = Vector3.ZERO
+		await wait(0.3)
+		var t: Node = g.city.body.throw(Vector3(0, 3.0, 16.0), 0.4)
+		if t:
+			await wait(1.6)
+			var at := p.global_position - room
+			if at.z > (0.1 if id != "van" else 0.6) and at.y < 1.2 or at.y < -0.5 or id == "between" and at.z < -2.4:
+				bad.append("%s: lies at %s" % [id, at])
+			for i in 400:
+				if not p.down:
+					break
+				await physics_frame
+		else:
+			bad.append("%s: was not thrown" % id)
+		g.city.body.health = 100.0
+	check(bad.is_empty(), "whoever is thrown at 16 m/s stays on this side %s" % str(bad))
+	bad.clear()
+	# Things thrown hard: at the floor, the thin wall, the van and a person.
+	var man: Node3D = g.crowd.strangers[0]
+	man.rotation.y = 0.0
+	for what: String in ["ball", "crate", "bucket", "pan", "bottle"]:
+		for id: String in ["floor", "wall", "van", "man"]:
+			only.call(id)
+			man.global_position = room if id == "man" else Vector3(0, -20, 0)
+			p.global_position = room + Vector3(6, 0.1, -3)
+			await physics_frame
+			await physics_frame
+			var from := room + Vector3(0, 1.1, -2.5)
+			var b: RigidBody3D
+			if what == "ball":
+				b = Loose.ball(g.world, from, 0.12, Color.WHITE)
+			elif what == "crate":
+				b = Loose.crate(g.world, from, 0.4)
+			else:
+				b = Loose.good(g.world, what, Transform3D(Basis.IDENTITY, from), Color.WHITE)
+			b.global_position = from
+			b.linear_velocity = Vector3(0, -30, 0) if id == "floor" else Vector3(0, 0, 30)
+			var low := 9.0
+			var far := -9.0
+			for i in 60:
+				await physics_frame
+				if not is_instance_valid(b) or b.is_queued_for_deletion():
+					break
+				low = minf(low, b.global_position.y - room.y)
+				if absf(b.global_position.x - room.x) < 0.25 and b.global_position.y < 1.5:
+					far = maxf(far, b.global_position.z - room.z)
+			if low < -0.06:
+				bad.append("%s %.2f m under the floor (%s)" % [what, -low, id])
+			if id == "wall" and far > 0.0:
+				bad.append("%s came %.1f m through the %s" % [what, far, id])
+			if id == "van" and far > 0.5:
+				bad.append("%s came %.1f m through the %s" % [what, far, id])
+			if id == "man" and far > 0.6 and absf(b.linear_velocity.x) < 0.02 and b.linear_velocity.z > 20.0:
+				bad.append("%s flew through a person" % what)
+			if is_instance_valid(b):
+				g.world.loose.erase(b)
+				b.queue_free()
+	check(bad.is_empty(), "things thrown at 30 m/s bounce off floor, wall, van and person %s" % str(bad))
+
+## How deep the player is inside something solid, at the height of the hips.
+func _sunk(p: CharacterBody3D) -> float:
+	var ball := SphereShape3D.new()
+	ball.radius = 0.02
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.exclude = [p.get_rid()]
+	q.transform.origin = p.global_position + Vector3(0, 0.95, 0)
+	return 0.3 if not p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() else 0.0
 
 ## Every kind of vehicle, slow and fast, into a wall, into every other kind, and among people.
 func smash() -> void:
