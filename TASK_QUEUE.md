@@ -374,6 +374,16 @@ Check the simulation's time and size on a small one first.
 
 ## Collisions: everything against everything (user, 27 December 2026)
 
+Rule: check the solid shape of each asset, one by one. What is still made by game code is modelled in Blender first, then its solid shape comes from the model.
+- [x] vehicles as hulls, three-wheeler window and mirrors
+- [x] umbrellas and walking sticks of people fall when they are hit and can be picked up (bot `belongings`)
+- [ ] wardrobe and fridge at home: model in Blender, doors on hinges, solid when open; room doors solid while they move
+- [ ] FIRST AFTER THE PUSH (user, 27 December 2026): loose things. Some sink through the floor and are gone. What fell properly has to stay there to be picked up;
+  vanishing before the fall is all right only where memory needs it: few things, and hardly to be seen. And the cloth of the stalls glitches too much: calm it, and look at every other cloth in the game as well
+- [ ] beside it: fog, light motion blur and grain, each with a switch of its own in the settings (user said yes, 27 December 2026)
+- [ ] broken pieces of vehicles and of everything else: the shape of the piece, not a box
+- [ ] list of all assets still made by game code; model them, then their shapes; the 125 small mismatches; stall cloth roof
+
 "Collision check should be done for everything in each case along with edge cases." Each pair is a bot check, so that it stays right.
 
 Made clearer the same day: the solid shape of every asset follows its Blender model exactly, and player, people, vehicles and things meet each other with these

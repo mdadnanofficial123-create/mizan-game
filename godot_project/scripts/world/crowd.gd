@@ -322,6 +322,8 @@ func _follow_day() -> void:
 			out = false
 		if n.has_meta("dead") or n.has_meta("down"):  # Whoever lies hurt in the road does not go home for the rain or the evening.
 			out = n.visible
+		if n.has_meta("down") and not n.has_meta("no_brolly"):
+			continue  # What was in the hand falls: belongings.gd.
 		n.shelter(rain > 0.2 and n.get_index() % 5 in [2, 3] and not n in jamaah and not n.busy and not world.is_indoors(n.global_position))
 		if out == (n.visible and not fading.has(n)):
 			continue

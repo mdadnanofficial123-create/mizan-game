@@ -7,6 +7,9 @@ const BUSES := {"Master": "Everything", "World": "Actions and objects", "Steps":
 const FLAGS := {
 	"fullscreen": ["picture", "Full screen", "", false], "vsync": ["picture", "Smooth picture (V-Sync)", "Turn it off if the mouse feels slow", true],
 	"shadows": ["picture", "Shadows", "Turning them off helps a slow computer", true], "light": ["picture", "Rich light", "Bounced light, reflections and the tone of a camera. Off helps a slow computer", true],
+	"fog": ["picture", "Haze and fog in the light", "Morning haze, beams in the mist and round the lamps. Off helps a slow computer", true],
+	"motion": ["picture", "Light motion blur", "Only what moves fast is drawn out a little", true],
+	"grain": ["picture", "Film grain", "", true],
 	"shake": ["picture", "The view shakes", "After a blow or a crash", true],
 	"voices": ["voice", "People speak", "With the voices of this computer. Qur'an and prayers are never spoken by it", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
@@ -72,6 +75,7 @@ static func apply(at: Node) -> void:
 		(l as DirectionalLight3D).shadow_enabled = on("shadows")
 		if l.has_meta("day"):
 			l.get_meta("day").rich(on("light"))
+			l.get_meta("day").lens(on("fog"), on("motion"), on("grain"))
 	var p := at.get_tree().get_first_node_in_group("player")
 	if p:
 		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")

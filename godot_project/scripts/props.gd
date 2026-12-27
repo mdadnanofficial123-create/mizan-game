@@ -47,7 +47,7 @@ func use(p: Area3D) -> void:
 			if p.on:
 				_say(p)
 		"wardrobe":
-			await _swing(p, true).finished
+			await _swing(p, true)
 			await game.clothes.change()
 			game.player.act("cabinet_shut")
 			_swing(p, false)
@@ -76,11 +76,19 @@ func use(p: Area3D) -> void:
 				game.hud.show_toast(d["line"])
 
 ## The door follows the hand: it moves once the hand is there.
-func _swing(p: Area3D, wide: bool) -> Tween:
-	var t: Tween = p.create_tween()
-	t.tween_interval(0.42)
-	t.tween_property(p.lid, "rotation:y", p.lid_angle if wide else 0.0, 0.6).set_trans(Tween.TRANS_SINE)
-	return t
+func _swing(p: Area3D, wide: bool) -> void:
+	await get_tree().create_timer(0.42, false).timeout
+	if wide:
+		for n: Node3D in p.inside:
+			n.visible = true
+	for i in p.leaves.size():  # One hand after the other.
+		p.leaves[i].swing(1.0 if wide else 0.0)
+		if i < p.leaves.size() - 1:
+			await get_tree().create_timer(0.16, false).timeout
+	await p.leaves[-1].arrived
+	if not wide and not p.on:
+		for n: Node3D in p.inside:
+			n.visible = absf(p.leaves[0].rotation.y) > 0.02
 
 ## In the open city food, water and stalls are real. Returns true when it has been dealt with.
 func _in_the_city(p: Area3D) -> bool:
@@ -88,8 +96,8 @@ func _in_the_city(p: Area3D) -> bool:
 		"fridge":
 			game.sound.play("latch")
 			game.player.act("cabinet_open")
-			game.player.touch(p.lid.global_position + Vector3(0, 0.2, 0))
-			await _swing(p, true).finished
+			game.player.touch(p.lid.to_global(Vector3(0.86, 1.1, 0.11)))
+			await _swing(p, true)
 			p.glow.visible = true
 			if not game.city.promises.bring_home():
 				await game.city.kitchen.fridge()

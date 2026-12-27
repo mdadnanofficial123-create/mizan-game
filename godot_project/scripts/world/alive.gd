@@ -30,6 +30,8 @@ var _seen_hips := Vector3.ZERO
 var _seen_fresh := false
 const LEANS := ["idle", "walk", "stroll", "brisk", "talk", "talk_open", "talk_count", "listen", "wave"]  # On the stick, while there is one.
 var stick: MeshInstance3D
+var shaft: Node3D  # An umbrella: the right hand holds it where its origin is.
+var _holds := 0.0
 var _lean_on := 0.0
 var _clips: AnimationPlayer
 var _sides := {}  # Which way elbows and knees point: [direction, frame].
@@ -155,6 +157,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_knees.clear()
 	if stick:
 		_stick(delta)
+	if shaft:
+		_brolly(delta)
 	_look(delta)
 	if hand_time >= 0.0:
 		_reach(delta)
@@ -295,11 +299,27 @@ func _stick(delta: float) -> void:
 	var H: float = d["H"]
 	var ahead := sk.get_bone_global_pose(ix["foot.R"]).origin.z - sk.get_bone_global_pose(ix["foot.L"]).origin.z
 	var arm := Moves.stick_arm(clampf(ahead / H, -0.3, 0.3) * 0.2)
-	var up: int = ix["upper_arm.L"]
-	var fore: int = ix["forearm.L"]
-	var hand: int = ix["hand.L"]
+	_grasp(".L", (arm["to"] as Vector3) * H, arm, w)
+
+## The umbrella goes with the body, and the hand is closed round it.
+func _brolly(delta: float) -> void:
+	var on := is_instance_valid(shaft) and shaft.is_visible_in_tree()
+	_holds = move_toward(_holds, 1.0 if on else 0.0, delta * 5.0)
+	if _holds <= 0.0 or not is_instance_valid(shaft):
+		return
+	var H: float = d["H"]
+	var ahead := Vector3(0.15, 0.25, 0.95).normalized()
+	var palm_ := Vector3(0.98, 0.0, -0.15)
+	var goal := sk.global_transform.affine_inverse() * shaft.global_position - ahead * 0.048 * H - palm_ * 0.014 * H
+	_grasp(".R", goal, {"elbow": Vector3(-0.45, -1, -0.25), "hand": ahead, "palm": palm_, "curl": 1.0}, smoothstep(0.0, 1.0, _holds))
+
+## An arm whose hand closes round something: the wrist comes to `to`, seen from the skeleton.
+func _grasp(side: String, to: Vector3, arm: Dictionary, w: float) -> void:
+	var up: int = ix["upper_arm" + side]
+	var fore: int = ix["forearm" + side]
+	var hand: int = ix["hand" + side]
 	var a := sk.get_bone_global_pose(up)
-	var ways := Rig.reach(a.origin, (arm["to"] as Vector3) * H, (d["local"][fore] as Transform3D).origin.length(), (d["local"][hand] as Transform3D).origin.length(), arm["elbow"])
+	var ways := Rig.reach(a.origin, to, (d["local"][fore] as Transform3D).origin.length(), (d["local"][hand] as Transform3D).origin.length(), arm["elbow"])
 	a.basis = Basis(a.basis.get_rotation_quaternion().slerp(_aimed(a.basis, ways[0]).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(up, a)
 	var b := sk.get_bone_global_pose(fore)
@@ -309,8 +329,8 @@ func _stick(delta: float) -> void:
 	h.basis = Basis(h.basis.get_rotation_quaternion().slerp(Rig.facing(arm["hand"], arm["palm"]).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(hand, h)
 	var curl: float = arm["curl"]
-	for f: Array in [["fingers1.L", 1.35], ["fingers2.L", 1.6], ["index1.L", 1.15], ["index2.L", 1.36], ["thumb1.L", 0.3], ["thumb2.L", 0.54]]:
-		var i: int = ix[f[0]]
+	for f: Array in [["fingers1", 1.35], ["fingers2", 1.6], ["index1", 1.15], ["index2", 1.36], ["thumb1", 0.3], ["thumb2", 0.54]]:
+		var i: int = ix[f[0] + side]
 		var round_it := ((d["local"][i] as Transform3D).basis * Basis(Vector3.RIGHT, float(f[1]) * curl)).get_rotation_quaternion()
 		sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(round_it, w))
 

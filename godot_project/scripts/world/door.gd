@@ -4,6 +4,7 @@ extends "res://scripts/interactable.gd"
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
+const Hinged := preload("res://scripts/world/hinged.gd")
 
 signal moved
 signal knocked
@@ -17,6 +18,7 @@ var leaves: Array[Node3D] = []
 var shapes: Array[CollisionShape3D] = []
 var width := 1.4
 var tween: Tween
+var side_open := 1.0
 
 func setup(id: String, opening: float, height: float, count: int, m: Material, open := false, auto := false) -> void:
 	place_id = id
@@ -28,7 +30,7 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 	for i in count:
 		# A leaf hangs from its own side of the opening and reaches towards the middle.
 		var side := -1.0 if i == 0 else 1.0
-		var leaf := Node3D.new()
+		var leaf := Hinged.new()
 		leaf.position = Vector3(side * opening / 2.0, 0, 0)
 		add_child(leaf)
 		var size := Vector3(each - 0.02, height - 0.03, 0.06)
@@ -90,20 +92,22 @@ func _physics_process(_delta: float) -> void:
 	if near != is_open:
 		_move(near, 1.0)
 
-## Leaves pass through the player while they move, so nobody is pushed or trapped.
+## The leaves stay solid while they move. Hinged ones push people back a step, and wait where there is no room (hinged.gd).
 func _move(open: bool, from: float) -> void:
 	is_open = open
 	moved.emit()
-	for s in shapes:
-		s.disabled = true
 	if tween:
 		tween.kill()
+	if not automatic:
+		if absf(leaves[0].rotation.y) < 0.01:
+			side_open = from  # It closes from the side to which it was opened.
+		for i in leaves.size():
+			leaves[i].wide = _swing(i, side_open)
+			leaves[i].swing(1.0 if open else 0.0)
+		return
 	tween = create_tween()
-	var start := leaves[0].rotation.y / _swing(0, from) if not automatic else (absf(leaves[0].position.x) - width / 2.0) / (width * 0.48)
+	var start := (absf(leaves[0].position.x) - width / 2.0) / (width * 0.48)
 	tween.tween_method(_place_leaves.bind(from), start, 1.0 if open else 0.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(func() -> void:
-		for s in shapes:
-			s.disabled = false)
 
 func _swing(i: int, from: float) -> float:
 	return deg_to_rad(96.0) * from * (1.0 if i == 0 else -1.0)
@@ -114,3 +118,4 @@ func _place_leaves(k: float, from: float) -> void:
 			leaves[i].position.x = (-1.0 if i == 0 else 1.0) * (width / 2.0 + width * 0.48 * k)
 		else:
 			leaves[i].rotation.y = _swing(i, from) * k
+			leaves[i].goal = leaves[i].rotation.y

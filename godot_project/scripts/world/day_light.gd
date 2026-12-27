@@ -2,6 +2,7 @@ extends Node
 ## Moves the sun, tints the sky and fog, and lights the city from PrayerClock.hour.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Lens := preload("res://scripts/world/lens.gd")
 
 # hour, sky top, horizon, sun colour, sun energy, ambient energy, night amount
 const KEYS := [
@@ -31,6 +32,7 @@ var tints := []  # KEYS with real colours.
 func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	sun = light
 	env = world_env.environment
+	world = world_env
 	sky = ShaderMaterial.new()
 	sky.shader = load("res://assets/shaders/city_sky.gdshader")
 	sky.set_shader_parameter("cloud", Kit._noise(0.006))
@@ -47,7 +49,9 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.ssao_enabled = true
-	rich(load("res://scripts/options.gd").on("light"))
+	var o: GDScript = load("res://scripts/options.gd")
+	rich(o.on("light"))
+	lens(o.on("fog"), o.on("motion"), o.on("grain"))
 	sun.add_to_group("sun")
 	sun.set_meta("day", self)
 	sun.shadow_enabled = load("res://scripts/options.gd").on("shadows")
@@ -85,6 +89,26 @@ func rich(yes: bool) -> void:
 	env.glow_intensity = 0.35 if yes else 0.5
 	env.glow_bloom = 0.03 if yes else 0.0
 
+## What air and camera add, each with a switch in the settings.
+func lens(haze: bool, blur: bool, grain: bool) -> void:
+	hazy = haze
+	env.volumetric_fog_enabled = haze
+	env.volumetric_fog_length = 110.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_anisotropy = 0.55  # Brighter towards the sun.
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_gi_inject = 0.0
+	env.volumetric_fog_ambient_inject = 0.35
+	env.fog_aerial_perspective = 0.35 if haze else 0.0
+	if DisplayServer.get_name() != "headless":
+		if world.compositor == null:
+			world.compositor = Compositor.new()
+			world.compositor.compositor_effects = [Lens.new()]
+		(world.compositor.compositor_effects[0] as Lens).choose(blur, grain)
+	shown.x = -9.0
+
+var hazy := true
+var world: WorldEnvironment
 var fog := 0.003
 var is_room := Callable()  # Tells whether a point is indoors.
 var room := 0.0
@@ -163,6 +187,10 @@ func apply(h: float) -> void:
 		env.fog_light_color = hor.lerp(grey, maxf(gloom, mist) * 0.8)
 	sky.set_shader_parameter("gloom", gloom)
 	fog = 0.003 + 0.004 * gloom + 0.028 * mist
+	if hazy:  # Cool air over warm ground: most just after sunrise, a little at dusk, nearly none at noon.
+		var dawn := exp(-pow((h - 6.6) / 1.3, 2.0)) + 0.45 * exp(-pow((h - 18.6) / 1.2, 2.0))
+		env.volumetric_fog_density = (0.0035 + 0.013 * dawn + 0.003 * night + 0.008 * gloom + 0.03 * mist) * (1.0 - 0.85 * room)
+		env.volumetric_fog_albedo = Color(0.92, 0.94, 0.97)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color("e9dcc8"), room * 0.65)
 	if env.adjustment_enabled:  # Outside by day the sun is much stronger than the light of the sky.
 		var day := (1.0 - night) * (1.0 - gloom * 0.7)

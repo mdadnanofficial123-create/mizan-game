@@ -35,6 +35,9 @@ Write what is not tested or not finished as plainly as what is.
   and of the web found no recording whose licence allows use in a game, and write it into the list of hand-made moves in
   `tools/motion/README.md` with what was searched. (User, 27 December 2026.)
 
+- The solid shape is checked for every single asset, and it is taken from the Blender model. An asset that is not modelled in Blender yet is modelled first and
+  gets its solid shape then. A broken piece has the shape of the piece. (User, 27 December 2026.)
+
 ## Checks
 
 - Run all the bots after each batch of 5 to 6 changes and always before a push (see Tests in `GAME_SPEC.md`).

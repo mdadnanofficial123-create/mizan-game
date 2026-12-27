@@ -103,6 +103,34 @@ def umbrella():
         t = tau * (i + .5) / 8; r.bar([(math.cos(t) * .017, .108, math.sin(t) * .017), (math.cos(t) * .019, .132, math.sin(t) * .019)], [.0022, .0014], STEEL, BARE, 6)
     r.done()
 
+def umbrella_open():
+    """The same umbrella, open: eight ribs with a stretcher each, and cloth that is drawn in between them. The rim is .57 from the shaft."""
+    s = Part("umbrella_open", "shaft", "steel", .0008); s.bar([(0, -.06, 0), (0, .96, 0)], .0050, STEEL, BARE, 12); s.lathe([(.004, .955), (.0075, .96), (.0060, .995), (.0025, 1.02)], DARK, 0, 12)
+    s.lathe([(.0052, .640), (.0105, .642), (.0105, .672), (.0052, .674)], DARK, 0, 14); s.done()
+    h = Part("umbrella_open", "handle", "wood"); h.bar([(0, .03, 0), (0, -.09, 0)] + bend((0, -.09, -.032), .032, 0, -math.pi, 14) + [Vector((0, -.075, -.064))], [.0095, .0115] + [.0120] * 14 + [.0105], hexa("6a4126"), WOOD, 14); h.done()
+    out = lambda u: (u * .57, .955 - .205 * u ** 2.1)  # A rib from the crown (0) to the tip (1).
+    c = Part("umbrella_open", "cover", "cloth", .0002); old = set(c.bm.faces); sides, rows = 64, 9; skins = []
+    for low in (0, .0018):
+        rings = []
+        for j in range(rows):
+            u = .012 + .988 * j / (rows - 1); r, y = out(u); ring = []
+            for i in range(sides):
+                t = tau * i / sides; k = abs(math.sin(t * 4))  # 0 at a rib, 1 in the middle of a field.
+                far = r * (1 - .085 * k * u - .02 * k); ring.append(c.bm.verts.new((math.cos(t) * far, y + .004 - low - .012 * k * u, math.sin(t) * far)))
+            rings.append(ring)
+        skins.append(rings)
+    for n, rings in enumerate(skins):
+        for x, y in zip(rings, rings[1:]):
+            for i in range(sides):
+                q = (x[i], x[(i + 1) % sides], y[(i + 1) % sides], y[i]); c.bm.faces.new(q if n else q[::-1])
+    for i in range(sides): c.bm.faces.new((skins[0][-1][i], skins[0][-1][(i + 1) % sides], skins[1][-1][(i + 1) % sides], skins[1][-1][i]))
+    c.bm.faces.new(skins[0][0]); c.bm.faces.new(skins[1][0][::-1]); c._own(set(c.bm.faces) - old, WHITE, CLOTH + OWN); c.done()
+    b = Part("umbrella_open", "ribs", "steel", .0004)
+    for i in range(8):
+        t = tau * i / 8; at = lambda r, y: (math.cos(t) * r, y, math.sin(t) * r)
+        b.bar([at(*out(u)) for u in [.02 + .98 * k / 10 for k in range(11)]], [.0017] * 10 + [.0012], STEEL, BARE, 6); r, y = out(.52); b.bar([at(.009, .657), at(r, y - .002)], .0015, STEEL, BARE, 6); r, y = out(1); b.box((.007, .007, .007), at(r, y), DARK, 0, .002)
+    b.done()
+
 def pan():
     turn = X90  # The open side looks along +Z.
     b = Part("pan", "bowl", "steel"); prof = [(.0, .0), (.098, .0), (.108, .004), (.118, .016), (.129, .043), (.1335, .046), (.1335, .049), (.1275, .0485), (.1155, .019), (.1055, .0075), (.096, .0042), (.0, .0042)]
@@ -288,7 +316,7 @@ def wallet():
     for i in range(3): n.box((.106, .0004, .066), (.006 + i * .002, .0024 + i * .0007, -.006), hexa("7f9a72"), 0, 0)
     n.done()
 
-ALL = [stick, bat, umbrella, pan, pipe, bottle, spade, plank, torch, rod, cone, crate, ball, tyre, barrel, wallet]
+ALL = [stick, bat, umbrella, umbrella_open, pan, pipe, bottle, spade, plank, torch, rod, cone, crate, ball, tyre, barrel, wallet]
 def main(ALL, glb, table, blend):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m = pieces.MAT = bpy.data.materials.new("thing"); m.use_nodes = True; nt = m.node_tree

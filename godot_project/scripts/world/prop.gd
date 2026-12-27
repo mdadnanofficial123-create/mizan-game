@@ -5,7 +5,8 @@ var info: Dictionary = {}
 var on := false
 var lamps: Array[OmniLight3D] = []
 var lid: Node3D
-var lid_angle := 1.7
+var leaves: Array[Node3D] = []  # Doors on hinges, see hinged.gd.
+var inside: Array[Node3D] = []  # What is only seen while they are open.
 var glow: Light3D
 var channel := 0
 var next_line := 0

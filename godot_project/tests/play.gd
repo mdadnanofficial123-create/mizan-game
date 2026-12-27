@@ -223,6 +223,7 @@ func _initialize() -> void:
 		"brawl": await brawl()
 		"lift": await lifts()
 		"stock": await stocks()
+		"belongings": await belongings()
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -1088,6 +1089,68 @@ func brawl() -> void:
 
 ## Picking up, carrying, setting down and throwing loose things.
 ## Goods: they stand in shops, on stalls and by the road, fall, roll, are dented, break, are eaten, thrown and put into the bag.
+## Umbrellas and walking sticks: out of the hand after a blow, by their own weight, and into the bag or back to their owner.
+func belongings() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var bl: Node = g.city.belongings
+	g.city.director.gap = 1e9
+	var old: Node3D
+	var wet: Node3D
+	for n: Node3D in g.crowd.strangers:
+		if g.actions.is_child(n) or n.has_meta("post"):
+			continue
+		if old == null and n.model.get_meta("kind") == "elder" and g.actions.Look.skeleton_of(n.model).has_node("Stick"):
+			old = n
+		elif wet == null and n.get_index() % 5 in [2, 3] and not n in g.crowd.jamaah and n.model.get_meta("kind") != "elder":
+			wet = n
+	check(old != null and wet != null, "an elder with a stick and somebody else")
+	p.global_position = LAWN + Vector3(0, 0.1, 5)
+	for n: Node3D in [old, wet]:
+		n.visible = true
+		n.set_meta("scene", true)
+		n.route = []
+		n.global_position = LAWN + Vector3(-1.5 if n == old else 1.5, 0, 0)
+		n.settle_down("")
+	g.weather.set_to("rain", true)
+	for i in 50:
+		await wait(0.1)
+		if wet.brolly and wet.brolly.visible:
+			break
+	await wait(0.5)
+	check(wet.brolly != null, "an umbrella in the rain (%.2f, busy %s, jamaah %s, %s, route %d, indoors %s)" % [g.crowd.rain, wet.busy, wet in g.crowd.jamaah, wet.get_meta_list(), wet.route.size(), g.world.is_indoors(wet.global_position)])
+	var hand: Vector3 = g.actions.Look.skeleton_of(wet.model).global_transform * g.actions.Look.skeleton_of(wet.model).get_bone_global_pose(g.actions.Look.skeleton_of(wet.model).find_bone("fingers1.R")).origin
+	check(hand.distance_to(wet.brolly.global_position) < 0.09, "the hand holds the shaft (%.2f m)" % hand.distance_to(wet.brolly.global_position))
+	check(wet.brolly.visible, "the umbrella is open")
+	var high: float = (wet.brolly.global_transform * Vector3(0, 0.75, 0)).y - wet.global_position.y
+	check(high > wet.tall * 0.98, "its rim is above the head (%.2f of %.2f)" % [high, wet.tall])
+	g.actions.knock_down(wet, 60.0, Vector3(0, 1.0, -2.5), "chest", Vector3(0, 0, -2.0))
+	g.city.impact.struck(old, Vector3(0, 0, -1), 2.5, 1.0, null)
+	await wait(0.2)
+	check(bl.fallen.size() == 2, "both let go (%d)" % bl.fallen.size())
+	check(not wet.brolly.visible and not g.actions.Look.skeleton_of(old.model).get_node("Stick").visible, "the hands are empty")
+	var lie: Array = bl.fallen.map(func(f: Array) -> RigidBody3D: return f[0])
+	await wait(1.8)
+	for b: RigidBody3D in lie:
+		var low: float = b.global_position.y - LAWN.y
+		check(is_instance_valid(b) and low > -0.05 and low < 0.75 and b.linear_velocity.length() < 1.5, "%s lies on the ground (%.2f m, %.1f m/s)" % [b.get_meta("item"), low, b.linear_velocity.length()])
+	var had: int = g.city.bag.count("umbrella")
+	var brolly: RigidBody3D = lie.filter(func(b: RigidBody3D) -> bool: return b.get_meta("item") == "umbrella")[0]
+	p.global_position = brolly.global_position + Vector3(0, 0.3, 0.9)
+	await wait(0.6)
+	check(g.city.lift.near == brolly, "the player can reach it")
+	await g.city.lift.use()
+	check(g.city.bag.count("umbrella") == had + 1, "it is in the bag")
+	for i in 80:  # The owner of the stick gets up beside it.
+		if not old.has_meta("down"):
+			break
+		await wait(0.1)
+	await wait(0.2)
+	check(g.actions.Look.skeleton_of(old.model).get_node("Stick").visible and bl.fallen.is_empty(), "the elder takes the stick back")
+	g.actions.lying = 0.05
+	await wait(3.0)
+	check(not wet.brolly.visible, "who lost the umbrella walks in the rain")
+
 func stocks() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player

@@ -2,6 +2,7 @@ extends Node3D
 ## Anyone who can walk through the city: family members and strangers.
 
 const Look := preload("res://scripts/world/character_look.gd")
+const Things := preload("res://scripts/world/things.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -32,6 +33,7 @@ var strayed := false  # Off the paths, after a fright or a fall: here nothing sa
 var stuck := 0.0
 var hand := 1.0  # Which way round something they go.
 var brolly: Node3D  # An open umbrella, in the rain.
+var closed := -9999  # When it was last opened or closed.
 
 func dress(kind: String, look: Dictionary) -> void:
 	model = Look.person(kind, look)
@@ -72,19 +74,25 @@ func on_road() -> bool:
 	return crossing != null
 
 func shelter(on: bool) -> void:
+	on = on and not has_meta("no_brolly")
 	if brolly == null:
 		if not on:
 			return
 		brolly = umbrella([Color("33506e"), Color("7c2f3d"), Color("2f5d4c"), Color("3a3f48"), Color("b5822e")][get_index() % 5], tall)
 		add_child(brolly)
+		alive.shaft = brolly
 	if brolly.visible != on:
 		brolly.visible = on
+		closed = Time.get_ticks_msec()
 
 static func umbrella(color: Color, high: float) -> Node3D:
 	var n := Node3D.new()
 	n.visible = false
-	Kit.limb(n, Vector3(0, high * 0.62, 0.24), Vector3(0, high * 1.24, 0.16), 0.012, 0.012, Kit.mat(Color("2a2c30")), 5)
-	Kit.put(n, Kit.lathe([Vector2(0.62, 0), Vector2(0.5, 0.13), Vector2(0.26, 0.23), Vector2(0, 0.28)], 8), Kit.mat(color, 0.7), Vector3(0, high * 1.06, 0.16))
+	n.add_child(Things.whole("umbrella_open", color))  # From Blender. The hand is at its origin.
+	n.position = Vector3(-0.095, 0.63, 0.125) * high
+	n.rotation = Vector3(-0.12, 0, -0.13)
+	n.scale = Vector3.ONE * clampf(high / 1.75, 0.7, 1.1)
+	n.set_meta("own", color)
 	return n
 
 ## The solid body takes the shape of the pose, so that nobody walks through a person who prays, sits or lies
@@ -156,14 +164,14 @@ func step(delta: float) -> void:
 	if speed > 0.15:
 		if move.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(move.x, move.z), minf(1.0, delta * 7.0))
-		var gait := Moves.gait(tall, speed, brolly != null and brolly.visible, false, anim.current_animation)
+		var gait := Moves.gait(tall, speed, false, false, anim.current_animation)
 		Look.talk(model, false)
 		Moves.stride(anim, gait[0], gait[1])
 		alive.feet_speed = speed
 		alive.lean_goal = Vector2(0.02 * speed, clampf(-angle_difference(turned, rotation.y) / delta * speed * 0.03, -0.12, 0.12) + (0.10 * maxf(0.0, sin(anim.current_animation_position / maxf(0.1, anim.current_animation_length) * TAU)) if hurt else 0.0))
 		turned = rotation.y
 	else:
-		play("carry" if brolly and brolly.visible else "idle")
+		play("idle")
 		anim.speed_scale = 1.0
 		alive.lean_goal = Vector2.ZERO
 		_face_player(delta, rotation.y)

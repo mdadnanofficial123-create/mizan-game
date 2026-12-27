@@ -101,6 +101,8 @@ func use() -> void:
 			throw()
 	elif held:
 		put_down()
+	elif near and near.has_meta("owner") and _free():
+		await game.city.belongings.pick_up(near)
 	elif near and _free():
 		await pick_up(near)
 	elif shelf.size() > 0 and is_instance_valid(shelf[0]) and _free():

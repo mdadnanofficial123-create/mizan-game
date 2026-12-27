@@ -388,10 +388,10 @@ func _physics_process(delta: float) -> void:
 		var ahead := Vector3(flat.x, 0, flat.y).dot(model.global_basis.z)
 		Moves.stride(anim, "guard_walk", flat.length() / Moves.natural_speed(tall, "guard_walk") * (1.0 if ahead > -0.2 else -1.0))
 	elif flat.length() > 0.35:
-		var gait := Moves.gait(tall, flat.length(), carrying or holds_brolly(), crouched, anim.current_animation)
+		var gait := Moves.gait(tall, flat.length(), carrying, crouched, anim.current_animation)
 		Moves.stride(anim, gait[0], gait[1])
 	elif landing <= 0.0:
-		_play("crouched" if crouched else ("carry" if carrying or holds_brolly() else (stance if stance != "" else "idle")))
+		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
 
 ## The trunk leans into speed and bends, and the eyes rest on what is near.
 func _carry_body(delta: float) -> void:
@@ -418,6 +418,7 @@ func shelter(on: bool) -> void:
 	if on and brolly == null:
 		brolly = preload("res://scripts/world/walker.gd").umbrella(Color("2f4a5f"), tall)
 		model.add_child(brolly)
+		alive.shaft = brolly
 	if brolly and is_instance_valid(brolly) and brolly.visible != on:
 		brolly.visible = on
 

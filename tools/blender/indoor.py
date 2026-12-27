@@ -225,12 +225,15 @@ def mannequin(p):
 def clothes_rail(p):
     """A rail with robes and shirts on hangers, 1.5 m. Their colours come from the three slots."""
     for x in (-.75, .75): p.tube([(x, .05, 0), (x, 1.62, 0)], .015, STEEL, METAL, 10); p.tube([(x, .05, -.24), (x, .05, .24)], .013, STEEL, METAL, 8); [p.wheel((x, .03, z), .028) for z in (-.23, .23)]
-    p.tube([(-.78, 1.60, 0), (.78, 1.60, 0)], .015, STEEL, METAL, 10); rnd = random.Random(4)
-    for i in range(15):
-        x = -.66 + i * .094; c = (A, B, C, dark(A, .7), dark(B, 1.1), dark(C, .8), CREAM)[i * 5 % 7]; long = (1.02, .74, 1.10)[i % 3]; y = 1.48; t = R(rnd.uniform(-.14, .14), "Y"); m = Matrix.Translation((x, 0, 0)) @ t
+    p.tube([(-.78, 1.60, 0), (.78, 1.60, 0)], .015, STEEL, METAL, 10); hung(p, 15, -.66, .094)
+def hung(p, n, x0, step, up=0, z=0, seed=4, deep=1):
+    """Robes and shirts on hangers, on a rail at 1.60 + up."""
+    rnd = random.Random(seed)
+    for i in range(n):
+        x = x0 + i * step; c = (A, B, C, dark(A, .7), dark(B, 1.1), dark(C, .8), CREAM)[i * 5 % 7]; long = (1.02, .74, 1.10)[i % 3]; y = 1.48; t = R(rnd.uniform(-.14, .14), "Y"); m = Matrix.Translation((x, up, z)) @ t
         p.tube([m @ Vector(q) for q in ((0, 1.615, -.012), (0, 1.625, .012), (0, 1.60, .022), (0, 1.565, .004), (0, 1.545, 0))], .0025, STEEL, METAL, 5); old = set(p.bm.faces); rows = []
         for k in range(7):
-            f = k / 6; h = y + .04 - f * long; half = (.055, .185, .215, .205, .205, .215, .235)[k]; th = (.012, .022, .028, .026, .026, .028, .032)[k]
+            f = k / 6; h = y + .04 - f * long; half = (.055, .185, .215, .205, .205, .215, .235)[k] * deep; th = (.012, .022, .028, .026, .026, .028, .032)[k]
             rows.append([p.bm.verts.new(m @ Vector((math.sin(a) * th * (1 + .5 * f * math.sin(a * 0 + 7 * math.cos(a) + i)), h - (abs(math.cos(a)) * .05 if k == 1 else 0), math.cos(a) * half))) for a in [math.tau * q / 20 for q in range(20)]])
         for a, b in zip(rows, rows[1:]):
             for q in range(20): p.bm.faces.new((a[q], a[(q + 1) % 20], b[(q + 1) % 20], b[q]))
@@ -297,6 +300,44 @@ def wardrobe(p):
         x = (i - 1) * .485; p.box((.475, 1.48, .022), (x, 1.24, .278), A, WOOD, .005); p.field(x, 1.60, .289, .40, .62, A); p.field(x, .87, .289, .40, .60, A); hx = x + (.19 if i < 2 else -.19)
         p.tube([(hx, 1.16, .292), (hx, 1.165, .322), (hx, 1.285, .322), (hx, 1.29, .292)], .006, BRASS, METAL, 8)
     for x in (-.364, .364): p.box((.715, .34, .022), (x, .305, .278), A, WOOD, .005); p.field(x, .305, .289, .64, .27, A); [p.turned([(0, 0), (.007, 0), (.007, .012), (.015, .018), (.012, .028), (0, .030)], (x + q * .16, .305, .295), BRASS, METAL, 14, R(math.pi / 2, "X")) for q in (-1, 1)]
+def wardrobe_case(p):
+    """The hollow wardrobe at home, 1.40 x 2.15 x .65, without its doors. The doors hang at x = +-.68, z = .285."""
+    for x in (-1, 1): p.box((.035, 1.96, .58), (x * .6825, 1.09, -.02), A, WOOD, .003); p.box((.006, 1.90, .55), (x * .662, 1.09, -.02), B, WOOD, 0)
+    p.box((1.40, .035, .60), (0, .115, -.01), A, WOOD, .004); p.box((1.33, .006, .56), (0, .1355, -.02), B, WOOD, 0); p.box((1.33, .09, .54), (0, .053, -.03), dark(A, .55), WOOD, .004)
+    p.box((1.33, 1.92, .014), (0, 1.09, -.303), B, WOOD, 0); p.box((1.40, .035, .60), (0, 2.053, -.01), A, WOOD, .004); p.box((1.33, .020, .50), (0, 1.87, -.04), B, WOOD, .003)
+    p.sweep([(0, 0), (.012, .0), (.022, .02), (.030, .045), (.040, .050), (.040, .070), (0, .070)], [(.70, 2.068, -.31), (.70, 2.068, .29), (-.70, 2.068, .29), (-.70, 2.068, -.31)], A, WOOD, up=Vector((0, 1, 0))); p.box((1.46, .016, .62), (0, 2.142, -.005), A, WOOD, .004)
+    p.tube([(-.66, 1.76, -.02), (.66, 1.76, -.02)], .0125, STEEL, METAL, 14)
+    for x in (-1, 1): p.turned([(0, 0), (.026, 0), (.026, .006), (.017, .010), (.017, .018), (0, .018)], (x * .660, 1.76, -.02), BRASS, METAL, 18, R(x * math.pi / 2, "Z"))
+def wardrobe_clothes(p): hung(p, 11, -.56, .112, .1475, -.02, 9)
+def wardrobe_door(p, s):
+    """One door, .675 x 1.90 x .022 and its frame. The hinge is in the origin, the door reaches to the other side; its foot is at y = .14."""
+    w, h, y0 = .675, 1.90, .14; x = s * (w / 2 + .003); p.box((w, h, .022), (x, y0 + h / 2, .012), A, WOOD, .004); p.box((w - .05, h - .06, .004), (x, y0 + h / 2, -.001), B, WOOD, 0)
+    p.field(x, y0 + 1.30, .023, w - .12, 1.00, A); p.field(x, y0 + .42, .023, w - .12, .62, A); hx = s * (w - .035)
+    p.tube([(hx, 1.02, .023), (hx, 1.025, .056), (hx, 1.165, .056), (hx, 1.17, .023)], .0065, BRASS, METAL, 10)
+    for y in (.32, 1.09, 1.86): p.tube([(0, y - .035, .010), (0, y + .035, .010)], .0065, BRASS, METAL, 10); p.box((.030, .055, .003), (s * .018, y, -.001), BRASS, METAL, 0)
+def wardrobe_left(p): wardrobe_door(p, 1)
+def wardrobe_right(p): wardrobe_door(p, -1)
+def fridge_case(p):
+    """A hollow fridge, .95 x 1.95 x .78: cold room above .62, freezer below. The doors hang at x = -.465, z = .315."""
+    white = hexa("eef4f6"); hull = dark(A, .94)
+    for x in (-1, 1): p.box((.045, 1.88, .66), (x * .4525, 1.01, -.055), hull, METAL, .010); p.box((.006, 1.80, .62), (x * .427, 1.01, -.04), white, PLAIN, 0)
+    p.box((.95, .045, .66), (0, 1.9275, -.055), hull, METAL, .010); p.box((.86, .006, .62), (0, 1.902, -.04), white, PLAIN, 0); p.box((.95, .050, .66), (0, .095, -.055), hull, METAL, .006); p.box((.86, .006, .62), (0, .123, -.04), white, PLAIN, 0)
+    p.box((.95, 1.86, .040), (0, 1.01, -.365), hull, METAL, .006); p.box((.86, 1.78, .006), (0, 1.01, -.342), white, PLAIN, 0); p.box((.86, .055, .62), (0, .62, -.04), white, PLAIN, .006)
+    p.box((.86, .055, .52), (0, .045, -.09), DARK, PLAIN, 0); [p.box((.80, .006, .004), (0, .026 + i * .012, .172), hexa("4a5055"), PLAIN, 0) for i in range(4)]
+    glass = hexa("cfe2e8")
+    for y in (.90, 1.24, 1.58): p.box((.846, .008, .50), (0, y, -.07), glass, PLAIN, 0); p.box((.846, .018, .014), (0, y, .184), white, PLAIN, .004); [p.box((.012, .012, .50), (x * .418, y - .010, -.07), white, PLAIN, 0) for x in (-1, 1)]
+    for x in (-1, 1): p.box((.410, .012, .50), (x * .212, .662, -.07), glass, PLAIN, .002); p.box((.410, .165, .012), (x * .212, .745, .180), glass, PLAIN, .005); p.box((.410, .165, .008), (x * .212, .745, -.318), glass, PLAIN, 0); [p.box((.008, .165, .50), (x * .212 + k * .201, .745, -.07), glass, PLAIN, 0) for k in (-1, 1)]; p.box((.12, .016, .014), (x * .212, .805, .190), white, PLAIN, .005)
+    p.box((.17, .035, .10), (0, 1.878, -.06), hexa("fbfdf5"), PLAIN, .008)
+def fridge_door(p, y0, h, bar, racks):
+    """The hinge is in the origin (left side), the door reaches to +x, .93 wide and .065 thick."""
+    w = .93; x = w / 2; y = y0 + h / 2; p.box((w, h, .060), (x, y, .040), A, METAL, .014, None, 4); p.box((w - .06, h - .06, .010), (x, y, .006), hexa("eef4f6"), PLAIN, .003)
+    p.sweep([(0, 0), (0, .010), (-.014, .010), (-.014, 0)], [(.016, y0 + .016, .003), (.016, y0 + h - .016, .003), (w - .016, y0 + h - .016, .003), (w - .016, y0 + .016, .003)], hexa("8f979b"), PLAIN, closed=True)
+    p.tube([(w - .07, bar[0], .068), (w - .07, bar[0] + .012, .112), (w - .07, bar[1] - .012, .112), (w - .07, bar[1], .068)], .0115, STEEL, METAL, 12)
+    for k in racks: p.box((.76, .010, .095), (x, k, -.045), hexa("cfe2e8"), PLAIN, .002); p.box((.76, .070, .008), (x, k + .035, -.092), hexa("cfe2e8"), PLAIN, .003); [p.box((.008, .070, .095), (x + q * .38, k + .035, -.045), hexa("cfe2e8"), PLAIN, 0) for q in (-1, 1)]
+def fridge_top(p):
+    fridge_door(p, .645, 1.29, (.86, 1.34), (.74, 1.12, 1.50)); p.box((.16, .06, .003), (.24, 1.70, .0705), hexa("1a2024"), PLAIN, .006); p.box((.06, .025, .002), (.24, 1.702, .0725), hexa("7fd6e6"), PLAIN, 0)
+    for k in range(5): p.box((.085, .085 + .035 * (k % 2), .002), (.20 + k * .118, 1.38 + .10 * (k % 2), .0708), [hexa(c) for c in ("f4e08a", "f6f2e6", "bcd7e0", "e3a9a0", "cfe0b8")][k], PLAIN, 0, R((k - 2) * .06, "Z"))
+def fridge_low(p): fridge_door(p, .135, .495, (.30, .56), ())
 def tv_unit(p):
     """1.9 x .55 x .45: a slatted door on each side, two open boards in the middle."""
     p.box((1.9, .03, .45), (0, .535, 0), A, WOOD, .008, None, 3); p.box((1.86, .025, .43), (0, .135, 0), A, WOOD, .004); p.box((1.86, .39, .012), (0, .33, -.21), dark(A, .75), WOOD, 0); p.box((.66, .018, .38), (0, .34, -.01), A, WOOD, .003)
@@ -421,7 +462,7 @@ def extinguisher(p):
 
 ITEMS = {"sofa1": lambda p: sofa(p, 1), "sofa2": lambda p: sofa(p, 2), "sofa3": lambda p: sofa(p, 3)}
 ITEMS.update({"bed1": lambda p: bed(p, 1.0), "bed2": lambda p: bed(p, 1.5)})
-ITEMS.update({f.__name__: f for f in (coffee_table, side_table, drawers, wardrobe, tv_unit, kitchen_door, kitchen_drawer, kitchen_sink, stove, kitchen_upper, fridge, washer, toilet, basin, sick_bed)})
+ITEMS.update({f.__name__: f for f in (coffee_table, side_table, drawers, wardrobe, wardrobe_case, wardrobe_clothes, wardrobe_left, wardrobe_right, fridge_case, fridge_top, fridge_low, tv_unit, kitchen_door, kitchen_drawer, kitchen_sink, stove, kitchen_upper, fridge, washer, toilet, basin, sick_bed)})
 ITEMS.update({f.__name__: f for f in (chair, cafe_chair, bar_stool, office_chair, bench, cafe_table, table, desk, computer, files, counter, counter_end, till, show_case, gondola, fridge_case, coffee_machine, cake_stand, mannequin, clothes_rail, crate, basket, sack, pillar, screen, dome_lamp, wall_lamp, wall_shelf, extinguisher)})
 
 def store(out):

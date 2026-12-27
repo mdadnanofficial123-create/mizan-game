@@ -5,6 +5,9 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Prop := preload("res://scripts/world/prop.gd")
+const Hinged := preload("res://scripts/world/hinged.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
+const Interiors := preload("res://scripts/world/interiors.gd")
 
 static func door(world: Node3D, id: String, pos: Vector3, width: float, height: float, count: int, m: Material, open := false, auto := false, yaw := 0.0) -> void:
 	var d := Door.new()
@@ -69,87 +72,41 @@ static func _shelf(world: Node3D, pos: Vector3, size: Vector3) -> void:
 	n.set_meta("inside", true)
 
 ## A hollow cabinet with a hinged front that `scripts/props.gd` swings open.
-static func _cupboard(world: Node3D, id: String, pos: Vector3, size: Vector3, m: Material, inside: Material) -> Node3D:
-	Kit.block(world, size + Vector3(0, 0, 0.12), pos + Vector3(0, size.y / 2.0, 0.06))  # The door stands out in front.
-	var t := 0.04
-	for s: float in [-1.0, 1.0]:
-		Kit.box(world, Vector3(t, size.y, size.z), pos + Vector3(s * (size.x - t) / 2.0, size.y / 2.0, 0), m)
-		Kit.box(world, Vector3(0.006, size.y - 0.1, size.z - 0.04), pos + Vector3(s * (size.x / 2.0 - t - 0.003), size.y / 2.0, 0), inside)
-	for y: float in [t / 2.0 + 0.04, size.y - t / 2.0]:
-		Kit.box(world, Vector3(size.x, t, size.z), pos + Vector3(0, y, 0), m)
-	Kit.box(world, Vector3(size.x - t, size.y, t), pos + Vector3(0, size.y / 2.0, -size.z / 2.0 + t / 2.0), m)
-	Kit.box(world, Vector3(size.x - t * 2, size.y - 0.1, 0.006), pos + Vector3(0, size.y / 2.0, -size.z / 2.0 + t + 0.003), inside)
-	var lid := Node3D.new()
-	lid.position = pos + Vector3(-size.x / 2.0, 0, size.z / 2.0 + 0.03)
-	world.add_child(lid)
-	Joinery.stamp(lid, "cupboard door %s" % id, Vector3(size.x / 2.0, size.y / 2.0, 0), 0.0, func(q: Node3D) -> void: _door(q, id, Vector2(size.x, size.y - 0.04), (m as StandardMaterial3D).albedo_color))
-	Kit.box(lid, Vector3(size.x - 0.08, size.y - 0.14, 0.01), Vector3(size.x / 2.0, size.y / 2.0, -0.03), inside)
-	world.props[id].lid = lid
-	world.props[id].lid_angle = -1.9
-	return lid
-
-## The front of a cupboard, round the middle of the door.
-static func _door(q: Node3D, id: String, s: Vector2, c: Color) -> void:
-	Joinery._box(q, Vector3(s.x, s.y, 0.03), Vector3(0, 0, -0.01), c, 0.4, 0 if id == "fridge" else 4)
-	if id == "fridge":
-		for k: Vector2 in [Vector2(-s.y / 2.0, s.y * 0.13), Vector2(s.y * 0.137, s.y / 2.0)]:
-			Joinery.cushion(q, Vector3(s.x, k.y - k.x, 0.07), Vector3(0, (k.x + k.y) / 2.0, 0.025), c, 0.16, 0)
-		for k: Vector2 in [Vector2(-0.35, 0.10), Vector2(0.32, 0.62)]:
-			Kit.limb(q, Vector3(s.x * 0.41, k.x, 0.085), Vector3(s.x * 0.41, k.y, 0.085), 0.012, 0.012, Kit.mat(Joinery.STEEL, 0.2), 8)
-			for y: float in [k.x + 0.03, k.y - 0.03]:
-				Kit.limb(q, Vector3(s.x * 0.41, y, 0.04), Vector3(s.x * 0.41, y, 0.085), 0.008, 0.008, Kit.mat(Joinery.STEEL, 0.2), 8)
-		for k in 5:  # Notes and drawings under magnets.
-			Joinery._box(q, Vector3(0.09, 0.09 + 0.04 * (k % 2), 0.002), Vector3(-0.3 + k * 0.12, 0.42 + 0.12 * (k % 2), 0.062), [Color("f4e08a"), Color("f6f2e6"), Color("bcd7e0"), Color("e3a9a0"), Color("cfe0b8")][k], 0.9, 0).rotation.z = (k - 2) * 0.06
-		return
-	var doors := 2 if s.x > 1.0 else 1
-	for i in doors:
-		var w := s.x / doors
-		var x := (i - (doors - 1) / 2.0) * w
-		Joinery.front(q, Vector2(w - 0.01, s.y * 0.60), Vector3(x, s.y * 0.19, 0.015), c, "right" if i == 0 else "left", Joinery.BRASS)
-		Joinery.front(q, Vector2(w - 0.01, s.y * 0.36), Vector3(x, -s.y * 0.31, 0.015), c, "")
+## A cupboard from Blender: a hollow case and doors that hang on their hinges. All of it is solid, open or closed.
+static func _cupboard(world: Node3D, id: String, at: Vector3, tones: Array, doors: Array) -> Node3D:
+	Joinery.stamp(world, id + " case", at, 0.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, id + "_case", tones))
+	var all: Array[Node3D] = []
+	for d: Array in doors:  # [model, hinge, how far it opens]
+		var leaf := Hinged.new()
+		leaf.position = at + d[1]
+		leaf.wide = d[2]
+		world.add_child(leaf)
+		Joinery.stamp(leaf, "house leaf " + d[0], Vector3.ZERO, 0.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, d[0], tones))
+		Fitted.around(leaf, "leaf " + d[0], 0, 99.0, true)
+		all.append(leaf)
+	world.props[id].lid = all[0]
+	world.props[id].leaves = all
+	return all[0]
 
 static func _bottle(parent: Node, pos: Vector3, color: Color, h := 0.24) -> void:
 	Kit.put(parent, Kit.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, h * 0.78), Vector2(0.026, h * 0.92), Vector2(0.026, h)], 9), Kit.mat(color, 0.25), pos)
 	Kit.put(parent, Kit.lathe([Vector2(0.03, 0), Vector2(0.03, 0.025), Vector2(0, 0.02)], 8), Kit.mat(Color("f4f3ee")), pos + Vector3(0, h, 0))
 
-static func _carton(parent: Node, pos: Vector3, color: Color) -> void:
-	Kit.box(parent, Vector3(0.08, 0.2, 0.08), pos + Vector3(0, 0.1, 0), Kit.mat(Color("f7f6f1")))
-	Kit.box(parent, Vector3(0.082, 0.09, 0.082), pos + Vector3(0, 0.08, 0), Kit.mat(color))
-
-static func _bowl(parent: Node, pos: Vector3, r: float, color: Color, fill: Color) -> void:
-	Kit.put(parent, Kit.lathe([Vector2(0, 0), Vector2(r * 0.5, 0), Vector2(r, r * 0.6), Vector2(r * 0.92, r * 0.6), Vector2(0, r * 0.45)], 12), Kit.mat(color, 0.4), pos)
-	Kit.blob(parent, pos + Vector3(0, r * 0.5, 0), Vector3(r * 0.85, r * 0.3, r * 0.85), Kit.mat(fill), 9, 0.06)
-
 static func _fridge(world: Node3D, white: Material) -> void:
 	var c := Vector3(-11.72, 0.02, -19.42)
-	var lid := _cupboard(world, "fridge", c, Vector3(0.95, 1.95, 0.78), white, Kit.mat(Color("e9f1f3"), 0.4))
-	var shelf := Kit.mat(Color(0.75, 0.88, 0.93), 0.15)
-	for y: float in [0.5, 0.88, 1.24, 1.58]:
-		Kit.box(world, Vector3(0.86, 0.015, 0.6), c + Vector3(0, y, 0.0), shelf)
-	Kit.box(world, Vector3(0.84, 0.26, 0.5), c + Vector3(0, 0.24, 0.02), Kit.mat(Color("c9dfe4"), 0.2))
-	for i in 7:
-		Kit.blob(world, c + Vector3(-0.32 + i * 0.105, 0.4, 0.05 + 0.08 * (i % 2)), Vector3(0.055, 0.055, 0.055), Kit.mat([Color("c2453c"), Color("6f9a45"), Color("e08a2e")][i % 3]), 8)
-	_bowl(world, c + Vector3(-0.22, 0.51, 0.05), 0.15, Color("3f6f8c"), Color("f1ead2"))
-	_bowl(world, c + Vector3(0.2, 0.51, 0.0), 0.13, Color("d9d3c4"), Color("b5552e"))
-	for i in 6:
-		Kit.blob(world, c + Vector3(-0.32 + (i % 3) * 0.075, 0.93, 0.02 + (i / 3) * 0.08), Vector3(0.028, 0.037, 0.028), Kit.mat(Color("ead3b0")), 7)
-	Kit.box(world, Vector3(0.26, 0.04, 0.18), c + Vector3(-0.245, 0.905, 0.06), Kit.mat(Color("8d9499")))
-	_carton(world, c + Vector3(0.05, 0.89, 0.05), Color("3d86b3"))
-	_carton(world, c + Vector3(0.16, 0.89, 0.08), Color("3d86b3"))
-	Kit.put(world, Kit.lathe([Vector2(0, 0), Vector2(0.075, 0), Vector2(0.075, 0.05), Vector2(0, 0.05)], 14), Kit.mat(Color("eec85e")), c + Vector3(0.32, 0.89, 0.05))
-	_bowl(world, c + Vector3(-0.2, 1.25, 0.04), 0.14, Color("e9e2cf"), Color("7a3b24"))
-	for i in 3:
-		Kit.put(world, Kit.lathe([Vector2(0, 0), Vector2(0.05, 0), Vector2(0.05, 0.11), Vector2(0, 0.12)], 10), Kit.mat([Color("a3263b"), Color("6f8f4a"), Color("f1ead2")][i], 0.3), c + Vector3(0.06 + i * 0.13, 1.25, 0.05))
-	for i in 3:
-		_bottle(world, c + Vector3(-0.3 + i * 0.12, 1.59, 0.05), [Color("e08a2e"), Color("cfe6ee"), Color("f1ead2")][i], 0.2)
-	for y: float in [0.45, 1.05]:
-		Kit.box(lid, Vector3(0.8, 0.07, 0.1), Vector3(0.475, y, -0.09), shelf)
-	for i in 5:
-		_bottle(lid, Vector3(0.17 + i * 0.145, 0.46, -0.09), [Color("e9e4d6"), Color("e08a2e"), Color("6f9a45"), Color("cfe6ee"), Color("e08a2e")][i], 0.2)
-	for i in 4:
-		_carton(lid, Vector3(0.2 + i * 0.17, 1.06, -0.09), [Color("d9a441"), Color("6f9a45"), Color("c2453c"), Color("3d86b3")][i])
+	var lid := _cupboard(world, "fridge", c, [(white as StandardMaterial3D).albedo_color], [["fridge_top", Vector3(-0.465, 0, 0.315), -1.9], ["fridge_low", Vector3(-0.465, 0, 0.315), -1.9]])
+	world.props["fridge"].leaves.resize(1)  # The freezer stays shut.
+	# What is in it are the goods of the shops, on four shelves and in the door.
+	for g: Array in [["tomato", -0.30, 0.67, -0.02], ["cucumber", -0.12, 0.67, -0.05], ["carrot", 0.12, 0.67, -0.05], ["apple", 0.30, 0.67, 0.02],
+		["pots", -0.24, 0.906, -0.08], ["eggs", 0.10, 0.906, 0.02], ["cheese", 0.31, 0.906, 0.0], ["butter", 0.10, 0.906, -0.18],
+		["chicken_rice", -0.25, 1.246, -0.05], ["yogurt", 0.02, 1.246, 0.05], ["yogurt", 0.12, 1.246, 0.06], ["jam", 0.24, 1.246, 0.0], ["pickles", 0.35, 1.246, 0.0], ["salad", 0.05, 1.246, -0.17],
+		["dates", -0.30, 1.586, 0.0], ["date_cake", -0.05, 1.586, -0.04], ["lemon", 0.22, 1.586, 0.0], ["honey", 0.36, 1.586, 0.02]]:
+		_keep(world, "fridge", g[0], world, c + Vector3(g[1], g[2], g[3]))
+	for g: Array in [["milk", 0.20, 0.745], ["milk", 0.30, 0.745], ["juice", 0.42, 0.745], ["water_bottle", 0.54, 0.745], ["cola", 0.65, 0.745], ["vinegar", 0.76, 0.745],
+		["soda", 0.22, 1.125], ["soda", 0.32, 1.125], ["tomato_tin", 0.44, 1.125], ["honey", 0.56, 1.125], ["jam", 0.68, 1.125], ["butter", 0.30, 1.505], ["spices", 0.45, 1.505], ["spices", 0.52, 1.505], ["salt", 0.66, 1.505]]:
+		_keep(world, "fridge", g[0], lid, Vector3(g[1], g[2], -0.043))
 	var glow := OmniLight3D.new()
-	glow.position = c + Vector3(0, 1.75, 0.2)
+	glow.position = c + Vector3(0, 1.82, 0.0)
 	glow.omni_range = 2.0
 	glow.light_energy = 0.55
 	glow.light_color = Color("eef6ff")
@@ -159,14 +116,16 @@ static func _fridge(world: Node3D, white: Material) -> void:
 
 static func _wardrobe(world: Node3D, wood: Material) -> void:
 	var c := Vector3(-18.5, 0.02, -19.52)
-	_cupboard(world, "wardrobe", c, Vector3(1.4, 2.15, 0.65), wood, Kit.mat(Color("c9a77d")))
-	Kit.limb(world, c + Vector3(-0.64, 1.85, 0), c + Vector3(0.64, 1.85, 0), 0.015, 0.015, Kit.mat(Color("c9ced2"), 0.3), 6)
-	for i in 7:
-		var cloth := Kit.mat([Color("f1eee6"), Color("3f6f8c"), Color("1f7a78"), Color("d9a441"), Color("8c3b3b"), Color("5d6b4c"), Color("e9dcc6")][i])
-		var x := -0.52 + i * 0.17
-		Kit.box(world, Vector3(0.05, 1.0 if i in [0, 2, 6] else 0.65, 0.4), c + Vector3(x, 1.28 if i in [0, 2, 6] else 1.45, 0.02), cloth)
-		Kit.box(world, Vector3(0.045, 0.12, 0.2), c + Vector3(x, 1.8, 0.02), cloth)
-	for i in 3:
-		Kit.box(world, Vector3(0.34, 0.09, 0.36), c + Vector3(-0.4, 0.13 + i * 0.09, 0.02), Kit.mat([Color("3f6f8c"), Color("e9dcc6"), Color("8c3b3b")][i]))
-	for x: float in [0.1, 0.24, 0.42, 0.56]:
-		Kit.box(world, Vector3(0.1, 0.08, 0.26), c + Vector3(x, 0.12, 0.05), Kit.mat(Color("6b452b") if x < 0.3 else Color("23272c")))
+	_cupboard(world, "wardrobe", c, [(wood as StandardMaterial3D).albedo_color, Color("c9a77d")], [["wardrobe_right", Vector3(0.682, 0, 0.285), 1.85], ["wardrobe_left", Vector3(-0.682, 0, 0.285), -1.85]])
+	var hung := Joinery.stamp(world, "house clothes", c, 0.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, "wardrobe_clothes", [Color("3f6f8c"), Color("e9dcc6"), Color("8c3b3b")]))
+	hung.visible = false
+	world.props["wardrobe"].inside.append(hung)
+	for g: Array in [["shirt", -0.48, 0.14], ["shirt", -0.48, 0.195], ["towels", -0.20, 0.14], ["shoes", 0.08, 0.14], ["trainers", 0.32, 0.14], ["slippers", 0.54, 0.14], ["cap", -0.45, 1.882], ["scarf", -0.15, 1.882], ["cushion", 0.35, 1.882]]:
+		_keep(world, "wardrobe", g[0], world, c + Vector3(g[1], g[2], 0.0))
+
+## A thing that stands in a cupboard. Behind closed doors it is not drawn, and nobody can reach it.
+static func _keep(world: Node3D, id: String, what: String, on: Node3D, at: Vector3) -> void:
+	var n := Interiors.single(on, what, Transform3D(Basis(), at), 25.0)
+	n.visible = false
+	world.props[id].inside.append(n)
+
