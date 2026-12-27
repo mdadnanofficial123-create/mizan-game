@@ -1917,6 +1917,7 @@ func breaks() -> void:
 		if f.has("light"):
 			check(float(f["light"].get_meta("power")) == 0.0, "lamp: its light is out")
 		var bits: Array = b.hurt[i]["pieces"]
+		check(bits.all(func(r: Variant) -> bool: return not r is RigidBody3D or not r.find_children("*", "CollisionShape3D", false, false).is_empty()), "%s: no piece without a solid shape" % kind)
 		check(bits.all(func(r: Variant) -> bool: return not r is RigidBody3D or r.find_children("*", "CollisionShape3D", false, false).all(func(c: CollisionShape3D) -> bool: return not c.shape is BoxShape3D)), "%s: each piece is solid in its own shape" % kind)
 		if f.has("bears"):
 			check(b.hurt[f["bears"]]["broken"], "crossing: its arm falls with it")
