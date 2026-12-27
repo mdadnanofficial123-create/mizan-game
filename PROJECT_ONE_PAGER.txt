@@ -3,7 +3,7 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
-  In work, not tested and not pushed: batch 8, 9, 10 (plants, cracks, crashes). See "Resume here" in TASK_QUEUE.md.
+  Done 27 December 2026: batch 8, 9, 10 (plants, cracks, crashes, loose parts, doors). Gaps are listed in TASK_QUEUE.md. Next: 11 ragdoll.
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
 Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a person.

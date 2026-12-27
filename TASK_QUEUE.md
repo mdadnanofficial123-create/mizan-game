@@ -8,19 +8,14 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## Resume here (27 December 2026): batch 8, 9, 10 is built but NOT tested and NOT pushed
+## Batch 8, 9, 10: done (27 December 2026)
 
-On branch `mechanics-fixes` (local only). The version on GitHub is still `a100d24`. All scripts load; no picture was looked at and no bot result was read yet.
+- 9: cracks from a drawn picture (`tools/textures/cracks.py`, `crack.gdshader`, `street_kit.gd` `worn`).
+- 8: plants lie flat under wheels and feet and rise slowly (`trample.gd`), crops leave bits, bushes are crushed.
+- 10: doors, bonnet, boot, bumpers and wheels come loose (`vehicle_parts.py`, `panels.gd`), blows by weight and speed (`wreck.gd` `_exchange`), rolling over (`rollover.gd`), doors when getting in and out (`rides.gd`).
+- User, 27 December: traffic drove through burning vehicles and flames hung in the air. Wrecks are solid now, and flames stand on the bent sheets.
 
-- Built, task 9: cracks from a drawn picture (`tools/textures/cracks.py`, `crack.gdshader`, `street_kit.gd` `worn`).
-- Built, task 8: `scripts/world/trample.gd` with `trample.gdshaderinc`; crops leave bits, bushes are crushed.
-- Built, task 10: `tools/blender/vehicle_parts.py` (doors, bonnet, boot, bumpers), `scripts/world/panels.gd`, `scripts/systems/rollover.gd`,
-  blows by weight and speed in `wreck.gd` `_exchange`, high vehicles tip in bends (`drive_car.gd` `_tip`), doors open when getting in and out (`rides.gd` `get_in`, `get_out`).
-- User, 27 December: traffic drove through burning vehicles, and flames hung in the air over dented ones. Built: wrecks are solid (`wreck.gd` `solid`, `traffic.gd` `hulks`),
-  flames stand on the bent sheets (`wreck.gd` `_skin`).
-
-Next: 1. look at the pictures of doors, plants, cracks, crash and fire, and mend; 2. read the bots' results, and add checks for the new things; 3. one full test, one-pager and `GAME_SPEC.md`, then push.
-Not built: snapping saplings, benches, bins and stalls that break, opening sliding doors of vans, buses and trains.
+Not built yet: snapping saplings; benches, bins and stalls that break; sliding doors of vans, buses and trains; tipping in a bend was not judged by the user.
 
 ## The order for now: quickest win first
 

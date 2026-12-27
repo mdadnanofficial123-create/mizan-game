@@ -19,7 +19,7 @@ void vertex() {
 		float off = distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, CAMERA_POSITION_WORLD);
 		if ((off < reach) != (part == 1)) v = vec4(0.0);
 	}
-	v.xyz *= 0.997;  // A little closer to the eye, so that it never sinks into the road.
+	v.xyz *= 0.995;  // A little closer to the eye, so that it never sinks into the road.
 	POSITION = PROJECTION_MATRIX * v;
 }
 

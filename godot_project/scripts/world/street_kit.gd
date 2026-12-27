@@ -43,7 +43,7 @@ static func _sheet(id: String) -> ArrayMesh:
 	var strip := maxi(0, ["crack_a", "crack_b", "crack_c", "crack_d"].find(id))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.75, 0, -3), Vector3(0.75, 0, -3), Vector3(0.75, 0, 3), Vector3(-0.75, 0, 3)])
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.75, 0.032, -3), Vector3(0.75, 0.032, -3), Vector3(0.75, 0.032, 3), Vector3(-0.75, 0.032, 3)])
 	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, strip / 4.0), Vector2(0, (strip + 1) / 4.0), Vector2(1, (strip + 1) / 4.0), Vector2(1, strip / 4.0)])
 	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])

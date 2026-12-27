@@ -77,7 +77,7 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 	b.knocked.connect(_knocked.bind(l))
 	if not car.is_empty():
 		game.city.nerve.chasing.erase(car)
-		car["chase"] = {"loose": true, "time": 14.0, "yaw": n.rotation.y, "v": 0.0, "rams": 3, "cool": 0.0, "back": 0.0, "stuck": 0.0, "home": true, "lost": 0.0}
+		car["chase"] = {"loose": true, "time": 14.0, "yaw": n.rotation.y, "v": 0.0, "rams": 0, "cool": 0.0, "back": 0.0, "stuck": 0.0, "home": true, "lost": 0.0}
 
 func _physics_process(delta: float) -> void:
 	for i in range(loose.size() - 1, -1, -1):

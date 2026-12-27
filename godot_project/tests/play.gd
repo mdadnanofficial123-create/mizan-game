@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -185,6 +185,7 @@ func _initialize() -> void:
 		"island": await island()
 		"breaks": await breaks()
 		"handling": await handling()
+		"crashes": await crashes()
 		"tempers": await tempers()
 		"glass": await glass()
 		"acoustics": await acoustics()
@@ -517,7 +518,7 @@ func drive() -> void:
 	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
 	await wait(0.3)
 	await tap(KEY_E)
-	await wait(0.2)
+	await wait(4.0)
 	check(g.rides.mode == "drive", "E starts the car")
 	var car: CharacterBody3D = g.rides.car
 	car.global_position = Vector3(1.75, 0.02, 30)
@@ -556,7 +557,7 @@ func drive() -> void:
 	key(KEY_W, false)
 	await wait(1.5)
 	await tap(KEY_E)
-	await wait(0.2)
+	await wait(1.2)
 	check(g.rides.mode == "" and p.model.visible and not p.frozen, "E gets out")
 
 ## Every prayer has its postures, and the player, the imam and the rows pray them in the right order.
@@ -1313,7 +1314,7 @@ func travels() -> void:
 	p.global_position = own_car.global_position + own_car.basis.x * 1.7 + Vector3(0, 0.15, 0)
 	await wait(0.5)
 	await tap(KEY_E)
-	await wait(0.5)
+	await wait(4.0)  # Round the car, the door, and in.
 	check(g.rides.mode == "drive", "and any vehicle can still be driven (%s)" % g.rides.mode)
 	g.rides._stop_driving()
 	await wait(0.3)
@@ -4763,3 +4764,47 @@ func island() -> void:
 	p.global_position = Vector3(88, 0.1, -330)
 	await wait(1.0)
 	check(p.global_position.y > -0.3, "one can stand there before its tile is ready")
+
+## Plants under the wheels, parts that come off, a van that turns over, and the door of a car.
+func crashes() -> void:
+	var g := current_scene
+	g.city.director.gap = 1e9
+	var car: CharacterBody3D = g.rides.car
+	var tread: Node = g.rides.trample
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	car.global_position = Vector3(1.75, 0.02, 80)
+	car.rotation.y = PI
+	g.player.global_position = car.to_global(Vector3(2.2, 0.1, 0))
+	await wait(0.5)
+	g.rides.get_in()
+	await wait(0.9)
+	check(g.rides.Panels.model(car).has_meta("panels") and g.rides.mode == "", "the door opens before anybody sits inside")
+	await wait(3.2)
+	check(g.rides.mode == "drive" and not g.rides.Panels.model(car).has_meta("panels"), "then it is shut and the car is one piece again")
+	car.global_position = Vector3(150, 0.02, 226)
+	car.rotation.y = 0.0
+	car.speed = 7.0
+	await wait(0.6)
+	check(tread.flat_at(car.to_global(Vector3(0.77, 0, -1.3))) > 0.9, "grass lies flat under the wheels")
+	car.speed = 0.0
+	car.global_position = Vector3(1.75, 0.02, 80)
+	car.rotation.y = PI
+	car.reset_physics_interpolation()
+	await wait(0.2)
+	g.city.wreck.crumple(car, Vector3(0, 0.5, 2.3), 0.2, 11.0)
+	check(car.state["lost"].get("bumper_f", "") == "off" and g.city.breakage.pieces.any(func(b: RigidBody3D) -> bool: return b.has_meta("part")), "a hard blow takes the bumper off")
+	car.tip_v = 1.6
+	g.city.wreck.over(car, 1.0)
+	await wait(0.2)
+	check(is_instance_valid(car.tumbling), "a car that goes over is thrown about by its own weight")
+	await wait(9.6)
+	check(not is_instance_valid(car.tumbling) and car.global_position.y > -0.5, "and comes to rest (%.2f)" % car.global_position.y)
+	g.rides._stop_driving()
+	g.city.rollover.upright(car)
+	check(not car.over and g.city.wreck.solid().any(func(h: Array) -> bool: return h[0] == car), "a car that is left on the road is solid for traffic")
+	var fire: Array = g.city.wreck._fire_on(car, 2.3)
+	check(fire[0].size() >= 2 and fire[0][0].emission_points.size() > 10, "flames stand on the sheets themselves")
+	car.state["dents"] = 0.0
+	car.dress(Color("4f7a8c"))
+	check(not car.state.has("lost"), "the garage puts new parts on")
