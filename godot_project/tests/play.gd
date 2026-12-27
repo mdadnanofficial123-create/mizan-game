@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -185,6 +185,7 @@ func _initialize() -> void:
 		"island": await island()
 		"breaks": await breaks()
 		"handling": await handling()
+		"tempers": await tempers()
 		"glass": await glass()
 		"acoustics": await acoustics()
 		"heft": await heft()
@@ -397,6 +398,30 @@ func dialogue() -> void:
 	await tap(KEY_2)
 	await wait(0.2)
 	check(got[0] == 1, "number key picks the second answer")
+	# In the open city nobody is held: walking on is an answer as well, and so is waiting too long.
+	var explore: bool = gs.explore
+	var p: CharacterBody3D = current_scene.player
+	gs.explore = true
+	got[0] = -1
+	var street := func(secs: float) -> void: got[0] = await popup.ask("Test", "Pick one.", ["First", "Second"], popup.LAST, secs)
+	street.call(0.0)
+	await wait(0.4)
+	check(popup.visible and not p.frozen, "one can walk while a question stands")
+	await tap(KEY_1)
+	await wait(0.2)
+	check(got[0] == 0 and not popup.visible and not p.frozen, "the number gives the answer")
+	got[0] = -1
+	street.call(0.0)
+	await wait(0.3)
+	p.global_position += Vector3(0, 0, 6)
+	await wait(0.4)
+	check(got[0] == 1 and not popup.visible, "going away is an answer")
+	p.global_position -= Vector3(0, 0, 6)
+	got[0] = -1
+	street.call(1.0)
+	await wait(1.6)
+	check(got[0] == 1 and not popup.visible, "waiting too long is an answer")
+	gs.explore = explore
 
 func quiet() -> Node:
 	var g := current_scene
@@ -719,7 +744,7 @@ func fights() -> void:
 	await wait(0.8)
 	man.route = []
 	g._guard(f.sorry.bind(man))
-	await pick("Admit it was wrong and ask to be forgiven")
+	await pick("Ask to be forgiven")
 	await wait(0.3)
 	check(gs.wrongs(id).is_empty() and honor.honor_score > deen, "he can forgive it")
 	# Children and family.
@@ -778,7 +803,7 @@ func fights() -> void:
 				check(honor.honor_score > deen, "holding back is rewarded")
 			"words":
 				g._guard(f._step_in)
-				await pick("Speak calmly to both")
+				await pick("Calm them both")
 				await wait(2.4)
 				await f.calm()
 				check(f.trouble.is_empty() and honor.honor_score > deen, "so are calm words")
@@ -942,7 +967,7 @@ func brawl() -> void:
 	var from: Vector3 = man.global_position
 	await wait(0.8)
 	check(man.global_position.distance_to(from) > 2.0 and man.anim.current_animation in ["jog", "run"], "running (%.1f m, %s)" % [man.global_position.distance_to(from), man.anim.current_animation])
-	await pick("Give it back and ask to be forgiven")
+	await pick("Give it back")
 	await wait(0.3)
 	check(not ch.on() and not g.city.bag.has("umbrella") and not p.frozen, "caught, and it is given back")
 	g.city.bag.add("umbrella")
@@ -950,7 +975,7 @@ func brawl() -> void:
 	p.global_position = man.global_position + Vector3(6, 0.1, 0)
 	ch.grip = 0.0
 	g.city.body.stamina = 1.0
-	await pick("Tear yourself loose")
+	await pick("Break free")
 	await wait(0.2)
 	p.global_position = man.global_position + Vector3(29, 0.1, 0)
 	await calm_down()
@@ -1140,7 +1165,7 @@ func harms() -> void:
 	await wait(0.3)
 	check(p.focus_prompt.begins_with("Save"), "and can be saved (%s)" % p.focus_prompt)
 	g._guard(h.save_them)
-	await pick("Call an ambulance and press on the wound")
+	await pick("Call an ambulance")
 	await calm_down()
 	check(h.dying.is_empty() and not man.has_meta("dead") and h.health(man) > 0.0, "help comes in time")
 	# A death, the police, the court and prison.
@@ -1153,11 +1178,11 @@ func harms() -> void:
 	await wait(3.0)
 	check(other.has_meta("down") and other.visible, "the body lies there")
 	h.chase = 0.05
-	await pick("Hold out your hands")
+	await pick("Give yourself up")
 	var day: int = gs.day
-	await pick("Offer the blood money: 320 coins, and what you lack as a debt")
+	await pick("Offer blood money, 320 coins")
 	await pick("Go with the officers")
-	await pick("Learn from the old man who teaches Qur'an here")
+	await pick("Learn Qur'an")
 	await wait(6.0)
 	check(gs.day == day + 25 and not gs.city.has("wanted") and gs.city["jail"] == 25, "court, blood money and prison (day %d)" % gs.day)
 	check(g.city.law.fines.size() > 0, "what cannot be paid is owed")
@@ -1199,7 +1224,7 @@ func visits() -> void:
 	key(KEY_E, true)
 	await wait(0.1)
 	key(KEY_E, false)
-	await pick("Come in, if they have time")
+	await pick("Come in")
 	await wait(1.2)
 	check(door.is_open and homes.guest == done["in"], "the host opens")
 	p.global_position = h["in"] + Vector3(0, 0.1, 0)
@@ -1207,7 +1232,7 @@ func visits() -> void:
 	check(homes.inside == done["in"] and p.indoors, "and you are inside")
 	p.sit(g.seats.nearest(6.0))
 	await wait(9.0)
-	await pick("Listen, and tell something of your own")
+	await pick("Chat for a while")
 	await wait(0.5)
 	check(gs.trust(g.actions.id_of(homes.host(done["in"]))) >= 7.0, "tea and talk bring people closer")
 	p.stand_up()
@@ -1224,9 +1249,9 @@ func visits() -> void:
 	key(KEY_E, true)
 	await wait(0.1)
 	key(KEY_E, false)
-	await pick("Say salam and knock again")
-	await pick("Say salam and knock again")
-	await pick("Go back. You asked, and that is enough")
+	await pick("Say salam again")
+	await pick("Say salam again")
+	await pick("Go back")
 	await wait(0.5)
 	check(gs.steps.get("used_today", {}).has("went_back"), "three knocks and you go back")
 	# The bad road.
@@ -1280,7 +1305,7 @@ func travels() -> void:
 	g._guard(t.travel.bind(from))
 	await wait(0.3)
 	g.sheet.choose(1)
-	await pick("Stand and watch it come in")
+	await pick("Stand and wait")
 	await wait(0.4)
 	check(not g.busy and not p.frozen and gs.coins == coins - 2, "with a ticket in the pocket you are free to go")
 	check(p.focus_prompt.begins_with("Wait for the train to " + str(rail[2]["name"])), "the platform knows the ticket (%s)" % p.focus_prompt)
@@ -2319,6 +2344,181 @@ func windy() -> void:
 	g.weather.process_mode = Node.PROCESS_MODE_INHERIT
 
 ## Tyres, springs, gears and parts of a vehicle.
+## Traffic is made of people: habits, giving way, overtaking, and what they do after a hit. And people on foot who are struck.
+func tempers() -> void:
+	var g := await quiet()
+	var t: Node3D = g.world.traffic
+	var car: CharacterBody3D = g.rides.car
+	var nerve: Node = g.city.nerve
+	var Roads: GDScript = load("res://scripts/world/roads.gd")
+	g.city.director.gap = 1e9
+	g.weather.set_to("clear")
+	load("res://scripts/options.gd").flags["mortal"] = false
+	var clear := func() -> void:
+		for c: Dictionary in t.cars.duplicate():
+			t.remove_car(c)
+		nerve.chasing.clear()
+	clear.call()
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	# The longest straight road of the old city.
+	var a := Vector2i.ZERO
+	var b := Vector2i.ZERO
+	var long := 0.0
+	for e: Array in Roads.edges():
+		if Roads.open(e[0], e[1]) and not Roads.bridge(e[0], e[1]) and Roads.length(e[0], e[1]) > long and Roads.at(e[0]).length() < 260.0:
+			long = Roads.length(e[0], e[1])
+			a = e[0]
+			b = e[1]
+	var put := func(s: float, back := false) -> void:
+		var d: Vector3 = Roads.heading(a, b, s)
+		car.global_position = Roads.lane(a, b, s) + Vector3(0, 0.02, 0)
+		car.rotation.y = atan2(d.x, d.z) + (PI if back else 0.0)
+		car.speed = 0.0
+		car.slip = 0.0
+		car.spin = 0.0
+		car.state.merge({"fuel": 30.0, "engine": 100.0, "dents": 0.0, "steering": 100.0, "tyres": 100.0}, true)
+		car.reset_physics_interpolation()
+	car.global_position = Roads.lane(a, b, long * 0.5) + Vector3(0, 0.02, 0)
+	if car.state.is_empty():
+		car.state = g.city.garage.new_state("hatch", "33506e", true)
+	g.rides._drive()
+	await wait(0.2)
+	# No two alike.
+	var paces := {}
+	for i in 12:
+		paces[snappedf(t._habit("car")["pace"], 0.01)] = true
+	check(paces.size() > 5, "no two drivers are alike (%d kinds in 12)" % paces.size())
+	# My car stands in the lane: the one behind waits a little and goes round.
+	put.call(long * 0.4)
+	var c: Dictionary = t.add_car("car", Color("33506e"), a, b, 2.0)
+	c["habit"]["bold"] = 0.9
+	var out := 0.0
+	var past := false
+	var close := 99.0
+	for i in 60 * 22:
+		await physics_frame
+		car.speed = 0.0
+		out = minf(out, c["aside"])
+		close = minf(close, c["node"].global_position.distance_to(car.global_position))
+		if c["curve"] == null and c["a"] == a and float(c["s"]) > long * 0.4 + 7.0:
+			past = true
+			break
+	check(past and out < -2.0 and close > 1.9, "a driver goes round a car that stands in the road (%.1f m over, %.1f m away, road %.0f m)" % [out, close, long])
+	# I come up fast from behind: it moves over.
+	clear.call()
+	c = t.add_car("car", Color("33506e"), a, b, long * 0.45)
+	c["habit"]["bold"] = 0.2
+	put.call(long * 0.45 - 22.0)
+	var over := 0.0
+	for i in 100:
+		await physics_frame
+		car.speed = maxf(car.speed, 11.0) if i < 60 else 7.0
+		over = maxf(over, c["aside"])
+	check(over > 0.3, "who is in front moves over when the player comes from behind (%.2f m)" % over)
+	# Hit from behind. The calm one gets over it and drives on.
+	clear.call()
+	nerve.always = "calm"
+	c = t.add_car("car", Color("33506e"), a, b, long * 0.4)
+	c["dwell"] = 1.0
+	put.call(long * 0.4 - 8.0)
+	car.speed = 13.0
+	var was: int = g.rides.marks.laid
+	await wait(1.0)
+	car.speed = 0.0
+	check(c.has("mood") and c["mood"] == "wary", "a driver who was hit remembers it (%s)" % str(c.get("mood", "")))
+	check(g.rides.marks.laid > was, "a shoved car leaves marks on the road (%d)" % (g.rides.marks.laid - was))
+	var from: Vector3 = c["node"].global_position
+	await wait(6.0)
+	check(is_instance_valid(c["node"]) and c["node"].global_position.distance_to(from) > 10.0, "and drives on after the fright (%.1f m)" % c["node"].global_position.distance_to(from))
+	# The angry one comes after me.
+	clear.call()
+	nerve.always = "angry"
+	c = t.add_car("car", Color("7a2f34"), a, b, long * 0.4)
+	c["dwell"] = 1.0
+	put.call(long * 0.4 - 8.0)
+	car.speed = 13.0
+	await wait(0.9)
+	car.speed = 0.0
+	check(c["mood"] == "angry", "another one loses their temper")
+	put.call(long * 0.4 + 26.0)
+	car.state["dents"] = 0.0
+	var rams := 0
+	for i in 60 * 14:
+		await physics_frame
+		if c.has("chase"):
+			rams = maxi(rams, int(c["chase"]["rams"]))
+		if rams > 0:
+			break
+	check(rams > 0 and float(car.state["dents"]) > 0.5, "and rams the player (%d times, dents %.1f)" % [rams, float(car.state["dents"])])
+	# Away from it: it gives up and is part of the traffic again.
+	nerve.always = "calm"
+	car.global_position += Vector3(0, 0, 85)
+	for i in 60 * 26:
+		await physics_frame
+		car.speed = 0.0
+		if not c.has("chase"):
+			break
+	check(not c.has("chase") and nerve.chasing.is_empty(), "in the end it goes back to its lane")
+	await wait(3.0)
+	check(is_instance_valid(c["node"]) and (not c.has("knock") or (c["knock"][0] as Vector3).length() < 2.0), "and drives like the others")
+	# A slide that is held with the accelerator, and caught with the wheel.
+	clear.call()
+	car.ground_at = func(_p: Vector3) -> String: return "asphalt"
+	car.global_position = Vector3(1.75, 0.02, 200)
+	car.rotation.y = PI
+	car.speed = 16.0
+	key(KEY_A, true)
+	key(KEY_SPACE, true)
+	await wait(0.45)
+	key(KEY_SPACE, false)
+	key(KEY_W, true)
+	var held := 0
+	var most := 0.0
+	for i in 90:
+		await physics_frame
+		most = maxf(most, absf(car.slip) / maxf(absf(car.speed), 1.0))
+		held += 1 if absf(car.slip) > absf(car.speed) * 0.12 else 0
+	check(held > 50 and most < 0.9, "the back hangs out as long as one keeps the power on (%.1f s, %.0f degrees)" % [held / 60.0, rad_to_deg(atan(most))])
+	key(KEY_A, false)
+	key(KEY_D, true)
+	var calm := 0
+	while absf(car.slip) > 0.6 and calm < 120:
+		await physics_frame
+		calm += 1
+	key(KEY_D, false)
+	key(KEY_W, false)
+	check(calm < 45, "steering into the slide catches it (%.1f s)" % (calm / 60.0))
+	car.speed = 0.0
+	# On foot: the same blow, three kinds of people.
+	await wait(0.2)
+	g.rides._stop_driving()
+	await wait(0.5)
+	g.player.global_position = Vector3(6.5, 0.1, 60)
+	var man: Node3D = g.crowd.strangers.filter(func(n: Node3D) -> bool: return n.visible and not g.actions.is_child(n) and not n.has_meta("post") and str(n.model.get_meta("kind")) != "elder")[0]
+	for how: String in ["run", "fight"]:
+		nerve.always = how
+		man.busy = false
+		man.rest_pose = ""
+		g.player.global_position = Vector3(6.5, 0.1, 60)
+		man.global_position = g.player.global_position + Vector3(0, 0, 1.2)
+		await g.fight._wrong(man, "strike")
+		await wait(0.3)
+		if how == "run":
+			check(g.fight.foe == null and man.pace > 3.0, "one who is struck runs away")
+			await wait(4.0)
+			check(man.global_position.distance_to(g.player.global_position) > 7.0, "and gets away (%.1f m)" % man.global_position.distance_to(g.player.global_position))
+		else:
+			check(g.fight.foe == man, "another one fights back")
+			g.fight._end("left")
+	nerve.always = ""
+	var kinds := {}
+	for n: Node3D in g.crowd.strangers:
+		if not g.actions.is_child(n):
+			kinds[nerve.of(n)] = int(kinds.get(nerve.of(n), 0)) + 1
+	check(kinds.size() == 3, "the city has all kinds of people (%s)" % str(kinds))
+
 func handling() -> void:
 	var g := await quiet()
 	var car: CharacterBody3D = g.rides.car
@@ -2518,7 +2718,7 @@ func sports() -> void:
 				break
 			if s.cue >= 0 and win:
 				await tap(keys[s.cue])
-		check(popup.visible and popup.texts[0].begins_with("Hold out" if win else "Take the hand"), "the bout is %s" % ("won" if win else "lost"))
+		check(popup.visible and popup.texts[0].begins_with("Shake hands" if win else "Take the hand"), "the bout is %s" % ("won" if win else "lost"))
 		popup.choose(0)
 		await wait(3.6)
 		check(not g.busy and not p.frozen and not s.wrestler.busy, "and ends with a handshake")
@@ -3100,18 +3300,35 @@ func living() -> void:
 	var bag: Node = g.city.bag
 	g.hands.auto = 0.9
 	# The body.
-	var food := float(c["food"])
-	clock.running = true
-	clock.hour = 8.0
-	await wait(4.0)
-	clock.running = false
-	check(float(c["food"]) < food, "time makes you hungry")
-	c["energy"] = 5.0
-	clock.running = true
-	await wait(0.2)
-	clock.running = false
-	check(p.weary and p.pace < 1.0 and g.city.needs.signs().size() > 0 and g.city.needs.patience() < 0.8, "a tired body is slow, and says so")
-	c["energy"] = 80.0
+	c["health"] = 50.0
+	g.city.needs.eat(g.city.bag.items["dates"], "dates")
+	check(float(c["health"]) > 52.0, "food heals (%.0f)" % float(c["health"]))
+	c["food"] = 0.0
+	g.city.needs.pass_time(20.0)
+	check(float(c["health"]) > 52.0 and g.city.needs.signs().is_empty(), "nobody has to eat")
+	g.city.needs.rest(3.0)
+	check(g.city.needs.rested() >= 3.0, "sleep gives stronger breath for some hours")
+	# Running obeys the bar.
+	p.global_position = LAWN
+	g.city.body.stamina = 0.12
+	key(KEY_SHIFT, true)
+	key(KEY_W, true)
+	await wait(0.6)
+	check(p.sprint, "a full stride as long as there is breath")
+	for k in 40:
+		await wait(0.1)
+		if p.winded:
+			break
+	await wait(0.6)
+	check(p.winded and not p.sprint and Vector2(p.velocity.x, p.velocity.z).length() < p.walk_speed + 0.3, "nobody runs on an empty bar (%.1f m/s)" % Vector2(p.velocity.x, p.velocity.z).length())
+	key(KEY_W, false)
+	await wait(2.4)
+	key(KEY_W, true)
+	await wait(0.5)
+	check(p.sprint, "and runs again when some is back (%.2f)" % g.city.body.stamina)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	g.city.body.stamina = 1.0
 	# The bag.
 	await tap(KEY_I)
 	await sheet("Dates")
@@ -3138,7 +3355,7 @@ func living() -> void:
 			g.city.trade.rng.seed = lucky
 			break
 	g._guard(g.city.trade._haggle.bind("household"))
-	await pick("Smile, and ask what he can do for you")
+	await pick("Ask for a better price")
 	await calm_down()
 	check(g.city.trade.price("pots", "household") < before, "haggling lowers the price")
 	bag.add("cloth", 1)
@@ -3246,11 +3463,11 @@ func living() -> void:
 	check(absf(clock.hour - 13.5) < 0.2 and g.player.global_position.distance_to(Vector3(5, 0, 5)) < 1.0, "it goes on at the same hour and place")
 	await calm_down()
 	clock.hour = 21.0
-	gs.city["energy"] = 20.0
+	gs.city["rested"] = 0.0
 	g._guard(g.city.bed)
 	await pick("Sleep until just before Fajr")
 	await wait(5.0)
-	check(gs.day == 1 and clock.hour < 5.5 and float(gs.city["energy"]) > 70.0 and gs.prayed.is_empty(), "sleep brings a new day")
+	check(gs.day == 1 and clock.hour < 5.5 and float(gs.city["rested"]) > 4.0 and gs.prayed.is_empty(), "sleep brings a new day")
 	check(g.city.phone.unread() >= 1, "Mother writes in the morning")
 
 ## The wide city: vehicles and their care, the law, places to find, taxi, second bus line and other masjids.
@@ -3573,7 +3790,7 @@ func street() -> void:
 	go.call(g.world.places.get("sick", {"pos": g.world.venues["hospital"]["door"] + Vector3(4.2, 0, 1.0)})["pos"])
 	await wait(0.4)
 	await tap(KEY_E)
-	await pick("Only sit, and listen")
+	await pick("Only listen")
 	await calm_down()
 	check(gs.memory[-1]["id"] == "visited_sick", "visited the sick (%s)" % p.focus_prompt)
 	g.city.bag.add("sapling")
@@ -3679,7 +3896,7 @@ func physique() -> void:
 	var fat: float = ph.fat
 	c["food"] = 5.0
 	g.city.needs.pass_time(16.0)
-	check(ph.fat < fat - 5.0, "hunger takes it away again (%.0f)" % ph.fat)
+	check(ph.fat < fat - 5.0, "days with little food take it away again (%.0f)" % ph.fat)
 	fat = ph.fat
 	c.merge({"food": 60.0, "water": 60.0, "energy": 90.0}, true)
 	var strong: float = ph.muscle
@@ -3692,27 +3909,13 @@ func physique() -> void:
 	ph.work(20.0)
 	var fed: float = ph.muscle - strong
 	strong = ph.muscle
-	c["water"] = 5.0
+	c["food"] = 5.0
 	ph.work(20.0)
-	check(fed > 5.0 and ph.muscle - strong < fed * 0.5, "training builds muscle, and little of it without water (%.1f and %.1f)" % [fed, ph.muscle - strong])
+	check(fed > 5.0 and ph.muscle - strong < fed * 0.75, "training builds muscle, and more of it after a meal (%.1f and %.1f)" % [fed, ph.muscle - strong])
 	ph.muscle = 85.0
 	var hard: float = ph.force()
 	ph.muscle = 15.0
 	check(hard > 1.3 and ph.force() < 0.95, "muscle gives force (%.2f and %.2f)" % [hard, ph.force()])
-	# Tiredness takes breath away and closes the eyes.
-	c.merge({"water": 60.0, "energy": 8.0}, true)
-	g.city.body.stamina = 1.0
-	await wait(6.0)
-	check(g.city.body.stamina < 0.6, "tired people have less breath (%.2f)" % g.city.body.stamina)
-	var closed := 0.0
-	g.hud.strain.next = 0.1
-	for i in 40:
-		await process_frame
-		closed = maxf(closed, g.hud.strain.lid)
-	check(closed > 0.9 and g.hud.strain.nod, "and their eyes fall shut")
-	c.merge({"energy": 90.0, "stress": 10.0}, true)
-	await wait(1.5)
-	check(g.hud.strain.lid < 0.05, "rest opens them again")
 	c["fat"] = 90.0
 	gs.save_game()
 	gs.load_game()

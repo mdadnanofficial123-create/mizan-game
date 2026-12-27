@@ -380,8 +380,8 @@ func begin() -> void:
 	var done := false
 	while not done:
 		var texts: Array = e["ways"].map(func(w: Dictionary) -> String: return say(w["text"], cast) + ("" if lacks(w) == "" else "  (%s)" % lacks(w)))
-		texts.append("Go on your way")
-		var i: int = await game.popup.ask(e["name"] if n == null or cast.size() > 1 else str(n.get_meta("who")), say(e["text"], cast), texts)
+		texts.append("Leave")
+		var i: int = await game.popup.ask(e["name"] if n == null or cast.size() > 1 else str(n.get_meta("who")), say(e["text"], cast), texts, game.popup.LAST)
 		if i >= e["ways"].size() or i < 0:
 			var g: Dictionary = e.get("ignore", {})
 			if g.has("deen"):

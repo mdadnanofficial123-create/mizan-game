@@ -263,10 +263,10 @@ func _journal_deeds() -> Array:
 func _journal_self() -> Array:
 	var c := GameState.city
 	var rows := [{"text": "Your body", "kind": "head"}]
-	for q: Array in [["Health", game.city.body.health, "b8443c"], ["Energy", c["energy"], "c98a2e"], ["Food", c["food"], "a8662e"], ["Water", c["water"], "3f7fa8"], ["Stress", c["stress"], "7a5a8a"]]:
+	for q: Array in [["Health", game.city.body.health, "b8443c"], ["Stamina", game.city.body.stamina * 100.0, "5f8f4a"]]:
 		rows.append({"text": q[0], "kind": "gauge", "share": float(q[1]) / 100.0, "color": q[2]})
 	var ph: Node = game.city.physique
-	rows.append({"text": "%s, %d kg" % [ph.words(), roundi(ph.weight())], "note": "Eating past the full mark adds fat. Hunger takes it, and later muscle. Movement with food and water builds strength."})
+	rows.append({"text": "%s, %d kg" % [ph.words(), roundi(ph.weight())], "note": "Food and drink heal. Training after a meal builds muscle, and eating too much adds fat. Sleep and rest make your breath last longer."})
 	for q: Array in [["Fat", ph.fat, "c9a24a"], ["Muscle", ph.muscle, "8a4a3a"]]:
 		rows.append({"text": q[0], "kind": "gauge", "share": float(q[1]) / 100.0, "color": q[2]})
 	rows.append({"text": "Where your money came from", "kind": "head"})

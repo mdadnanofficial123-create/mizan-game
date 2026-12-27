@@ -21,7 +21,7 @@
     },
     {
      "id": "shelve",
-     "text": "Put the returned books back in their places",
+     "text": "Put books back",
      "ok": {
       "say": "The trolley is empty. The librarian finds one book upside down, and turns it without a word.",
       "deen": 3,
@@ -46,7 +46,7 @@
     },
     {
      "id": "aloud",
-     "text": "Read to the children in the corner",
+     "text": "Read to the children",
      "ok": {
       "say": "One of them falls asleep on your arm. The others say \"again\".",
       "deen": 4,
@@ -79,7 +79,7 @@
     },
     {
      "id": "revise",
-     "text": "Help a student with the exam",
+     "text": "Help a student",
      "ok": {
       "say": "He explains it back to you, and hears himself understand it. \"Oh,\" he says. \"Oh!\"",
       "deen": 4,
@@ -125,7 +125,7 @@
    "ways": [
     {
      "id": "class",
-     "text": "Teach an hour about your work",
+     "text": "Teach for an hour",
      "ok": {
       "say": "They ask if you have ever seen a shark, how old you are, and if you are allowed to go home. It is the best hour of the week.",
       "deen": 4,
@@ -141,7 +141,7 @@
     },
     {
      "id": "paint",
-     "text": "Paint the fence with the caretaker",
+     "text": "Paint the fence",
      "ok": {
       "say": "Two coats. The caretaker tells you which children of thirty years ago are ministers now, and which are happy.",
       "deen": 3,
@@ -163,7 +163,7 @@
     },
     {
      "id": "lunch",
-     "text": "Pay for a child's school lunches, 6 coins",
+     "text": "Pay school lunches, 6 coins",
      "ok": {
       "say": "The teacher puts the coins in an envelope without a name. \"The child will never know,\" she says. \"That is the point.\"",
       "deen": 7,
@@ -183,7 +183,7 @@
    "ways": [
     {
      "id": "letters",
-     "text": "Learn how the letters are pronounced",
+     "text": "Learn the letters",
      "ok": {
       "say": "The teacher touches the throat, then the lips. \"This one lives here, and this one here.\" You sound like a kettle, then less like one.",
       "hours": 0.7,
@@ -212,7 +212,7 @@
     },
     {
      "id": "listen",
-     "text": "Sit and listen to the children read",
+     "text": "Listen to them read",
      "ok": {
       "say": "Seven voices, seven speeds. The smallest one stops, frowns, and finds the word alone.",
       "hours": 0.5,
@@ -222,7 +222,7 @@
     },
     {
      "id": "help",
-     "text": "Help a pupil who is stuck",
+     "text": "Help a pupil",
      "ok": {
       "say": "You cover the line below with your hand. With less to see, she can read it.",
       "deen": 4,
@@ -255,7 +255,7 @@
     },
     {
      "id": "fund",
-     "text": "Give 10 coins for lamps and books",
+     "text": "Give 10 coins",
      "ok": {
       "say": "\"For lamps,\" the teacher repeats, and writes it down as if lamps were a person.",
       "deen": 7,
@@ -274,7 +274,7 @@
    "ways": [
     {
      "id": "deposit",
-     "text": "Put 20 coins in a safe box",
+     "text": "Put in 20 coins",
      "ok": {
       "say": ""
      },
@@ -286,7 +286,7 @@
     },
     {
      "id": "withdraw",
-     "text": "Take 20 coins out of the box",
+     "text": "Take out 20 coins",
      "ok": {
       "say": ""
      },
@@ -294,7 +294,7 @@
     },
     {
      "id": "help",
-     "text": "Help an old man fill in his form",
+     "text": "Help an old man",
      "ok": {
       "say": "The form asks for his mother's name. He says it slowly, and then says it again, because he has not said it for a while.",
       "deen": 3,
@@ -310,7 +310,7 @@
    "ways": [
     {
      "id": "zakat",
-     "text": "Learn how zakat is reckoned",
+     "text": "Learn about zakat",
      "ok": {
       "say": "She draws two columns: what you have kept for a year, and what you owe. \"It was never yours,\" she says about the small part. \"You were only carrying it.\" For your own case, ask a scholar.",
       "hours": 0.5,
@@ -324,7 +324,7 @@
     },
     {
      "id": "orphans",
-     "text": "Give 15 coins for orphans",
+     "text": "Give orphans 15 coins",
      "ok": {
       "say": "She shows you a drawing of a house with a very large sun. \"He draws one for everybody who gives. He does not know who they are.\"",
       "deen": 9,
@@ -338,7 +338,7 @@
     },
     {
      "id": "borrow",
-     "text": "Ask about a loan without interest",
+     "text": "Ask for a loan",
      "ok": {
       "say": "She writes your name on a list. \"When it is your turn, you pay back what you took. Not a coin more. That is the whole contract.\"",
       "skill": [
@@ -355,7 +355,7 @@
    "ways": [
     {
      "id": "map",
-     "text": "Ask for the map of the city, 5 coins",
+     "text": "City map, 5 coins",
      "ok": {
       "say": ""
      },
@@ -366,7 +366,7 @@
     },
     {
      "id": "lamp",
-     "text": "Report a street lamp that is out",
+     "text": "Report a broken lamp",
      "ok": {
       "say": "The clerk stamps it three times. Two nights later the lamp is on, and nobody knows it was you.",
       "deen": 3,
@@ -378,7 +378,7 @@
     },
     {
      "id": "garden",
-     "text": "Sign up for the tree planting",
+     "text": "Join the tree planting",
      "days": 5,
      "ok": {
       "say": "You are given a young tree, and a receipt for the tree.",
@@ -401,7 +401,7 @@
     },
     {
      "id": "story",
-     "text": "Tell the editor about a good thing you saw",
+     "text": "Tell a good story",
      "ok": {
       "say": "She writes it on page three, under the weather. By noon people are cutting it out.",
       "deen": 4,
@@ -413,7 +413,7 @@
     },
     {
      "id": "rumour",
-     "text": "Sell a rumour about a neighbour",
+     "text": "Sell a rumour",
      "days": 2,
      "ok": {
       "say": "She pays you, and does not look up. By evening a family has stopped going to the market.",
@@ -496,7 +496,7 @@
    "ways": [
     {
      "id": "load",
-     "text": "Load a van before it leaves",
+     "text": "Load a van",
      "note": "Half an hour of lifting for 5 coins",
      "days": 1,
      "play": [
@@ -523,7 +523,7 @@
     },
     {
      "id": "label",
-     "text": "Tell them about the box with the wrong address",
+     "text": "Report a wrong address",
      "days": 3,
      "ok": {
       "say": "It would have gone to the Hills. \"Somebody's medicine,\" says the dispatcher, and goes a little pale.",
@@ -594,7 +594,7 @@
    "ways": [
     {
      "id": "test",
-     "text": "Have your eyes tested, 3 coins",
+     "text": "Eye test, 3 coins",
      "ok": {
       "say": "\"You see well,\" the optician says, \"when you look.\"",
       "hours": 0.3,
@@ -610,7 +610,7 @@
     },
     {
      "id": "gift",
-     "text": "Pay for the glasses of someone who cannot, 12 coins",
+     "text": "Pay someone's glasses, 12",
      "ok": {
       "say": "A week later a message comes through him: \"Tell them I can see my grandchildren's faces from across the room.\"",
       "deen": 8,
@@ -630,7 +630,7 @@
    "ways": [
     {
      "id": "sweep",
-     "text": "Sweep and straighten the carpets",
+     "text": "Clean the carpets",
      "ok": {
       "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
       "deen": 5,
@@ -643,7 +643,7 @@
     },
     {
      "id": "ask",
-     "text": "Ask a question you have been carrying",
+     "text": "Ask a question",
      "ok": {
       "say": "He listens to the end, which few people do. \"I will not answer that quickly,\" he says, and tells you which scholar to go to.",
       "hours": 0.4,
@@ -676,7 +676,7 @@
    "ways": [
     {
      "id": "sweep",
-     "text": "Sweep and straighten the carpets",
+     "text": "Clean the carpets",
      "ok": {
       "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
       "deen": 5,
@@ -689,7 +689,7 @@
     },
     {
      "id": "ask",
-     "text": "Ask a question you have been carrying",
+     "text": "Ask a question",
      "ok": {
       "say": "The imam thinks for a while. \"That one is above me,\" he says. \"I will ask, and you will hear from me.\"",
       "hours": 0.4,
@@ -722,7 +722,7 @@
    "ways": [
     {
      "id": "sweep",
-     "text": "Sweep and straighten the carpets",
+     "text": "Clean the carpets",
      "ok": {
       "say": "The lines are straight again. Whoever prays here next will not know why it feels quiet.",
       "deen": 5,
@@ -735,7 +735,7 @@
     },
     {
      "id": "ask",
-     "text": "Ask a question you have been carrying",
+     "text": "Ask a question",
      "ok": {
       "say": "The old sailor has no answer, but he has a story, and the story has your question in it.",
       "hours": 0.4,
@@ -794,7 +794,7 @@
     },
     {
      "id": "ships",
-     "text": "Ask where the ships are going",
+     "text": "Ask about the ships",
      "ok": {
       "say": "\"That one takes grain south. That one brings it back as bread, at four times the price.\"",
       "hours": 0.2,
@@ -836,7 +836,7 @@
     },
     {
      "id": "listen",
-     "text": "Ask the one who sits alone at lunch how it is going",
+     "text": "Sit with the lonely one",
      "ok": {
       "say": "\"Nobody has asked me that since I started.\" It takes him a while to begin, and longer to stop.",
       "deen": 4,
@@ -872,7 +872,7 @@
     },
     {
      "id": "arm",
-     "text": "Give an arm down the stairs",
+     "text": "Help down the stairs",
      "ok": {
       "say": "Twenty-two steps. You count them together.",
       "deen": 3,
@@ -889,7 +889,7 @@
    "ways": [
     {
      "id": "gather",
-     "text": "Kneel down and help gather them",
+     "text": "Help gather it",
      "ok": {
       "say": "You find the last onion beside the lift. It is given to you, with honour.",
       "deen": 3,
@@ -906,7 +906,7 @@
    "ways": [
     {
      "id": "drink",
-     "text": "Drink a glass, standing on the landing",
+     "text": "Drink a glass",
      "ok": {
       "say": "Too much sugar, exactly right. You hear about a cousin's wedding from start to finish.",
       "stress": -8,
@@ -917,7 +917,7 @@
     },
     {
      "id": "thank",
-     "text": "Thank them, you are in a hurry",
+     "text": "Thank them and go",
      "ok": {
       "say": "\"Next time,\" they say, and mean it.",
       "trust": 1
@@ -932,7 +932,7 @@
    "ways": [
     {
      "id": "salam",
-     "text": "Say salam, and that you were only passing",
+     "text": "Say salam, go on",
      "ok": {
       "say": "The door closes, more softly than it opened. Behind it the voices are lower now.",
       "deen": 2,
@@ -945,7 +945,7 @@
     },
     {
      "id": "loud",
-     "text": "Tell them the whole house can hear",
+     "text": "\"The house can hear\"",
      "ok": {
       "say": "\"Then the whole house can mind its own,\" says the door, and slams.",
       "stress": 5,
@@ -961,7 +961,7 @@
    "ways": [
     {
      "id": "pay",
-     "text": "Buy the medicine and bring it back, 5 coins",
+     "text": "Buy it, 5 coins",
      "ok": {
       "say": "She holds the box to her forehead before she opens it.",
       "hours": 0.6,
@@ -975,7 +975,7 @@
     },
     {
      "id": "clinic",
-     "text": "Fetch what the nurse has put aside",
+     "text": "Fetch it at the clinic",
      "ok": {
       "say": "The nurse knew who it was for before you said it.",
       "hours": 0.7,
@@ -992,7 +992,7 @@
    "ways": [
     {
      "id": "try",
-     "text": "Have a look at the tap anyway",
+     "text": "Look at the tap",
      "ok": {
       "say": "You turn it off, clean it, turn it on. \"I knew it,\" they say. \"A plumber.\"",
       "deen": 4,
@@ -1015,7 +1015,7 @@
     },
     {
      "id": "say",
-     "text": "Say that you are only visiting",
+     "text": "\"I am only visiting\"",
      "ok": {
       "say": "\"Then visit,\" they say, and hand you a towel.",
       "trust": 1
@@ -1030,7 +1030,7 @@
    "ways": [
     {
      "id": "praise",
-     "text": "Say that is exactly right, and go",
+     "text": "\"Exactly right\"",
      "ok": {
       "say": "\"I know,\" says the voice, very pleased.",
       "deen": 2,
@@ -1046,7 +1046,7 @@
    "ways": [
     {
      "id": "sorry",
-     "text": "Ask to be forgiven, and go quietly",
+     "text": "Say sorry and go",
      "ok": {
       "say": "The door is closed before you finish, but not angrily.",
       "trust": 1,
@@ -1058,7 +1058,7 @@
     },
     {
      "id": "sign",
-     "text": "Offer to hang a note on the door",
+     "text": "Offer a note",
      "ok": {
       "say": "\"Sleeping. Works at night. Please knock tomorrow.\" The whole house walks softly past it after that.",
       "deen": 3,
@@ -1074,7 +1074,7 @@
    "ways": [
     {
      "id": "look",
-     "text": "Look for it on the stairs",
+     "text": "Look on the stairs",
      "ok": {
       "say": "It sits on the letter boxes like a judge. You are allowed to carry it, this once.",
       "hours": 0.3,
@@ -1085,7 +1085,7 @@
     },
     {
      "id": "eyes",
-     "text": "Promise to keep your eyes open",
+     "text": "Keep your eyes open",
      "ok": {
       "say": "\"It will be the one ignoring you.\"",
       "trust": 1
@@ -1100,7 +1100,7 @@
    "ways": [
     {
      "id": "take",
-     "text": "Take the bread and say jazakum Allahu khayran",
+     "text": "\"Jazakum Allahu khayran\"",
      "ok": {
       "say": "It is so hot that you carry it in your sleeve.",
       "item": "bread",
@@ -1110,7 +1110,7 @@
     },
     {
      "id": "share",
-     "text": "Ask who in the house needs it more",
+     "text": "Ask who needs it more",
      "ok": {
       "say": "A finger points at the door across the landing. You knock there, put the bread down, and are gone before it opens.",
       "deen": 5,
@@ -1128,7 +1128,7 @@
    "ways": [
     {
      "id": "sit",
-     "text": "Say who you are, and ask what is wrong",
+     "text": "Ask what is wrong",
      "ok": {
       "say": "It is two months. He has counted it many times, it is always two months.",
       "hours": 0.3,
@@ -1142,7 +1142,7 @@
     },
     {
      "id": "pay",
-     "text": "Slip 12 coins under the door",
+     "text": "Slip 12 under the door",
      "ok": {
       "say": "You are at the stairs when the door opens. You do not turn round.",
       "deen": 9,
@@ -1163,7 +1163,7 @@
    "ways": [
     {
      "id": "wish",
-     "text": "Wish them a blessed evening from the doorway",
+     "text": "Wish them a good evening",
      "ok": {
       "say": "A plate comes out through the crowd, passed over heads.",
       "stress": -7,

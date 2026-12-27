@@ -6,9 +6,12 @@ const Car := preload("res://scripts/world/car.gd")
 const MOST := 1600
 const STEP := 0.3  # Metres of each piece.
 const LIFE := 90.0
+const SMOKES := 4
 
 var next := 0
-var last := {}  # wheel: [place, strength]
+var last := {}  # vehicle: {wheel: [place, strength]}
+var smokes: Array[CPUParticles3D] = []  # Tyre smoke for traffic.
+var wet := 0.0
 var of: Node3D
 var clock := 0.0
 var tick := 0.0
@@ -57,30 +60,72 @@ static func rub(car: CharacterBody3D) -> Vector3:
 ## Called in each step for the vehicle that is driven.
 func follow(car: CharacterBody3D) -> void:
 	if car != of:
+		last.erase(of)
 		of = car
-		last.clear()
-	var r := rub(car)
-	var turn := Basis(Vector3.UP, car.global_rotation.y)
-	var all: Dictionary = Car.parts(car.spec["model"])
+	_roll(car, car.spec["model"], rub(car), Vector2(car.slope.x, car.slope.y))
+
+## The same for traffic near by: who brakes hard, is shoved about or takes a bend in anger leaves marks, and smoke if it is bad.
+func of_traffic(cars: Array[Dictionary], eye: Vector3, delta: float) -> void:
+	var worst: Array[Dictionary] = []
+	for c in cars:
+		var n: Node3D = c["node"]
+		var hard: float = maxf(c["rub"], c.get("shove", 0.0))
+		if hard < 0.06 and not last.has(n):
+			continue
+		if n.global_position.distance_squared_to(eye) > 4900.0:
+			last.erase(n)
+			continue
+		var dry := 1.0 - 0.75 * wet
+		_roll(n, c["kind"], Vector3(hard * dry, hard * dry * 0.8, 0.0), Vector2.ZERO)
+		if hard > 0.35 and wet < 0.4:
+			worst.append(c)
+		if c.has("shove"):  # A shove lasts only a moment.
+			c["shove"] = move_toward(c["shove"], 0.0, delta * 1.5)
+	for i in SMOKES:
+		var p: CPUParticles3D = null if i >= smokes.size() else smokes[i]
+		if i >= worst.size():
+			if p:
+				p.emitting = false
+			continue
+		if p == null:
+			p = load("res://scripts/world/trail.gd").new()
+			p.top_level = true
+			p.emission_box_extents = Vector3(0.7, 0.05, 0.15)
+			add_child(p)
+			smokes.append(p)
+		var c := worst[i]
+		p.global_transform = Transform3D(c["node"].global_basis.orthonormalized(), c["node"].global_position + Vector3(0, 0.12, 0) - c["node"].global_basis.z * float(c["half"]) * 0.7)
+		p.show_as("smoke", Color("d9dbdd"), true, maxf(float(c["v"]), 3.0))
+	for n: Variant in last.keys():
+		if not is_instance_valid(n):
+			last.erase(n)
+
+func _roll(n: Node3D, model: String, r: Vector3, slope: Vector2) -> void:
+	var mine: Dictionary = last.get_or_add(n, {})
+	var turn := Basis(Vector3.UP, n.global_rotation.y)
+	var all: Dictionary = Car.parts(model)
+	var two: bool = model in ["scooter", "motorbike"]
 	for id: String in all:
 		if not id.begins_with("wheel"):
 			continue
 		var w: Vector3 = all[id][1].origin
 		var strong := minf(r.x if w.z > 0.0 else r.y, 1.0)
 		if strong < 0.06:
-			last.erase(id)
+			mine.erase(id)
 			continue
-		var at := car.global_position + turn * Vector3(w.x, 0, w.z)
-		at.y += 0.02 - tan(car.slope.x) * w.z + tan(car.slope.y) * w.x
-		if not last.has(id):
-			last[id] = [at, 0.0]
+		var at := n.global_position + turn * Vector3(w.x, 0, w.z)
+		at.y += 0.02 - tan(slope.x) * w.z + tan(slope.y) * w.x
+		if not mine.has(id):
+			mine[id] = [at, 0.0]
 			continue
-		var way: Vector3 = at - last[id][0]
+		var way: Vector3 = at - mine[id][0]
 		if way.length() < STEP:
 			continue
 		if way.length() < 3.0:
-			_lay(last[id][0], at, last[id][1], strong, 0.12 if car.two_wheels() else 0.19, r.z)
-		last[id] = [at, strong]
+			_lay(mine[id][0], at, mine[id][1], strong, 0.12 if two else 0.19, r.z)
+		mine[id] = [at, strong]
+	if mine.is_empty():
+		last.erase(n)
 
 func _lay(a: Vector3, b: Vector3, from: float, to: float, wide: float, soft: float) -> void:
 	var z := b - a

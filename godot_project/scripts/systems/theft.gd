@@ -214,7 +214,7 @@ func from(n: Node3D) -> void:
 		game.hud.show_toast("You take nothing from a child.")
 		return
 	var all := options(n)
-	var i: int = await game.popup.ask(who, "%s has not noticed you yet." % who if not n.has_meta("down") else "%s cannot stop you." % who, all.map(func(o: Array) -> String: return o[0]) + ["Leave it"])
+	var i: int = await game.popup.ask(who, "%s has not noticed you yet." % who if not n.has_meta("down") else "%s cannot stop you." % who, all.map(func(o: Array) -> String: return o[0]) + ["Leave it"], game.popup.LAST)
 	if i < 0 or i >= all.size():
 		return
 	var what: String = all[i][1]
@@ -306,7 +306,7 @@ func shoplift(id: String) -> void:
 		game.hud.comment("It is in your bag, and nobody has said a word. The door seems a long way off.", 4.5)
 		return
 	GameState.change_trust("shop_" + id, -40.0)
-	var k: int = await game.popup.ask(s["keeper"], "\"Open the bag, please.\" The whole shop has gone quiet.", ["Put it back and say that you are sorry", "Pay double and leave", "Run"])
+	var k: int = await game.popup.ask(s["keeper"], "\"Open the bag, please.\" The whole shop has gone quiet.", ["Put it back, say sorry", "Pay double", "Run"], game.popup.LAST)
 	var cost: int = game.city.trade.price(item, id) * 2
 	if k == 1 and GameState.spend(cost):
 		game.hud.comment("The coins are counted without a word.")

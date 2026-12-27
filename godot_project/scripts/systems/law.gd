@@ -110,12 +110,9 @@ func pay_all() -> void:
 		game.hud.show_toast("You owe %d coins and have %d." % [owed(), GameState.coins])
 
 func pulled_over() -> void:
-	var c: CharacterBody3D = game.rides.car
-	c.speed = 0.0
-	c.driving = false
 	var cost := 20 + int(heat()) * 3
-	var pick: int = await game.popup.ask("A police officer", "A blue light in the mirror. She leans down to the window. \"Do you know why I stopped you?\"", ["\"Yes. I was wrong.\" Pay %d coins" % cost, "\"No, and you have nothing on me.\"", "Fold some coins into your papers", "Drive off"])
-	c.driving = true
+	# You may keep driving. Whoever does not answer has driven on.
+	var pick: int = await game.popup.ask("Police", "Pull over. Do you know why?", ["Pay %d coins" % cost, "Deny it", "Offer a bribe", "Drive on"], game.popup.LAST, 14.0)
 	match pick:
 		0:
 			GameState.coins = maxi(0, GameState.coins - cost)

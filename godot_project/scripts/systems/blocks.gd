@@ -160,7 +160,7 @@ func to_roof() -> void:
 		game.hud.comment("Wind, washing, water tanks, and the whole city talking at once.", 4.0)
 
 func doorman() -> void:
-	var i: int = await game.popup.ask("The doorman", "\"Peace be upon you. Everybody who works here walks past me twice a day. You are the first to stop.\"", ["Ask how long he has stood here", "Ask who is upstairs", "Wish him an easy shift"])
+	var i: int = await game.popup.ask("The doorman", "\"Peace be upon you. Everybody who works here walks past me twice a day. You are the first to stop.\"", ["How long have you stood here?", "Who is upstairs?", "Easy shift!"], game.popup.LAST)
 	if i == 0:
 		if game.actions.first_today("doorman"):
 			GameState.deed("people", "doorman", "Gave your time to someone nobody sees", 3.0, {"choice": "listened"})
@@ -196,8 +196,8 @@ func knock(kind: String, i: int) -> void:
 		return
 	var e: Dictionary = doors[(dice / 7) % doors.size()]
 	var texts: Array = e["ways"].map(func(w: Dictionary) -> String: return str(w["text"]) + ("" if game.city.director.lacks(w) == "" else "  (%s)" % game.city.director.lacks(w)))
-	texts.append("Wish them well, and go")
-	var pick: int = await game.popup.ask("Flat %d%s" % [int(now["floor"]), ["A", "B", "C", "D"][i]] if kind == "stair" else "A door in the court", e["text"], texts)
+	texts.append("Say goodbye")
+	var pick: int = await game.popup.ask("Flat %d%s" % [int(now["floor"]), ["A", "B", "C", "D"][i]] if kind == "stair" else "A door in the court", e["text"], texts, game.popup.LAST)
 	if pick < 0 or pick >= e["ways"].size():
 		return
 	var w: Dictionary = e["ways"][pick]

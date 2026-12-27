@@ -593,7 +593,7 @@ func _rest() -> void:
 	if next.is_empty():
 		return
 	if not due.is_empty():
-		var pick: int = await popup.ask("Rest on the bench", "%s has not been prayed yet. If you rest now its time may pass." % due["name"], ["Get up and pray first", "Rest anyway"])
+		var pick: int = await popup.ask("Rest on the bench", "%s has not been prayed yet. If you rest now its time may pass." % due["name"], ["Pray first", "Rest anyway"])
 		if pick == 0:
 			return
 	player.sit(seats.nearest(2.4))

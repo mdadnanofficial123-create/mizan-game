@@ -50,6 +50,7 @@ var shifting := 0.0
 var pull := 0.0  # How the speed changes, in metres a second each second.
 var locks := 0.0  # How hard the wheels rub because they are braked, from 0 to 1. `by_hand`: only those at the back.
 var by_hand := false
+var drift := 0.0  # From 0 to 1: the back has let go, and the accelerator and the wheel keep it out there.
 var spin := 0.0  # A blow beside the middle turns it round.
 var slope := Vector2.ZERO  # The ground under it: forward and to the side.
 var lean := Vector3.ZERO  # What the springs give: nose down, side up, height. `sway` is how fast they move.
@@ -255,7 +256,12 @@ func _physics_process(delta: float) -> void:
 	# back ones, pulling away does the opposite, and a tyre that is busy braking has less left for the bend.
 	var front := clampf(0.5 - pull * 0.02, 0.25, 0.75)
 	var busy := 1.0 - 0.3 * pow(clampf(absf(pull) / maxf(12.0 * g, 1.0), 0.0, 1.0), 2.0)
-	var hold := 11.0 * g * (0.4 if hand_brake else 1.0) * busy
+	var hangs := absf(slip) > absf(speed) * 0.1
+	var lets_go := speed > 6.0 and not two_wheels() and ((hand_brake and absf(steer) > 0.2) or (hangs and pedal > 0.0 and (drift > 0.15 or absf(steer) > 0.8)))
+	drift = move_toward(drift, 1.0 if lets_go else 0.0, delta * (5.0 if lets_go else 1.8))
+	var loose := drift * (0.35 if spec["model"] in ["bus", "truck", "tuktuk"] else 1.0)
+	var against := steer * slip < 0.0 and hangs  # Steering into the slide catches it.
+	var hold := 11.0 * g * (0.4 if hand_brake else lerpf(1.0, 0.55, loose)) * busy
 	var steers := hold * (0.6 + 0.8 * front)
 	hold *= 1.4 - 0.8 * front
 	var wanted := absf(turn * speed)
@@ -266,9 +272,10 @@ func _physics_process(delta: float) -> void:
 		turn *= lerpf(1.0, steers / wanted, lerpf(0.55, 0.85, wet))
 	rotation.y += (turn + spin) * delta
 	spin = move_toward(spin, 0.0, delta * 2.2)
-	slip = move_toward(slip, 0.0, delta * hold * 0.9)
+	slip = move_toward(slip, 0.0, delta * hold * 0.9 * lerpf(1.0, 2.6 if against else 0.6, loose))
+	speed = move_toward(speed, 0.0, delta * absf(slip) * 0.3 * loose)
 	# A slide has an end: past this angle the tyres scrub it off. Only the hand brake throws the car further round.
-	var most := absf(speed) * (0.5 if hand_brake else 0.14)
+	var most := absf(speed) * (0.5 if hand_brake else lerpf(0.14, 0.52, loose))
 	slip = move_toward(slip, clampf(slip, -most, most), delta * 16.0)
 	skid_wait -= delta
 	if absf(slip) > 1.6 and skid_wait <= 0.0:
@@ -324,6 +331,15 @@ func _physics_process(delta: float) -> void:
 	last_speed = speed
 	_leave_trail(g)
 	_mind_lights()
+
+## Somebody rams it: it is thrown the way of the blow, and turned when it was hit off its middle.
+func shoved(way: Vector3, at: Vector3) -> void:
+	speed += way.dot(basis.z)
+	slip -= way.dot(basis.x)
+	last_speed = speed
+	var arm := at - global_position
+	spin = clampf(spin + arm.cross(way).y * 0.16, -1.1, 1.1)
+	jolt(signf(way.dot(basis.x)) * way.length() * 0.12)
 
 ## Left standing: the springs come to rest.
 func _settle() -> void:

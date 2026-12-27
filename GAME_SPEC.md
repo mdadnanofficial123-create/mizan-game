@@ -33,7 +33,7 @@ A stage has main missions, side missions, daily habits and surprise moral choice
   never dies in the street but faints and wakes in hospital. A death leads to police and court, and stays in the ledger.
 - Defending yourself or someone weaker costs nothing while it is needed. Hitting someone who is down always costs.
 - Kind acts count once a day for each person, and at most eight a day. A child can never be hit, and a child can only push.
-- **Open city:** energy, food, water and stress run from 0 to 100. Needs never kill. Low energy or too much weight slows the player, and at zero energy
+- **Open city:** two bars, health and stamina. Food and drink heal (0.4 of food, 0.25 of water) and feed muscle or fat; sleep, a seat and coffee give up to 8 hours of stronger breath (`rested`). Nothing runs down by itself. Running takes breath, at zero the player walks until a fifth is back. A heavy bag slows, and never stops running. Stress is still counted, but takes nothing away.
   the player falls asleep for an hour and a half. The pace can be halved or turned off.
 - A missed prayer costs Deen and is owed (`city.qada`) until it is made up on a prayer mat with wudu.
 - Money is recorded as clean, doubtful or wrong. Skills need 8 points for level 1, then 32, 72 and so on.
@@ -107,7 +107,7 @@ All paths are inside `godot_project/`.
 | A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `goods.gd` |
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
-| Tired eyes, thirst and stress in the view | `scripts/ui/strain.gd` |
+| Drivers and people who were hit: drive on, ram, run, fight or call | `scripts/systems/nerve.gd`; habits, giving way and overtaking in `scripts/world/traffic.gd` |
 | Furniture of special rooms, goods on shelves | `scripts/world/interiors.gd`, called by `rooms.gd` |
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
 | What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |
@@ -169,7 +169,7 @@ All paths are inside `godot_project/`.
 
 ## Screens and objects
 
-- `popup.ask()` is for conversations: subtitle area, world alive, player and clock waiting. `popup.menu()` is for panels.
+- `popup.ask(who, text, options, leave, seconds)` is for conversations. With `leave` (the index of an answer, or `LAST`) the player can walk or drive on, and going 5 m away, Esc or the end of the time gives that answer. Without it the player stands still. The world never waits. Options have two to five words. `popup.menu()` is for panels and pauses.
 - A choice between answers never starts with one selected.
 - An object needs an entry in `data/props.json` and a shape in `fittings.gd`. Its `kind` is one of `look`, `open`,
   `light`, `switch`, `rest`, `daily`, `buy`, `swing`, `wudu` or `wardrobe`.

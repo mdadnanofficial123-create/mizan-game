@@ -1,9 +1,11 @@
 extends CPUParticles3D
 ## What the wheels throw up behind a vehicle: dust, spray or the smoke of tyres. One small cloud for each vehicle that needs it.
 
+const Smoke := preload("res://scripts/world/smoke.gd")
 const Wreck := preload("res://scripts/systems/wreck.gd")
 
 var shown := ""
+var plain: Material
 
 func _init() -> void:
 	amount = 40
@@ -23,6 +25,7 @@ func _init() -> void:
 	m.albedo_texture = Wreck._soft()
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	q.material = m
+	plain = m
 	mesh = q
 	var grow := Curve.new()
 	grow.max_value = 3.0
@@ -41,7 +44,12 @@ func show_as(kind: String, tint: Color, on: bool, speed: float) -> void:
 		return
 	shown = kind + tint.to_html()
 	var spray := kind == "spray"
-	(mesh as QuadMesh).size = Vector2.ONE * (0.38 if spray else 0.7)
+	(mesh as QuadMesh).material = plain if spray else Smoke.look("wisp")
+	anim_offset_min = 0.0 if spray else 0.2
+	anim_offset_max = 0.0 if spray else 0.4
+	anim_speed_min = 0.0 if spray else 0.55
+	anim_speed_max = 0.0 if spray else 0.6
+	(mesh as QuadMesh).size = Vector2.ONE * (0.38 if spray else 0.95)
 	gravity = Vector3(0, -3.5 if spray else 0.25, 0)
 	lifetime = 0.55 if spray else 1.3
 	var g := Gradient.new()

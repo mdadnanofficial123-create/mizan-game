@@ -3,7 +3,6 @@ extends Control
 ## and everything spoken or shown as text shares the subtitle area at the bottom.
 
 const GuidePanel := preload("res://scripts/ui/guide_panel.gd")
-const Strain := preload("res://scripts/ui/strain.gd")
 const Vitals := preload("res://scripts/ui/vitals.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
@@ -48,12 +47,14 @@ var show_all := false
 var notes := 0
 var meter_box: VBoxContainer
 var vitals: Control
-var strain: Control
 var guide_panel: Control
 var stats: VBoxContainer
 var corner: VBoxContainer  # Hour, prayers, small map and body.
 var calm_edge: TextureRect
 var meter_text: Label
+var meter_big: Label
+var news := 8.0  # Seconds that name, coins, Deen and Barakah still show. They come when something changes, and with Tab.
+var last_stats := ""
 var meter_bar: ProgressBar
 
 func _ready() -> void:
@@ -148,9 +149,6 @@ func _build_map() -> void:
 	corner.add_child(dots)
 	map = Minimap.new()
 	corner.add_child(map)
-	strain = Strain.new()
-	add_child(strain)
-	move_child(strain, 0)
 	vitals = Vitals.new()
 	corner.add_child(vitals)
 
@@ -162,7 +160,7 @@ func add_marks(c: Control) -> void:
 ## The parts of the screen that hold something now. Marks in the world give way to them.
 func taken() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for c: Control in [stats, corner, tasks, bottom]:
+	for c: Control in [stats, corner, tasks, bottom, meter_box]:
 		if c.is_visible_in_tree() and c.modulate.a > 0.1:
 			out.append(c.get_global_rect())
 	return out
@@ -179,18 +177,29 @@ func _build_bottom() -> void:
 	bottom.offset_right = 290
 	bottom.offset_top = -38
 	bottom.offset_bottom = -38
+	# Speed and what goes with it, in the corner at the right. It stays while somebody talks.
 	meter_box = VBoxContainer.new()
-	meter_box.custom_minimum_size.x = 170
-	meter_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	meter_text = _text("", 11, Style.SOFT)
-	meter_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meter_box.add_theme_constant_override("separation", 1)
+	meter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meter_big = _text("", 40)
+	meter_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	meter_box.add_child(meter_big)
+	meter_text = _text("", 12, Style.SOFT)
+	meter_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	meter_bar = Style.bar(Style.CREAM)
 	meter_bar.max_value = 1.0
 	meter_bar.step = 0.001
 	meter_box.add_child(meter_text)
 	meter_box.add_child(meter_bar)
 	meter_box.hide()
-	bottom.add_child(meter_box)
+	add_child(meter_box)
+	meter_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	meter_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	meter_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	meter_box.offset_left = -190
+	meter_box.offset_right = -26
+	meter_box.offset_top = -24
+	meter_box.offset_bottom = -24
 	prompt_box = HBoxContainer.new()
 	prompt_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	prompt_box.add_theme_constant_override("separation", 8)
@@ -246,7 +255,6 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	map.goals = goals
 	city.world = world
 	vitals.game = player.get_parent()
-	strain.game = player.get_parent()
 	city.player = player
 	city.goals = goals
 
@@ -277,6 +285,10 @@ func refresh() -> void:
 	deen_high.value = maxf(d, 0.0)
 	barakah.value = GameState.barakah
 	purse.text = "%d coins" % GameState.coins
+	var now := "%d %d %d" % [GameState.coins, int(d), int(GameState.barakah)]
+	if now != last_stats:
+		last_stats = now
+		news = 7.0
 	refresh_tasks()
 
 func refresh_tasks() -> void:
@@ -343,6 +355,8 @@ func _process(_delta: float) -> void:
 	# A list covers the left side, so the map and the numbers make room.
 	var listing: bool = missions != null and is_instance_valid(missions.game) and missions.game.sheet != null and missions.game.sheet.visible
 	stats.visible = not listing
+	news -= _delta
+	stats.modulate.a = move_toward(stats.modulate.a, (1.0 if news > 0.0 or show_all or not GameState.explore else 0.0) * (1.0 - calm_edge.modulate.a), _delta * 2.5)
 	corner.visible = not listing
 	tasks.visible = not listing or missions.game.sheet.skin != "book"
 	bottom.offset_left = -170 if listing else -290
@@ -352,9 +366,9 @@ func _process(_delta: float) -> void:
 func _show_date() -> void:
 	var g: Node = missions.game if missions != null and is_instance_valid(missions.game) else null
 	date.text = "" if g == null else (g.city.date_text() if GameState.explore and g.city else "Age %d" % GameState.age())
-	date.visible = date.text != ""
+	date.visible = date.text != "" and (show_all or not GameState.explore)
 
-## Short words for what the body says: tired, hungry, soaked. Nothing is shown while all is well.
+## Short words for what the body says, like a heavy bag. Nothing is shown while all is well.
 func _show_signs() -> void:
 	if missions == null or missions.game.city == null or not missions.game.city.on:
 		return
@@ -382,16 +396,19 @@ func show_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_box.visible = text != ""
 
-## A thin bar for breath or balance, from 0 to 1. An empty text takes it away.
+## Speed in large figures with the rest below it, or any other measure, over a thin bar from 0 to 1. An empty text takes it away.
 func meter(text: String, value: float) -> void:
 	meter_box.visible = text != ""
-	meter_text.text = text
+	var at := text.find(" km/h")
+	meter_big.visible = at > 0
+	meter_big.text = text.left(maxi(at, 0))
+	meter_text.text = "km/h" + text.substr(at + 5).replace("    ", "   ·   ") if at > 0 else text
 	meter_bar.value = value
 
 ## Dark, soft edges around the view while the player is still in prayer.
 func vignette(alpha: float) -> void:
 	calm_edge.modulate.a = alpha
-	for c: Control in [stats, corner, tasks]:
+	for c: Control in [corner, tasks]:
 		c.modulate.a = 1.0 - alpha  # Goals and numbers can wait.
 
 func hide_prompt() -> void:

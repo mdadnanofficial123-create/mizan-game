@@ -20,7 +20,10 @@ Write what is not tested or not finished as plainly as what is.
 - Push each new feature or fix to GitHub on its own, once its tests pass and it has been checked, and tell the user
   in a short note what was pushed. They test it on another computer. (User, 26 December 2026.)
 
+- Work in batches: build 3 to 4 things, then one full test of them together, and mend what it finds in one go. Give a short
+  overview of all tasks and their stage at regular intervals. (User, 27 December 2026.)
+
 ## Checks
 
-- Run all the bots after any change to the game (see Tests in `GAME_SPEC.md`).
+- Run all the bots after each batch of 3 to 4 changes and always before a push (see Tests in `GAME_SPEC.md`).
 - Never change the `id` of an existing choice or mission. Old saves must keep opening.

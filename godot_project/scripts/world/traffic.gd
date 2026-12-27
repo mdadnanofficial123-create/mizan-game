@@ -84,7 +84,8 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	body.add_child(cs)
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
-		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": {5: RING, 7: seven}.get(line, BUS_ROUTE), "line": line, "color": color.to_html(false)}
+		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": {5: RING, 7: seven}.get(line, BUS_ROUTE), "line": line, "color": color.to_html(false),
+		"aside": 0.0, "side_goal": 0.0, "drift": 0.0, "passing": {}, "think": rng.randf() * 0.4, "rub": 0.0, "habit": _habit(kind)}
 	c["next"] = _choose(c)
 	cars.append(c)
 	_put(c)
@@ -98,6 +99,14 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 		p.autoplay = true
 		node.add_child(p)
 	return c
+
+## No two drivers are alike: how fast, how close behind others, how straight in the lane, how quick at the lights.
+func _habit(kind: String) -> Dictionary:
+	if kind == "bus":
+		return {"pace": 1.0, "gap": 0.0, "sway": 0.0, "wave": 0.0, "push": 1.0, "late": 0.0, "bold": 0.0}
+	var careless := rng.randf() < 0.2
+	return {"pace": rng.randf_range(0.84, 1.14) + (0.12 if careless else 0.0), "gap": rng.randf_range(0.0, 1.6) if not careless else 0.0, "sway": rng.randf_range(0.03, 0.12) if not careless else rng.randf_range(0.18, 0.34),
+		"wave": rng.randf() * 60.0, "push": rng.randf_range(0.75, 1.25), "late": rng.randf_range(0.1, 0.7) if not careless else rng.randf_range(0.6, 1.8), "bold": rng.randf() + (0.3 if careless else 0.0)}
 
 func remove_car(c: Dictionary) -> void:
 	cars.erase(c)
@@ -122,7 +131,7 @@ func room_at(a: Vector2i, b: Vector2i, s: float, gap: float) -> bool:
 func clear_spot(a: Vector2i, b: Vector2i, s: float, keep: Dictionary = {}) -> void:
 	var p := Roads.lane(a, b, s)
 	for c in cars.duplicate():
-		if c != keep and not c["rider"] and c["node"].position.distance_to(p) < 15.0:
+		if c != keep and not c["rider"] and not c.has("chase") and c["node"].position.distance_to(p) < 15.0:
 			for e: Array in Roads.edges():
 				if Roads.open(e[0], e[1]) and Roads.lane(e[0], e[1], 12.0).distance_to(p) > 40.0 and room_at(e[0], e[1], 12.0, 14.0) and not c["bus"]:
 					place_car(c, e[0], e[1], 12.0)
@@ -235,7 +244,7 @@ func _stay_near(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var edges := []
 	for c in cars:
-		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c["node"].position.distance_to(here) < 165.0:
+		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c.has("chase") or c["node"].position.distance_to(here) < 165.0:
 			continue
 		if edges.is_empty():
 			edges = Roads.net().near(Vector2(here.x, here.z), 140.0)
@@ -254,6 +263,8 @@ func _sort_cars() -> void:
 	on_lane.clear()
 	on_curve.clear()
 	for c in cars:
+		if c.has("chase"):  # Has left its lane in anger, see nerve.gd.
+			continue
 		if c["curve"] == null:
 			on_lane.get_or_add([c["a"], c["b"]], []).append(c)
 		else:
@@ -269,8 +280,13 @@ func _physics_process(delta: float) -> void:
 			_run_junction(n, delta)
 	var people: Array = watch_out.call() if watch_out.is_valid() else []
 	var here := player.global_position if player and Roads.wide else Vector3.ZERO
+	for c in cars:
+		if c.has("chase"):
+			people = people + [[c["node"].position, 1.6, true]]
 	for i in cars.size():
 		var c := cars[i]
+		if c.has("chase"):
+			continue
 		if not Roads.wide or c["rider"] or c["node"].position.distance_squared_to(here) < 12100.0:
 			_drive(c, delta, people)
 		elif (tick + i) % 3 == 0:
@@ -282,11 +298,17 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	var node: Node3D = c["node"]
 	var ahead: Vector3 = node.basis.z
 	var someone := false
+	var own: Dictionary = c["habit"]
+	free -= float(own["gap"]) * clampf(c["v"] / 4.0, 0.0, 1.0)
+	_think(c, delta, length, people)
+	var wary: float = 2.5 if c.get("mood", "") == "wary" else 0.0
 	for o: Array in people:
 		var to: Vector3 = o[0] - node.position
 		var f := to.dot(ahead)
 		if f > 0.0 and f < 22.0 and absf(to.dot(node.basis.x)) < c["wide"] + 0.35 + o[1]:
-			var gap: float = f - c["half"] - o[1] - 1.4
+			if not (c["passing"] as Dictionary).is_empty() and c["passing"].get("player", false) and o[1] > 2.0:
+				continue
+			var gap: float = f - c["half"] - o[1] - 1.4 - (wary + 2.4 if o[1] > 2.0 else 0.0)  # Room to pull out round a vehicle that stands there.
 			if gap < free:
 				free = gap
 				someone = o.size() < 3  # Nobody hoots at a barrier.
@@ -303,9 +325,21 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	if c["dwell"] > 0.0:
 		c["dwell"] -= delta
 		top = 0.0
-	top *= careful
+	top *= careful * (float(own["pace"]) if c["curve"] == null else 1.0) * (0.55 if c.has("ruined") else 1.0) * float(c.get("yield", 1.0))
+	if not (c["passing"] as Dictionary).is_empty():
+		top = minf(top * 1.25, 3.4 if absf(c["aside"]) < 1.9 and c["passing"]["slow"] else 99.0)
+	# Some are slow to notice that the light has changed.
+	if c["v"] < 0.05 and free > 1.0 and top > 0.0 and float(own["late"]) > 0.0:
+		c["asleep"] = float(c.get("asleep", 0.0)) + delta
+		if float(c["asleep"]) < float(own["late"]):
+			top = 0.0
+	elif c["v"] > 1.0:
+		c["asleep"] = 0.0
 	var safe := sqrt(2.0 * 5.0 * maxf(free, 0.0))
-	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 if c["v"] < top else 7.0)), safe)
+	var was: float = c["v"]
+	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 * float(own["push"]) if c["v"] < top else 7.0)), safe)
+	c["rub"] = clampf(((was - c["v"]) / delta - 6.4) / 5.0, 0.0, 1.0) if was > 3.0 and top > 0.0 else 0.0  # Hard on the brakes: the tyres rub.
+	_steer_aside(c, delta, length)
 	c["s"] += c["v"] * delta
 	if c["bus"] and c["curve"] == null:
 		_serve_stop(c)
@@ -334,8 +368,12 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 	var turning: Array = on_curve.get(c["b"], [])
 	if c["curve"] == null:
 		for o: Dictionary in on_lane.get([c["a"], c["b"]], []):
-			if o["curve"] == null and o["s"] > c["s"]:
+			if o["curve"] == null and o["s"] > c["s"] and absf(o["aside"] - c["aside"]) < 1.9 and not is_same(o, c["passing"].get("of")):
 				free = minf(free, o["s"] - o["half"] - front - 1.8)
+		for o: Dictionary in on_lane.get([c["b"], c["a"]], []):  # Somebody who overtakes comes the other way.
+			var gap: float = length - o["s"] - o["half"] - front - 2.5
+			if gap > -4.0 and absf(o["aside"] + c["aside"] + _between(c)) < 1.7:
+				free = minf(free, maxf(gap, 0.0) * 0.5)
 		for o: Dictionary in turning:
 			if o["curve"] != null and o["a"] == c["a"]:
 				free = minf(free, length - front + maxf(o["s"] - o["half"], 0.0) - 1.8)
@@ -378,6 +416,8 @@ func _turn(a: Vector2i, b: Vector2i, c: Vector2i) -> Curve3D:
 	return curve
 
 func _put(c: Dictionary) -> void:
+	if c.has("chase"):
+		return
 	var node: Node3D = c["node"]
 	if c["curve"] == null:
 		var d := Roads.heading(c["a"], c["b"], c["s"])
@@ -389,10 +429,124 @@ func _put(c: Dictionary) -> void:
 		node.position = curve.sample_baked(c["s"])
 		var to := curve.sample_baked(minf(c["s"] + 0.6, length)) - curve.sample_baked(maxf(c["s"] - 0.6, 0.0))
 		node.rotation.y = atan2(to.x, to.z)
+	if absf(c["aside"]) > 0.001:
+		node.position += Roads.right_of(node.basis.z) * c["aside"]
+		node.rotation.y -= atan2(c["drift"], maxf(c["v"], 2.0))
 	node.position.y = 0.02
 	if c.has("knock"):  # Pushed out of its lane by a blow.
 		node.position += c["knock"][0]
 		node.rotation.y += c["knock"][1]
+
+## Metres from this lane to the one that comes the other way.
+func _between(c: Dictionary) -> float:
+	if not c.has("between") or c["between"][0] != c["a"] or c["between"][1] != c["b"]:
+		var middle := Roads.length(c["a"], c["b"]) / 2.0
+		c["between"] = [c["a"], c["b"], Roads.lane(c["a"], c["b"], middle).distance_to(Roads.lane(c["b"], c["a"], Roads.length(c["b"], c["a"]) - middle))]
+	return c["between"][2]
+
+## A few times a second: is somebody fast behind me, and can I get round who is in front?
+func _think(c: Dictionary, delta: float, length: float, people: Array) -> void:
+	c["think"] -= delta
+	if c["think"] > 0.0:
+		return
+	c["think"] = rng.randf_range(0.25, 0.4)
+	c["side_goal"] = 0.0
+	c["yield"] = 1.0
+	if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c["curve"] != null:
+		c["passing"] = {}
+		return
+	var left: float = length - c["s"] - c["half"]
+	var node: Node3D = c["node"]
+	var pass_of: Dictionary = c["passing"]
+	if not pass_of.is_empty():
+		var beside: float = pass_of["at"].call()
+		if beside < -c["half"] - 3.4 or beside > 40.0 or (beside > c["half"] + 5.0 and left < 12.0):
+			c["passing"] = {}  # Past it, or given up in time: back into the lane.
+		else:
+			c["side_goal"] = -_between(c)
+		return
+	if left < 10.0:
+		return
+	# The player comes up fast from behind: over to the kerb, and slower, until they are past.
+	var other := player.get_parent().get("rides") as Node if player else null
+	var fast: CharacterBody3D = other.car if other and other.mode == "drive" else null
+	if fast:
+		var to := fast.global_position - node.global_position
+		var back := -to.dot(node.basis.z)
+		if back > -c["half"] - 3.0 and back < 24.0 and absf(to.dot(node.basis.x)) < 5.0 and fast.basis.z.dot(node.basis.z) > 0.7 and fast.speed > maxf(c["v"], 2.0) + 0.5 and c["habit"]["bold"] < 1.05:
+			c["side_goal"] = clampf(Roads.half(c["a"], c["b"]) - _between(c) / 2.0 - c["wide"] - 0.3, 0.0, 1.1)
+			c["yield"] = 0.7
+			return
+	# Who is in front, and how fast?
+	var ahead := INF
+	var pace := 0.0
+	var half := 2.2
+	var at := Callable()
+	var of: Dictionary = {}
+	for o: Dictionary in on_lane.get([c["a"], c["b"]], []):
+		if o["s"] > c["s"] and o["s"] - c["s"] < ahead and absf(o["aside"]) < 1.5:
+			ahead = o["s"] - c["s"]
+			of = o
+	if not of.is_empty():
+		pace = of["v"]
+		half = of["half"]
+		var a: Vector2i = c["a"]
+		var b: Vector2i = c["b"]
+		at = func() -> float: return of["s"] - c["s"] if of["a"] == a and of["b"] == b and of["curve"] == null else -99.0
+	if fast and absf(fast.speed) < 6.0:
+		var to := fast.global_position - node.global_position
+		var f := to.dot(node.basis.z)
+		if f > 0.0 and f < ahead and absf(to.dot(node.basis.x)) < 1.6:
+			ahead = f
+			pace = maxf(fast.speed, 0.0)
+			of = {}
+			half = float(fast.spec["half"])
+			at = func() -> float: return (fast.global_position - node.global_position).dot(node.basis.z) if is_instance_valid(fast) else -99.0
+	if ahead > 16.0 + half or pace > SPEED * 0.72:
+		return
+	var stands := pace < 0.5
+	if stands and not of.is_empty() and float(of["dwell"]) < 1.5 and not of.has("ruined"):
+		return  # Only waits for a light.
+	c["patience"] = float(c.get("patience", 0.0)) + 0.33
+	if float(c["patience"]) < (1.5 if stands else 5.0 - 3.0 * float(c["habit"]["bold"])):
+		return
+	var speed := SPEED * 1.1
+	# Metres and seconds until it is back in its lane, and how much of the other side must be free for that long.
+	var road: float = (ahead + half + c["half"] + 4.0) * speed / maxf(speed - pace, 1.0)
+	if left < road + 2.0:
+		return
+	var need := road / speed + (1.6 if stands else 0.5)
+	var clear: float = need * (speed + SPEED) + 8.0
+	for o: Dictionary in on_lane.get([c["b"], c["a"]], []):
+		var gap: float = length - o["s"] - c["s"]
+		if gap > -10.0 and gap < clear:
+			return
+	for o: Dictionary in on_curve.get(c["b"], []):
+		if o["next"] == c["a"] and left < clear:
+			return
+	var way := node.basis.z
+	var over := -Roads.right_of(way) * _between(c)
+	for o: Array in people:  # Nobody on foot and no angry driver on that side.
+		var to: Vector3 = o[0] - node.position
+		if to.dot(way) > -4.0 and to.dot(way) < clear * 0.7 and absf((to - over).dot(node.basis.x)) < c["wide"] + 1.2 + o[1] * 0.5:
+			return
+	c["patience"] = 0.0
+	c["passing"] = {"at": at, "of": of if not of.is_empty() else null, "player": of.is_empty(), "slow": stands}
+	c["side_goal"] = -_between(c)
+
+## Moves over inside the lane or out of it, never sideways on the spot.
+func _steer_aside(c: Dictionary, delta: float, length: float) -> void:
+	var goal: float = c["side_goal"]
+	if c["curve"] == null and absf(goal) < 0.01 and float(c["habit"]["sway"]) > 0.0:  # Nobody drives along a ruler.
+		var on: float = c["s"] * 0.09 + float(c["habit"]["wave"])
+		goal = float(c["habit"]["sway"]) * (sin(on) + 0.5 * sin(on * 2.3)) * clampf((length - c["s"] - 4.0) / 10.0, 0.0, 1.0)
+	elif c["curve"] != null:
+		goal = 0.0
+	var side := clampf((goal - c["aside"]) * 1.6, -1.0, 1.0) * minf(2.6, c["v"] * 0.5)
+	c["drift"] = move_toward(c["drift"], side, delta * 6.0)
+	if absf(c["drift"]) > c["v"] * 0.55:
+		c["drift"] = clampf(c["drift"], -c["v"] * 0.55, c["v"] * 0.55)
+	c["aside"] += c["drift"] * delta
 
 func _serve_stop(c: Dictionary) -> void:
 	for s: Dictionary in Streets.STOPS:

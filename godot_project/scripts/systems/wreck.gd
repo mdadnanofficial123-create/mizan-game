@@ -109,16 +109,7 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 		return
 	var weights: Dictionary = game.city.breakage.WEIGHT
 	var share := clampf(sqrt(float(weights.get(c.spec["model"], 1300.0)) / float(weights.get(kind, 1300.0))), 0.35, 1.5)
-	if not others.has(node):
-		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0}
-	var o: Dictionary = others[node]
-	o["dents"] = minf(100.0, float(o["dents"]) + force * 4.0 * share)
-	var at := node.to_local(c.hit_at)
-	var deep := minf(force * 0.028 * share, 0.34)
-	(o["marks"] as Array).append([at.x, at.y, at.z, deep])
-	if (o["marks"] as Array).size() > 14:
-		(o["marks"] as Array).pop_front()
-	_press(node, node, at, deep)
+	var o := dent(node, car, node.to_local(c.hit_at), force * share, kind)
 	# It is shoved the way the blow went, and turned when it was hit off its middle.
 	var way := (node.global_position - c.global_position) * Vector3(1, 0, 1)
 	way = way.normalized() * minf(force * 0.07, 0.9) * share
@@ -130,10 +121,26 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 	else:
 		o["push"] = ((o["push"] as Vector3) + way).limit_length(1.6)
 		o["twist"] = clampf(float(o["twist"]) + turn, -0.4, 0.4)
+		car["shove"] = 1.0 if force > 4.0 else 0.0  # Shoved over the road on wheels that do not turn.
 		car["v"] = 0.0
-		car["dwell"] = maxf(float(car["dwell"]), 8.0 + force)
+		game.city.nerve.struck(car, force)
 	if force > 6.0:
 		game.city.law.offence("crash")
+
+## A blow against a vehicle that is not the player's. Gives what is known of it.
+func dent(node: Node3D, car: Dictionary, at: Vector3, force: float, kind := "") -> Dictionary:
+	if not others.has(node):
+		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind if kind != "" else car["kind"]].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0}
+	var o: Dictionary = others[node]
+	o["dents"] = minf(100.0, float(o["dents"]) + force * 4.0)
+	var deep := minf(force * 0.028, 0.34)
+	(o["marks"] as Array).append([at.x, at.y, at.z, deep])
+	if (o["marks"] as Array).size() > 14:
+		(o["marks"] as Array).pop_front()
+	_press(node, node, at, deep)
+	if float(o["dents"]) > 78.0 and not car.is_empty():
+		car["ruined"] = true  # It still rolls, but only just.
+	return o
 
 ## What the others show: they stand crooked after the blow, straighten when they drive on, and smoke when it was bad.
 func _mind_others(delta: float) -> void:

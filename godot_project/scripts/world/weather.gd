@@ -88,4 +88,5 @@ func _process(delta: float) -> void:
 	if game.crowd:
 		game.crowd.rain = nature.rain
 	game.sound.wet = nature.wet
+	game.rides.marks.wet = nature.wet
 	game.sound.weather(nature.rain, nature.wind.y)

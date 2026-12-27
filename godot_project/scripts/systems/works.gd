@@ -44,7 +44,7 @@ func food_bank() -> void:
 		game.hud.show_toast("The food bank opens at 8.")
 		return
 	var food: Array = game.city.bag.list().filter(func(s: Array) -> bool: return game.city.bag.items[s[0]]["kind"] == "food" and not game.city.bag.spoiled(s))
-	var poor := float(GameState.city["food"]) < 40.0 and GameState.coins < 8
+	var poor: bool = GameState.coins < 8
 	var rows := [{"text": "Pack boxes for an hour", "note": "Twenty families wait for theirs", "off": "" if _can("packing") else "You have done your part today"},
 		{"text": "Give food from your bag", "off": "" if food.size() > 0 else "You have no good food with you"},
 		{"text": "Take a box home", "note": "For anybody who needs it", "off": "" if poor else "Leave it for someone who needs it more today"}]
@@ -83,7 +83,7 @@ func hospital() -> void:
 	var rows := [{"text": "Give blood", "note": "Half an hour, and an apple afterwards", "off": "" if _can("blood", 14) else "Your body needs %d more days" % (14 - GameState.day + int(GameState.city["works"]["blood"]))}, {"text": "Ask who has no visitors"}]
 	var i: int = await game.sheet.open("City Hospital", "\"Visiting hours are always, if you are quiet.\"", rows)
 	if i == 0:
-		if float(GameState.city["energy"]) < 35.0 or float(GameState.city["food"]) < 25.0:
+		if game.city.body.stamina < 0.35 or game.city.body.health < 40.0:
 			game.hud.show_toast("\"Eat and sleep first,\" says the nurse. \"I would like you to walk out of here.\"")
 			return
 		_once("blood", 14)
@@ -91,7 +91,6 @@ func hospital() -> void:
 		PrayerClock.advance(0.5)
 		await game.hud.fade_to(0.0)
 		game.city.needs.add("energy", -18.0)
-		game.city.needs.add("water", -15.0)
 		game.city.bag.add("apple")
 		GameState.deed("people", "gave_blood", "Gave blood", 9.0, {"barakah": 4.0})
 		game.city.director._later({"days": 2, "from": "City Hospital", "text": "Your blood was used last night. We may not say for whom. She is awake, and has asked for ice cream."})
@@ -112,17 +111,17 @@ func clinic() -> void:
 	elif i == 1:
 		GameState.spend(4)
 		var c: Dictionary = GameState.city
-		var word := "Sleep. That is not advice, it is an order." if float(c["energy"]) < 40.0 else ("When did you last eat something with a colour?" if float(c["food"]) < 40.0 else ("Your shoulders are up at your ears. Let something go this week." if float(c["stress"]) > 55.0 else "You are well. Say alhamdulillah, and leave my chair to someone else."))
+		var word := "Eat well and sleep. That is not advice, it is an order." if game.city.body.health < 60.0 else ("Your shoulders are up at your ears. Let something go this week." if float(c["stress"]) > 55.0 else "You are well. Say alhamdulillah, and leave my chair to someone else.")
 		game.city.needs.add("stress", -8.0)
 		await game.popup.ask("The nurse", "\"%s\"" % word, ["Thank her"])
 
 func visit() -> void:
 	var gifts: Array = ["flowers", "book", "apple", "orange", "dates", "juice"].filter(func(id: String) -> bool: return game.city.bag.has(id))
-	var texts := ["Only sit, and listen", "Read to him from the Qur'an", "Make dua for him"]
+	var texts := ["Only listen", "Read Qur'an to him", "Make dua for him"]
 	for id: String in gifts:
 		texts.append("Give him the %s" % game.city.bag.name_of(id).to_lower())
 	texts.append("Let him rest")
-	var i: int = await game.popup.ask("Hajj Yunus, a patient", "\"Sit, sit. The chair is new. Nobody has used it yet.\"", texts.slice(0, 6) if texts.size() > 6 else texts)
+	var i: int = await game.popup.ask("Hajj Yunus, a patient", "\"Sit, sit. The chair is new. Nobody has used it yet.\"", texts.slice(0, 6) if texts.size() > 6 else texts, game.popup.LAST)
 	if i == texts.size() - 1:
 		return
 	var first := _once("visit")

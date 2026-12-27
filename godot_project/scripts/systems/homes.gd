@@ -64,11 +64,11 @@ func knock(id: String) -> void:
 		var why := "Nothing moves inside." if not late() else "It is late. A light goes on, and off again."
 		if n and GameState.trust(game.actions.id_of(n)) <= -35.0:
 			why = "A curtain moves. Nobody comes to the door."
-		var rows := ["Say salam and knock again", "Go back. You asked, and that is enough", "Force the door"]
+		var rows := ["Say salam again", "Go back", "Force the door"]
 		if count >= 3:
 			rows.remove_at(0)
 			why += " Three times is what we were taught. Then you go back."
-		var i: int = await game.popup.ask(title, why, rows)
+		var i: int = await game.popup.ask(title, why, rows, 1 if count < 3 else 0)
 		var what: String = rows[i]
 		if what.begins_with("Say"):
 			if late():
@@ -84,22 +84,22 @@ func knock(id: String) -> void:
 	var who: String = game.actions.name_of(n)
 	var key: String = game.actions.id_of(n)
 	var gifts: Array = ["date_cake", "dates", "flowers", "fresh_bread", "honey", "pastry"].filter(func(g: String) -> bool: return game.city.bag.has(g))
-	var rows := ["Ask how they are, and go on"]
+	var rows := ["Ask how they are"]
 	if may_enter(n):
-		rows.push_front("Come in, if they have time")
+		rows.push_front("Come in")
 	if gifts.size() > 0:
 		rows.append("Give the %s you brought" % game.city.bag.name_of(gifts[0]).to_lower())
-	rows.append("Excuse yourself. Wrong door")
+	rows.append("Wrong door, sorry")
 	game.world.doors[id].toggle()
 	await game.actions.wait(0.5)
 	var words := "\"Wa alaykum as-salam! Come in, come in.\"" if may_enter(n) else "\"Wa alaykum as-salam. The others are out, so I cannot ask you in. How are your people?\""
-	var pick: String = rows[await game.popup.ask(who, words, rows)]
+	var pick: String = rows[await game.popup.ask(who, words, rows, game.popup.LAST)]
 	if pick.begins_with("Give"):
 		game.city.bag.take(gifts[0])
 		p.act("give")
 		GameState.deed("people", "gift_home", "Brought something to a neighbour's door", 3.0)
 		GameState.change_trust(key, 9.0)
-		await game.popup.ask(who, "\"You should not have. No, really. Wait, take this with you, the plate must not go back empty.\"", ["May Allah put blessing in your house"])
+		await game.popup.ask(who, "\"You should not have. No, really. Wait, take this with you, the plate must not go back empty.\"", ["Barakallahu feekum"])
 		if may_enter(n):
 			pick = "Come in"
 	if pick.begins_with("Come"):
@@ -128,7 +128,7 @@ func serve(id: String) -> void:
 	if line.contains("%s"):
 		line = line % str(game.world.homes[id]["family"])
 	n.play("talk")
-	var i: int = await game.popup.ask(who, line, ["Listen, and tell something of your own", "Ask what the street is saying", "Thank them and do not stay too long"])
+	var i: int = await game.popup.ask(who, line, ["Chat for a while", "Ask for news", "Thank them and go"], game.popup.LAST)
 	match i:
 		0:
 			GameState.change_trust(key, 7.0)
@@ -157,7 +157,7 @@ func force(id: String) -> void:
 	GameState.change_trust(game.actions.id_of(host(id)), -45.0)
 
 func _drawer(id: String) -> void:
-	var i: int = await game.popup.ask("The top drawer", "An envelope with 35 coins. On it, in careful writing: \"For Umrah, in sha' Allah.\"", ["Put it back and leave", "Take it"])
+	var i: int = await game.popup.ask("The top drawer", "An envelope with 35 coins. On it, in careful writing: \"For Umrah, in sha' Allah.\"", ["Put it back", "Take it"], 0)
 	if i == 0:
 		return
 	game.player.act("pick_up")
@@ -209,7 +209,7 @@ func _intruder(id: String) -> void:
 		return
 	seen["caught_" + id] = GameState.day
 	game._guard(func() -> void:
-		var i: int = await game.popup.ask(game.actions.name_of(n), "\"Who let you in? This is my home. My children sleep here!\"", ["I am sorry. I am going", "Say nothing"])
+		var i: int = await game.popup.ask(game.actions.name_of(n), "\"Who let you in? This is my home. My children sleep here!\"", ["Say sorry and go", "Say nothing"], game.popup.LAST)
 		if i == 1:
 			game.city.law.offence("break_in", true)
 			GameState.change_trust(game.actions.id_of(n), -15.0)

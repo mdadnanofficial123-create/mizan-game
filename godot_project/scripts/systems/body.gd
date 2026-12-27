@@ -1,6 +1,6 @@
 extends Node
-## Health and stamina. Running, climbing out of trouble and fighting cost breath, and breath comes back.
-## Wounds heal with food, water and rest. At nothing you faint, and wake up in the hospital. A single great blow, a blast
+## Health and stamina, the two bars. Running, jumping and fighting cost breath, and breath comes back. With none left you
+## walk, until a fifth is back. Rest makes it last longer. Food and drink heal at once, time and a seat slowly. At nothing you faint, and wake up in the hospital. A single great blow, a blast
 ## or drowning ends the life (peril.gd).
 ## Running on wet ground can end on your back.
 
@@ -40,7 +40,7 @@ func spend(share: float) -> bool:
 func hurt(amount: float, why := "") -> void:
 	if not GameState.explore or fainting or amount <= 0.0:
 		return
-	amount *= 0.6 if int(GameState.city.get("ease", 0)) > 0 else 1.0
+	amount *= [1.0, 0.6, 0.35][clampi(int(GameState.city.get("ease", 0)), 0, 2)]
 	amount *= game.city.physique.felt()
 	health -= amount
 	flash = 1.0
@@ -81,34 +81,29 @@ func _physics_process(delta: float) -> void:
 	if not GameState.explore:
 		return
 	var p: CharacterBody3D = game.player
-	var c := GameState.city
 	var moving := Vector2(p.velocity.x, p.velocity.z).length()
 	var fit: float = (1.0 + 0.12 * GameState.skill("fitness")) / game.city.physique.breath()
-	var running: bool = p.ride == null and p.is_on_floor() and moving > p.walk_speed * 1.25 and not p.frozen
+	var rested: bool = game.city.needs.rested() > 0.0
+	fit *= 1.5 if rested else 1.0
+	var running: bool = p.sprint and moving > 0.8 and not p.frozen
 	rest_for = maxf(0.0, rest_for - delta)
-	var most: float = game.city.physique.breath_most()
-	stamina = move_toward(stamina, most, delta * 0.1) if stamina > most else stamina
 	if running:
-		stamina = maxf(0.0, stamina - delta / (15.0 * fit))
+		stamina = maxf(0.0, stamina - delta / (14.0 * fit) * (1.5 if game.city.bag.weight() > game.city.bag.most() else 1.0))
 		rest_for = 0.5
 		GameState.practise("fitness", delta * 0.02)
 	elif p.swimming and moving > 1.7 or p.ride and moving > 6.0:
 		stamina = maxf(0.0, stamina - delta / (26.0 * fit))
 		rest_for = 0.4
 	elif rest_for <= 0.0:
-		var body := clampf((float(c.get("energy", 50)) + float(c.get("water", 50))) / 110.0, 0.35, 1.0)
-		stamina = minf(most, stamina + delta / (9.0 if moving < 0.3 else 15.0) * body * (1.4 if not p.seat.is_empty() else 1.0))
+		stamina = minf(1.0, stamina + delta / (8.0 if moving < 0.3 else 12.0) * (1.4 if rested or not p.seat.is_empty() else 1.0))
 	if stamina <= 0.0 and not p.winded and game.sport.phase == "":
 		p.winded = true
 		game.sound.play("breath")
-	elif p.winded and stamina > 0.3 * most and game.sport.phase == "":
+	elif p.winded and stamina > 0.2 and game.sport.phase == "":
 		p.winded = false
-	# Wounds close slowly, faster in a body that is fed and rested.
+	# Wounds close slowly, and faster on a seat.
 	var hours := delta / PrayerClock.seconds_per_hour * PrayerClock.pace if PrayerClock.running else 0.0
-	if float(c.get("food", 50)) > 20.0 and float(c.get("water", 50)) > 20.0:
-		health += hours * (5.0 if p.seat.is_empty() else 11.0)
-	elif float(c.get("food", 50)) <= 0.5 or float(c.get("water", 50)) <= 0.5:
-		health = maxf(8.0, health - hours * 6.0)
+	health += hours * (5.0 if p.seat.is_empty() else 11.0)
 	p.limp = health < 25.0
 	flash = maxf(0.0, flash - delta * 1.6)
 	_wet_ground(delta, running, moving)

@@ -303,7 +303,7 @@ func _together(id: String, n: Node3D) -> void:
 			_reward("comfort", n, "Comforted " + who, 2.0)
 		"give":
 			var most := mini(5, GameState.coins)
-			var pick: int = await game.popup.ask("Give to " + who, "You have %d coins." % GameState.coins, ["Give 1 coin", "Give %d coins" % most, "Keep them"] if most > 1 else ["Give 1 coin", "Keep it"])
+			var pick: int = await game.popup.ask("Give to " + who, "You have %d coins." % GameState.coins, ["Give 1 coin", "Give %d coins" % most, "Keep them"] if most > 1 else ["Give 1 coin", "Keep it"], game.popup.LAST)
 			var amount: int = [1, most, 0][pick] if most > 1 else [1, 0][pick]
 			if amount > 0:
 				p.act("give")

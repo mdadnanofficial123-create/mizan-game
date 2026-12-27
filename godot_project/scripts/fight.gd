@@ -305,7 +305,13 @@ func _wrong(n: Node3D, kind: String) -> void:
 	if n.has_meta("dying") or n.has_meta("dead"):
 		return
 	var fights: bool = age == "adult" and not young() and not n.has_meta("down") and not (id in game.actions.FAMILY)
-	if fights and (kind == "strike" or GameState.wrongs(id).size() > 1):
+	var how: String = game.city.nerve.of(n) if GameState.explore and not n.has_meta("post") and age != "child" and not (id in game.actions.FAMILY) else "fight"
+	if how != "fight" and not n.has_meta("down") and (kind == "strike" or GameState.wrongs(id).size() > 1):
+		n.busy = true
+		await game.actions.wait(0.45)  # The shock of it.
+		if is_instance_valid(n) and n != foe:
+			game.city.nerve.run(n, how == "call")
+	elif fights and (kind == "strike" or GameState.wrongs(id).size() > 1):
 		_engage(n, false, 3)
 	elif not n.has_meta("down"):
 		n.busy = true
@@ -321,7 +327,7 @@ func sorry(n: Node3D) -> bool:
 		return false
 	var who: String = game.actions.name_of(n)
 	n.busy = true
-	var pick: int = await game.popup.ask(who, "\"I have not forgotten what you did to me.\"", ["Admit it was wrong and ask to be forgiven", "Say nothing and go"])
+	var pick: int = await game.popup.ask(who, "\"I have not forgotten what you did to me.\"", ["Ask to be forgiven", "Say nothing"], game.popup.LAST)
 	if pick == 0:
 		game.player.act("greet")
 		var times: int = GameState.memory.filter(func(m: Dictionary) -> bool: return m["id"] == "harm" and id in m["who"]).size()
@@ -626,7 +632,7 @@ func _step_in() -> void:
 	var him := "her" if game.actions.female(weak) else "him"
 	var small := young()
 	var pick: int = await game.popup.ask(game.actions.name_of(bad), "%s is pushing %s about." % [game.actions.name_of(bad).get_slice(",", 0), game.actions.name_of(weak).get_slice(",", 0)],
-		["Stand beside %s and say: stop, that is enough" % him, "Fetch a grown-up" if small else "Speak calmly to both", "Step between them", "Walk past"])
+		["Stand up for %s" % him, "Fetch a grown-up" if small else "Calm them both", "Step between them", "Walk past"], game.popup.LAST)
 	if trouble.is_empty():
 		return
 	match pick:

@@ -166,6 +166,28 @@ static func choice(b: Button) -> void:
 		s.border_color = BRASS
 		b.add_theme_stylebox_override(st[0], s)
 
+## One short answer among others in a row.
+static func pill(b: Button) -> void:
+	for st: Array in [["normal", Color("0d1216"), 0.72, 0], ["hover", BRASS, 0.32, 1], ["pressed", BRASS, 0.5, 1], ["focus", BRASS, 0.3, 1]]:
+		var s := panel(st[2], 0, st[1])
+		s.set_corner_radius_all(7)
+		s.set_border_width_all(st[3])
+		s.border_color = BRASS
+		b.add_theme_stylebox_override(st[0], s)
+
+## A key of the keyboard.
+static func cap(key: String) -> PanelContainer:
+	var box := PanelContainer.new()
+	var s := panel(0.92, 0, CREAM)
+	s.set_corner_radius_all(4)
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	box.add_theme_stylebox_override("panel", s)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(label(key, 12, INK))
+	return box
+
 static func title(text: String, size := 30) -> Label:
 	var l := label(text, size, CREAM, true)
 	l.add_theme_font_override("font", serif())

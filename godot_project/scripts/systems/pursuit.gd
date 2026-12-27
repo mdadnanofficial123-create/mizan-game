@@ -201,7 +201,7 @@ func caught() -> void:
 	var thing: String = game.city.bag.name_of(item).to_lower() if item != "" else "the money"
 	var cost := maxi(2, coins * 2)
 	var words := ("A hand closes around your arm." if near_kin else "The way is blocked, and there is nowhere to go.") + " \"Give it back.\" They are out of breath, and so are you. You have %s." % thing
-	var i: int = await game.popup.ask(game.actions.name_of(n), words, ["Give it back and ask to be forgiven", "Pay %d coins, twice what it is worth" % cost, "Tear yourself loose" if near_kin else "Push past and run on", "Raise your fists"])
+	var i: int = await game.popup.ask(game.actions.name_of(n), words, ["Give it back", "Pay %d coins" % cost, "Break free" if near_kin else "Push past", "Fight"])
 	p.set_frozen(false)
 	if is_instance_valid(n):
 		game.Postures.release(n.model)

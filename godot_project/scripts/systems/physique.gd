@@ -1,5 +1,5 @@
 extends Node
-## Fat and muscle. Food, water and movement change them over days, the body shows it, and it changes what you can do.
+## Fat and muscle. Food and movement change them over days, the body shows it, and it changes what you can do.
 ## Both run from 0 to 100. At 35 the body looks as it was made. Being heavy or thin is never called good or bad.
 
 const Rig := preload("res://scripts/world/rig.gd")
@@ -31,12 +31,12 @@ func weight() -> float:
 	var s := shape()
 	return h * h * 22.5 * (1.0 + s.x * (0.34 if s.x > 0.0 else 0.2) + s.y * 0.12)
 
-## A body builds muscle from food and water. Without them hard work does little.
+## A body builds muscle from hard work, and twice as much of it when there is food to build with.
 func work(points: float) -> void:
 	if not GameState.explore:
 		return
 	var c := GameState.city
-	var fed := 1.0 if float(c.get("food", 50)) > 30.0 and float(c.get("water", 50)) > 25.0 else 0.3
+	var fed := 1.0 if float(c.get("food", 50)) > 30.0 else 0.5
 	muscle += points * fed * (1.0 - muscle / 115.0)
 	fat -= points * 0.25 * clampf(fat / 40.0, 0.1, 1.5)
 	_show()
@@ -56,22 +56,16 @@ func pass_time(hours: float, asleep := false) -> void:
 		return
 	var c := GameState.city
 	var food := float(c.get("food", 50.0))
-	var r: float = game.city.needs.rate()
 	full = maxf(0.0, full - hours)
 	if food > 72.0 and not asleep:
-		fat += 0.35 * hours * r
+		fat += 0.35 * hours
 	elif food < 30.0:
-		fat -= (0.55 if food > 10.0 else 1.0) * hours * r * clampf(fat / 25.0, 0.1, 1.0)
-		if food < 12.0:
-			muscle -= 0.35 * hours * r
-	muscle -= 0.05 * hours * r * clampf((muscle - 20.0) / 20.0, 0.0, 1.5)
+		fat -= (0.55 if food > 10.0 else 1.0) * hours * clampf(fat / 25.0, 0.1, 1.0)
+	muscle -= 0.05 * hours * clampf((muscle - 20.0) / 20.0, 0.0, 1.5)
 
 ## How hard you hit, throw and hold, 1 for a body in order.
 func force() -> float:
-	var c := GameState.city
-	var k := 1.0 + 0.4 * shape().y
-	k *= lerpf(0.7, 1.0, clampf(float(c.get("energy", 50)) / 25.0, 0.0, 1.0))
-	return k * lerpf(0.75, 1.0, clampf(float(c.get("food", 50)) / 20.0, 0.0, 1.0))
+	return 1.0 + 0.4 * shape().y
 
 ## How much of a blow is felt.
 func felt() -> float:
@@ -86,10 +80,6 @@ func speed() -> float:
 func breath() -> float:
 	var s := shape()
 	return 1.0 + 0.55 * maxf(s.x, 0.0) - 0.22 * s.y
-
-## How much breath there can be at all. Tiredness takes the top away.
-func breath_most() -> float:
-	return lerpf(0.3, 1.0, clampf(float(GameState.city.get("energy", 100.0)) / 45.0, 0.0, 1.0))
 
 func words() -> String:
 	var s := shape()

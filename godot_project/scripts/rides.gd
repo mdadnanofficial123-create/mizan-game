@@ -174,7 +174,7 @@ func _choose_place(title: String, text: String, from: Dictionary) -> Dictionary:
 	if GameState.explore:
 		var i: int = await game.sheet.open(title, text, places.map(func(s: Dictionary) -> Dictionary: return {"text": s["name"], "note": "Line %d" % int(s.get("line", 2)) + ("" if from.is_empty() or s.get("line", 2) == from.get("line", 2) else ", change on the way")}))
 		return {} if i < 0 else places[i]
-	var pick: int = await game.popup.ask(title, text, places.map(func(s: Dictionary) -> String: return s["name"]) + ["Stay here"])
+	var pick: int = await game.popup.ask(title, text, places.map(func(s: Dictionary) -> String: return s["name"]) + ["Stay here"], game.popup.LAST)
 	return {} if pick >= places.size() else places[pick]
 
 func take_bus(id: String) -> void:
@@ -428,6 +428,7 @@ func _physics_process(delta: float) -> void:
 		game.hud.comment("The bicycle stays outside.")
 	if mode != "drive" and seat.is_empty() and game.world.get("edge") and Vector2(player.velocity.x, player.velocity.z).length() > 0.5:
 		game.world.edge.mind(game, player.global_position, Vector3(player.velocity.x, 0, player.velocity.z).normalized(), 3.0)
+	marks.of_traffic(traffic.cars, player.global_position, delta)
 	if not seat.is_empty():
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
@@ -447,8 +448,6 @@ func _physics_process(delta: float) -> void:
 		if player.model.visible:
 			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
 		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, 5.8 + absf(car.speed) * 0.12, minf(1.0, delta * 2.0))
-		if GameState.explore and game.hud.strain.nod:  # Asleep at the wheel for a second.
-			car.rotation.y += delta * 0.35 * clampf(car.speed / 8.0, 0.0, 1.0) * (1.0 if int(game.hud.strain.time) % 2 == 0 else -1.0)
 		if absf(car.speed) > 1.0:
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():

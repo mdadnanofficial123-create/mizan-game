@@ -39,9 +39,9 @@ var shove := Vector3.ZERO  # Pushed by someone, or stepping aside.
 var down := false
 var winded := false  # Out of breath in a race.
 var world: Node3D
-var pace := 1.0  # Slower when tired, hungry or carrying much.
+var pace := 1.0  # Slower with a heavy bag or a heavy body.
 var limp := false  # Badly hurt.
-var weary := false  # Too tired to run.
+var sprint := false  # Running in this very step. body.gd takes breath for it.
 var swimming := false
 var ladder := {}
 var stroke := 0.0
@@ -157,6 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		focus.call("use")
 
 func _physics_process(delta: float) -> void:
+	sprint = false
 	spring_arm.rotation = Vector3(pitch, yaw, 0)
 	# After a jump to another place nothing may glide across the city.
 	if global_position.distance_squared_to(was_at) > 6.0:
@@ -203,7 +204,9 @@ func _physics_process(delta: float) -> void:
 	if blocking:
 		move_dir *= 0.35
 	crouched = Input.is_action_pressed("crouch") and is_on_floor()
-	var speed := 1.3 if crouched else (run_speed if Input.is_action_pressed("run") and not winded and not weary and not limp else walk_speed) * pace * (0.62 if limp else 1.0)
+	sprint = Input.is_action_pressed("run") and not winded and not crouched and not blocking and move_dir.length() > 0.1 and is_on_floor()
+	var hurry := sprint or (Input.is_action_pressed("run") and not winded and not is_on_floor())
+	var speed := 1.3 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
 	# Weight: getting going takes a step, stopping a little less.
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
 	velocity.x = flat.x
@@ -411,7 +414,7 @@ func _swim(delta: float) -> bool:
 		return true
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var want := (Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var fast := Input.is_action_pressed("run") and not weary
+	var fast := Input.is_action_pressed("run") and not winded
 	var top := (2.4 if fast else 1.5) * (0.6 + 0.4 * pace)
 	velocity.x = move_toward(velocity.x, want.x * top, delta * 3.0)
 	velocity.z = move_toward(velocity.z, want.z * top, delta * 3.0)
@@ -512,7 +515,7 @@ func dismount() -> void:
 func _cycle(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var want := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)
-	var top := 9.0 if Input.is_action_pressed("run") else 6.0
+	var top := 9.0 if Input.is_action_pressed("run") and not winded else 5.5
 	var pushing := want.length() > 0.1
 	ride_speed = move_toward(ride_speed, top if pushing else 0.0, delta * (4.0 if pushing else 5.0))
 	var lean := 0.0

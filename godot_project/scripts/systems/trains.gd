@@ -281,7 +281,7 @@ func travel(from: Dictionary) -> void:
 	var paid := true
 	if GameState.coins < FARE or not GameState.spend(FARE):
 		paid = false
-		if await game.popup.ask("The machine", "You do not have %d coins." % FARE, ["Walk, then", "Get on without a ticket"]) == 0:
+		if await game.popup.ask("The machine", "You do not have %d coins." % FARE, ["Do not ride", "Ride without a ticket"], 0) == 0:
 			return
 	GameState.city["ticket"] = {"to": str(to["id"]), "paid": paid}
 	await _platform(from, to)
@@ -291,7 +291,7 @@ func _platform(from: Dictionary, to: Dictionary) -> void:
 	var t := here(from)
 	if t.is_empty():
 		called = ""
-		var pick: int = await game.popup.ask("Platform", "The next train comes in about %d seconds. Your ticket to %s stays good until you use it." % [int(due(from)), to["name"]], ["Sit down and wait", "Stand and watch it come in", "Give the ticket back"])
+		var pick: int = await game.popup.ask("Platform", "The next train comes in about %d seconds. Your ticket to %s stays good until you use it." % [int(due(from)), to["name"]], ["Sit and wait", "Stand and wait", "Return the ticket"], 1)
 		if pick == 2:
 			if ticket().get("paid", false):
 				GameState.coins += FARE

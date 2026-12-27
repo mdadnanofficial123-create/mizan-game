@@ -96,7 +96,7 @@ func hurt() -> bool:
 
 func care(where: String) -> void:
 	var cost := 6 if where == "hospital" else 4
-	var i: int = await game.popup.ask("A nurse", "\"Sit on the stool. This will sting, and then it will stop.\"", ["Sit down, %d coins" % cost if GameState.coins >= cost else "Sit down. You cannot pay today", "Not now"])
+	var i: int = await game.popup.ask("A nurse", "\"Sit on the stool. This will sting, and then it will stop.\"", ["Sit down, %d coins" % cost if GameState.coins >= cost else "Sit down. You cannot pay today", "Not now"], game.popup.LAST)
 	if i != 0:
 		return
 	GameState.spend(mini(cost, GameState.coins))
@@ -122,7 +122,7 @@ func patient(id: String) -> void:
 	if gifts.size() > 0:
 		texts.append("Leave the %s by the bed" % game.city.bag.name_of(gifts[0]).to_lower())
 	texts.append("Let them rest")
-	var i: int = await game.popup.ask("A patient", ["\"You are not family. Sit down, then. Family only asks about the food.\"", "\"Is it still sunny? They move the curtain for me, but it is not the same.\"", "\"They say another week. They said that last week.\""][absi(hash(id + str(GameState.day))) % 3], texts)
+	var i: int = await game.popup.ask("A patient", ["\"You are not family. Sit down, then. Family only asks about the food.\"", "\"Is it still sunny? They move the curtain for me, but it is not the same.\"", "\"They say another week. They said that last week.\""][absi(hash(id + str(GameState.day))) % 3], texts, game.popup.LAST)
 	if i < 0 or i == texts.size() - 1:
 		return
 	if i == 2:
@@ -138,7 +138,7 @@ func patient(id: String) -> void:
 # --- Police station ----------------------------------------------------------
 
 func prisoner() -> void:
-	var i: int = await game.popup.ask("A man in the cell", ["\"I took a bicycle. It was not even a good bicycle.\"", "\"I hit my brother. He is outside, waiting to take me home. That is the worst part.\"", "\"They asked where I was last night. I said: ashamed.\""][GameState.day % 3], ["Ask if he has eaten", "Tell him that the door of tawbah is not locked", "Say nothing, and move on"])
+	var i: int = await game.popup.ask("A man in the cell", ["\"I took a bicycle. It was not even a good bicycle.\"", "\"I hit my brother. He is outside, waiting to take me home. That is the worst part.\"", "\"They asked where I was last night. I said: ashamed.\""][GameState.day % 3], ["Have you eaten?", "Remind him of tawbah", "Move on"], game.popup.LAST)
 	if i == 0:
 		var food: Array = ["bread", "sandwich", "apple", "dates", "pastry"].filter(func(k: String) -> bool: return game.city.bag.has(k))
 		if food.is_empty():

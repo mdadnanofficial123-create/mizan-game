@@ -14,7 +14,11 @@ Phase 6A is being built: stealing, grappling and weapons are done. Police, court
 Every building of the city can now be entered.
 Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges,
 furniture and equipment in every room. All furniture that stands in a room now stops you.
-Next, in this order: voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
+Quick wins from the playtest (TASK_QUEUE.md), 27 December: 1 to 3 pushed (driving, planes, smoke and fire). 4 to 7 built: marks, smoke and drift for
+all vehicles, drivers with habits who drive on or ram after a hit, people who run, fight or call; questions that never stop the game, with
+short answers; health and stamina as the only bars; speed at the right, name and numbers only when they change. Next: 8 to 10.
+Not done of these: flames on traffic, witnesses who flee, real police, recorded diagonal running.
+After that: voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
 resting under trees, a bigger world with a natural edge and a drawn map, then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
 Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
 force, and an adhan recording.

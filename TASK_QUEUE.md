@@ -16,10 +16,10 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 2. Built, 27 December: plane controls and slowing down in the air (physics, point 6). Not built: landing gear that folds and flaps one can see, both need parts in Blender
    Built with it: no key hints and no small comments on the screen
 3. Built, 27 December: smoke and fire made in Blender
-4. All vehicles alike, better drifting, drivers and people who do not all react the same way ("After a hit")
-5. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
-6. Health and stamina only, and running that obeys the bar (same section, point 4). Look at diagonal running here too: if it is only a turning fault in the code, mend it now
-7. A cleaner screen and better looking talks (same section as 3, point 5)
+4. Built, 27 December: All vehicles alike, better drifting, drivers and people who do not all react the same way ("After a hit")
+5. Built, 27 December: The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
+6. Built, 27 December: Health and stamina only, and running that obeys the bar (same section, point 4). Look at diagonal running here too: if it is only a turning fault in the code, mend it now
+7. Built, 27 December: A cleaner screen and better looking talks (same section as 3, point 5)
 8. Grass and plants under wheels and feet (physics, point 4)
 9. Realistic road cracks
 10. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
@@ -55,6 +55,8 @@ The user said this while playing `2c8d053` or older: brake marks, exhaust and th
 2. Drifting: the back slides out under hand brake and power and can be held with steering; tyre smoke and curved marks with it.
 3. A driver who was hit waits a moment, then: most drive on and keep away from the player, some get out or sound the horn, a few chase and ram. Nobody stands in the road for good.
 4. People who are struck or see it differ by character: some run away, some call for help, some fight back. Children always run and are never hurt.
+
+Added by the user on 27 December: "while driving all npcs vehicles follow a very specific pattern, we should have a bit randomness not all drivers are very good, also when they see player car coming they should try to go to other lane give way, some time try to overtake, give it a real world type feel". Built: every driver has habits (speed, distance, how straight), gives way to the player from behind, and goes round slow or standing vehicles. Not built: flames on traffic vehicles (they smoke and limp), and witnesses who run away.
 
 ## The world never stops: questions, police, screen and one energy (added by the user on 27 December)
 

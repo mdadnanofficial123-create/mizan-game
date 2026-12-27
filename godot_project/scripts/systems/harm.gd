@@ -153,7 +153,7 @@ func save_them() -> void:
 	p.act("pick_up")
 	dying["left"] += 20.0
 	await game.actions.wait(0.8)
-	var i: int = await game.popup.ask(who, "Shallow breath, and eyes that look past you. There is not much time.", ["Call an ambulance and press on the wound", "Use the first-aid box" if kit else ("Do what you learned in the course" if skilled else "Try to remember what one does"), "Get up and leave"])
+	var i: int = await game.popup.ask(who, "Shallow breath, and eyes that look past you. There is not much time.", ["Call an ambulance", "First-aid box" if kit else ("Use your training" if skilled else "Try to help"), "Leave"], game.popup.LAST)
 	if dying.is_empty() or i == 2 or i < 0:
 		return
 	var good := 1.0 if i == 0 else (0.97 if kit and skilled else (0.8 if kit or skilled else 0.45))
@@ -261,7 +261,7 @@ func caught() -> void:
 		return
 	if game.rides.mode == "drive":
 		game.rides.car.speed = 0.0
-	var i: int = await game.popup.ask("Two police officers", "They stand where you wanted to go. \"%s is dead. You know why we are here.\"" % w["name"], ["Hold out your hands", "Run"])
+	var i: int = await game.popup.ask("Two police officers", "They stand where you wanted to go. \"%s is dead. You know why we are here.\"" % w["name"], ["Give yourself up", "Run"], game.popup.LAST)
 	if i == 1:
 		GameState.deed("people", "fled_justice", "Ran from justice", -8.0, {"choice": "ran"})
 		GameState.change_trust("police", -30.0)
@@ -285,7 +285,7 @@ func court(w: Dictionary) -> void:
 	var road: bool = w["how"] == "road"
 	var price := 180 if road else 320
 	var i: int = await game.popup.ask("The court", "The mother of %s sits across the room. She has brought a photograph. The judge says that the right is hers and her children's: justice, blood money, or pardon. He asks whether you have anything to say." % w["name"],
-		["\"I did it. I have no excuse. I ask you to forgive me.\"", "Offer the blood money: %d coins, and what you lack as a debt" % price, "\"I was not there.\""])
+		["Confess and ask forgiveness", "Offer blood money, %d coins" % price, "\"I was not there\""])
 	var days := 0
 	var text := ""
 	match i:
@@ -305,8 +305,8 @@ func court(w: Dictionary) -> void:
 			GameState.deed("people", "court", "Denied a killing before the family", -20.0, {"choice": "denied", "barakah": -10.0})
 			text = "Three people stand up, one after the other, and say what they saw. You do not look at the photograph."
 			_pay(price, w)
-	await game.popup.ask("The court", text + "\n\n%d days in prison." % days, ["Go with the officers"])
-	var how: int = await game.popup.ask("Prison", "A bed, a small window, and time.", ["Learn from the old man who teaches Qur'an here", "Work in the kitchen", "Turn your face to the wall"])
+	await game.popup.ask("The court", text + "\n\n%d days in prison." % days, ["Go with the officers"], game.popup.STAY)
+	var how: int = await game.popup.ask("Prison", "A bed, a small window, and time.", ["Learn Qur'an", "Work in the kitchen", "Do nothing"])
 	match how:
 		0:
 			GameState.practise("knowledge", 25.0)

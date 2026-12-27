@@ -35,7 +35,7 @@ func cook() -> void:
 		GameState.city["waste"] = int(GameState.city.get("waste", 0)) + 1
 		return
 	var plates := int(r["makes"]) + (1 if how > 0.85 else 0)
-	var pick: int = await game.popup.ask("In the kitchen", "%s, %d plates. %s" % [game.city.bag.name_of(r["id"]), plates, "It smells wonderful." if how > 0.7 else "It will do."], ["Eat with the family", "Take a plate to the neighbours", "Pack it all for later"])
+	var pick: int = await game.popup.ask("In the kitchen", "%s, %d plates. %s" % [game.city.bag.name_of(r["id"]), plates, "It smells wonderful." if how > 0.7 else "It will do."], ["Eat with the family", "Share with neighbours", "Pack it"], game.popup.LAST)
 	match pick:
 		0:
 			await game.city.bag.eat(r["id"])

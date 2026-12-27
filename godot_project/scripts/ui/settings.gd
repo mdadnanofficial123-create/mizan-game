@@ -231,7 +231,7 @@ func _game() -> void:
 	foot.text = "This page belongs to the life you are playing."
 	_choice("Prayers are shown", "All of them are always prayed", ["Every rak'ah", "Shorter view"], 1 if GameState.steps.get("short_salah", false) else 0, func(i: int) -> void: GameState.steps["short_salah"] = i == 1)
 	if game.city.on:
-		_choice("Hunger and tiredness", "How fast food, water and sleep run down", ["Normal", "Gentle", "Off"], int(GameState.city.get("ease", 0)), func(i: int) -> void: GameState.city["ease"] = i)
+		_choice("Blows and falls", "How much health they cost", ["Normal", "Less", "Little"], int(GameState.city.get("ease", 0)), func(i: int) -> void: GameState.city["ease"] = i)
 
 func _keys() -> void:
 	_value("look", func(x: float) -> String: return "%.1f" % x)

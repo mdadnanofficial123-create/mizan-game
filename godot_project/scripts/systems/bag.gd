@@ -60,9 +60,11 @@ func _note(s: Array) -> String:
 	if spoiled(s):
 		return "Spoiled"
 	var out: Array[String] = []
-	for k: Array in [["food", "food"], ["water", "water"], ["energy", "energy"]]:
-		if d.has(k[0]) and int(d[k[0]]) > 0:
-			out.append("+%d %s" % [int(d[k[0]]), k[1]])
+	var heals := roundi(float(d.get("food", 0)) * 0.4 + float(d.get("water", 0)) * 0.25)
+	if heals > 0:
+		out.append("+%d health" % heals)
+	if float(d.get("energy", 0)) > 0.0:
+		out.append("stamina boost")
 	if d.get("raw", false):
 		out.append("needs cooking")
 	if d.has("days"):
@@ -132,7 +134,6 @@ func _use(s: Array) -> bool:
 func eat(id: String) -> void:
 	await game.city.meals.have(id, items[id])
 	game.city.needs.eat(items[id], id)
-	game.city.body.heal(float(items[id].get("food", 0)) * 0.12 + float(items[id].get("water", 0)) * 0.06)
 	if not GameState.city.get("said_bismillah", false):
 		GameState.city["said_bismillah"] = true
 		game.hud.comment("Bismillah. You eat with your right hand, and slowly.")

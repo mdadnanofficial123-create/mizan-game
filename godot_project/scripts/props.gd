@@ -66,7 +66,7 @@ func use(p: Area3D) -> void:
 			if GameState.coins < int(d["price"]):
 				game.hud.show_toast(d["poor"])
 				return
-			if await game.popup.ask(d["title"], d["text"], [d["buy"], d["leave"]]) == 0:
+			if await game.popup.ask(d["title"], d["text"], [d["buy"], d["leave"]], game.popup.LAST) == 0:
 				GameState.record(d["title"], 0.0, 0.0, -int(d["price"]))
 				GameState.remember(p.place_id, "paid", true, ["shopkeeper"])
 				game.hud.show_toast(d["line"])

@@ -192,7 +192,7 @@ func desk() -> void:
 				game.city.phone.message("Aunt Salma", "A parcel! I cried before I had it open. Your cousin has already eaten the dates. May Allah keep you.")
 		3:
 			GameState.steps.get_or_add("used_today", {})["arrivals"] = true
-			var k: int = await game.popup.ask("An old traveller", "He holds a paper with an address in the Old Quarter, and a suitcase tied with string. Taxi drivers circle him.", ["Walk him to the train and explain the stops", "Pay his ticket too, 2 coins", "Point, and go on"])
+			var k: int = await game.popup.ask("An old traveller", "He holds a paper with an address in the Old Quarter, and a suitcase tied with string. Taxi drivers circle him.", ["Walk him to the train", "Pay his ticket, 2 coins", "Point the way"], game.popup.LAST)
 			if k == 2:
 				return
 			if k == 1 and not GameState.spend(2):

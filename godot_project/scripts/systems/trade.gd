@@ -96,7 +96,7 @@ func wrong_change(id: String, spent: int) -> void:
 	if rng.randf() < 0.6:
 		GameState.coins += extra
 		GameState.stats_changed.emit()
-		var pick: int = await game.popup.ask("In your hand", "Outside the door you count the change. There are %d coins too many." % extra, ["Go back and return them", "Keep them", "Put them in the charity box instead"])
+		var pick: int = await game.popup.ask("In your hand", "Outside the door you count the change. There are %d coins too many." % extra, ["Return them", "Keep them", "Give to charity"], 1)
 		match pick:
 			0:
 				GameState.spend(extra)
@@ -111,7 +111,7 @@ func wrong_change(id: String, spent: int) -> void:
 				GameState.deed("people", "wrong_change", "Gave away money that belonged to the shop", -1.0, {"choice": "given_away", "harmed": "shop_" + id, "who": ["shop_" + id]})
 				game.hud.comment("A good box, with money that was not yours to give.")
 	else:
-		var pick: int = await game.popup.ask("In your hand", "Outside the door you count the change. You are %d coins short." % extra, ["Go back and ask politely", "Let it go", "Go back and shout about it"])
+		var pick: int = await game.popup.ask("In your hand", "Outside the door you count the change. You are %d coins short." % extra, ["Ask politely", "Let it go", "Shout about it"], 1)
 		match pick:
 			0:
 				GameState.practise("calm", 2.0)
@@ -135,7 +135,7 @@ func _sell(id: String) -> void:
 		var item: String = stacks[i][0]
 		var pays := price(item, id, true)
 		if int(game.city.bag.items[item]["weight"]) >= 2 and rng.randf() < 0.2:
-			var pick: int = await game.popup.ask(s["keeper"], "\"Anything wrong with it?\" There is a crack on the underside. You saw it this morning.", ["Show it, and take a lower price", "\"Nothing at all.\""])
+			var pick: int = await game.popup.ask(s["keeper"], "\"Anything wrong with it?\" There is a crack on the underside. You saw it this morning.", ["Show the crack", "\"Nothing at all\""])
 			if pick == 0:
 				pays = maxi(1, int(pays * 0.7))
 				GameState.deed("people", "hidden_fault", "Showed a fault before selling", 5.0, {"choice": "honest", "barakah": 4.0, "who": ["shop_" + id]})
@@ -151,7 +151,7 @@ func _sell(id: String) -> void:
 
 func _haggle(id: String) -> void:
 	var s: Dictionary = shops[id]
-	var pick: int = await game.popup.ask(s["keeper"], "\"These prices are already for friends.\"", ["Smile, and ask what he can do for you", "Offer half, and start to walk away", "Say you saw it cheaper elsewhere, which is not true", "Leave it"])
+	var pick: int = await game.popup.ask(s["keeper"], "\"These prices are already for friends.\"", ["Ask for a better price", "Offer half", "Claim it is cheaper elsewhere", "Leave it"], game.popup.LAST)
 	var skill := GameState.skill("trade")
 	var luck := rng.randf() + skill * 0.08 + GameState.trust("shop_" + id) * 0.006
 	match pick:

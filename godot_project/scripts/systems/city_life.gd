@@ -5,7 +5,7 @@ extends Node
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "water": "water", "gusts": "gusts", "breakage": "breakage"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "water": "water", "gusts": "gusts", "breakage": "breakage"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -43,6 +43,7 @@ var body: Node
 var meals: Node
 var impact: Node
 var wreck: Node
+var nerve: Node
 var gym: Node
 var harm: Node
 var homes: Node
@@ -171,7 +172,6 @@ func bed() -> void:
 	if h == 1.0:
 		PrayerClock.advance(1.0)
 		needs.pass_time(1.0, true)
-		needs.add("energy", 6.0)
 		await game.hud.fade_to(0.0)
 		return
 	var slept := 24.0 - PrayerClock.hour + (PrayerClock.WAKE if h == 0.0 else h)
@@ -247,7 +247,7 @@ func make_right(key: String, who: String) -> bool:
 	if wrongs.is_empty() and GameState.trust(key) > -30.0:
 		return true
 	var cost := 6 + wrongs.size() * 5
-	var pick: int = await game.popup.ask(who, "He waits to see whether you have anything to say.", ["Admit it, and pay back %d coins" % cost, "Walk out"])
+	var pick: int = await game.popup.ask(who, "He waits to see whether you have anything to say.", ["Admit it, pay %d coins" % cost, "Walk out"], game.popup.LAST)
 	if pick != 0:
 		return false
 	if not GameState.spend(cost):

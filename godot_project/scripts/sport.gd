@@ -84,7 +84,7 @@ func wrestle() -> void:
 	var p: CharacterBody3D = game.player
 	var n := wrestler
 	var who: String = game.actions.name_of(n).get_slice(",", 0)
-	if await game.popup.ask("Friendly wrestling", "%s: \"No hitting, no hands on the face or neck, and we stop when either one says so. Agreed?\"" % who, ["Agreed, bismillah", "Not now"]) != 0:
+	if await game.popup.ask("Friendly wrestling", "%s: \"No hitting, no hands on the face or neck, and we stop when either one says so. Agreed?\"" % who, ["Agreed, bismillah", "Not now"], game.popup.LAST) != 0:
 		return
 	n.busy = true
 	p.set_frozen(true)
@@ -149,11 +149,11 @@ func wrestle() -> void:
 	await game.actions.wait(1.0)
 	var pick: int = 0
 	if lost:
-		pick = await game.popup.ask("You are down", "%s holds out a hand to you." % who, ["Take the hand and say well done", "Get up and walk off angry"])
+		pick = await game.popup.ask("You are down", "%s holds out a hand to you." % who, ["Take the hand", "Walk off angry"])
 		n.anim.play("help", 0.1)
 		p.act("rise")
 	else:
-		pick = await game.popup.ask("%s is down" % who, "A clean throw.", ["Hold out your hand and thank them for a good match", "Boast about it"])
+		pick = await game.popup.ask("%s is down" % who, "A clean throw.", ["Shake hands", "Boast about it"])
 		if pick == 0:
 			p.act("help")
 		n.anim.play("rise", 0.1)
@@ -190,7 +190,7 @@ func race() -> void:
 	var options := ["Run alone for time", "Not now"]
 	if with:
 		options.push_front("Race against " + who)
-	var pick: int = await game.popup.ask("The race", text, options)
+	var pick: int = await game.popup.ask("The race", text, options, game.popup.LAST)
 	if pick == options.size() - 1:
 		return
 	with = with and pick == 0

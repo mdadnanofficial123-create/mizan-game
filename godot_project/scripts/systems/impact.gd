@@ -193,7 +193,7 @@ func tend() -> void:
 	game.player.face(n.global_position)
 	game.player.act("pick_up")
 	await game.actions.wait(0.7)
-	var pick: int = await game.popup.ask(who, "%s lies on the road, awake and very pale. \"My leg. I cannot feel... stay, please stay.\"" % who, ["Call an ambulance and hold their hand until it comes", "Check breathing and stop them moving, as you learned" if skilled else "Pull them off the road at once", "Offer 40 coins to keep it between you", "Walk back to your vehicle"])
+	var pick: int = await game.popup.ask(who, "%s lies on the road, awake and very pale. \"My leg. I cannot feel... stay, please stay.\"" % who, ["Call an ambulance", "Use your training" if skilled else "Pull them off the road", "Offer 40 coins", "Walk away"], game.popup.LAST)
 	if pick == 3 or pick < 0:
 		case["left"] = minf(case["left"], 12.0)
 		return

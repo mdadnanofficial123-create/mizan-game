@@ -229,17 +229,17 @@ func _buy() -> void:
 	var o: Dictionary = all[i]
 	var price: int = o["price"]
 	if o["used"]:
-		var ways := ["Buy it", "Look under the bonnet first", "Leave it"]
-		var pick: int = await game.popup.ask("Rafiq", "\"One owner. A doctor. Drove it only on Fridays.\"", ways)
+		var ways := ["Buy it", "Look under the bonnet", "Leave it"]
+		var pick: int = await game.popup.ask("Rafiq", "\"One owner. A doctor. Drove it only on Fridays.\"", ways, game.popup.LAST)
 		if pick == 1:
 			PrayerClock.advance(0.2)
 			GameState.practise("mechanics", 2.0)
 			if o["fault"] and GameState.skill("mechanics") >= 1:
 				price = int(price * 0.7)
-				pick = await game.popup.ask("Rafiq", "The frame has been welded, badly. You put your finger on it. He sighs. \"%d, and we do not speak of the doctor.\"" % price, ["Buy it", "Leave it"])
+				pick = await game.popup.ask("Rafiq", "The frame has been welded, badly. You put your finger on it. He sighs. \"%d, and we do not speak of the doctor.\"" % price, ["Buy it", "Leave it"], game.popup.LAST)
 				pick = 0 if pick == 0 else 2
 			else:
-				pick = await game.popup.ask("Rafiq", "It looks like an engine. \"Satisfied?\"" if GameState.skill("mechanics") < 1 else "Clean, dry and honest. You nod.", ["Buy it", "Leave it"])
+				pick = await game.popup.ask("Rafiq", "It looks like an engine. \"Satisfied?\"" if GameState.skill("mechanics") < 1 else "Clean, dry and honest. You nod.", ["Buy it", "Leave it"], game.popup.LAST)
 				pick = 0 if pick == 0 else 2
 		if pick == 2:
 			return
@@ -264,7 +264,7 @@ func _sell() -> void:
 	var s: Dictionary = list[i]
 	var pays := worth(s)
 	if float(s["engine"]) < 60.0:
-		var pick: int = await game.popup.ask("Rafiq", "\"Runs well?\" The engine does not run well. You know the sound by heart.", ["Tell him about the engine", "\"Like a dream.\""])
+		var pick: int = await game.popup.ask("Rafiq", "\"Runs well?\" The engine does not run well. You know the sound by heart.", ["Tell the truth", "\"Like a dream\""])
 		if pick == 0:
 			GameState.deed("people", "car_fault", "Told a buyer about a fault", 6.0, {"choice": "honest", "barakah": 4.0, "who": ["at_dealer"]})
 			pays = int(pays * 0.85)
