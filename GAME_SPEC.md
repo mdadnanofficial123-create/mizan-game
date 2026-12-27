@@ -64,10 +64,12 @@ All paths are inside `godot_project/`.
 | Breaking lamps, poles, signs, traffic lights, fences and glass | `scripts/systems/breakage.gd`: `KINDS` holds how much energy each takes, `WEIGHT` the weight of vehicles. The city makes such a thing with `world.frail(kind, at, size, middle, build)`; `merge_since` remembers where it lies in the joined mesh, so that it can be taken out and put back. Mended out of sight after 3 minutes or by morning, never saved. Bot `breaks`; `tests/breaks.gd` (needs a window, `SHOT_DIR`) takes pictures. Glass is made with `world.pane(at, size, owner)`: a thrown thing breaks it by its weight, speed and how `hard` its material is; `owner` loses trust in who threw it. Nobody climbs in through a broken shop window. Bot `glass`, pictures `tests/glass.gd` |
 | Grappling, things as weapons, stealing | `scripts/systems/grapple.gd`, `arms.gd`, `theft.gd`, `scripts/world/brawl.gd` (movements) |
 | Homes to visit | `scripts/world/house.gd`, `scripts/systems/homes.gd` |
-| Railway, trains | `scripts/world/railway.gd`, `scripts/systems/trains.gd` |
+| Railway, trains | `scripts/world/railway.gd`, `scripts/systems/trains.gd`. A paid ticket is kept in the save as `city["ticket"]` = `{to, paid}` until it is used or given back |
 | Airport, aeroplanes, boats | `scripts/world/airport.gd`, `scripts/systems/flights.gd`, `boats.gd` |
 | Swimming, climbing, cycling clips | `scripts/world/strokes.gd` |
 | Good works | `scripts/systems/works.gd` |
+| Getting stuck | `rides.let_go()` ends any ride at once (also `trains`, `boats`); use it whenever the player is taken elsewhere. `courtyard.gd` `_watch()` frees a player who walks freely for 6 s while the game still counts as busy, and prints `STUCK`: a bot that prints it has found a fault |
+| Damage to other vehicles | `scripts/systems/wreck.gd`: `others` holds dents, marks, push and smoke of traffic and parked vehicles, `inherit()` passes them on when one is taken. Not saved |
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
 | How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox`, `lamps` and `glass` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`; `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
 | Water | `scripts/world/afloat.gd` says how water carries a thing: the waves of `water.gdshader`, lift by weight and room, drag, and a current that is fast in the middle of the river. Loose things, wreckage, boats and swimmers use it. `scripts/systems/water.gd` makes splashes, rings and wakes and brings back what drifted away. Bot `water`, pictures `tests/water.gd` |
@@ -84,7 +86,7 @@ All paths are inside `godot_project/`.
 | Deen score | `scripts/honor_manager.gd` |
 | The neighbourhood | `scripts/world/city_world.gd` |
 | Home and furniture | `scripts/world/home.gd`, `furnish.gd`, `tv_screen.gd`, `wall_clock.gd` (same folder) |
-| Road grid, streets, traffic | `scripts/world/roads.gd`, `streets.gd`, `traffic.gd`, `car.gd` (same folder) |
+| Roads, streets, traffic | `scripts/world/roads.gd` (what everybody asks), `road_graph.gd` (the net behind it: roads may bend and meet at any angle, the city is a grid in it), `streets.gd`, `traffic.gd`, `car.gd` (same folder). `Roads.use(net)` puts another net in place of the city; only `tests/roads.gd` does so yet, with the island of `BIGGER_WORLD_PLAN.md` |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
 | Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
 | Masjid, wudu area, wudu | `scripts/world/masjid.gd`, `scripts/wudu.gd` |
@@ -93,6 +95,8 @@ All paths are inside `godot_project/`.
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
+| Echo and tone by place | `scripts/systems/acoustics.gd`: `PLACES` holds the echo of each kind of place (field, street, under a bridge, court, small room, room, hall, masjid, stairwell, cabin). Rooms are known by `world.rooms`, streets by a few rays. `behind(at)` tells how much wall stands before a sound and `veil` makes it soft and dull; engines that go on belong to the group `hum`. `_step_back` lowers the city for a voice, a loud sound close by and the adhan. Loops from outside play on the bus `Outside`, which goes on to `Ambience`. Bot `acoustics` |
+| Layers of sound | `scripts/systems/layers.gd` says how much is heard of rain on roofs, cars and the umbrella, tyres by speed, ground and wet, wind by height and speed, people close by and the far city by the hour (`BUSY`). The loops in `assets/audio/layers/` are made from noise by `tools/make_layers.py`. Bot `layers` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, minimap, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd`, `scripts/encounter_popup.gd` |
 | Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
@@ -104,7 +108,9 @@ All paths are inside `godot_project/`.
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
 | What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |
 | Sinking vehicles, air, death of the player, saving now and then | `scripts/systems/peril.gd`; the sinking itself is in `scripts/world/drive_car.gd` |
-| Trees, bushes, grass | `scripts/world/flora.gd` grows each kind once and shares it. Leaf pictures come from `tools/make_leaves.py`. Grass is in `nature.gd`: a picture made from `map_shapes` says where it grows |
+| Plants | `tools/blender/plants.py` models them: `blender -b --factory-startup -P tools/blender/plants.py -- olive` (a kind, `leaf_<name>`, `bark_<name>`, `pictures`, or a group: `city`, `low`, `forest`, `desert`). One `assets/ready/plants/<kind>.glb` for each kind, forms `a` to `d`, each with `_near`, `_mid` and (trees, bushes, rocks) `_far`. The name of a surface is the name of its picture beside it. A swapped file must keep these names |
+| Placing plants | `scripts/world/flora.gd`: `tree()`, `bush()`, `fit()` (exact size), `stand()`, and `many()` for beds, rows and forests in MultiMeshes. `KINDS` lists all, `MIXED` what comes where nothing is named (also `forest`, `desert`, `conifer`), `reach()` where the levels change. A new kind needs a line in `KINDS`. The change from level to level is done dot by dot in `assets/shaders/plants.gdshaderinc`; wind, rain and stepping aside are there too. `far.gdshader` turns the flat picture of a far plant to the eye, and to the sun for its shadow |
+| Low growth | `scripts/world/undergrowth.gd`: fallen leaves, beds round trees, weeds at walls, reeds at the lake. Nothing in it is solid. Blades of grass and wild flowers are laid round the camera by `nature.gd`: a picture made from `map_shapes` says where grass grows |
 | Shapes of buildings | `scripts/world/massing.gd`. `world._mass(c, size, color, kind)` picks a shape from `SHAPES`, always the same for the same place. `_block` is still a plain box. Kind "front" keeps the front wall flat for signs and balconies |
 | Windows, ledges, coolers | `scripts/world/facade.gd`, each with a simple version for the distance |
 | Bridges | `scripts/world/bridges.gd` |
@@ -123,6 +129,8 @@ All paths are inside `godot_project/`.
 | Blender pieces | `tools/blender/pieces.py` models the shared building pieces and writes `assets/ready/building/pieces.glb` (used by `scripts/world/facade.gd`) and `tools/blender/pieces.blend`. Each piece has a `_near` and a `_far` version. The colour of a corner holds the paint, with alpha = texture * 12 / 255. `tests/to_blender.gd` takes a building of the game out to Blender. `tests/street.gd` takes pictures of house fronts to compare versions |
 | Wall sections | `tools/blender/bays.py` writes `assets/ready/building/bays.glb`: sections of 2.6 x 3.1 m, `<kind>_near` and `<kind>_far`, glass 0.2 m behind the face. `massing.gd` `_sections` lays them on a house, `cover` puts them on the bare walls of ground floors, `on_roof` places things on roofs, `facade.gd` `draw_bays` draws them and `hang` sets the front doors in. Texture index 15 means "the wall of this house": colour and texture come with each section |
 | Vehicles | `tools/blender/vehicles.py` models every vehicle and writes `assets/ready/vehicles/<kind>.glb`: `body`, `body_glass`, `driver` and one `wheel<n>` for each place. The colour of a corner holds the paint, alpha says the material (KINDS). `scripts/world/car.gd` builds them, `scripts/world/wheels.gd` rolls and steers the wheels, `assets/shaders/vehicle.gdshader` is the paint. `Car.SIZE` holds the room each takes and must match `half` and `wide` in `data/vehicles.json`. `tests/cars.gd` takes pictures of all, by day, at night and crashed, `tests/riders.gd` of the player on the open ones. `tools/blender/vehicles.blend` holds all of them side by side |
+| Streets | `tools/blender/streets.py` models every piece of the street and writes one file each to `assets/ready/streets/`, with `<part>_near` and `<part>_far`. `MADE_OF` there and `assets/shaders/street.gdshader` agree on the materials (the alpha of a corner). `scripts/world/street_kit.gd` is the only place that loads them: `lay(w, "manhole", place)` for what only lies there, `stand(w, "sign", [["sign_stop", turn]], at, size, middle)` for what a vehicle can break, and `draw(w)` once at the end puts all of a kind into shared meshes. `piece()` gives nodes of its own, `lens()` the glass of a traffic light |
+| Planes, helicopter, train cars | `tools/blender/crafts.py` writes `jet`, `small`, `heli`, `train_front`, `train_mid`, `train_back` to `assets/ready/vehicles/`, with the same materials as the cars. Parts `prop`, `rotor`, `tailrotor` and `door` move. `Airport.craft()` and `piece()` put them together; each file can be replaced by itself |
 | Light | `day_light.gd` `rich()`: AgX tone, SSIL, SSR. `is_room` makes rooms warmer. Settings flag `light`. SDFGI was tried and left out: it drew a dark band on walls in rooms. Shadows: 170 m, `light_angular_distance` must stay 0 (above it the edges breathe while the camera moves), reach never changes. `_turn` moves sun and moon in every frame |
 | Far city | `massing.gd` collects blocks nobody comes near in `w.towers`; `facade.gd` `draw_towers` makes one mesh for each quarter of the horizon; `tower.gdshader` calculates the windows. `surface.gdshader` `part` shows either the near or the far version of a wall section |
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
@@ -134,7 +142,7 @@ All paths are inside `godot_project/`.
 | Action wheel, helping people | `data/actions.json`, `scripts/actions.gd`, `scripts/ui/wheel.gd` |
 | Harm, defence, anger | `scripts/fight.gd` |
 | Wrestling and the race | `scripts/sport.gd` |
-| People: bodies, dressing, faces | `blender_src/people.py`, `assets/ready/people/`, `scripts/world/character_look.gd`, `face.gd` |
+| People: bodies, dressing, faces | `tools/blender/humans.py` builds each body (`blender -b --factory-startup -P tools/blender/humans.py -- adult_m`) from the MakeHuman base (`humanbase.py`, needs the MPFB add-on) and the CC0 packs (`packs.py`; which parts belong to what is in `packs_parts.json`; the packs lie in `third_party/makehuman_packs`, not on GitHub). `tools/people_textures.py` makes `skin.png`, `cloth.png` and `hair.png`. Results in `assets/ready/people/`, put together by `scripts/world/character_look.gd` with `assets/shaders/person.gdshader` and `hair.gdshader`; `face.gd` moves the face. Every hairstyle, beard and piece of clothing is a layer of its own and can be replaced. `blender_src/people.py` holds the older makers that `humans.py` still uses |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
 | Choosing a look | `data/looks.json`, `scripts/main_menu.gd` |
 | Seats | `scripts/seats.gd` |
@@ -185,6 +193,7 @@ All paths are inside `godot_project/`.
 ## Speed
 
 - People and cars look only at who is near: `crowd.around(point)`, `traffic.on_lane`. Do not loop over everyone for everyone.
+- `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.
 - `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker.
 - `tests/tower_doors.gd` checks that every downtown tower has its front door in the outer wall. `tests/light_cost.gd` measures what shadows and other light effects cost.
 - `tests/cost.gd` shows what each part of a frame costs. `tests/soak.gd` drives through the whole city for a minute.
@@ -196,7 +205,12 @@ All paths are inside `godot_project/`.
 - **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
 - **Phone, bag, journal and map pages:** `--resolution 1280x720 -s tests/screens.gd` opens each page and checks that it fits.
 - **Item pictures:** `--resolution 1280x960 -s tests/goods.gd` draws all items and checks that each has a model.
+- **People up close:** `--resolution 1600x900 -s tests/people_look.gd` with `SHOT_DIR` and `BODIES` ("adult_m elder_f"); `tests/people_moves.gd` shows eight outfits in chosen movements (`MOVES`).
+- **Clothes in every movement:** `--headless -s tests/people_shapes.gd` (`BODIES` for some) counts places where cloth stretches more than five times and 10 cm. It does not pass yet; see the known gaps.
 - **Body shapes:** `--resolution 1280x720 -s tests/figures.gd` draws thin, full and strong bodies side by side.
+- **Streets:** `--resolution 1280x720 -s tests/streets.gd` with `SHOT_DIR` set takes pictures in the city (`HOUR=21`, `ONLY=corner,old`); `PIECES=lamp,signal` or `all` shows pieces by themselves, beside their simple version.
+- **Plants by themselves:** `--resolution 1280x720 -s tests/plants.gd` with `SHOT_DIR` set (`ONLY=olive,pine`, `NIGHT=1`, `LEVELS=near,mid,far`). `tests/look.gd` looks at them in the city.
+- **Planes and trains by themselves:** `--resolution 1600x900 -s tests/crafts.gd` with `SHOT_DIR` set (`ONLY=jet,train` for some).
 - **Aircraft:** `--resolution 1280x720 --fixed-fps 30 -s tests/aircraft.gd` takes pictures of all of them, the parachute and the cab.
 - **Steadiness:** `--headless --fixed-fps 144 -s tests/steady.gd` measures how much aircraft jump in front of the camera (should be under 1 mm).
 - **Sinking car and end screen:** `--resolution 1280x720 --fixed-fps 30 -s tests/sink.gd` with `SHOT_DIR` set.
@@ -206,7 +220,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `water`, `wind`, `handling` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

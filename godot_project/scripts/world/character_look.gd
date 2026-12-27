@@ -8,12 +8,24 @@ const Rig := preload("res://scripts/world/rig.gd")
 const Figure := preload("res://scripts/world/figure.gd")
 const Face := preload("res://scripts/world/face.gd")
 
+## Pictures: [set, place in the set]. Set 0 is none, 1 skin.png, 2 cloth.png, 3 hair.png. The order is that of tools/blender/packs.py.
+const CLOTH := {"shirt": [2, 1], "striped": [2, 0], "jeans": [2, 1], "jacket": [2, 2], "tee": [2, 3], "overalls": [2, 4], "suit": [2, 5], "sweater": [2, 6], "polo": [2, 7], "wool": [2, 8],
+	"brown": [2, 9], "black": [2, 10], "sneaker": [2, 11], "weave": [2, 12]}
+const HAIR := ["short01", "short02", "short03", "short04", "afro01", "bob01", "bob02", "ponytail01", "braid01", "long01"]
+## The names of hairstyles in looks and saves, and the hair that belongs to them. "" is a shaved head.
+const STYLES := {"buzz": "", "thin": "", "short": "short01", "side": "short03", "curly": "short02", "sleek": "short04", "afro": "afro01", "long": "long01", "bun": "ponytail01", "ponytail": "ponytail01", "braid": "braid01", "bob": "bob01", "round": "bob02"}
+const EYE_TONES := ["#4a2f1a", "#6a4526", "#6a7076", "#5c6b3a", "#3e5a54", "#3a5a8a", "#7aa0c0", "#2a4a9a", "#a8c4d8"]
+const BROWS_M := [9, 12, 8, 2, 1]
+const BROWS_F := [5, 11, 10, 4, 7]
 const EYES := ["#4a2f1a", "#5d3c20", "#39251a", "#6b5a34", "#3e4a3a"]
+
+const FACES := ["a", "b", "c", "d", "e", "f"]
+const FAR := [0.004, 0.010, 0.022, 0.045]  # How far off a corner may be, in metres, for each simpler version of a person.
 
 static var _bodies := {}
 static var _meshes := {}
 static var _bent := {}  # Layers of a fuller, thinner or stronger body.
-static var _material: ShaderMaterial
+static var _materials: Array[ShaderMaterial] = []
 
 static func body_name(kind: String, look: Dictionary) -> String:
 	return kind + ("_f" if look.get("female", false) else "_m")
@@ -38,7 +50,7 @@ static func person(kind: String, look: Dictionary) -> Node3D:
 		var stick := MeshInstance3D.new()
 		stick.name = "Stick"
 		stick.skin = data["skin"]
-		stick.mesh = _merged(body, [["stick", Color("6b452b")]])
+		stick.mesh = _merged(body, [["stick", Color("6b452b"), CLOTH["weave"]]])
 		sk.add_child(stick)
 		stick.skeleton = NodePath("..")
 	var anim := AnimationPlayer.new()
@@ -70,60 +82,99 @@ static func layers(kind: String, look: Dictionary) -> Array:
 	var child := kind == "child"
 	var elder := kind == "elder"
 	var pick := absi(hash([look.get("skin"), look.get("hair"), look.get("top"), look.get("thobe"), look.get("scarf"), look.get("pants")]))
-	var face: String = look.get("face", ["a", "b", "c"][pick % 3])
+	var face: String = look.get("face", FACES[pick % FACES.size()])
 	var skin := Color(str(look.get("skin", "#bd8a64")))
 	var hair := Color(str(look.get("hair", "#c9c7c2" if elder else "#2c1f18")))
-	var out := [["head_" + face, skin], ["lips_" + face, skin.lerp(Color("a8483f"), 0.42 if f else 0.3)], ["mouth_" + face, Color("3a1614")]]
+	# The picture of the skin: man or woman, age, and which of three; darker skin has one of its own.
+	var age := 2 if elder else (1 if kind == "adult" and pick % 3 != 0 else 0)
+	var skin_pic := [1, (9 if f else 0) + age * 3 + (2 if skin.get_luminance() < 0.36 else pick % 2)]
+	var shade := hair.darkened(0.12 if elder else 0.1).lerp(skin, 0.25)
+	var out := [["head_" + face, skin, skin_pic], ["mouth_" + face, Color("e2d9c8"), [0, 0]], ["lash1" if f else "lash4", Color("1c1310").lerp(skin, 0.25 if f else 0.6), [3, 12]],
+		["brow%d" % (BROWS_F if f else BROWS_M)[(pick / 11) % 5], shade, [3, 12]]]
+	var eyes := _eyes(Color(str(look.get("eyes", EYES[(pick / 3) % EYES.size()]))))
+	var shoe := Color(str(look.get("shoe", ["#241f1c", "#4f3524", "#b9b5ab", "#33312d"][(pick / 7) % (4 if str(look.get("wear", "")) != "suit" else 2)])))
+	var sporty := not f and not look.has("thobe") and shoe.get_luminance() > 0.3
 	for s: String in ["_L", "_R"]:
-		out.append_array([["brow" + s + "_" + face, hair.darkened(0.2) if not elder else hair.darkened(0.12)], ["eye" + s, Color("f3efe8")], ["iris" + s, Color(str(look.get("eyes", EYES[(pick / 3) % EYES.size()])))],
-			["pupil" + s, Color("120d0a")], ["lid" + s, skin.darkened(0.05)], ["lash" + s, Color("1c1310")], ["underlid" + s, skin.darkened(0.03)], ["hand" + s, skin]])
+		out.append_array([["eye" + s, Color.WHITE, [1, 18, eyes]], ["hand" + s, skin, skin_pic]])
 		if look.get("barefoot", false):
-			out.append(["foot" + s, skin])
+			out.append(["foot" + s, skin, skin_pic])
 		else:
-			var shoe := Color(str(look.get("shoe", ["#33302e", "#6a4a34", "#e6e3da", "#3a4656"][(pick / 7) % 4])))
-			out.append_array([["shoe" + s, shoe], ["sole" + s, Color("d8d4cb") if shoe.get_luminance() < 0.6 else Color("8d9499")]])
+			out.append_array([["sneaker" + s, shoe, CLOTH["sneaker"]] if sporty else ["shoe" + s, shoe, CLOTH["brown" if pick % 2 else "black"]], ["sock" + s, Color("4a4845") if pick % 2 else Color("b9b4aa"), CLOTH["brown"]]])
 	# Head.
 	var head: String = look.get("head", "kufi" if look.has("kufi") else "")
+	var style := ""
 	if f and not bare:
-		out.append(["scarf", Color(str(look.get("scarf", "#e9dcc6")))])
+		out.append(["scarf", Color(str(look.get("scarf", "#e9dcc6"))), CLOTH["weave"]])
 	elif f:
-		out.append(["hair_" + str(look.get("hairstyle", "long" if child or pick % 2 == 0 else "bun")), hair])
+		style = str(look.get("hairstyle", ["long", "bun", "braid", "bob"][pick % 4]))
 	else:
 		if head != "" and not bare:
-			out.append([head, Color(str(look.get("head_color", look.get("kufi", "#f4efe4"))))])
-			out.append(["hair_buzz", hair])
+			out.append([head, Color(str(look.get("head_color", look.get("kufi", "#f4efe4")))), CLOTH["weave"] if head != "cap" else [0, 0]])
 		else:
-			out.append(["hair_" + str(look.get("hairstyle", "thin" if elder else ["short", "side", "curly", "short"][(pick / 5) % 4])), hair])
+			style = str(look.get("hairstyle", ("thin" if pick % 2 else "sleek") if elder else ["short", "side", "curly", "sleek"][(pick / 5) % 4]))
 		var beard: String = look.get("beard", "full" if elder else "")
 		if beard != "" and not child:
-			out.append(["beard_" + beard, hair])
+			out.append(["beard_" + beard, hair, [3, 10 if beard == "long" else 11] if beard in ["long", "moustache"] else [0, 0], skin])
+	if STYLES.get(style, "") != "":
+		out.append(["hair_" + STYLES[style], hair, [3, HAIR.find(STYLES[style])]])
 	if look.get("glasses", false):
-		out.append(["glasses", Color("22252a")])
+		out.append(["glasses%d" % (pick % 2 + 1), Color("22252a"), [0, 0]])
 	# Clothes.
 	var top := Color(str(look.get("thobe", look.get("top", "#c98a2e" if child else "#6b5a45"))))
-	var trim := Color(str(look.get("trim", "#2f8f9d" if child else "#cbbb98")))
 	var pants := Color(str(look.get("pants", "#35618e" if child else "#45443a")))
+	var weave: Array = CLOTH["weave"]
 	var wear: String = look.get("wear", "thobe" if look.has("thobe") or (f and child) else ("abaya" if f else "shirt"))
-	out.append([wear, top])
-	if wear in ["thobe", "abaya"]:
-		out.append(["trousers", top.darkened(0.3) if f else top])
-		if not f or bare:
-			out.append(["thobe_trim", top.lightened(0.12)])
-	else:
-		out.append(["trousers", pants if not f or look.has("pants") else top.darkened(0.25)])
-		if wear in ["shirt", "kurta"]:
-			out.append([wear + "_trim", trim])
-		if wear == "tee":
-			out.append_array([["arm_L", skin], ["arm_R", skin]])
-	if str(look.get("jacket", "")) != "":
-		out.append(["jacket", Color(str(look["jacket"]))])
+	var over := str(look.get("vest", "")) != "" or str(look.get("apron", "")) != "" or str(look.get("bag", "")) != ""
+	if wear == "shirt" and str(look.get("jacket", "")) != "":
+		wear = "jacket"
+	elif wear == "shirt" and not f and not over and not look.has("face"):  # Passers-by do not all wear the same cut.
+		wear = ["shirt", "striped", "sweater", "polo", "shirt", "striped", "suit" if not child else "tee", "jacket", "overalls" if kind == "adult" else "shirt"][(pick / 13) % 9]
+	var arms := false
+	var trousers := true
+	match wear:
+		"thobe", "abaya", "kurta":
+			out.append([wear, top, weave])
+			if not f or bare or wear == "kurta":
+				out.append(["thobe_trim" if wear != "kurta" else "kurta_trim", top.lightened(0.12) if wear != "kurta" else Color(str(look.get("trim", "#cbbb98"))), weave])
+			out.append(["wool", (top.darkened(0.3) if f else top) if wear != "kurta" else (pants if look.has("pants") else top.darkened(0.25)), CLOTH["wool"]])
+			trousers = false
+		"suit":
+			out.append_array([["suit", pants, CLOTH["suit"]], ["suit_shirt", Color("e8e6e0"), CLOTH["suit"]], ["suit_trousers", pants, CLOTH["suit"]]])
+			trousers = false
+		"overalls":
+			out.append_array([["overalls", pants, CLOTH["overalls"]], ["overalls_tee", top, CLOTH["overalls"]]])
+			arms = true
+			trousers = false
+		"jacket":
+			out.append_array([["jacket", Color(str(look.get("jacket", "#3c4238"))), CLOTH["jacket"]], ["jacket_shirt", top, CLOTH["jacket"]]])
+		"striped":
+			out.append(["shirt", top, CLOTH["striped"]])
+		_:
+			out.append([wear, top, CLOTH.get(wear, weave)])
+			arms = wear in ["tee", "polo"]
+	if arms:
+		out.append_array([["arm_L", skin, skin_pic], ["arm_R", skin, skin_pic]])
+	if trousers:
+		out.append(["wool" if pick % 3 == 0 else "jeans", pants if not f or look.has("pants") else top.darkened(0.25), CLOTH["wool" if pick % 3 == 0 else "jeans"]])
 	if str(look.get("vest", "")) != "":
-		out.append_array([["vest", Color(str(look["vest"]))], ["vest_trim", Color("f4ecae")]])
+		out.append_array([["vest", Color(str(look["vest"])), weave], ["vest_trim", Color("f4ecae"), weave]])
 	if str(look.get("apron", "")) != "":
-		out.append(["apron", Color(str(look["apron"]))])
+		out.append(["apron", Color(str(look["apron"])), weave])
 	if str(look.get("bag", "")) != "" and not look.get("barefoot", false):  # Put down for wudu and prayer.
-		out.append(["bag", Color(str(look["bag"]))])
+		out.append(["bag", Color(str(look["bag"])), weave])
 	return out
+
+## The painted eye that comes nearest to a colour.
+static func _eyes(c: Color) -> int:
+	var best := 0
+	var least := INF
+	for i in EYE_TONES.size():
+		var t := Color(str(EYE_TONES[i]))
+		var d := Vector3(t.r - c.r, t.g - c.g, t.b - c.b).length()
+		if d < least:
+			least = d
+			best = i
+	return best
 
 static func skeleton_of(model: Node3D) -> Skeleton3D:
 	if model.has_meta("skeleton"):
@@ -183,55 +234,156 @@ static func _body(body: String) -> Dictionary:
 	var skin: Skin
 	for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		skin = mi.skin
-		parts[String(mi.name).replace(".", "_")] = mi.mesh.surface_get_arrays(0)
+		parts[String(mi.name).replace(".", "_")] = mi.mesh  # Worked out when somebody first wears it.
 		mi.get_parent().remove_child(mi)
 		mi.free()
 	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count()}
 	return _bodies[body]
 
-static func _vertices(body: String, layer: String, shape: Vector2) -> PackedVector3Array:
-	var a: Array = _body(body)["parts"][layer]
+static func _part(body: String, layer: String) -> Array:
+	var parts: Dictionary = _body(body)["parts"]
+	if parts[layer] is ArrayMesh:
+		parts[layer] = _layer(parts[layer])
+	return parts[layer]
+
+## The corners of a layer, its simpler versions for far away, and how it fits the other faces.
+static func _layer(mesh: ArrayMesh) -> Array:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var im := ImporterMesh.new()
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+		plain[k] = a[k]
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	im.generate_lods(60.0, 25.0, [])
+	var far := []
+	for i in im.get_surface_lod_count(0):
+		far.append([im.get_surface_lod_size(0, i), im.get_surface_lod_indices(0, i)])
+	far.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	a.append(far)
+	var fits := {}
+	if mesh.get_blend_shape_count() > 0:
+		var shapes := mesh.surface_get_blend_shape_arrays(0)
+		for i in shapes.size():
+			var to: PackedVector3Array = (shapes[i] as Array)[Mesh.ARRAY_VERTEX]
+			if mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE:
+				for k in to.size():
+					to[k] += v[k]
+			fits[String(mesh.get_blend_shape_name(i))] = to
+	a.append(fits)
+	return a
+
+static func _vertices(body: String, layer: String, shape: Vector2, face: String) -> PackedVector3Array:
+	var a := _part(body, layer)
+	var v: PackedVector3Array = (a[Mesh.ARRAY_MAX + 1] as Dictionary).get(face, a[Mesh.ARRAY_VERTEX])
 	if shape == Vector2.ZERO:
-		return a[Mesh.ARRAY_VERTEX]
-	var key := "%s %s %s" % [body, layer, shape]
+		return v
+	var key := "%s %s %s %s" % [body, layer, shape, face]
 	if not _bent.has(key):
-		_bent[key] = Figure.bend(body, skeleton_of(_body(body)["rig"]), layer, a, shape.x, shape.y, Rig.HEIGHT[body])
+		var b := a.duplicate()
+		b[Mesh.ARRAY_VERTEX] = v
+		_bent[key] = Figure.bend(body, skeleton_of(_body(body)["rig"]), layer, b, shape.x, shape.y, Rig.HEIGHT[body])
 	return _bent[key]
 
 static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMesh:
 	var key := body + str(list) + ("" if shape == Vector2.ZERO else str(shape))
 	if _meshes.has(key):
 		return _meshes[key]
+	var face := "a"
+	var solid := []
+	var hairs := []  # Hair is drawn on its own, because its shader cuts it up into single hairs.
+	for l: Array in list:
+		if str(l[0]).begins_with("head_"):
+			face = str(l[0]).right(1)
+		(hairs if str(l[0]).left(4) in ["hair", "bear", "brow", "lash"] else solid).append(l)
+	var mesh := ArrayMesh.new()
+	for k in 2:
+		var group: Array = [solid, hairs][k]
+		if not group.is_empty():
+			_surface(mesh, body, group, shape, face, k)
+	# Room for raised arms and prayer, which reach past the standing shape.
+	mesh.custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))
+	_meshes[key] = mesh
+	return mesh
+
+## How rough a layer is. The shader also tells by this number what a layer is made of.
+static func _rough(layer: String) -> float:
+	for k: String in ["iris", "pupil", "eye"]:
+		if layer.begins_with(k):
+			return 0.15
+	for k: String in ["glasses", "mouth"]:
+		if layer.begins_with(k):
+			return 0.3
+	for k: String in ["head_", "hand", "arm_", "foot", "calf"]:
+		if layer.begins_with(k):
+			return 0.55
+	return 0.6 if layer.begins_with("shoe") or layer.begins_with("stick") else 0.85
+
+static func _surface(mesh: ArrayMesh, body: String, list: Array, shape: Vector2, face: String, hair: int) -> void:
 	var parts: Dictionary = _body(body)["parts"]
 	var v := PackedVector3Array()
 	var made := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var pic := PackedVector2Array()  # Which picture: the set and the place in it.
 	var b := PackedInt32Array()
 	var w := PackedFloat32Array()
 	var ix := PackedInt32Array()
+	var far := []
+	for k in FAR:
+		far.append(PackedInt32Array())
 	for l: Array in list:
-		if not parts.has(l[0]):
-			push_error("No layer %s in %s" % [l[0], body])
+		var layer: String = l[0]
+		if not parts.has(layer):
+			push_error("No layer %s in %s" % [layer, body])
 			continue
-		var a: Array = parts[l[0]]
+		var a := _part(body, layer)
 		var first := v.size()
-		v.append_array(_vertices(body, l[0], shape))
+		v.append_array(_vertices(body, layer, shape, face))
 		made.append_array(a[Mesh.ARRAY_VERTEX])
 		n.append_array(a[Mesh.ARRAY_NORMAL])
 		b.append_array(a[Mesh.ARRAY_BONES])
 		w.append_array(a[Mesh.ARRAY_WEIGHTS])
 		var color: Color = (l[1] as Color).srgb_to_linear()
-		var layer: String = l[0]
-		color.a = 0.15 if layer.begins_with("iris") or layer.begins_with("pupil") or layer.begins_with("eye") else (0.3 if layer.begins_with("shoe") or layer.begins_with("glasses") else (0.55 if layer.begins_with("lips") or layer.begins_with("head") or layer.begins_with("hand") else 0.85))
-		var tint := PackedColorArray()
-		tint.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-		tint.fill(color)
+		var tint: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+		var rough := _rough(layer)
+		for i in tint.size():
+			var t := tint[i] * color
+			t.a = rough
+			tint[i] = t
+		if l.size() > 3 and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
+			var under: Color = (l[3] as Color).srgb_to_linear() * 0.8
+			var dense: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for i in tint.size():
+				if dense[i].x < 0.0:
+					var t := under.lerp(tint[i], clampf((-dense[i].x - 1.0) * 2.4, 0.0, 1.0))
+					t.a = rough
+					tint[i] = t
 		c.append_array(tint)
-		var from: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()  # The stored layer must stay as it is.
-		for i in from.size():
-			from[i] += first
-		ix.append_array(from)
+		var where: Array = l[2]
+		var at := PackedVector2Array()
+		if a[Mesh.ARRAY_TEX_UV] == null:
+			at.resize(tint.size())
+		elif where.size() > 2:  # Nine eyes share one picture.
+			at = Transform2D(0.0, Vector2(int(where[2]) % 3, int(where[2]) / 3) / 3.0) * (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+		else:
+			at = a[Mesh.ARRAY_TEX_UV]
+		uv.append_array(at)
+		var which := PackedVector2Array()
+		which.resize(tint.size())
+		which.fill(Vector2(where[0], where[1]))
+		pic.append_array(which)
+		ix.append_array(_moved(a[Mesh.ARRAY_INDEX], first))
+		for k in FAR.size():
+			var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for f: Array in a[Mesh.ARRAY_MAX]:
+				if f[0] <= FAR[k]:
+					best = f[1]
+			var more: PackedInt32Array = far[k]  # Written back, because a cast hands out a copy.
+			more.append_array(_moved(best, first))
+			far[k] = more
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
@@ -240,6 +392,8 @@ static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMe
 	arrays[Mesh.ARRAY_BONES] = b
 	arrays[Mesh.ARRAY_WEIGHTS] = w
 	arrays[Mesh.ARRAY_INDEX] = ix
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = pic
 	# The standing shape goes along with every vertex, so that marks on the skin stay where they are.
 	var rest := PackedFloat32Array()
 	rest.resize(v.size() * 3)
@@ -248,16 +402,27 @@ static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMe
 		rest[i * 3 + 1] = made[i].y
 		rest[i * 3 + 2] = made[i].z
 	arrays[Mesh.ARRAY_CUSTOM0] = rest
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	mesh.surface_set_material(0, _skin_material())
-	# Room for raised arms and prayer, which reach past the standing shape.
-	mesh.custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))
-	_meshes[key] = mesh
-	return mesh
+	var lods := {}
+	var last := ix.size()
+	for k in FAR.size():
+		if (far[k] as PackedInt32Array).size() < last * 0.9:
+			last = (far[k] as PackedInt32Array).size()
+			lods[FAR[k]] = far[k]
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, _material(hair))
 
-static func _skin_material() -> ShaderMaterial:
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = load("res://assets/shaders/person.gdshader")
-	return _material
+static func _moved(from: PackedInt32Array, by: int) -> PackedInt32Array:
+	var out := from.duplicate()  # The stored layer must stay as it is.
+	for i in out.size():
+		out[i] += by
+	return out
+
+static func _material(hair: int) -> ShaderMaterial:
+	if _materials.is_empty():
+		for file: String in ["person", "hair"]:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://assets/shaders/%s.gdshader" % file)
+			for set_name: String in ["skin", "cloth"] if file == "person" else ["hair"]:
+				m.set_shader_parameter(set_name + "_set", load("res://assets/ready/people/%s.png" % set_name))
+			_materials.append(m)
+	return _materials[hair]

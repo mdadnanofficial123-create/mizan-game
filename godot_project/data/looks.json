@@ -1,8 +1,8 @@
 {
   "skin": {"name": "Skin", "colors": ["#e0b08a", "#d29f76", "#c98f63", "#a9714a", "#7d4f33", "#5a3825"]},
-  "face": {"name": "Face", "options": {"a": "Even", "b": "Broad", "c": "Narrow"}},
+  "face": {"name": "Face", "options": {"a": "Even", "b": "Broad", "c": "Narrow", "d": "Round", "e": "Lean", "f": "Strong"}},
   "eyes": {"name": "Eyes", "colors": ["#39251a", "#5d3c20", "#8a6a3a", "#5c6b4a", "#5a7486"]},
   "hair": {"name": "Hair colour", "colors": ["#1a1a1c", "#2c1f18", "#3d2a1e", "#55382a", "#7a5232"]},
-  "hairstyle": {"name": "Hair", "boy": {"short": "Short", "side": "Combed over", "curly": "Curly", "buzz": "Very short"}, "girl": {"long": "Long", "bun": "Tied up"}},
+  "hairstyle": {"name": "Hair", "boy": {"short": "Short", "side": "Combed over", "curly": "Curly", "buzz": "Very short", "sleek": "Swept back", "afro": "Afro"}, "girl": {"long": "Long", "bun": "Tied up", "braid": "Braid", "bob": "Bob"}},
   "top": {"name": "Everyday clothes", "boy_colors": ["#c98a2e", "#3d86b3", "#6f9a45", "#b0473c", "#5b6470", "#7a5a96"], "girl_colors": ["#b5476a", "#5b8fb0", "#c98a2e", "#6b7f4a", "#7a5a96", "#3f5d7a"]}
 }

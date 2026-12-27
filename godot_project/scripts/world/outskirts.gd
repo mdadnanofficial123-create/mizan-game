@@ -91,6 +91,7 @@ static func _old_quarter(w: Node3D) -> void:
 	w._lamp(c + Vector3(0, 4, 0), 1.8, 16.0)
 	for z: float in [-180.0, -116.0]:
 		w._lamp(Vector3(-148, 3.6, z), 1.6, 12.0)
+	Streets.StreetGround.alleys(w)
 
 static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
 	Kit.put(w, Kit.lathe([Vector2(r, 0), Vector2(r, 0.5), Vector2(r - 0.35, 0.5), Vector2(r - 0.4, 0.2)], 16), Kit.mat(Color("cfc5b2")), c)
@@ -340,8 +341,11 @@ static func _west(w: Node3D) -> void:
 			Kit.box(w, Vector3(6.4, 0.35, 3.0), p + Vector3(0, 0.17, 0), Kit.mat(Color("8a6748")), true)
 			Kit.box(w, Vector3(6.1, 0.05, 2.7), p + Vector3(0, 0.36, 0), Kit.mat(Color("5a4636")))
 			if (bx + bz) % 4 != 3:
-				for q in 10:
-					Kit.blob(w, p + Vector3(-2.6 + (q % 5) * 1.3, 0.52, -0.7 + (q / 5) * 1.4), Vector3(0.28, 0.24, 0.28), Kit.leaf([Color("5d8344"), Color("6f9a45"), Color("4f7339")][(bx + bz) % 3]), 7, 0.1)
+				var kind: String = ["cabbage", "marigold", "cabbage", "tulip", "lavender"][(bx * 2 + bz) % 5]
+				var places: Array[Transform3D] = []
+				for q in 24:
+					places.append(Transform3D(Basis(Vector3.UP, q * 2.4), p + Vector3(-2.6 + (q % 8) * 0.74, 0.37, -0.9 + (q / 8) * 0.9)))
+				w.Flora.many(w, kind, places)
 	Rooms.venue(w, "garden_plot", "Community garden", g + Vector3(15, 0, 6.6), g + Vector3(17, 0, 14), {"who": "gardener", "kind": "field"})
 	w._bench(g + Vector3(0, 0, 14), 0.0)
 
@@ -424,11 +428,14 @@ static func _ship(w: Node3D, c: Vector3, tone: Color) -> void:
 
 static func _farms(w: Node3D) -> void:
 	# Rows of crops, thick enough to brush through.
-	for f: Array in [[Vector3(-178, 0, 190), Vector2(44, 44), Color("a8a04a")], [Vector3(-60, 0, 190), Vector2(34, 44), Color("7f9a45")], [Vector3(24, 0, 190), Vector2(26, 44), Color("b0a04e")]]:
+	for f: Array in [[Vector3(-178, 0, 190), Vector2(44, 44), "wheat"], [Vector3(-60, 0, 190), Vector2(34, 44), "maize"], [Vector3(24, 0, 190), Vector2(26, 44), "sunflower"]]:
 		w._flat(f[1], f[0], Color("7a5f42"), 0.02)
 		var rows := int(f[1].y / 2.2)
+		var places: Array[Transform3D] = []
 		for i in rows:
-			Kit.box(w, Vector3(f[1].x - 2.0, 0.5, 0.7), f[0] + Vector3(0, 0.25, -f[1].y / 2.0 + 1.4 + i * 2.2), Kit.leaf(f[2]))
+			for k in int(f[1].x - 2.0):
+				places.append(Transform3D(Basis(Vector3.UP, PI * (k % 2)), f[0] + Vector3(1.5 + k - f[1].x / 2.0, 0.02, -f[1].y / 2.0 + 1.4 + i * 2.2)))
+		w.Flora.many(w, f[2], places)
 	Rooms.build(w, Vector3(-112, 0, 181), 14, 11, 0, {"id": "farm", "name": "Hill Farm", "kind": "shop", "color": "e0cda8", "sign": "6f7a3c", "keeper": "elder", "who": "farmer", "hours": [5, 20]})
 	# Barn, paddock and horses' stable.
 	var b := Vector3(-134, 0, 182)
@@ -442,9 +449,7 @@ static func _farms(w: Node3D) -> void:
 	# Orchard.
 	for i in 3:
 		for k in 5:
-			w._tree(Vector3(-32 + i * 8.0, 0, 172 + k * 9.0), 2.9, "olive")
-			for q in 4:
-				Kit.blob(w, Vector3(-32 + i * 8.0 + cos(q * 1.7) * 1.2, 2.5 + 0.25 * q, 172 + k * 9.0 + sin(q * 1.7) * 1.2), Vector3.ONE * 0.11, Kit.mat(Color("c23b2e")), 6)
+			w._tree(Vector3(-32 + i * 8.0, 0, 172 + k * 9.0), 2.9, "pome")
 	Rooms.venue(w, "orchard", "Orchard", Vector3(-20, 0, 184), Vector3(-10, 0, 190), {"kind": "field"})
 	# Windmill.
 	var m := Vector3(62, 0, 190)
@@ -532,7 +537,7 @@ static func _hills(w: Node3D) -> void:
 		if p.y > 14.0 or Vector2(p.x, p.z - 288.0).length() < 8.0:
 			continue
 		if i % 3 == 0:
-			Kit.blob(w, p + Vector3(0, 0.3, 0), Vector3(w.rng.randf_range(0.6, 1.6), w.rng.randf_range(0.5, 1.1), w.rng.randf_range(0.6, 1.4)), Kit.mat(Color("9a958a")), 7, 0.2)
+			w.Flora.fit(w, p - Vector3(0, 0.15, 0), "rock", i / 3 % 4, Vector3(w.rng.randf_range(0.6, 1.6), w.rng.randf_range(0.5, 1.1), w.rng.randf_range(0.6, 1.4)) * 1.9, i * 1.3)
 			Kit.block(w, Vector3(1.4, 1.2, 1.4), p + Vector3(0, 0.4, 0))
 		else:
 			_pine(w, p, w.rng.randf_range(4.0, 7.0))
@@ -549,7 +554,7 @@ static func _hills(w: Node3D) -> void:
 	Rooms.venue(w, "summit", "Top of the hill", top, top, {"kind": "view"})
 
 static func _pine(w: Node3D, p: Vector3, h: float) -> void:
-	w.Flora.tree(w, p, h / 7.0, "fir")
+	w.Flora.tree(w, p, h / 7.0, "conifer")
 	Kit.block(w, Vector3(0.4, 3, 0.4), p + Vector3(0, 1.5, 0))
 	w.trees.append(Vector3(p.x, p.y + h * 0.7, p.z))
 

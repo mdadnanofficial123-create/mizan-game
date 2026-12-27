@@ -1,0 +1,91 @@
+{
+"about": "A small map of Mecca for the pilgrimage of phase 11. Layout only. Apart from the island, with its own origin: the Kaaba is at 0, 0. x grows to the east, z to the south, 1 = 1 metre in the game. Everything religious in this file needs review by a person of knowledge before it is built.",
+"review": {"state": "not reviewed", "by": null, "what": "needs review by a person of knowledge"},
+"version": 1,
+"name": "Makkah al-Mukarramah",
+"inland": true,
+"frame": [-660, -660, 2060, 1160],
+"sea_level": -50,
+"tile": 128,
+"scale": {"between_places": "1 : 10. Directions between the holy sites are those of the real map; the way is ten times shorter.", "inside_the_haram": "about 1 : 2. The Kaaba itself has its true size.", "jamarat": "about 1 : 3", "told_to_the_player": "The game says openly that the distances are shortened."},
+"sources": {"coordinates": {"kaaba": {"lat": 21.4225, "lon": 39.8262}, "jamarat": {"lat": 21.42139, "lon": 39.87278}, "mina": {"lat": 21.41333, "lon": 39.89333}, "mashar": {"lat": 21.3865, "lon": 39.9117}, "namirah": {"lat": 21.353, "lon": 39.9668}, "rahmah": {"lat": 21.35479, "lon": 39.98407}, "nour": {"lat": 21.45806, "lon": 39.86139}, "thawr": {"lat": 21.3775, "lon": 39.85083}, "tanim": {"lat": 21.4679, "lon": 39.8013}}, "found": ["jamarat", "mina", "namirah", "rahmah", "nour", "thawr"], "not_confirmed": ["tanim: from memory, no published coordinates found", "mashar: from memory. Published points for Muzdalifah lie up to 3 km apart; this one agrees best with the 5 km to Masjid al-Khayf and 7 km to Namirah in the guide of the Hajj ministry"]},
+"coast": [[-660, -660], [2060, -660], [2060, 1160], [-660, 1160]],
+"islands": [],
+"rivers": [],
+"lakes": [],
+"peaks": [[365, -394, 110, 130], [255, 498, 140, 130], [590, -230, 90, 170], [790, -190, 80, 170], [1010, -90, 80, 150], [560, 420, 80, 170], [740, 530, 80, 170], [1270, 130, 80, 220], [1520, 340, 80, 190], [1780, 380, 80, 180], [1990, 620, 70, 130], [1990, 1040, 80, 150], [1130, 1000, 90, 200], [830, 840, 90, 210], [1480, 1110, 70, 140], [1330, 470, 40, 90], [-450, -380, 70, 150], [30, -560, 70, 130], [-580, 460, 70, 150], [-150, 800, 80, 190], [430, 900, 90, 190], [700, -520, 80, 190], [1200, -420, 90, 240], [1700, -150, 90, 240], [1636, 750, 20, 40]],
+"zones": [
+{"id": "mina", "name": "Mina", "outline": [[455, -15], [620, 0], [840, 40], [870, 120], [845, 250], [700, 225], [600, 175], [460, 95]], "border": true, "review": "needs review by a person of knowledge"},
+{"id": "muhassir", "name": "Wadi Muhassir", "outline": [[872, 70], [900, 110], [880, 270], [850, 300], [840, 260], [868, 130]], "review": "needs review by a person of knowledge"},
+{"id": "muzdalifah", "name": "Muzdalifah", "outline": [[905, 230], [1010, 260], [1120, 420], [1190, 570], [1100, 650], [980, 560], [860, 440], [850, 310], [885, 280]], "border": true, "review": "needs review by a person of knowledge"},
+{"id": "uranah", "name": "Wadi Uranah", "outline": [[1395, 560], [1445, 600], [1455, 760], [1440, 900], [1400, 930], [1385, 760]], "review": "needs review by a person of knowledge"},
+{"id": "arafat", "name": "Arafat", "outline": [[1458, 600], [1640, 590], [1830, 640], [1880, 760], [1840, 910], [1640, 960], [1470, 920], [1448, 850], [1460, 770]], "border": true, "review": "needs review by a person of knowledge"}
+],
+"haram": {"review": "needs review by a person of knowledge", "mosque": [[-120, -140], [45, -162], [80, -160], [80, 62], [50, 100], [-90, 105], [-125, 40]], "kaaba": {"at": [0, 0], "size": [12.86, 13.1, 11.03], "yaw": 135, "note": "The front, with the door, looks north-east. The four corners point roughly to the four directions. Kept closed, never entered."}, "corners": {"black_stone": {"at": [8.4, 0.6], "note": "East corner. Each round of tawaf begins and ends in line with it."}, "iraqi": [-0.6, -8.4], "shami": [-8.4, -0.6], "yemeni": [0.6, 8.4]}, "door": {"at": [6.6, -1.2], "note": "In the north-east wall, near the Black Stone, raised above the ground"}, "hijr": {"wall_middle": [-4.5, -4.5], "radius": 8.5, "note": "Half round wall on the north-west side. Tawaf goes round the outside of it."}, "maqam_ibrahim": {"at": [11.7, -11.7], "note": "In front of the side with the door. Sources give 10 to 13 m."}, "mataf": {"at": [0, 0], "radius": 37, "direction": "against the clock seen from above, the Kaaba on the left", "rounds": 7}, "masa": {"safa": [50, 42], "marwa": [62, -145], "wide": 14, "passes": 7, "note": "Begins at Safa and ends at Marwa; from one to the other counts as one. Real length: sources give 394 to 450 m."}, "zamzam": {"at": [30, 20], "note": "Water taps. The well itself is not shown."}},
+"keep_free": [
+{"id": "haram", "outline": [[-165, -185], [95, -205], [135, -150], [135, 80], [80, 140], [-110, 145], [-165, 60]]},
+{"id": "jamarat", "outline": [[455, -15], [640, 10], [640, 75], [455, 48]]}
+],
+"districts": [
+{"id": "ajyad", "name": "Ajyad", "kind": "lodging", "character": "High hotels and lodgings close to the Haram, food for people of every country.", "outline": [[-120, 150], [80, 145], [140, 90], [272, 40], [220, 232], [0, 292], [-120, 270]], "heights": [20, 60], "streets": {"how": "blocks", "cell": [62, 48], "turn": 6, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "misfalah", "name": "Misfalah", "kind": "lodging", "character": "Plain lodgings and cheap kitchens of the south-west.", "outline": [[-130, 150], [-125, 275], [-20, 305], [-70, 430], [-330, 490], [-400, 330], [-240, 212]], "heights": [12, 34], "streets": {"how": "blocks", "cell": [60, 46], "turn": -24, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "shubaikah", "name": "Shubaikah", "kind": "lodging", "character": "Old quarter on the west side: barbers, sellers of dates and prayer beads.", "outline": [[-168, -180], [-168, 70], [-120, 150], [-235, 205], [-290, 10], [-245, -180]], "heights": [12, 36], "streets": {"how": "blocks", "cell": [54, 42], "turn": 4, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "jarwal", "name": "Jarwal", "kind": "lodging", "character": "The way in from the west, with the railway station.", "outline": [[-310, -150], [-310, 190], [-560, 170], [-590, -110]], "heights": [9, 24], "streets": {"how": "blocks", "cell": [76, 56], "turn": 3, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "hujun", "name": "Hujun", "kind": "lodging", "character": "Lodgings on the slope north of the Haram.", "outline": [[-150, -200], [90, -220], [222, -205], [260, -300], [60, -400], [-130, -390], [-235, -200]], "heights": [10, 28], "streets": {"how": "blocks", "cell": [64, 48], "turn": 10, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "aziziyah", "name": "Aziziyah", "kind": "lodging", "character": "Between the Haram and Mina. Many groups stay here in the days of Hajj.", "outline": [[300, -60], [300, 205], [420, 180], [445, 70], [440, -80]], "heights": [12, 30], "streets": {"how": "blocks", "cell": [58, 44], "turn": -6, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "tanim", "name": "Tan'im", "kind": "village", "character": "Masjid Aisha, outside the border of the Haram, where people of the city enter ihram for Umrah.", "outline": [[-390, -610], [-150, -610], [-150, -420], [-370, -410]], "heights": [4, 10], "streets": {"how": "blocks", "cell": [62, 50], "turn": 12, "bend": 14, "drop": 0.1}, "tones": ["d9cdb8", "cbbca4", "e3dccd", "c4b8a6", "d6c4a6"]},
+{"id": "mina_tents", "name": "Tents of Mina", "kind": "tents", "character": "The city of white tents, in camps by country.", "outline": [[655, 30], [845, 62], [838, 238], [700, 214], [640, 170]], "heights": [4.5, 5.5], "streets": {"how": "blocks", "cell": [42, 28], "turn": 14, "bend": 6, "drop": 0.1}, "tones": ["f4f2ec", "efece4"]},
+{"id": "arafat_tents", "name": "Tents of Arafat", "kind": "tents", "character": "Camps for the one day of Arafat.", "outline": [[1500, 625], [1620, 615], [1815, 660], [1850, 760], [1810, 880], [1640, 930], [1500, 890]], "heights": [4, 5], "streets": {"how": "blocks", "cell": [64, 46], "turn": 8, "bend": 10, "drop": 0.1}, "tones": ["f4f2ec", "efece4"]}
+],
+"road_kinds": {"highway": {"half": 7.0, "walk": 0.0, "lanes": 4, "speed": 18, "drawn": 6.0}, "avenue": {"half": 7.0, "walk": 3.6, "lanes": 4, "speed": 12, "drawn": 6.0}, "street": {"half": 3.5, "walk": 2.6, "lanes": 2, "speed": 8, "drawn": 3.4}, "walkway": {"half": 7.0, "walk": 0.0, "lanes": 0, "speed": 0, "drawn": 7.0}, "track": {"half": 1.5, "walk": 0.0, "lanes": 0, "speed": 0, "drawn": 1.5}},
+"roads": [
+{"id": "ring", "name": "Haram Ring Road", "kind": "avenue", "points": [[-250, -190], [0, -300], [232, -205], [288, 15], [225, 238], [-10, 302], [-238, 214], [-300, 10]], "closed": true},
+{"id": "ajyad_st", "name": "Ajyad Street", "kind": "avenue", "points": [[-10, 302], [5, 230], [0, 150]]},
+{"id": "misfalah_st", "name": "Misfalah Street", "kind": "avenue", "points": [[-85, 150], [-140, 240], [-230, 340], [-330, 500]]},
+{"id": "west_st", "name": "Station Avenue", "kind": "avenue", "points": [[-168, 0], [-300, 10], [-430, 14], [-560, 20]]},
+{"id": "tanim_road", "name": "Tan'im Road", "kind": "avenue", "points": [[-120, -180], [-150, -262], [-190, -370], [-250, -470], [-275, -570]]},
+{"id": "north", "name": "North Arafat Road", "kind": "highway", "points": [[270, -80], [420, -110], [620, -60], [880, 20], [1080, 190], [1280, 390], [1460, 560], [1680, 580]]},
+{"id": "south", "name": "South Arafat Road", "kind": "highway", "points": [[225, 238], [420, 215], [620, 268], [800, 350], [818, 460], [905, 625], [1180, 760], [1400, 950], [1640, 985], [1870, 920], [1905, 740], [1840, 620], [1680, 580]]},
+{"id": "walk", "name": "Pilgrims' Way", "kind": "walkway", "points": [[105, -10], [288, 15], [400, 30], [470, 68], [570, 82], [650, 105], [760, 150], [838, 205], [870, 300], [910, 390], [1010, 480], [1150, 600], [1300, 690], [1420, 735], [1530, 760], [1590, 755]]},
+{"id": "muhassir_link", "name": "Muhassir Link", "kind": "avenue", "points": [[880, 20], [890, 150], [838, 205], [800, 350]]},
+{"id": "muzdalifah_link", "name": "Muzdalifah Link", "kind": "avenue", "points": [[1080, 190], [1020, 330], [1010, 480], [905, 625]]},
+{"id": "namirah_road", "name": "Namirah Road", "kind": "avenue", "points": [[1460, 560], [1495, 660], [1498, 752], [1490, 850], [1475, 970]]},
+{"id": "mercy_loop", "name": "Mercy Loop", "kind": "walkway", "points": [[1590, 755], [1610, 705], [1665, 705], [1690, 752], [1660, 798], [1608, 795]], "closed": true},
+{"id": "nour_road", "name": "Nour Road", "kind": "street", "points": [[232, -205], [272, -262], [318, -300]]},
+{"id": "nour_path", "name": "Path of Jabal al-Nour", "kind": "track", "points": [[318, -300], [350, -318], [336, -345], [368, -362], [365, -392]]},
+{"id": "thawr_road", "name": "Thawr Road", "kind": "street", "points": [[90, 285], [160, 350], [195, 392]]},
+{"id": "thawr_path", "name": "Path of Jabal Thawr", "kind": "track", "points": [[195, 392], [235, 410], [215, 445], [255, 462], [255, 496]]}
+],
+"rails": [
+{"id": "sites_line", "name": "Holy Sites Line", "points": [[455, 128], [600, 196], [740, 262], [826, 330], [848, 440], [895, 535], [1100, 690], [1330, 800], [1470, 866], [1620, 890], [1760, 860]]},
+{"id": "west_line", "name": "Line from the coast", "points": [[-470, 52], [-560, 60], [-660, 66]]}
+],
+"stations": [
+{"id": "makkah_st", "name": "Makkah Station", "line": "west_line", "at": [-470, 52]},
+{"id": "jamarat_st", "name": "Jamarat", "line": "sites_line", "at": [490, 146]},
+{"id": "mina_st", "name": "Mina", "line": "sites_line", "at": [740, 262]},
+{"id": "muzdalifah_st", "name": "Muzdalifah", "line": "sites_line", "at": [895, 535]},
+{"id": "arafat_st", "name": "Arafat", "line": "sites_line", "at": [1620, 890]}
+],
+"ferries": [],
+"airfields": [],
+"landmarks": [
+{"id": "haram", "name": "Masjid al-Haram", "icon": "kaaba", "at": [0, 0], "note": "The Kaaba with the place of tawaf, and Safa and Marwa on its east side", "source": "sources", "review": "needs review by a person of knowledge"},
+{"id": "safa", "name": "Safa", "icon": "peak", "at": [50, 42], "note": "The sa'i begins here", "source": "relative place from published distances", "review": "needs review by a person of knowledge"},
+{"id": "marwa", "name": "Marwa", "icon": "peak", "at": [62, -145], "note": "The sa'i ends here", "source": "relative place from published distances", "review": "needs review by a person of knowledge"},
+{"id": "aqabah", "name": "Jamrat al-Aqabah", "icon": "pillar", "at": [483, 12], "note": "The large one, nearest to the Haram", "source": "published", "review": "needs review by a person of knowledge"},
+{"id": "wusta", "name": "al-Wusta", "icon": "pillar", "at": [555, 32], "note": "The middle one. Sources give 116 to 247 m from it to al-Aqabah.", "source": "spacing not agreed", "review": "needs review by a person of knowledge"},
+{"id": "sughra", "name": "as-Sughra", "icon": "pillar", "at": [598, 46], "note": "The small one, nearest to the tents. Sources give 135 to 200 m to the middle one.", "source": "spacing not agreed", "review": "needs review by a person of knowledge"},
+{"id": "khayf", "name": "Masjid al-Khayf", "icon": "masjid", "at": [628, 142], "note": "Mosque of Mina, on the south side near the small jamrah", "source": "from description", "review": "needs review by a person of knowledge"},
+{"id": "mashar", "name": "al-Mash'ar al-Haram", "icon": "masjid", "at": [888, 432], "note": "Mosque of Muzdalifah", "source": "not confirmed", "review": "needs review by a person of knowledge"},
+{"id": "namirah", "name": "Masjid Namirah", "icon": "masjid", "at": [1457, 775], "note": "Its front part lies outside Arafat. The border runs through it and must be marked clearly.", "source": "published", "review": "needs review by a person of knowledge"},
+{"id": "rahmah", "name": "Jabal al-Rahmah", "icon": "peak", "at": [1636, 750], "note": "A small hill in the plain of Arafat. Standing anywhere in Arafat is enough; nobody has to climb it.", "source": "published", "review": "needs review by a person of knowledge"},
+{"id": "nour", "name": "Jabal al-Nour", "icon": "peak", "at": [365, -394], "note": "With the cave of Hira. Not part of Hajj.", "source": "published", "review": "needs review by a person of knowledge"},
+{"id": "thawr", "name": "Jabal Thawr", "icon": "peak", "at": [255, 498], "note": "Not part of Hajj.", "source": "published", "review": "needs review by a person of knowledge"},
+{"id": "tanim_masjid", "name": "Masjid Aisha", "icon": "masjid", "at": [-258, -503], "note": "Tan'im", "source": "not confirmed", "review": "needs review by a person of knowledge"},
+{"id": "hospital", "name": "Hospital of the holy sites", "icon": "hospital", "at": [1062, 330], "note": "Help for those who fall ill", "source": "invented place"},
+{"id": "sacrifice", "name": "Place of sacrifice", "icon": "craft", "at": [700, 330], "note": "Done through an agent; nothing is shown", "source": "from description", "review": "needs review by a person of knowledge"}
+],
+"journey": {"review": "needs review by a person of knowledge", "note": "Order of places only, for the kind of Hajj in which Umrah comes first (tamattu'). A person of knowledge must confirm the order, the times and the words, and say what the other two kinds need.", "umrah": [["ihram", "before the miqat, on the way here"], ["haram", "tawaf, seven rounds from the Black Stone corner"], ["safa", "sa'i, seven times between Safa and Marwa"], ["haram", "hair is cut or shaved"]], "hajj": [["8 Dhu al-Hijjah", "mina", "ihram, then the day and the night in Mina"], ["9 Dhu al-Hijjah", "arafat", "in Arafat from noon until after sunset"], ["night of the 10th", "muzdalifah", "night in Muzdalifah, pebbles are gathered"], ["10 Dhu al-Hijjah", "aqabah", "stoning of Jamrat al-Aqabah only"], ["10 Dhu al-Hijjah", "sacrifice", "sacrifice; hair is cut or shaved"], ["10 Dhu al-Hijjah", "haram", "tawaf al-ifadah and sa'i"], ["11, 12 and for some 13", "sughra, wusta, aqabah", "the three jamarat, small, middle, large; nights in Mina"], ["before leaving", "haram", "farewell tawaf"]]},
+"needs": {"about": "Metres between two of the same kind.", "barber": {"every": 130, "in": "all"}, "grocer": {"every": 120, "in": ["ajyad", "misfalah", "shubaikah", "jarwal", "hujun", "aziziyah", "tanim"]}, "restaurant": {"every": 110, "in": ["ajyad", "misfalah", "shubaikah", "jarwal", "hujun", "aziziyah"]}, "pharmacy": {"every": 220, "in": ["ajyad", "misfalah", "shubaikah", "jarwal", "hujun", "aziziyah"]}, "clinic": {"every": 330, "in": ["ajyad", "misfalah", "jarwal", "aziziyah", "hujun"]}, "police": {"every": 480, "in": ["ajyad", "jarwal", "aziziyah"]}, "clothes": {"every": 200, "in": ["ajyad", "shubaikah", "misfalah"]}, "bookshop": {"every": 400, "in": ["shubaikah", "ajyad"]}}
+}

@@ -16,6 +16,7 @@ const Roads := preload("res://scripts/world/roads.gd")
 const Fittings := preload("res://scripts/world/fittings.gd")
 const Home := preload("res://scripts/world/home.gd")
 const Streets := preload("res://scripts/world/streets.gd")
+const StreetKit := preload("res://scripts/world/street_kit.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Masjid := preload("res://scripts/world/masjid.gd")
 const Shops := preload("res://scripts/world/shops.gd")
@@ -80,6 +81,7 @@ var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spo
 var barriers: Array[Dictionary] = []  # The poles of the level crossing.
 var ground := preload("res://scripts/world/ground.gd").new()  # Which surface lies where.
 var frails: Array[Dictionary] = []  # Poles, lamps, signs and fences that a vehicle can break: see frail() and systems/breakage.gd.
+var street := []  # Pieces of the street until StreetKit.draw(): [piece, part, place, breakable thing or null].
 var homes := {}  # Homes that can be visited: see house.gd.
 var keepers: Array[Dictionary] = []  # People who work in the venues.
 var outer := []  # Where the city ends: [west, east, north, south].
@@ -121,6 +123,8 @@ func build() -> void:
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
 	Kit.finish()
 	ground.draw(self)
+	Streets.StreetGround.finish(self)
+	StreetKit.draw(self)
 	map_shapes = map_shapes.filter(func(s: Dictionary) -> bool: return not s["wall"]) + map_shapes.filter(func(s: Dictionary) -> bool: return s["wall"])
 
 ## Joins the still pieces built since `first` into one mesh per material, so a whole district draws

@@ -250,11 +250,15 @@ func _physics_process(delta: float) -> void:
 	var wanted := absf(turn * speed)
 	if wanted > hold and wanted > 0.1:
 		slip += turn * speed * delta * (1.0 - hold / wanted) * 1.6
+	# In the wet the nose runs wide before the back comes round, which a driver can feel and correct.
 	if wanted > steers and wanted > 0.1:
-		turn *= lerpf(1.0, steers / wanted, 0.55)
+		turn *= lerpf(1.0, steers / wanted, lerpf(0.55, 0.85, wet))
 	rotation.y += (turn + spin) * delta
 	spin = move_toward(spin, 0.0, delta * 2.2)
 	slip = move_toward(slip, 0.0, delta * hold * 0.9)
+	# A slide has an end: past this angle the tyres scrub it off. Only the hand brake throws the car further round.
+	var most := absf(speed) * (0.5 if hand_brake else 0.14)
+	slip = move_toward(slip, clampf(slip, -most, most), delta * 16.0)
 	skid_wait -= delta
 	if absf(slip) > 1.6 and skid_wait <= 0.0:
 		skid_wait = 0.6
@@ -273,6 +277,7 @@ func _physics_process(delta: float) -> void:
 	if absf(real) < absf(speed) * 0.6:
 		var force := absf(speed) - absf(real)
 		if force > 3.0:
+			hit_on = null
 			hit_at = global_position + basis.z * float(spec["half"]) * signf(speed) + Vector3(0, 0.7, 0)
 			if get_slide_collision_count() > 0:
 				hit_at = get_slide_collision(0).get_position()
@@ -447,14 +452,10 @@ func _mind_people() -> void:
 			speed = signf(speed) * minf(absf(speed), sqrt(maxf(ahead - 0.7, 0.0) * 18.0))
 
 func _mind_lights() -> void:
-	var here: Variant = null
-	for n: Vector2i in traffic.junctions:
-		var to := global_position - Roads.at(n)
-		if maxf(absf(to.x), absf(to.z)) < 5.0:
-			here = n
+	var here: Variant = Roads.junction_at(global_position)
 	if here != null and here != junction and speed > 1.0:
-		var d := Vector2i(roundi(basis.z.x), roundi(basis.z.z))
+		var from: Variant = Roads.came_from(here, basis.z)
 		var j: Dictionary = traffic.junctions[here]
-		if j["lit"] and here - d in j["ways"] and traffic._light(j, here - d) == "red":
+		if j["lit"] and from != null and traffic._light(j, from) == "red":
 			ran_red.emit()
 	junction = here

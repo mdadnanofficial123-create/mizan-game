@@ -10,6 +10,27 @@ var fails := 0
 var plan := OS.get_environment("PLAN")
 var own := [load("res://scripts/controls.gd"), load("res://scripts/options.gd")]  # Their settings are kept apart from the player's.
 
+## Hears every script error, so that a bot can fail on it.
+class Ear extends Logger:
+	var errors: Array[String] = []
+	func _log_error(_function: String, file: String, line: int, code: String, why: String, _notify: bool, type: int, _trace: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("%s:%d %s %s" % [file, line, code, why])
+
+var ear := Ear.new()
+
+## Cars of the traffic leave while their engines and tyres are heard.
+func cars_leave(g: Node3D) -> void:
+	var t: Node3D = g.world.traffic
+	for i in 6:
+		var c: Dictionary = t.cars[0]
+		var held: Array = g.sound.layers.passing.filter(func(one: Dictionary) -> bool: return t.cars.any(func(k: Dictionary) -> bool: return is_same(k, one["car"])))
+		if not held.is_empty():
+			c = held[0]["car"]
+		t.remove_car(c)
+		await wait(0.4)
+	check(ear.errors.is_empty(), "cars that leave the street leave no error behind %s" % [ear.errors.slice(0, 3)])
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
@@ -131,6 +152,7 @@ func pray() -> void:
 	check(gs.prayed.has(due["id"]), "age %d prayed %s" % [gs.age(), due["name"]])
 
 func _initialize() -> void:
+	OS.add_logger(ear)
 	await process_frame
 	gs = root.get_node("GameState")
 	for o: GDScript in own:
@@ -141,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "wind"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "wind"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -163,7 +185,9 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"glass": await glass()
+		"acoustics": await acoustics()
 		"heft": await heft()
+		"layers": await layers_heard()
 		"water": await waters()
 		"wind": await windy()
 		"people": await strangers()
@@ -1245,6 +1269,57 @@ func travels() -> void:
 	await tap(KEY_E)
 	await wait(3.0)
 	check(g.rides.mode == "" and p.global_position.distance_to(rail[2]["out"]) < 3.0 and not p.frozen, "and you step out at the airport")
+	# A ticket while no train stands there: the city stays open, and the ticket stays good.
+	from = rail[0]
+	t.trains[0].merge({"d": float(rail[3]["d"]), "stop": 3, "dwell": 60.0, "v": 0.0}, true)
+	t.trains[1].merge({"d": float(rail[5]["d"]), "stop": 5, "dwell": 60.0, "v": 0.0}, true)
+	p.global_position = from["out"]
+	await wait(0.4)
+	coins = gs.coins
+	g._guard(t.travel.bind(from))
+	await wait(0.3)
+	g.sheet.choose(1)
+	await pick("Stand and watch it come in")
+	await wait(0.4)
+	check(not g.busy and not p.frozen and gs.coins == coins - 2, "with a ticket in the pocket you are free to go")
+	check(p.focus_prompt.begins_with("Wait for the train to " + str(rail[2]["name"])), "the platform knows the ticket (%s)" % p.focus_prompt)
+	var own_car: CharacterBody3D = g.rides.car
+	p.global_position = own_car.global_position + own_car.basis.x * 1.7 + Vector3(0, 0.15, 0)
+	await wait(0.5)
+	await tap(KEY_E)
+	await wait(0.5)
+	check(g.rides.mode == "drive", "and any vehicle can still be driven (%s)" % g.rides.mode)
+	g.rides._stop_driving()
+	await wait(0.3)
+	p.global_position = from["out"]
+	t._bring(from)
+	await wait(0.6)
+	check(p.focus_prompt == "Board the train to " + str(rail[2]["name"]), "the ticket is still good (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(2.0)
+	check(g.rides.mode == "train" and gs.coins == coins - 2 and t.ticket().is_empty(), "it is used once and not paid twice")
+	# A blow that ends in a faint, while something else still holds the player.
+	g.city.body.health = 1.0
+	g.city.body.hurt(5.0, "a test")
+	await wait(0.5)
+	check(g.rides.mode == "train", "a faint waits for the ride to end")
+	await tap(KEY_E)
+	await wait(9.0)
+	check(g.rides.mode == "" and not p.frozen and not g.busy and not g.city.body.fainting and p.global_position.distance_to(g.world.venues["hospital"]["door"]) < 4.0, "and then you wake up in the hospital")
+	for how: String in ["boat", "cab", "bike"]:
+		match how:
+			"boat": g.city.boats._board(g.city.boats.boats[0])
+			"cab": t._take_cab(t._bring(rail[1]))
+			"bike": g.rides.ride_bike()
+		await wait(0.3)
+		var on: String = g.rides.mode
+		g.city.body.health = 1.0
+		g.city.body.hurt(5.0, "a test")
+		await wait(4.5)
+		check(on != "" and g.rides.mode == "" and not p.frozen and not g.busy and p.model.visible and p.global_position.distance_to(g.world.venues["hospital"]["door"]) < 4.0, "fainting ends the %s" % how)
+	gs.city["health"] = 100.0
+	p.global_position = Vector3(1, 0.1, 60)
+	await wait(0.3)
 	# Over the crossing on foot, unless a train comes.
 	t.trains[0].merge({"d": float(rail[4]["d"]), "stop": 4, "dwell": 60.0, "v": 0.0}, true)
 	t.trains[1].merge({"d": float(rail[6]["d"]), "stop": 6, "dwell": 60.0, "v": 0.0}, true)
@@ -1319,6 +1394,66 @@ func travels() -> void:
 		g.rides.car = g.rides.fleet[0]
 		c.queue_free()
 		await wait(0.1)
+
+## A crash hurts both vehicles: one in traffic, one that is parked, and another one of your own.
+func both_hurt(g: Node) -> void:
+	var w: Node = g.city.wreck
+	var car: CharacterBody3D = g.rides.car
+	var shape_of := func(n: Node3D) -> Array:
+		return n.find_children("*", "MeshInstance3D", true, false).map(func(m: MeshInstance3D) -> int: return m.mesh.get_instance_id() if m.mesh else 0)
+	var ram := func(at: Vector3) -> void:
+		car.global_position = at + Vector3(0, 0.02, 9.0)
+		car.rotation.y = PI
+		car.slip = 0.0
+		car.hull.rotation = Vector3.ZERO
+		if g.rides.mode != "drive":
+			g.rides._drive()
+		car.speed = 12.0
+		car.state["dents"] = 0.0
+		car.reset_physics_interpolation()
+		for i in 70:
+			await physics_frame
+		car.speed = 0.0
+	var a := Vector2i(0, 1)
+	var b := Vector2i(0, 0)
+	var t: Dictionary = g.world.traffic.add_car("car", Color("33506e"), a, b, 20.0)
+	t["dwell"] = 60.0
+	await wait(0.2)
+	var stood: Vector3 = t["node"].global_position
+	var before: Array = shape_of.call(t["node"])
+	await ram.call(stood)
+	check(w.others.has(t["node"]) and float(w.others[t["node"]]["dents"]) > 15.0 and shape_of.call(t["node"]) != before, "the other car is dented too (%s)" % str(w.others.get(t["node"], {}).get("dents", 0)))
+	check(float(car.state["dents"]) > 5.0 and t["node"].global_position.distance_to(stood) > 0.25, "it is pushed out of its place (%.2f m), and yours is hurt as well" % t["node"].global_position.distance_to(stood))
+	await ram.call(t["node"].global_position)
+	check(w.others[t["node"]]["smoke"] != null, "a second hard blow makes it smoke")
+	t["dwell"] = 0.0
+	car.global_position = Vector3(60, 0.02, 200)
+	await wait(4.0)
+	check(not is_instance_valid(t["node"]) or float(t["v"]) > 0.5 and (t["knock"][0] as Vector3).length() < 0.5, "then it drives on in its lane")
+	var spot: Dictionary = g.world.parked_cars[0]
+	(spot["node"] as Node3D).global_position = Vector3(1.75, 0, 80)
+	before = shape_of.call(spot["node"])
+	await wait(0.1)
+	await ram.call(Vector3(1.75, 0, 80))
+	check(shape_of.call(spot["node"]) != before and w.others.has(spot["node"]), "a parked car is dented as well")
+	var taken: Dictionary = g.city.garage.new_state("hatch", "33506e", true)
+	w.inherit(spot["node"], taken)
+	check(float(taken["dents"]) > 5.0 and taken["marks"].size() > 0, "and keeps its marks for whoever takes it")
+	(spot["node"] as Node3D).global_position = Vector3(1.75, 0, 40)
+	var second: CharacterBody3D = g.rides.new_car(g.city.garage.new_state("hatch", "2f7d6b"))
+	second.global_position = Vector3(1.75, 0.02, 80)
+	await wait(0.2)
+	await ram.call(Vector3(1.75, 0, 80))
+	check(float(second.state["dents"]) > 5.0, "your second car is hurt by your first (%.0f)" % float(second.state["dents"]))
+	g.rides.fleet.erase(second)
+	second.queue_free()
+	car.state.merge({"dents": 0.0, "engine": 100.0, "steering": 100.0, "gearbox": 100.0, "lamps": 100.0, "glass": 100.0, "marks": []}, true)  # Mended, or the drives that follow test a bent car.
+	car.state.erase("pulls")
+	gs.city["health"] = 100.0
+	gs.city["heat"] = 0.0  # Four crashes in a row bring the police, who would stop the drives that follow.
+	gs.city["fines"].clear()
+	g.city.law.last.clear()
+	g.rides._stop_driving()
 
 ## Wheels meet people and walls.
 func wheels() -> void:
@@ -1719,6 +1854,315 @@ func heft() -> void:
 	await wait(1.5)
 	check(roll.global_position.z - field.z > 1.2, "a barrel on its side rolls (%.1f m)" % (roll.global_position.z - field.z))
 
+## Places, walls and layers change what is heard. Everything is read from the buses, as it is played.
+func acoustics() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var a: Node = g.sound.place
+	g.city.director.gap = 1e9
+	g.weather.set_to("clear", true)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var stand := func(at: Vector3, seconds := 2.6) -> Dictionary:
+		p.global_position = at
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
+		await wait(seconds)
+		return {"kind": a.kind, "wet": a.effect("World", 0).wet, "size": a.effect("World", 0).room_size, "slap": a.effect("Steps", 1).tap1_level_db, "tone": a.effect("Outside", 0).cutoff_hz}
+	var middle := func(r: Rect2) -> Vector3: return Vector3(r.get_center().x, 0.1, r.get_center().y)
+	# Rooms.
+	var kinds := {}
+	for r: Rect2 in g.world.rooms:
+		var k: String = a.room_kind(r)
+		kinds[k] = int(kinds.get(k, 0)) + 1
+	print("      ", kinds)
+	check(["small", "room", "hall", "masjid", "stair", "court"].all(func(k: String) -> bool: return kinds.has(k)), "small rooms, halls, the masjid, stairwells and courts are told apart")
+	var heard := {}
+	heard["field"] = await stand.call(Vector3(-60, 0.1, 60))
+	heard["masjid"] = await stand.call(Vector3(19, 0.1, -15))
+	for k: String in ["small", "room", "hall", "stair"]:
+		heard[k] = await stand.call(middle.call(g.world.rooms.filter(func(r: Rect2) -> bool: return a.room_kind(r) == k)[0]))
+	heard["under"] = await stand.call(Vector3(-27.5, 0.1, 39.5))
+	# The narrowest place of the city, found on a grid.
+	var best := Vector3.ZERO
+	var score := 0.0
+	for x in range(-200, 200, 9):
+		for z in range(-200, 140, 9):
+			var at := Vector3(x, 0.1, z)
+			if a.room_at(at).has_area() or g.world.blocks.any(func(b: Dictionary) -> bool: return absf(b["at"].x - x) < b["size"].x / 2.0 + 0.6 and absf(b["at"].z - z) < b["size"].z / 2.0 + 0.6) or not g.world.water_at(at).is_empty():
+				continue
+			a.narrow = 0.0
+			a._look_around(at)
+			a._look_around(at)
+			if a.cover == 0.0 and a.narrow > score:
+				score = a.narrow
+				best = at
+	heard["street"] = await stand.call(best)
+	print("      narrowest at ", best, " ", score)
+	for k: String in heard:
+		print("      %-7s %s" % [k, heard[k]])
+	check(heard.keys().all(func(k: String) -> bool: return heard[k]["kind"] == k), "every place is known for what it is")
+	check(heard["field"]["wet"] < 0.01 and heard["field"]["slap"] < -50.0, "an open field gives no echo")
+	check(heard["small"]["wet"] < heard["room"]["wet"] and heard["room"]["wet"] < heard["hall"]["wet"] and heard["hall"]["wet"] < heard["masjid"]["wet"] and heard["small"]["size"] < heard["masjid"]["size"] - 0.4, "the larger the room, the longer it answers")
+	check(heard["street"]["slap"] > -30.0 and heard["under"]["wet"] > heard["street"]["wet"], "walls of a narrow street answer, and a bridge overhead more so")
+	check(heard["room"]["tone"] < 1200.0 and heard["field"]["tone"] > 12000.0, "the city is dull indoors and clear outside")
+	# No jump on the way from the field to the masjid.
+	await stand.call(Vector3(-60, 0.1, 60))
+	p.global_position = Vector3(19, 0.1, -15)
+	var most := 0.0
+	var was: float = a.effect("World", 0).wet
+	for i in 150:
+		await process_frame
+		most = maxf(most, absf(a.effect("World", 0).wet - was))
+		was = a.effect("World", 0).wet
+	check(most < 0.02 and was > 0.2, "one place blends into the next (largest step %.3f)" % most)
+	await stand.call(Vector3(5, 0.1, 9), 2.2)
+	await cars_leave(g)
+	# Walls. What really comes out is recorded and measured: how loud it is, and how much of it lies above 1000 Hz.
+	var tape := AudioEffectCapture.new()
+	tape.buffer_length = 4.0
+	AudioServer.add_bus_effect(0, tape)
+	for h: Node in get_nodes_in_group("hum"):
+		h.stop()
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), true)
+	var listen := func(id: String, at: Vector3) -> Array:
+		seed(5)  # The same recording at the same pitch each time.
+		g.sound.last.clear()
+		g.sound.left.clear()
+		tape.clear_buffer()
+		g.sound.play(id, at, 6.0)
+		var until := Time.get_ticks_msec() + 900
+		while Time.get_ticks_msec() < until:
+			await process_frame
+		var low := 0.0
+		var all := 0.0
+		var high := 0.0
+		for v: Vector2 in tape.get_buffer(tape.get_frames_available()):
+			var x := (v.x + v.y) / 2.0
+			low = lerpf(low, x, 0.13)  # One pole at about 1000 Hz.
+			all += x * x
+			high += (x - low) * (x - low)
+		return [linear_to_db(sqrt(all) + 1e-6), high / (all + 1e-12)]
+	var inside := Vector3(19, 0.1, -15)
+	await stand.call(inside, 1.0)
+	for h: Node in get_nodes_in_group("hum"):
+		h.stop()
+	check(a.behind(inside + Vector3(3, 1, 0)) == 0.0 and a.behind(inside + Vector3(0, 1, 12)) > 0.6, "a wall stands between the prayer hall and the street, and none within the hall")
+	var out := inside + Vector3(0, 1, 9.0)
+	var veiled: Array = await listen.call("crash", out)
+	a.player = null  # Without a listener no wall is felt: the same sound at the same place, unhindered.
+	var free: Array = await listen.call("crash", out)
+	a.player = p
+	print("      without the wall %.1f dB, %.3f high; behind it %.1f dB, %.3f high" % [free[0], free[1], veiled[0], veiled[1]])
+	check(veiled[0] < free[0] - 5.0 and veiled[1] < free[1] * 0.5, "a sound behind the wall is softer and duller")
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), false)
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	# An open door lets the street in.
+	var door: Node3D = null
+	for id: String in g.world.doors:
+		var d: Node3D = g.world.doors[id]
+		if not d.automatic and d.locked() == "" and (door == null or d.global_position.distance_to(Vector3(-18, 0, -14)) < door.global_position.distance_to(Vector3(-18, 0, -14))) and a.room_at(d.global_position).has_area():
+			door = d
+	var beside: Vector3 = door.global_position + (middle.call(a.room_at(door.global_position)) - door.global_position).limit_length(1.5)
+	if door.is_open:
+		door.toggle()
+	var shut: Dictionary = await stand.call(beside)
+	var closed: float = a.goal["loss"]
+	door.toggle()
+	var open: Dictionary = await stand.call(beside)
+	check(open["tone"] > shut["tone"] * 1.8 and a.goal["loss"] < closed - 1.0, "an open door lets the street in (%d Hz to %d Hz)" % [shut["tone"], open["tone"]])
+	door.toggle()
+	# Outside, a house between you and an engine takes the edge off it, and the change is smooth.
+	var house := {}
+	for b: Dictionary in g.world.blocks:
+		if b["size"].x > 9.0 and b["size"].x < 22.0 and b["size"].y > 7.0 and absf(b["at"].x) < 85.0 and absf(b["at"].z) < 85.0:
+			house = b
+	var west: Vector3 = house["at"] - Vector3(house["size"].x / 2.0 + 2.0, -0.1, 0)
+	var east: Vector3 = house["at"] + Vector3(house["size"].x / 2.0 + 2.0, 0.6, 0)
+	var hum: AudioStreamPlayer3D = g.world.traffic.cars.map(func(c: Dictionary) -> Array: return c["node"].find_children("*", "AudioStreamPlayer3D", false, false)).filter(func(e: Array) -> bool: return not e.is_empty())[0][0]
+	var old: Node = hum.get_parent()
+	old.remove_child(hum)
+	g.add_child(hum)
+	hum.play()
+	hum.global_position = west + Vector3(0, 0.5, 3)
+	await stand.call(west, 1.6)
+	var clear: float = hum.attenuation_filter_cutoff_hz
+	hum.global_position = east
+	var step := 0.0
+	var last := clear
+	for i in 150:
+		await process_frame
+		step = maxf(step, absf(hum.attenuation_filter_cutoff_hz - last))
+		last = hum.attenuation_filter_cutoff_hz
+	print("      engine: %d Hz in view, %d Hz behind the house, largest step %d Hz, bus %s, %d engines" % [clear, last, step, hum.bus, a.hums.size()])
+	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
+	hum.queue_free()
+
+## What the sound costs on a street at noon, with its traffic and its people, and in the masjid. Run it alone for a true number.
+func sound_cost(g: Node3D) -> void:
+	var p: CharacterBody3D = g.player
+	var a: Node = g.sound.place
+	var l: Node = g.sound.layers
+	var hour: float = clock.hour
+	clock.hour = 12.0
+	var cost := {}
+	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
+		p.global_position = spot[1]
+		p.velocity = Vector3.ZERO
+		await wait(1.5)
+		var from := Time.get_ticks_usec()
+		for i in 200:
+			a.feel()
+		var felt := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			g.sound._listen()
+		var listened := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			a._process(0.0)
+			l._process(0.0)
+			g.sound._process(0.0)
+		cost[spot[0]] = {"places": felt, "layers": listened, "each frame": (Time.get_ticks_usec() - from) / 200.0,
+			"cars": g.world.traffic.cars.size(), "people within 45 m": g.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible and n.global_position.distance_to(p.global_position) < 45.0).size()}
+		print("      microseconds, places and layers 4 times a second, %s: %s" % [spot[0], cost[spot[0]]])
+	clock.hour = hour
+	check(cost.values().all(func(c: Dictionary) -> bool: return c["places"] + c["layers"] < 3000.0 and c["each frame"] < 400.0), "listening costs next to nothing")
+
+## Rain on what is above, tyres by ground and speed, wind by height, people by number, the city by the hour.
+func layers_heard() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = false
+	await sound_cost(g)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	g.weather.set_to("clear", true)
+	var stand := func(at: Vector3, seconds: float) -> void:
+		p.global_position = at
+		p.velocity = Vector3.ZERO
+		p.reset_physics_interpolation()
+		await wait(seconds)
+	var a: Node = g.sound.place
+	var l: Node = g.sound.layers
+	var loud := func(id: String) -> float: return g.sound.loops[id].volume_db if g.sound.loops[id].playing else -60.0
+	check(l.LOOPS.keys().all(func(id: String) -> bool: return AudioServer.get_bus_index(l.LOOPS[id][0]) > 0 and g.sound.loops[id].bus == StringName(l.LOOPS[id][0])), "every layer plays on its own bus")
+	check(["roof", "tyre", "gust"].all(func(id: String) -> bool: return g.sound.loops[id].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and g.sound.loops[id].stream.get_length() > 5.0), "the layers go round without an end")
+	check(loud.call("roof") < -50.0 and loud.call("metal") < -50.0 and loud.call("brolly") < -50.0, "no rain, no drops")
+	g.weather.set_to("storm", true)
+	await stand.call(Vector3(-60, 0.1, 60), 3.0)
+	check(loud.call("rain") > -8.0 and loud.call("roof") < -45.0, "in the open the rain itself is heard")
+	p.shelter(true)
+	await wait(3.0)
+	check(p.holds_brolly() and loud.call("brolly") > -12.0, "and drops on the umbrella (%.0f dB)" % loud.call("brolly"))
+	var shop: Rect2 = g.world.rooms.filter(func(r: Rect2) -> bool: return a.room_kind(r) == "room" and r.position.x > -400.0)[0]
+	await stand.call(Vector3(shop.get_center().x, 0.1, shop.get_center().y), 3.5)
+	check(loud.call("roof") > -10.0 and loud.call("brolly") < -30.0 and loud.call("rain") < -5.0, "under a roof it drums above (%.0f dB)" % loud.call("roof"))
+	# Beside a road the tyres of others pass, and may be gone at any moment.
+	await stand.call(Vector3(5, 0.1, 9), 1.0)
+	var rolling := false
+	for i in 40:
+		rolling = rolling or l.passing.any(func(one: Dictionary) -> bool: return one["p"].playing and one["p"].volume_db > -30.0)
+		await wait(0.25)
+	check(rolling, "tyres of passing cars are heard")
+	await cars_leave(g)
+	# At the wheel.
+	var car: CharacterBody3D = g.rides.car
+	g.rides._drive()
+	await wait(3.5)
+	check(a.kind == "cabin" and loud.call("metal") > -10.0 and loud.call("roof") < -30.0, "in the car it drums on the metal (%.0f dB)" % loud.call("metal"))
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	var roll := func(at: Vector3, seconds := 2.6) -> Dictionary:
+		car.global_position = at
+		car.rotation.y = 0.0
+		car.slip = 0.0
+		var rough := 0.0
+		var under := {}
+		for i in int(seconds * 60.0):
+			car.speed = 11.0
+			await physics_frame
+			under[g.world.ground.at(p.global_position)] = true
+			rough = maxf(rough, l.amount["tyre_rough"])
+		return {"under": under.keys(), "most rough": rough, "tyre": l.amount["tyre"], "wet": l.amount["tyre_wet"], "rough": l.amount["tyre_rough"], "speed": l.speed}
+	var road := Vector3(1.75, 0.1, 20)
+	var rainy: Dictionary = await roll.call(road)
+	g.weather.set_to("clear", true)
+	var dry: Dictionary = await roll.call(road)
+	var field: Dictionary = await roll.call(Vector3(-60, 0.1, 45))
+	print("      tyres: wet road ", rainy, " dry road ", dry, " field ", field)
+	check(rainy["wet"] > 0.15 and dry["wet"] < 0.01 and dry["tyre"] > 0.2 and dry["most rough"] == 0.0 and field["most rough"] > 0.15, "tyres hiss on wet roads, hum on dry ones and crunch on the field")
+	car.speed = 0.0
+	g.rides._stop_driving()
+	await wait(0.5)
+	# Height, people, hours.
+	p.set_physics_process(false)
+	await stand.call(Vector3(-60, 0.1, 60), 1.5)
+	var down: float = l.amount["gust"]
+	await stand.call(Vector3(-60, 45.0, 60), 1.5)
+	check(down < 0.05 and l.amount["gust"] > 0.2 and l.high > 0.6, "wind grows with height (%.2f to %.2f)" % [down, l.amount["gust"]])
+	p.set_physics_process(true)
+	await stand.call(Vector3(-60, 0.1, 60), 1.0)
+	var alone: float = l.amount["murmur"]
+	var folk: Array = g.crowd.strangers.slice(0, 9)
+	for i in folk.size():
+		folk[i].visible = true
+		folk[i].global_position = p.global_position + Vector3(4, 0, 0).rotated(Vector3.UP, i * 0.7)
+	await wait(0.6)
+	check(alone < 0.02 and l.amount["murmur"] > 0.5, "nine people around you murmur, an empty lawn does not (%.2f)" % l.amount["murmur"])
+	for n: Node3D in folk:
+		n.global_position = Vector3(0, -20, 0)
+	clock.hour = 8.0
+	await wait(0.6)
+	var morning: float = g.sound.goals["city"]
+	clock.hour = 3.0
+	await wait(0.6)
+	check(morning > g.sound.goals["city"] + 8.0 and g.sound.goals["far"] > -25.0, "the city sleeps at night, and is still there far off")
+	clock.hour = 6.9
+	# The city makes room for a voice and for what happens close by.
+	var gain := func(bus: String) -> float: return a.effect(bus, 0 if bus == "Ambience" else 2).volume_db
+	await wait(3.0)
+	check(gain.call("Ambience") > -0.5 and gain.call("World") > -0.5, "nobody speaks, nothing steps back")
+	a.speech.line("Shopkeeper", "He smiles. \"The bread is still warm. Take two.\"")
+	await wait(1.2)
+	var low: float = gain.call("Ambience")
+	check(low < -5.5 and gain.call("World") < -3.0, "the city steps back for a voice (%.1f dB)" % low)
+	a.speech.hush()
+	await wait(0.3)
+	var soon: float = gain.call("Ambience")
+	await wait(3.5)
+	check(soon < -4.0 and gain.call("Ambience") > -0.6, "and comes back slowly")
+	g.sound.play("crash", p.global_position + Vector3(4, 1, 0))
+	await wait(0.4)
+	var dip: float = gain.call("Ambience")
+	await wait(4.0)
+	g.sound.step_at(p.global_position + Vector3(2, 0, 0))
+	await wait(0.4)
+	check(dip < -2.0 and dip > -4.0 and gain.call("Ambience") > -0.6, "a crash close by takes a little of it away, a step does not (%.1f dB)" % dip)
+	# Nothing sounds the same twice in a row.
+	var same := []
+	g.sound.left.clear()
+	g.sound.last.clear()
+	var beyond := []
+	for id: String in g.sound.banks:
+		var many: int = g.sound.banks[id].size()
+		var before := [-1, 0.0]
+		var heard := {}
+		for i in many * 6:
+			g.sound.play(id)
+			var one: Array = g.sound.last[id]
+			if (many > 1 and one[0] == before[0]) or absf(one[1] - before[1]) < 0.004:
+				same.append(id)
+			if absf(one[1] - 1.0) > 0.12:
+				beyond.append(id)
+			before = one
+			heard[one[0]] = true
+			if i == many - 1 and heard.size() < many:
+				same.append(id)
+	check(same.is_empty() and beyond.is_empty(), "no sound plays twice alike in a row, and none is bent far (%s %s)" % [same, beyond])
 ## Floating and sinking, the current, splashes, wakes, and how a boat gathers and loses speed.
 func waters() -> void:
 	var g := await quiet()
@@ -2793,6 +3237,7 @@ func motor() -> void:
 	for n: Node3D in g.crowd.strangers:
 		n.busy = true
 		n.global_position = Vector3(0, -20, 0)
+	await both_hurt(g)
 	car.global_position = Vector3(1.75, 0.02, 38)
 	car.rotation.y = PI
 	g.rides._drive()
@@ -2807,7 +3252,7 @@ func motor() -> void:
 		g.nature.wet = wet
 		car.global_position = Vector3(1.75, 0.02, 200)
 		car.rotation.y = PI
-		car.speed = 15.0
+		car.speed = 19.0
 		car.slip = 0.0
 		var most := 0.0
 		key(KEY_A, true)
@@ -2818,7 +3263,29 @@ func motor() -> void:
 		key(KEY_A, false)
 		slides.append(most)
 	check(slides[1] > slides[0] + 0.1, "wet roads are slippery (%.2f, %.2f)" % slides)
+	# But a driver keeps the car: a quick swerve to both sides in the rain, also on worn tyres.
+	for tyres: float in [100.0, 40.0]:
+		car.state["tyres"] = tyres
+		car.global_position = Vector3(1.75, 0.02, 200)
+		car.rotation.y = PI
+		car.speed = 14.0
+		car.slip = 0.0
+		var most := 0.0
+		for leg: Array in [[KEY_A, 24], [KEY_D, 44], [KEY_A, 20], [KEY_W, 0]]:
+			key(leg[0], leg[1] > 0)
+			for i: int in leg[1]:
+				await physics_frame
+				g.nature.wet = 1.0
+				most = maxf(most, absf(car.slip))
+			key(leg[0], false)
+		var calm := 0
+		while absf(car.slip) > 0.3 and calm < 200:
+			await physics_frame
+			calm += 1
+		check(most < 2.2 and calm < 36, "a swerve in the rain stays in hand, tyres %d (slides %.2f m/s, calm after %.1f s)" % [int(tyres), most, calm / 60.0])
+	car.state["tyres"] = 100.0
 	g.nature.wet = 0.0
+	key(KEY_W, true)
 	# Up the hill.
 	car.global_position = Vector3(0, 0.1, 222)
 	car.global_position.y = g.world.Outskirts.height(0, 222) + 0.1

@@ -184,7 +184,7 @@ func race() -> void:
 	var with: bool = runner.visible
 	var who: String = game.actions.name_of(runner).get_slice(",", 0)
 	var best: float = float(GameState.steps.get("best_race", 0.0))
-	var text := "Once around the football pitch. Follow the gold rings. Sprinting tires you, so save your breath for the end."
+	var text := "Once around the football pitch. Follow the gold rings. Sprinting tires you, so save your breath for the end. Esc leaves the race."
 	if best > 0.0:
 		text += " Your best time is %.1f seconds." % best
 	var options := ["Run alone for time", "Not now"]
@@ -235,7 +235,7 @@ func race() -> void:
 			_rival(dt)
 		if mine >= COURSE.size():
 			ended = "won" if not with or theirs < COURSE.size() else "lost"
-		elif time > 120.0 or p.global_position.distance_to(Vector3(-61, 0, 65)) > 60.0:
+		elif Input.is_action_just_pressed("ui_cancel") or time > 120.0 or p.global_position.distance_to(Vector3(-61, 0, 65)) > 60.0:
 			ended = "left"
 	racing = false
 	p.winded = false
