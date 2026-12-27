@@ -612,7 +612,7 @@ def rosette(kind, form, pic, n, long, wide, rise=(1.25, .15), rows=4, cols=2, fo
 def grass(form):
     """Bent blades that end in a point. in the game uv.y is the height along the blade (glTF turns it over, so it is written the other way here), uv.x lies across it, red is its own tone."""
     out = {}
-    for lod, n, bends, wide in (("near", (11, 9, 12)[form], 3, (.016, .021, .012)[form]), ("mid", 5, 1, .036)):
+    for lod, n, bends, wide in (("near", (9, 8, 10)[form], 2, (.018, .023, .014)[form]), ("mid", 3, 1, .044)):
         r = seeded("grass", form); m = Mesh(); v, uv, c, f = [], [], [], []
         for i in range(n):
             a = TAU * i / n + r.uniform(0, .8); root = np.array([math.cos(a), 0, math.sin(a)]) * r.uniform(.01, .19); b = a + r.normal(0, .55); w = np.array([math.cos(b), 0, math.sin(b)]); s = np.array([-w[2], 0, w[0]]) * wide * r.uniform(.7, 1.15); tall = r.uniform(*((.14, .30), (.11, .24), (.20, .40))[form]); lean = r.uniform(.04, .19); own = r.uniform(); k = len(v)

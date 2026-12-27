@@ -4,6 +4,7 @@ extends RefCounted
 
 const Bridges := preload("res://scripts/world/bridges.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Canvas := preload("res://scripts/world/canvas.gd")
 const Things := preload("res://scripts/world/things.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const Loose := preload("res://scripts/world/loose.gd")
@@ -32,9 +33,20 @@ static func _shopfront(w: Node3D, c: Vector3, yaw: float, width: float, text: St
 	else:
 		for i in 9:
 			Kit.box(n, Vector3(width - 0.4, 0.22, 0.05 + 0.03 * (i % 2)), Vector3(0, 0.25 + i * 0.25, 0.06), Kit.mat(Color("9aa0a3"), 0.5))
-	var top := Kit.box(n, Vector3(width, 0.08, 1.2), Vector3(0, 2.75, 0.6), Kit.mat(awning))
-	top.rotation.x = 0.22
+	_awning(n, width, awning)
 	w.sign_board(c + n.basis * Vector3(0, 3.2, 0.12), yaw, text, Vector2(width - 0.3, 0.55), awning.darkened(0.25))
+
+## Striped cloth over a shop window (tools/blender/market.py), `n` stands on the ground at the wall. It carries whoever lands on it.
+static func _awning(n: Node3D, width: float, tone: Color) -> void:
+	var size := Vector3(width / 8.0, 1, 1)
+	for of: String in ["steel", "cloth"]:
+		var mi := Things.whole("awning", tone, 1.0, [of])
+		mi.scale = size
+		n.add_child(mi)
+		Kit.fade_far(mi, 170.0, 20.0)
+	var body := StaticBody3D.new()
+	n.add_child(body)
+	Canvas.spread(body, "awning", ["cloth"], size)
 
 ## Shops side by side under one roof line, the first in the middle of `c`, going east.
 static func _row(w: Node3D, c: Vector3, wide: float, deep: float, side: int, high: float, color: String, list: Array) -> void:
@@ -220,6 +232,7 @@ static func _small_houses(w: Node3D) -> void:
 static func _stall(w: Node3D, c: Vector3, yaw: float, cloth: Color, goods: Array) -> void:
 	var f: Dictionary = w.frail("stall", Transform3D(Basis(Vector3.UP, yaw), c), Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0), _build_stall.bind(cloth, goods, false))
 	f["apart"] = _build_stall.bind(cloth, goods, true)
+	Canvas.spread(f["body"], "stall", ["roof"])
 
 ## Modelled in Blender (tools/blender/market.py). `apart` gives every board and cloth by itself, for breaking.
 static func _build_stall(n: Node3D, cloth: Color, goods: Array, apart: bool) -> void:
@@ -227,7 +240,8 @@ static func _build_stall(n: Node3D, cloth: Color, goods: Array, apart: bool) -> 
 		n.add_child(Things.build("stall", cloth))
 	else:
 		n.add_child(Things.whole("stall", cloth, 1.0, [], ["cloth"]))
-		n.add_child(Things.whole("stall", cloth, 1.0, ["cloth"]))
+		n.add_child(Things.whole("stall", cloth, 1.0, [], [], ["skirt"]))
+		n.add_child(Things.whole("stall", cloth, 1.0, [], [], ["roof"]))  # Too high for Fitted: canvas.gd makes it solid.
 	for i in goods.size():
 		var kind := "tray%d" % goods.size()
 		var id: String = goods[i]

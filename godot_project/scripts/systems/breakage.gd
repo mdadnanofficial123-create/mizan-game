@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 const Shards := preload("res://scripts/world/shards.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Drape := preload("res://scripts/world/drape.gd")
 ## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
 ## apart where it was hit, "splinters" is every beam for itself, "parts" comes apart where it was put together, each part as its material does, "shatters" is glass. sound: name, loudness, pitch.
 const KINDS := {
@@ -32,6 +33,7 @@ const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by veh
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
 const BITS := 60  # Small broken bits at one time: nobody can use them, so they may go, out of sight first.
 const MOST := 160  # Larger broken parts. They stay where they landed; only beyond this do some go that nobody sees.
+const CLOTHS := 24  # Pieces of torn cloth. They lie as plain folds and cost next to nothing.
 const LARGE := 0.35  # Metres, the longest side of a part that has to stay.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
@@ -439,45 +441,17 @@ static func _bulk(m: Mesh) -> float:
 	var s := m.get_aabb().size
 	return maxf(s.x, 0.01) * maxf(s.y, 0.01) * maxf(s.z, 0.01)
 
-var cloths: Array[SoftBody3D] = []
+var cloths: Array[Node3D] = []  # See drape.gd.
 
-## Cloth that nothing holds any more: a net of points that falls, folds over what lies there and stays.
+## Cloth that nothing holds any more falls and lies there in its folds.
 func _drape(mesh: Mesh, place: Transform3D, kilos: float, push: Vector3, state: Dictionary) -> void:
-	if mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
-		var st := SurfaceTool.new()
-		st.create_from(mesh, 0)
-		st.index()
-		mesh = st.commit()
-	var c := SoftBody3D.new()
-	c.mesh = mesh
-	c.material_override = _cloth_look()
-	c.collision_layer = 0
-	c.collision_mask = 1 | PIECES
-	c.total_mass = maxf(0.3, kilos)
-	c.linear_stiffness = 0.6
-	c.damping_coefficient = 0.06
-	c.drag_coefficient = 0.4
-	c.simulation_precision = 6
-	c.transform = place
-	game.world.add_child(c)
-	c.apply_central_impulse(push * c.total_mass)
+	cloths.assign(cloths.filter(func(c: Variant) -> bool: return is_instance_valid(c) and not c.is_queued_for_deletion()))
+	var c: Node3D = Drape.fall(game.world, mesh, place, kilos, push, 1 | PIECES)
 	cloths.append(c)
 	state["pieces"].append(c)
-	while cloths.size() > 6:
-		var old: Variant = cloths.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
-
-static var _cloth: StandardMaterial3D
-
-static func _cloth_look() -> StandardMaterial3D:
-	if _cloth == null:
-		_cloth = StandardMaterial3D.new()  # The corners wander, so a texture that hangs on their place would swim.
-		_cloth.vertex_color_use_as_albedo = true
-		_cloth.vertex_color_is_srgb = true
-		_cloth.roughness = 0.95
-		_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _cloth
+	for old: Node3D in game.city.footing.spare(cloths, CLOTHS):
+		cloths.erase(old)
+		old.queue_free()
 
 ## What was in it lies on the ground: a pool of tea, a pile of rice.
 func _spill(m: MeshInstance3D, place: Transform3D, kilos: float) -> void:

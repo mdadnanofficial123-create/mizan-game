@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "canvas", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "canvas", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -227,6 +227,7 @@ func _initialize() -> void:
 		"lift": await lifts()
 		"stock": await stocks()
 		"resting": await resting()
+		"canvas": await canvas()
 		"belongings": await belongings()
 		"guide": await guide()
 		"physique": await physique()
@@ -1158,6 +1159,88 @@ func belongings() -> void:
 	g.actions.lying = 0.05
 	await wait(3.0)
 	check(not wet.brolly.visible, "who lost the umbrella walks in the rain")
+
+## Stretched cloth carries whoever lands on it, and torn cloth falls, lies still above the ground and stays.
+func canvas() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var b: Node = g.city.breakage
+	var Canvas: GDScript = load("res://scripts/world/canvas.gd")
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = false
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	var stalls := []
+	for i in g.world.frails.size():
+		if g.world.frails[i].get("kind", "") == "stall":
+			stalls.append(i)
+	var spots := []  # [what, its place, where one lands, lowest and highest place for the feet].
+	for i: int in stalls.slice(0, 2):
+		spots.append(["stall %d" % i, g.world.frails[i]["node"].global_transform, Vector3(0.3, 3.4, 0.1), 2.30, 2.46])
+	for a: Node in g.world.find_children("*", "Area3D", true, false):
+		if a.get_script() == Canvas and not a.get_parent().get_parent().has_meta("frail") and spots.size() < 6:
+			spots.append(["awning at %s" % a.global_position.round(), a.global_transform, Vector3(0.7, 3.7, 0.65), 2.60, 2.78])
+	check(spots.size() == 6, "stalls and awnings to land on (%d)" % spots.size())
+	for s: Array in spots:
+		var at: Transform3D = s[1]
+		p.global_position = at * (s[2] as Vector3)
+		p.velocity = Vector3.ZERO
+		await wait(1.2)
+		var foot: Vector3 = at.affine_inverse() * p.global_position
+		check(p.is_on_floor() and foot.y > s[3] and foot.y < s[4], "%s: carries the player (feet at %.2f m)" % [s[0], foot.y])
+		check(Canvas._loads.size() == 1, "%s: sags below the feet" % s[0])
+		await wait(0.8)
+		check((at.affine_inverse() * p.global_position).distance_to(foot) < 0.03, "%s: one stands still on it" % s[0])
+		p.global_position = at * Vector3(0, 0.1, 2.2)
+		await wait(0.3)
+		check(Canvas._loads.is_empty(), "%s: springs back" % s[0])
+	var hold: Transform3D = g.world.frails[stalls[0]]["node"].global_transform
+	var ball := RigidBody3D.new()
+	var round_ := CollisionShape3D.new()
+	round_.shape = SphereShape3D.new()
+	(round_.shape as SphereShape3D).radius = 0.12
+	ball.add_child(round_)
+	g.world.add_child(ball)
+	ball.global_position = hold * Vector3(0.0, 1.5, 0.35)
+	ball.linear_velocity = Vector3(0, 6, 0)
+	await wait(0.35)
+	check((hold.affine_inverse() * ball.global_position).y < 2.4, "what flies up below the roof does not go through it")
+	ball.global_position = hold * Vector3(-0.5, 4.5, -0.2)
+	ball.linear_velocity = Vector3(0, -12, 0)
+	await wait(0.4)
+	check((hold.affine_inverse() * ball.global_position).y > 2.2, "what falls on the roof does not go through it")
+	ball.queue_free()
+	for i: int in stalls.slice(0, 4):
+		var f: Dictionary = g.world.frails[i]
+		b._break(i, f, b.hurt.get_or_add(i, {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}), f["node"].global_basis.x, 14.0, f["node"].global_transform * Vector3(-1.6, 0.6, 0))
+	await wait(1.0)
+	var many: int = b.cloths.size()
+	check(many >= 8, "the cloth of four stalls comes down (%d)" % many)
+	for k in 60:
+		await wait(0.25)
+		if b.cloths.all(func(c: Node3D) -> bool: return c.lies()):
+			break
+	check(b.cloths.size() == many and b.cloths.all(func(c: Variant) -> bool: return is_instance_valid(c) and c.lies()), "all of it lies still and is still there")
+	var before: Array = b.cloths.map(func(c: Node3D) -> PackedVector3Array: return c.points())
+	await wait(1.0)
+	for k in b.cloths.size():
+		var now: PackedVector3Array = b.cloths[k].points()
+		var low := 1e9
+		var high := -1e9
+		for q in now:
+			low = minf(low, q.y)
+			high = maxf(high, q.y)
+		check(now == before[k] and low > -0.02 and high < 2.0, "cloth %d: does not tremble, lies on the ground (%.3f to %.2f m)" % [k, low, high])
+	p.global_position = hold * Vector3(0.3, 3.4, 0.1)
+	await wait(1.2)
+	check((hold.affine_inverse() * p.global_position).y < 2.0, "the roof of a broken stall carries nobody")
+	p.global_position = hold * Vector3(0, 0.1, 5)
+	await wait(0.1)
+	check(b.mend(stalls[0]), "the stall is mended")
+	p.global_position = hold * Vector3(0.3, 3.4, 0.1)
+	await wait(1.2)
+	check(absf((hold.affine_inverse() * p.global_position).y - 2.37) < 0.1, "and its roof carries again")
 
 ## Goods from everywhere are knocked off their places. Each has to come to rest on what is solid below, and to stay there.
 func resting() -> void:

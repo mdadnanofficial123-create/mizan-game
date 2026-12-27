@@ -71,6 +71,27 @@ def cloth():
     sheet(f, front, 96, 9, lambda i, j: (WHITE, CLOTH + OWN), lambda u, v: (.12 * v ** 1.4, 0))
     f.done()
 
+def awning():
+    """Over the window of a shop, eight metres wide; the game stretches it to the width it needs. The origin is on the ground at the wall, the street
+    is at +Z. Striped cloth lies over steel arms, from a round case at the wall to a tube in front. The top row keeps its slack in the UV, as the stall."""
+    wide, out, slope, top = 8.0, 1.17, .224, 2.88; y = lambda z: top - slope * z; arms = [-3.92, -1.96, 0, 1.96, 3.92]
+    f = Part("awning", "frame", "steel", .002)
+    f.bar([(-3.98, top - .03, .045), (3.98, top - .03, .045)], .038, STEEL, BARE, 14)
+    f.bar([(-3.98, y(out) - .022, out), (3.98, y(out) - .022, out)], .018, STEEL, BARE, 10)
+    for x in arms:
+        f.bar([(x, y(.06) - .035, .06), (x, y(out) - .030, out)], .013, STEEL, BARE, 8)
+        f.bar([(x, 2.40, .012), (x, y(.72) - .042, .72)], .011, STEEL, BARE, 8); f.box((.05, .11, .012), (x, 2.40, .008), STEEL, BARE, .002)
+    f.done()
+    c = Part("awning", "cloth", "cloth", .0011); rows, hang, n = 8, 3, 64
+    between = lambda u: abs(math.sin(math.pi * (u * wide - .08) / 1.96))
+    def at(u, v):
+        j = v * (rows + hang); k = min(j, rows) / rows; z = .05 + (out - .03) * k; h = y(z) - .030 * between(u) * math.sin(math.pi * k)
+        if j > rows: d = (j - rows) / hang; h -= d * (.12 + .055 * abs(math.sin(u * 16 * math.pi)) ** .5); z += .010 * math.sin(d * 3) + .010 * d * math.sin(u * 41)
+        return Vector((-wide / 2 + wide * u, h, z))
+    sheet(c, at, n, rows + hang, lambda i, j: (WHITE if (i // 4) % 2 == 0 else CREAM, CLOTH + (OWN if (i // 4) % 2 == 0 else 0)),
+        lambda u, v: (.09 * max(0, v * (rows + hang) - rows) / hang, .040 * between(u) * math.sin(math.pi * min(1, v * (rows + hang) / rows))))
+    c.done()
+
 def tray(n):
     """A slatted box as wide as `n` of them on one counter allow, with a heap of round goods."""
     def make():
@@ -108,4 +129,4 @@ def fruit():
     p = Part("fruit", "body", "fruit"); one(p, (0, 0, 0), .047, 10, 16); p.done()
     p = Part("fruit", "stalk", "wood"); p.bar([(0, .034, 0), (.002, .046, .002), (.005, .054, .003)], [.0016, .0013, .0018], hexa("5b4326"), 0, 6); p.done()
 
-if __name__ == "__main__" and "--" in sys.argv: things.run([stall, tray(2), tray(3), tray(4), fruit])
+if __name__ == "__main__" and "--" in sys.argv: things.run([stall, tray(2), tray(3), tray(4), fruit, awning])  # New things last: the others keep their chance numbers.
