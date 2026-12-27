@@ -14,7 +14,7 @@ Surface types and materials stand in one table that all modules read.
 | 3. Glass breaks: shop and house windows, bus shelters, windows of vehicles. Doors and indoor furniture do not break: not cheap | Built. See `systems/breakage.gd`, bot `glass` |
 | 4. Objects: pick up, throw, push, drag, stack; behaviour by material | Built. See `systems/heft.gd`, `systems/lift.gd`, `world/loose.gd`, bot `heft` |
 | 5. Water: floating by density, drag, currents, boats, swimming, splashes, wakes | Built. See `world/afloat.gd`, `systems/water.gd`, `systems/boats.gd`, bot `water` |
-| 6. Wind on trees and light objects | Not started |
+| 6. Wind on trees and light objects | Built. Trees bent with the wind before; new are gusts that push loose things and walkers. See `systems/gusts.gd`, bot `wind` |
 
 ## Waits for the new bodies and the recorded motion
 
@@ -33,6 +33,7 @@ Measured with `GROUP=fps` of `tests/shots.gd`, 1280x720, five places by day and 
 | 1. Breakables | 176-207 | 92-139 |
 | 2. Vehicles | 185-214 | 121-141 |
 | 3. Glass | 186-213 | 120-135 |
+| 4 to 6. Objects, water, wind | 195 | 128 |
 
 Nothing was measured before piece 1, so its own cost is not known.
 

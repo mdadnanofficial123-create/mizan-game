@@ -121,7 +121,7 @@ static func barrel(w: Node3D, at: Vector3) -> RigidBody3D:
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.29
 	shape.height = 0.88
-	var b := make(w, at + Vector3(0, 0.45, 0), shape, 18.0, 0.8, 0.88)
+	var b := make(w, at + Vector3(0, 0.45, 0), shape, 18.0, 0.26, 0.88)
 	b.of = "steel"
 	b.angular_damp = 0.4
 	b.set_meta("name", "the barrel")

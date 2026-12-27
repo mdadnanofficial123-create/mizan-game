@@ -10,6 +10,7 @@ var game: Node3D
 var rings: Array[MeshInstance3D] = []
 var next := 0
 var stroke := 0.0
+var foam: Array[CPUParticles3D] = []  # Behind the boat that is out: churned water, and a line of foam on either side.
 var tidy := 5.0
 
 func start() -> void:
@@ -130,14 +131,63 @@ func _physics_process(delta: float) -> void:
 	if p.swimming:
 		_swimmer(p, delta)
 	var boat: Dictionary = game.city.boats.mine
-	if not boat.is_empty() and absf(game.city.boats.speed) > 1.5 and stroke <= 0.0:
-		var n: Node3D = boat["node"]
+	if boat.is_empty() != foam.is_empty():
+		_foam(boat)
+	for f in foam:
+		f.emitting = absf(game.city.boats.speed) > 1.2
 		var fast := absf(game.city.boats.speed) / 9.0
-		stroke = lerpf(0.42, 0.2, fast)
-		ring(n.global_transform * Vector3(0, 0, -1.6), 2.0 + 3.6 * fast, 0.28 + 0.25 * fast, 2.2)
+		f.initial_velocity_min = 0.35 + 0.45 * fast
+		f.initial_velocity_max = 0.5 + 0.6 * fast
 	for b: Variant in game.city.breakage.pieces:
 		if is_instance_valid(b) and b.global_position.y < 0.0:
 			_piece(b, delta)
+
+func _foam(boat: Dictionary) -> void:
+	for f in foam:
+		if is_instance_valid(f):
+			f.emitting = false
+			get_tree().create_timer(3.5, false).timeout.connect(f.queue_free)
+	foam.clear()
+	if boat.is_empty():
+		return
+	for side: float in [-1.0, 0.0, 1.0]:
+		var f := CPUParticles3D.new()
+		f.amount = 110 if side == 0.0 else 150
+		f.lifetime = 2.2 if side == 0.0 else 3.0
+		f.local_coords = false
+		f.emitting = false
+		f.position = Vector3(side * 0.62, 0.02, -1.75 if side == 0.0 else 0.9)
+		f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		f.emission_box_extents = Vector3(0.3, 0.0, 0.1) if side == 0.0 else Vector3(0.06, 0.0, 0.15)
+		f.direction = Vector3(side, 0, -1.0 if side == 0.0 else 0.0)
+		f.spread = 12.0
+		f.flatness = 1.0
+		f.gravity = Vector3.ZERO
+		f.angle_min = -180.0
+		f.angle_max = 180.0
+		var q := QuadMesh.new()
+		q.orientation = PlaneMesh.FACE_Y
+		q.size = Vector2.ONE * (0.7 if side == 0.0 else 0.5)
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = game.city.wreck._soft()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.6
+		m.render_priority = 2
+		q.material = m
+		f.mesh = q
+		var grow := Curve.new()
+		grow.max_value = 3.0
+		grow.add_point(Vector2(0, 0.6))
+		grow.add_point(Vector2(1, 2.4))
+		f.scale_amount_curve = grow
+		var fade := Gradient.new()
+		fade.set_color(0, Color(0.93, 0.98, 1.0, 0.4 if side == 0.0 else 0.3))
+		fade.set_color(1, Color(0.85, 0.94, 0.98, 0.0))
+		f.color_ramp = fade
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		boat["node"].add_child(f)
+		foam.append(f)
 
 ## The river takes a swimmer along, and a full bag is felt.
 func _swimmer(p: CharacterBody3D, delta: float) -> void:
@@ -154,7 +204,7 @@ func _swimmer(p: CharacterBody3D, delta: float) -> void:
 	if stroke <= 0.0:
 		var speed := flat.length()
 		stroke = 0.75 if speed > 0.4 else 1.5
-		ring(p.global_position, 1.5 + speed * 0.5, 0.2 + 0.12 * speed, 1.7)
+		ring(p.global_position, 1.5 + speed * 0.5, 0.12 + 0.1 * speed, 1.7)
 
 ## Wood of a broken fence floats away, steel goes down.
 func _piece(b: RigidBody3D, delta: float) -> void:
