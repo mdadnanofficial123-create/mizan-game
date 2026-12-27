@@ -99,6 +99,11 @@ func _change(what: String, day: Node) -> void:
 	var sun: DirectionalLight3D = day.sun
 	var env: Environment = day.env
 	match what:
+		"plain": day.lens(false, false, false, false)
+		"haze": day.lens(true, false, false, false)
+		"blur": day.lens(false, true, false, false)
+		"bloom": day.lens(false, false, false, true)
+		"allbutgrain": day.lens(true, true, false, true)
 		"noshadow": sun.shadow_enabled = false
 		"shadow": sun.shadow_enabled = true
 		"nopcss": sun.light_angular_distance = 0.0

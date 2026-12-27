@@ -5,8 +5,8 @@ extends SceneTree
 const VIEWS := [  # name, hour, weather, eye, target, which one is switched, turning
 	["haze at sunrise", 6.6, "clear", Vector3(58, 2.2, 22), Vector3(70, 2.0, 2), 0, false],
 	["haze in fog", 9.0, "fog", Vector3(58, 2.2, 22), Vector3(70, 2.0, 2), 0, false],
-	["bloom at night", 20.5, "clear", Vector3(6, 1.8, 30), Vector3(0, 2.6, 0), 3, false],
-	["bloom at noon", 12.5, "clear", Vector3(6, 1.8, 30), Vector3(0, 2.6, 0), 3, false],
+	["bloom at night", 20.5, "clear", Vector3.ZERO, Vector3.ZERO, 3, false],  # At a street lamp.
+	["bloom at noon", 12.5, "clear", Vector3(58, 2.2, 22), Vector3(70, 2.0, 2), 3, false],
 	["blur, turning", 10.0, "clear", Vector3(58, 2.2, 22), Vector3(70, 2.0, 2), 1, true],
 	["grain at night", 20.5, "clear", Vector3(58, 2.2, 22), Vector3(70, 2.0, 2), 2, false],
 	["all, indoors", 10.0, "clear", Vector3(-14.5, 1.7, -10), Vector3(-18, 1.2, -13), 4, false]]
@@ -39,6 +39,11 @@ func _initialize() -> void:
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
 	for k in VIEWS.size():
 		var v: Array = VIEWS[k]
+		if v[3] == Vector3.ZERO:
+			var lamps := get_nodes_in_group("lantern").filter(func(l: Node3D) -> bool: return l.is_visible_in_tree() and l.global_position.y > 3.0)
+			lamps.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(Vector3(58, 3, 22)) < b.global_position.distance_to(Vector3(58, 3, 22)))
+			var at: Vector3 = lamps[0].global_position
+			v = [v[0], v[1], v[2], Vector3(at.x + (58 - at.x) * 0.35, 1.8, at.z + (22 - at.z) * 0.35), at, v[5], v[6]]
 		clock.hour = v[1]
 		g.weather.set_to(v[2], true)
 		g.player.global_position = Vector3(v[3].x, 0.1, v[3].z)
@@ -50,9 +55,10 @@ func _initialize() -> void:
 				await process_frame
 			if v[6]:
 				for f in 8:
-					cam.rotate_y(0.035)
-					await process_frame
-			await RenderingServer.frame_post_draw
+					cam.rotate_y(0.035)  # Taken in the very frame that turned; one later the picture stands still.
+					await RenderingServer.frame_post_draw
+			else:
+				await RenderingServer.frame_post_draw
 			var im := root.get_texture().get_image()
 			im.convert(Image.FORMAT_RGB8)
 			im.resize(640, 360)

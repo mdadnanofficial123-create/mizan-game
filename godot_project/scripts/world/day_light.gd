@@ -197,7 +197,7 @@ func apply(h: float) -> void:
 	fog = 0.003 + 0.004 * gloom + 0.028 * mist
 	if hazy:  # Cool air over warm ground: most just after sunrise, a little at dusk, nearly none at noon.
 		var dawn := exp(-pow((h - 6.6) / 1.3, 2.0)) + 0.45 * exp(-pow((h - 18.6) / 1.2, 2.0))
-		env.volumetric_fog_density = (0.0035 + 0.013 * dawn + 0.003 * night + 0.008 * gloom + 0.03 * mist) * (1.0 - 0.85 * room)
+		env.volumetric_fog_density = (0.0035 + 0.009 * dawn + 0.003 * night + 0.004 * gloom) * (1.0 - 0.85 * room) * (1.0 - 0.95 * mist)  # Real fog has the colour of its sky; haze on top would make dark shapes of far houses.
 		env.volumetric_fog_albedo = Color(0.92, 0.94, 0.97)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color("e9dcc8"), room * 0.65)
 	if env.adjustment_enabled:  # Outside by day the sun is much stronger than the light of the sky.

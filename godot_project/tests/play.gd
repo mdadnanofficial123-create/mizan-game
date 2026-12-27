@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -228,6 +228,7 @@ func _initialize() -> void:
 		"stock": await stocks()
 		"resting": await resting()
 		"belongings": await belongings()
+		"hinges": await hinges()
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -654,6 +655,7 @@ func meet(type: String, at: Vector3) -> Node3D:
 	await wait(0.3)
 	return n
 
+const Door := preload("res://scripts/world/door.gd")
 const LAWN := Vector3(-60, 0.02, 57)
 
 ## Every entry of the wheel, with people it suits and people it does not.
@@ -1158,6 +1160,76 @@ func belongings() -> void:
 	g.actions.lying = 0.05
 	await wait(3.0)
 	check(not wet.brolly.visible, "who lost the umbrella walks in the rain")
+
+## Doors on hinges: of the wardrobe, the fridge and the rooms. They push who stands in their way, stop where nobody can give way,
+## stay solid when open, and keep what is behind them out of reach while shut.
+func hinges() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	for id: String in ["wardrobe", "fridge"]:
+		var prop: Node3D = g.world.props[id]
+		var leaf: Node3D = prop.leaves[0]
+		check(prop.inside.size() > 0 and prop.inside.all(func(n: Node3D) -> bool: return not n.is_visible_in_tree()), "%s: shut, nothing in it can be seen or reached" % id)
+		var front: Vector3 = leaf.global_position + Vector3(-signf(leaf.wide) * 0.3, 0.05, 0.42)  # Right before the door, where it swings.
+		p.global_position = front
+		await wait(0.3)
+		var was := p.global_position
+		for l: Node3D in prop.leaves:
+			l.swing(1.0)
+		await wait(2.8)
+		for l: Node3D in prop.leaves:
+			check(absf(l.rotation.y - l.wide) < 0.02, "%s: the door opens all the way past the player (%.2f of %.2f)" % [id, l.rotation.y, l.wide])
+		check(p.global_position.distance_to(was) > 0.1 and p.global_position.distance_to(was) < 1.6 and p.global_position.y < was.y + 0.15, "%s: and pushes the player aside (%.2f m)" % [id, p.global_position.distance_to(was)])
+		check(not _stuck(p), "%s: the player does not stand in the door" % id)
+		var middle: Vector3 = leaf.global_transform * Vector3(-signf(leaf.wide) * 0.4, 1.0, 0.0)
+		var across := leaf.global_basis.z * 0.5
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(middle + across, middle - across, 0xffffffff, [p.get_rid()]))
+		check(hit and leaf.is_ancestor_of(hit["collider"]), "%s: the open door is solid" % id)
+		p.global_position = leaf.global_position + Vector3(0, 0.05, 2.0)
+		for l: Node3D in prop.leaves:
+			l.swing(0.0)
+		await wait(2.5)
+		check(prop.leaves.all(func(l: Node3D) -> bool: return absf(l.rotation.y) < 0.02), "%s: it shuts again" % id)
+	# A door of a room, with a loose body against it, then with one that cannot give way.
+	var doors: Array = g.world.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Door and not n.automatic and n.leaves.size() == 1 and n.locked() == "" and n.is_visible_in_tree())
+	check(doors.size() > 0, "there are doors of rooms (%d)" % doors.size())
+	var d: Node3D = doors[0]
+	if d.is_open:
+		d.toggle()
+		await wait(2.5)
+	for heavy: bool in [false, true]:
+		p.global_position = d.to_global(Vector3(0, 0.05, 1.6))
+		await wait(0.2)
+		var box := RigidBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.35, 0.5, 0.35)
+		cs.shape = shape
+		box.add_child(cs)
+		box.mass = 400.0 if heavy else 4.0
+		g.add_child(box)
+		var arm: Node3D = d.leaves[0]
+		box.global_position = d.to_global(Vector3(d.width * 0.1, 0.3, -0.45))  # It opens away from the player.
+		await wait(0.6)
+		var stood := box.global_position
+		d.toggle()
+		await wait(3.5)
+		var far: float = absf(arm.rotation.y)
+		if heavy:
+			check(far < deg_to_rad(90.0) and box.global_position.distance_to(stood) < 0.1, "a door stops at what cannot be moved (%.0f degrees)" % rad_to_deg(far))
+		else:
+			check(far > deg_to_rad(94.0) and box.global_position.distance_to(stood) > 0.1, "a door pushes a light box away (%.0f degrees, %.2f m)" % [rad_to_deg(far), box.global_position.distance_to(stood)])
+		box.queue_free()
+		await wait(0.1)
+		d.toggle()
+		await wait(3.0)
+		check(absf(arm.rotation.y) < 0.02, "and shuts (%.2f)" % arm.rotation.y)
+
+func _stuck(p: CharacterBody3D) -> bool:
+	var hit := p.move_and_collide(Vector3.ZERO, true, 0.0)
+	return hit != null and hit.get_depth() > 0.03
 
 ## Goods from everywhere are knocked off their places. Each has to come to rest on what is solid below, and to stay there.
 func resting() -> void:

@@ -20,6 +20,10 @@ What the user reports from playing comes before the next item. The user said yes
 4 truck and bus in and out. 5 phone (recording is there) and reading. 6 loose things in homes and offices. Nothing left to take over from `claude/recorded-motion-265847` (knee fix is in main), `claude/physics-mechanics-542ede`, `claude/street-models-bf12e3`; deleted only after the user's yes.
 Step 4 of the bigger world is half built as well, but large: stage 4.
 
+**Decision of the user, 28 December 2026, for stage 3:** any two things in the game meet as they would in the real world, by their exact solid shape. Whatever is not made in Blender is modelled there first and
+gets its solid shape from that model afterwards, so that a new design never leaves an old shape behind. So no work goes into shapes of things that code still draws, except where one falls through or gets stuck.
+Order: Blender batches 2 to 8 (`BLENDER_LIST.md`), the exact shape with each, then the 125 mismatches that are left, then everything against everything.
+
 **Stage 3. Assets and collisions:** 1 the 125 small mismatches. 2 what code still makes solid as plain boxes. 3 every door, gate and lid. 4 people by body part, vehicles by panel. 5 Blender batches 1 (rest) to 8, breaking by material with each. 6 everything against everything (table at the end).
 
 **Stage 4. The rest, quickest and most useful first:** 1 stutters, flicker, 60 pictures a second. 2 smarter people. 3 story outline (text, for approval). 4 fighting. 5 blood and bruises. 6 gym, ring, barber, clothing shop. 7 surface relief. 8 police, chases, court, prison.

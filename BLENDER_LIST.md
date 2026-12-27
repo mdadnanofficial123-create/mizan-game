@@ -20,6 +20,10 @@ After every change in Blender the collision is checked again, because places can
 
 Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella, the other finds in `director.gd` `_prop`, and the breaking by material.
 
+Counted on 28 December 2026: places in the code that still put a visible shape together, by file (some only draw ground, walls or effects and may stay; to be sorted with each batch):
+outskirts 69, bridges 53, masjid 52, interiors 46, districts 40, halls 39, home 31, city_world 31, shops 26, massing 26, birth 26, joinery 19, railway 17, airport 12, director 12, rooms 10, house 9, fittings 8, facade 8,
+missions 8, boats 7, goods 6, breakage 6, tile 6, thirty more files with 1 to 4. A batch is done when none of its things is drawn by code any more and `tests/collisions.gd` names none of them.
+
 | Batch | Things | Where they are made now |
 |---|---|---|
 | 1. In the hand and loose | walking stick, umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod; cone, crate, ball, tyre; wallet and other finds | `arms.gd` thing, `loose.gd`, `director.gd` _prop, `walker.gd` umbrella, `goods.gd` |
