@@ -26,4 +26,7 @@ Write what is not tested or not finished as plainly as what is.
 ## Checks
 
 - Run all the bots after each batch of 3 to 4 changes and always before a push (see Tests in `GAME_SPEC.md`).
+- Small updates (at most about 120 changed lines, nothing that touches saves, streets or the world) go faster: script check,
+  the bots `start travel drive save settings` and those that fit the change, then push. The next batch gets the full test
+  over them. (User, 27 December 2026: "test the small updates fast and push them quickly".)
 - Never change the `id` of an existing choice or mission. Old saves must keep opening.
