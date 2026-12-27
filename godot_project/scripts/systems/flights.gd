@@ -2,6 +2,7 @@ extends Node
 ## Aeroplanes: one that comes and goes, a flight over the city, and lessons in the small one.
 ## In a lesson you fly yourself. The instructor has a second stick and takes over before anything breaks.
 
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Airport := preload("res://scripts/world/airport.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 const LESSON := 30
@@ -35,15 +36,7 @@ func start() -> void:
 	small = Airport.plane("small", Color("c23b2e"))
 	for n: Node3D in [jet, small]:
 		game.world.add_child(n)
-		var body := AnimatableBody3D.new()
-		body.sync_to_physics = false
-		# As it is seen: a round body, wings, engines and wheels.
-		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			var cs := CollisionShape3D.new()
-			cs.shape = mi.mesh.create_trimesh_shape()
-			cs.transform = mi.transform if mi.get_parent() == n else (mi.get_parent() as Node3D).transform * mi.transform
-			body.add_child(cs)
-		n.add_child(body)
+		Fitted.skin(n, true)  # As it is seen: a round body, wings, engines and wheels.
 		var a := AudioStreamPlayer3D.new()
 		a.stream = Soundscape.looped("engine")
 		a.add_to_group("hum")

@@ -1,6 +1,7 @@
 extends Node
 ## Two trains on the ring. They brake, stop, open their doors and go on. What stands on the track is hit.
 
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Rail := preload("res://scripts/world/railway.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
@@ -8,6 +9,7 @@ const TOP := 18.0
 const PUSH := 1.3
 const WAIT := 14.0
 const FARE := 2
+const FLOOR := 0.49  # Over the rails, as modelled in tools/blender/crafts.py.
 const SEAT := Vector3(-0.82, 0.50, 0.9)
 
 var game: Node3D
@@ -29,14 +31,14 @@ func start() -> void:
 			var c: Node3D = kinds[k] if i == 0 else kinds[k].duplicate()
 			w.add_child(c)
 			c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-			var body := AnimatableBody3D.new()
-			body.sync_to_physics = false
-			var cs := CollisionShape3D.new()
-			cs.shape = BoxShape3D.new()
-			(cs.shape as BoxShape3D).size = Vector3(2.66, 2.8, 12.8 if k != 1 else 11.2)
-			cs.position.y = 1.7
-			body.add_child(cs)
-			c.add_child(body)
+			# Solid as they are seen: one walks in through the open doors, and stands on the floor. The leaves slide by themselves.
+			var leaves: Array[Node3D] = [c.get_node("Door0"), c.get_node("Door1")]
+			for leaf in leaves:
+				leaf.visible = false
+			Fitted.skin(c, true)
+			for leaf in leaves:
+				leaf.visible = true
+				Fitted.skin(leaf, true)
 			t["cars"].append(c)
 		var hum := AudioStreamPlayer3D.new()
 		hum.stream = Soundscape.looped("engine")
@@ -130,6 +132,8 @@ func _run(t: Dictionary, delta: float) -> void:
 	var stops: Array = game.world.rail
 	if t["dwell"] > 0.0:
 		t["dwell"] = float(t["dwell"]) - delta
+		if t["dwell"] < 1.5 and float(t["doors"]) > 0.0 and _in_door(t):  # The doors wait for whoever stands in them.
+			t["dwell"] = 1.5
 		var open := 1.0 if t["dwell"] > 1.4 and t["dwell"] < WAIT - 0.4 else 0.0
 		if open != t.get("aim", 0.0):
 			t["aim"] = open
@@ -228,7 +232,17 @@ func _strike(t: Dictionary) -> void:
 
 func _inside(c: Node3D, at: Vector3, room: float) -> bool:
 	var q := c.to_local(at)
-	return absf(q.x) < 1.3 + room and absf(q.z) < 6.65 + room and at.y < 1.6
+	return absf(q.x) < 1.3 + room and absf(q.z) < 6.65 + room and at.y < 1.6 and not aboard(c, at)
+
+## Whether somebody stands inside, on the floor or a bench.
+func aboard(c: Node3D, at: Vector3) -> bool:
+	var q := c.to_local(at)
+	return absf(q.x) < 1.25 and absf(q.z) < 5.4 and q.y > FLOOR - 0.1 and q.y < 2.4
+
+func _in_door(t: Dictionary) -> bool:
+	return t["cars"].any(func(c: Node3D) -> bool:
+		var q := c.to_local(game.player.global_position)
+		return absf(q.x - 1.3) < 0.45 and q.y > -0.2 and q.y < 1.0 and minf(absf(q.z + 2.7), absf(q.z - 2.7)) < 0.95)
 
 func _crossing(delta: float) -> void:
 	bell -= delta
@@ -350,7 +364,8 @@ func _board(t: Dictionary) -> void:
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	Postures.take(p.model, Postures.seated("bench", 0.45, p.tall)[0], 0.4)
 	for c: Node3D in t["cars"]:
-		p.spring_arm.spare((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
+		for body: CollisionObject3D in c.find_children("*", "AnimatableBody3D", true, false):
+			p.spring_arm.spare(body.get_rid())
 	p.spring_arm.spring_length = 7.5
 	p.pitch = -0.22
 	p.yaw = t["cars"][1].rotation.y + PI + 0.9
