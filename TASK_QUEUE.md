@@ -68,6 +68,12 @@ The user's words: the animations "are not even proper like the person is doing s
     a test goes through every building, prop, plant, vehicle, person, animal and weapon and compares the collision shape with the picture (gaps, invisible walls,
     things one can walk through, floating or sunken things); size against real measures; weight and how it slides, tips and bounces; where hands, feet and wheels touch.
     A list with the worst first, then mended. What cannot be measured is looked at in pictures.
+    Further (user, 27 December): "when i say each it means it means each and every small asset, I tried jumping over fence which was knee level and it started the animation of
+    overhead climbing"; "the player or npc should collide with all assets having collision whether it's fridge, wardrobe, room or vehicle door"; "go through each asset check its
+    individual parts like vehicle gates and make sure it works properly same with any other gates, check collisions for all". So: `tests/collisions.gd` compares every kind of shape
+    with what is seen, both ways; then every part that opens (vehicle doors, bonnet, boot, house doors, gates, fridge, wardrobe) is opened and checked: shape, hinge, solid when open.
+    **Locked vehicles** (user, 27 December): no more old minigame to open them. Break the window (recorded), open, get in as recorded, hotwire in a better minigame; the vehicle never hops.
+    **Mixamo everywhere** (user, 27 December): "check mixamo animations for all": every movement in the game is compared with what Mixamo has, and replaced where that is better.
 13. **A large store of recorded movement** (user, 27 December: "try downloading as much realistic mocap animations and fit them as per our need, having more of those is better for future stages").
     Whole CMU library (about 2,500 recordings) and the free part of Quaternius Universal Animation 1 and 2 (CC0) on this computer, not in git; fitted as they are needed.
     "Go through all websites to get free options": looked at CMU, Quaternius, Kinemiq (its parkour moves are Quaternius' own), Rokoko, Bandai Namco, LAFAN1, 100STYLE, ACCAD, LAAS parkour. See `tools/motion/README.md`.

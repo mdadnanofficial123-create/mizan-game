@@ -31,6 +31,9 @@
 		"car_out": {"file": "mixamo/exit_car.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.4, "to": 5.8, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"driving": {"file": "UAL1.glb", "part": "Driving_Loop", "kind": "loop", "least": 1.0, "most": 1.6, "planted": false, "credit": "Universal Animation Library by Quaternius, CC0"},
 		"kneel_work": {"file": "UAL1.glb", "part": "Fixing_Kneeling", "kind": "once", "time": "own", "ends": "own", "credit": "Universal Animation Library by Quaternius, CC0"},
-		"get_up_front": {"file": "114_02.bvh", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 4.4, "to": 11.0, "speed": 2.7, "ground": 30}
+		"get_up_front": {"file": "114_02.bvh", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 4.4, "to": 11.0, "speed": 2.7, "ground": 30},
+		"smash": {"file": "mixamo/elbow_back.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"vault_low": {"file": "mixamo/vault_one_hand.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "hips", "along": true, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"vault_two": {"file": "mixamo/vault_two_hands.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "hips", "along": true, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"}
 	}
 }

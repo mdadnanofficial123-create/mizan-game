@@ -116,20 +116,9 @@ func take_vehicle() -> void:
 		what["car"]["dwell"] = 8.0
 		what["car"]["v"] = 0.0
 	await t.finished
-	p.act("interact")
-	p.touch(at + Vector3(0, 0.95, 0), 0.3)
-	if what.has("parked"):
-		var how: float = await game.hands.play("order", "Wires under the wheel", GameState.skill("mechanics"))
-		GameState.practise("sleight", 4.0)
-		if how < 0.45:
-			alarm = 14.0
-			alarm_at = n.global_position
-			p.set_frozen(false)
-			GameState.deed("people", "car_try", "Tried to break into somebody's car", -5.0, {"choice": "tried"})
-			game.hud.comment("The alarm goes off, and every window in the street turns to you.", 4.0)
-			report("car_theft", 0.6)
-			return
-	else:
+	if what.has("car"):
+		p.act("interact")
+		p.touch(at + Vector3(0, 0.95, 0), 0.3)
 		await game.actions.wait(0.35)
 		game.sound.play("car_door_open", at)
 		await _drag_out(what, at)
@@ -139,8 +128,9 @@ func take_vehicle() -> void:
 	state["fuel"] = maxf(12.0, float(state["fuel"]))
 	state["dents"] = 0.0
 	game.city.wreck.inherit(n, state)
+	# The one that stood there gives way to one that can be driven, on the same spot to the hair.
 	var c: CharacterBody3D = game.rides.new_car(state)
-	c.global_position = n.global_position + Vector3(0, 0.02, 0)
+	c.global_position = n.global_position
 	c.rotation.y = n.global_rotation.y
 	c.reset_physics_interpolation()
 	if what.has("car"):
@@ -151,11 +141,90 @@ func take_vehicle() -> void:
 		for b in n.find_children("*", "StaticBody3D", true, false):
 			(b.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
 	near = {}
-	p.set_frozen(false)
 	game.rides.car = c
-	await game.rides.get_in(what.has("car"))
+	if what.has("car"):
+		p.set_frozen(false)
+		await game.rides.get_in(true)
+	else:
+		await _smash(c)
+		p.set_frozen(false)
+		await game.rides.get_in(false, _hotwire.bind(c))
+		if not c.state.get("runs", false):
+			GameState.deed("people", "car_try", "Broke into somebody's car", -7.0, {"choice": "tried"})
+			return
 	GameState.deed("people", "car_theft", "Stole a vehicle", -14.0, {"choice": "stole", "barakah": -10.0})
 	report("car_theft", 1.0 if what.has("car") else 0.35)
+
+const BLOW := 0.37  # When the elbow lands in "smash", as a share of the clip.
+
+## The driver's window goes in with an elbow. Everybody near hears it, and some vehicles start to howl.
+func _smash(c: CharacterBody3D) -> void:
+	var p: CharacterBody3D = game.player
+	var made := Panels.model(c)
+	var id := Panels.drivers_door(c.spec["model"])
+	if id == "" or not Panels.split(made, c.spec["model"]) or Panels.pane(made, id) == null:
+		return
+	var pane := Panels.pane(made, id)
+	var box := pane.mesh.get_aabb()
+	var mid: Vector3 = pane.global_transform * box.get_center()
+	var out: Vector3 = c.global_basis.x.normalized() * (1.0 if id == "door_fl" else -1.0)
+	# The recorded elbow lands ahead and to the left of where one stood.
+	var stand := mid + out * REACH - out.cross(Vector3.UP) * ASIDE
+	stand.y = p.global_position.y
+	var way := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	p._play("walk")
+	way.tween_property(p, "global_position", stand, clampf(p.global_position.distance_to(stand) / 1.6, 0.12, 1.2))
+	await way.finished
+	p.face(p.global_position - out)
+	await game.actions.wait(0.3)
+	var clip := "smash" if p.anim.has_animation("smash") else "punch"
+	p.alive.flow(0.14)
+	p.anim.speed_scale = 1.0
+	p.anim.play(clip, 0.0)
+	var long: float = p.anim.get_animation(clip).length
+	await game.actions.wait(long * BLOW)
+	if not is_instance_valid(pane):
+		return
+	pane.visible = false
+	c.state["pane"] = id
+	c.state["glass"] = minf(float(c.state.get("glass", 100.0)), 88.0)  # The garage puts in a new one.
+	game.city.breakage.burst(Transform3D(c.global_basis.orthonormalized(), mid), Vector3(0.05, box.size.y * 0.8, box.size.z * 0.8), -out * 2.2, 70)
+	game.sound.play("bottle", mid, 10.0, 1.15)
+	game.sound.play("tool", mid, 0.0, 1.5)
+	GameState.practise("sleight", 4.0)
+	report("car_theft", 0.15)
+	if randf() < 0.55:
+		alarm = 16.0
+		alarm_at = mid
+	await game.actions.wait(long * (1.0 - BLOW))
+	p._play("idle")
+
+const REACH := 1.06  # How far from the pane one stands, and how far to the side.
+const ASIDE := 0.5
+
+## Sitting at the wheel: the engine has to be brought to life. True when it runs.
+func _hotwire(c: CharacterBody3D) -> bool:
+	var p: CharacterBody3D = game.player
+	if p.anim.has_animation("hotwire") and c.open_air():
+		p.anim.play("hotwire", 0.2)
+	var w: Control = game.wires
+	w.on_turn = func(k: float) -> void:
+		if not is_instance_valid(c):
+			return
+		if k < 0.0:
+			game.sound.play("tool", c.global_position, -8.0, 2.0)
+			if alarm <= 0.0 and randf() < 0.3:
+				alarm = 12.0
+				alarm_at = c.global_position
+			return
+		game.sound.play("engine_start", c.global_position, -4.0 + 4.0 * k, 0.8 + 0.2 * k)
+	var runs: bool = await w.play(GameState.skill("mechanics"))
+	w.on_turn = Callable()
+	GameState.practise("mechanics", 2.0)
+	if runs:
+		c.state["runs"] = true
+		alarm = 0.0
+	return runs
 
 ## Somebody was sitting there. They land in the road, and get up angry or afraid.
 func _drag_out(what: Dictionary, at: Vector3) -> void:

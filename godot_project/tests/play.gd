@@ -530,7 +530,7 @@ func drive() -> void:
 	key(KEY_W, true)
 	await wait(2.5)
 	check(car.global_position.z < 22.0 and car.speed > 8.0, "W drives ahead (%.1f m/s)" % car.speed)
-	check(p.is_visible_in_tree() and not p.model.visible and p.spring_arm.get_node("Camera3D").get_global_transform_interpolated().origin.distance_to(car.global_position) < 9.0, "the camera comes along")
+	check(p.is_visible_in_tree() and p.model.visible and p.spring_arm.get_node("Camera3D").get_global_transform_interpolated().origin.distance_to(car.global_position) < 9.0, "the camera comes along")
 	key(KEY_A, true)
 	await wait(0.4)
 	key(KEY_A, false)
@@ -559,7 +559,7 @@ func drive() -> void:
 	key(KEY_W, false)
 	await wait(1.5)
 	await tap(KEY_E)
-	await wait(1.2)
+	await wait(3.2)
 	check(g.rides.mode == "" and p.model.visible and not p.frozen, "E gets out")
 
 ## Every prayer has its postures, and the player, the imam and the rows pray them in the right order.
@@ -1021,9 +1021,12 @@ func brawl() -> void:
 	check(p.focus_prompt.begins_with("Break into"), "a parked car offers itself (%s)" % p.focus_prompt)
 	var fleet: int = g.rides.fleet.size()
 	th.near = {"parked": w, "node": w["node"], "kind": w["kind"]}
-	g.hands.auto = 1.0
+	g.wires.auto = 1.0
+	var stood: Vector3 = w["node"].global_position
 	await g._guard(th.take_vehicle)
 	await wait(0.5)
+	check(g.rides.car.global_position.distance_to(stood) < 0.004, "the vehicle does not hop when somebody gets in (%.3f m)" % g.rides.car.global_position.distance_to(stood))
+	check(g.rides.car.state.get("pane", "") != "" and not g.rides.Panels.panes_whole(g.rides.Panels.model(g.rides.car)), "its window is broken")
 	check(g.rides.mode == "drive" and g.rides.fleet.size() == fleet + 1 and not w["node"].visible and g.rides.car.state["stolen"], "it is driven away")
 	key(KEY_W, true)
 	await wait(1.5)
@@ -1416,7 +1419,7 @@ func travels() -> void:
 		key(KEY_W, true)
 		await wait(1.4)
 		key(KEY_W, false)
-		check(c.speed > 2.0 and p.model.visible == c.open_air(), "%s drives (%.1f, z %.1f, mode %s)" % [c.spec["name"], c.speed, c.global_position.z, g.rides.mode])
+		check(c.speed > 2.0 and p.model.visible == (c.open_air() or g.rides.Wheel.has(c.spec["model"])), "%s drives (%.1f, z %.1f, mode %s)" % [c.spec["name"], c.speed, c.global_position.z, g.rides.mode])
 		c.speed = 0.0
 		g.rides._stop_driving()
 		g.rides.fleet.erase(c)

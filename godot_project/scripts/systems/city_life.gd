@@ -4,6 +4,7 @@ extends Node
 
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
+const Wires := preload("res://scripts/ui/wires.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
 const PARTS := {"banter": "banter", "needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "water": "water", "gusts": "gusts", "breakage": "breakage", "rollover": "rollover", "stick": "stick", "drivers": "drivers"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
@@ -64,6 +65,8 @@ func setup(g: Node3D) -> void:
 	g.get_node("UI").add_child(g.sheet)
 	g.hands = Hands.new()
 	g.get_node("UI").add_child(g.hands)
+	g.wires = Wires.new()
+	g.get_node("UI").add_child(g.wires)
 	for id: String in PARTS:
 		var n: Node = load("res://scripts/systems/%s.gd" % PARTS[id]).new()
 		n.game = g

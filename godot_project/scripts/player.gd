@@ -451,8 +451,10 @@ func mantle(flying := false) -> bool:
 	var ahead := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
 	var base := global_position
 	var wall := {}
+	var pace_now := Vector2(velocity.x, velocity.z).length()
+	var arm := 0.95 if flying or indoors else 0.95 + clampf((pace_now - 2.0) * 0.32, 0.0, 1.05)  # Whoever runs takes off earlier.
 	for h: float in [0.18, 0.3, 0.7, 1.05, 1.35]:
-		wall = _ray(base + Vector3(0, h * tall, 0), base + Vector3(0, h * tall, 0) + ahead * 0.95)
+		wall = _ray(base + Vector3(0, h * tall, 0), base + Vector3(0, h * tall, 0) + ahead * arm)
 		if not wall.is_empty():
 			break
 	if wall.is_empty() or not _firm(wall["collider"]) or absf(wall["normal"].y) > 0.5:
@@ -495,7 +497,9 @@ func mantle(flying := false) -> bool:
 		return false
 	if flying and (rise < 0.45 or not room):
 		return false
-	var pace_now := Vector2(velocity.x, velocity.z).length()
+	if (face_ - base).slide(Vector3.UP).length() > 1.0 and (beyond.is_empty() or rise < 0.34 or rise >= VAULT_MOST):
+		refused = "too far off"
+		return false
 	# How thick it is, for feet and knees.
 	var thick := 2.0
 	if not beyond.is_empty():
@@ -514,6 +518,8 @@ func mantle(flying := false) -> bool:
 	face_.y = edge
 	if not beyond.is_empty() and rise < 0.34 and pace_now < 3.0:
 		_get_over("step_over", face_, ahead, beyond["at"], 0.0, pace_now)
+	elif not beyond.is_empty() and rise < VAULT_MOST and not Recorded.travel(model, "vault_two").is_empty():
+		_vault("vault_low" if pace_now > 3.2 and rise < 0.62 else "vault_two", face_, ahead, beyond["at"], pace_now)
 	elif not beyond.is_empty() and rise < 0.72:
 		_get_over("vault", face_, ahead, beyond["at"], 0.28, pace_now)
 	elif rise < 0.36 and room and anim.has_animation("step_up"):
@@ -554,6 +560,58 @@ func _get_over(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, over: f
 		was_on_floor = true
 		stepped.emit()
 		_play("idle"))
+
+const VAULT_MOST := 0.76
+## The two recorded vaults, in seconds of the clip: where it is taken up, when the hands touch and leave the top, when the first
+## foot is down again and where it ends. "edge": how far along the way the top was, "top": how high. Both in legs.
+const VAULTS := {"vault_low": {"from": 0.16, "touch": 0.47, "leave": 0.71, "land": 0.93, "to": 1.12, "edge": 2.83, "top": 0.885, "hands": "L"},
+	"vault_two": {"from": 0.07, "touch": 0.54, "leave": 0.73, "land": 0.91, "to": 1.13, "edge": 2.47, "top": 0.99, "hands": "LR"}}
+
+## Over it with a hand or two on top and the legs in the air. In the recording the take-off was two metres before it: from closer
+## by the way to the top is as much shorter. Behind it, it goes as far as there is room.
+func _vault(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, pace_now: float) -> void:
+	var v: Dictionary = VAULTS[clip]
+	var long: float = anim.get_animation(clip).length
+	var way := Recorded.travel(model, clip)
+	var leg := Recorded.leg_of(model.get_meta("skeleton"))
+	var from := global_position
+	var middle := edge + ahead * minf(float(alive.solid["thick"]) * 0.5, 0.12)
+	var mark: float = v["edge"] * leg
+	var need := mark - Recorded.on_way(way, float(v["from"]) / long).x
+	var near := (middle - from).dot(ahead)
+	var past := Recorded.on_way(way, float(v["to"]) / long).x - mark
+	var room := past
+	while room > 0.6 and not _lands(middle, ahead * room, to.y):
+		room -= 0.15
+	room = maxf(room, (to - middle).dot(ahead) + 0.1)
+	var up: float = edge.y - from.y - float(v["top"]) * leg
+	anim.speed_scale = 1.0
+	alive.flow(0.14)
+	anim.play(clip, 0.0)
+	anim.seek(v["from"], true)
+	_grip(middle, ahead, v["hands"])
+	alive.solid["clear"] = true
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(s: float) -> void:
+		var x := Recorded.on_way(way, s / long).x - mark
+		var at := middle + ahead * (x * near / need if x < 0.0 else x * room / past)
+		at.y = from.y + up * smoothstep(float(v["from"]) + 0.08, v["touch"], s)
+		at.y = lerpf(at.y, to.y, smoothstep(v["leave"], v["land"], s))
+		alive.grip = 1.0 if s > float(v["touch"]) - 0.06 and s < float(v["leave"]) else 0.0
+		global_position = at, float(v["from"]), float(v["to"]), float(v["to"]) - float(v["from"]))
+	t.tween_callback(func() -> void:
+		alive.flow(0.2)
+		_off(ahead * maxf(pace_now * 0.9, 2.0))
+		was_on_floor = true
+		stepped.emit())
+
+## Whether somebody can come down there: nothing in the way, and ground at about the same height.
+func _lands(middle: Vector3, by: Vector3, ground: float) -> bool:
+	var at := middle + by
+	at.y = ground
+	var floor_ := _ray(at + Vector3(0, 0.5, 0), at - Vector3(0, 0.4, 0))
+	return not floor_.is_empty() and absf(floor_["position"].y - ground) < 0.12 and _fits(at) and _ray(middle + Vector3(0, 0.3, 0), Vector3(at.x, middle.y + 0.3, at.z)).is_empty()
 
 const STEP_AT := 0.655  # Half way between the two places where the feet stand in the recording, in legs.
 const STEP_HIGH := 0.40  # How high the feet go there.

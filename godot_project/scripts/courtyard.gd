@@ -61,6 +61,7 @@ var nature: Node3D
 var city: Node  # The systems of the open city.
 var sheet: Control
 var hands: Control
+var wires: Control
 var marks := {}  # Extra places on the map: id to position.
 var weather: Node
 var light_node: Node

@@ -5,6 +5,7 @@ Each part turns about its own origin: doors at the front edge, the bonnet at the
 import bpy, bmesh, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vehicles as V
+from mathutils import Matrix
 
 # Boxes in metres of the game: x to the left side of the vehicle, y up, z to the front. (y0, y1, z0, z1)
 CUTS = {
@@ -39,10 +40,29 @@ def split(kind, obs):
             sides = (1, -1) if name != "door_s" else (-1,)
             for s in sides: boxes.append((name + ("l" if s > 0 else "r"), s, b))
         else: boxes.append((name, 0, b))
+    least = lambda y: min(skin(y - .1), skin(y), skin(y + .1))
+    def inside(bm):
+        """The faces of seats, dashboard and all else that lies within the skin: no part of a door, however near."""
+        bm.verts.ensure_lookup_table(); seen, out = set(), set()
+        for v in bm.verts:
+            if v in seen: continue
+            group, edge = [], [v]; seen.add(v)
+            while edge:
+                a = edge.pop(); group.append(a)
+                for e in a.link_edges:
+                    o = e.other_vert(a)
+                    if o not in seen: seen.add(o); edge.append(o)
+            if max(abs(a.co.x) / skin(a.co.z) for a in group) < .93: out |= {f for a in group for f in a.link_faces}
+        return out
     def belongs(p, n, name, s, b):
         x, y, z = p
         if not (b[0] <= y <= b[1] and b[2] <= z <= b[3]): return False
-        if s: return x * s > max(.45, skin(y) * .90)
+        if s:  # With the shoulder under the window: it swings with the door. Roof and wheel arches stay where they are.
+            up = y - (b[0] + (b[1] - b[0]) * .54)
+            near = x * s > max(.45, least(y) * .74)
+            if -.15 < up < .17: return near
+            # Above that the sides lean in. What looks to the side is the door, what looks up or ahead is roof and windscreen.
+            return x * s > max(.45, skin(y) * .90) and (up < 0 or abs(n[0]) > .3 or abs(n[1]) < .5) or (up > 0 and near and n[0] * s > .55)
         if name in ("bonnet", "boot"):
             if abs(x) > b[4]: return False
             return n[1] > .35 or (name == "boot" and n[2] < -.25) or (kind == "van" and name == "bonnet" and n[2] > .2)
@@ -64,14 +84,17 @@ def split(kind, obs):
         return "body"
     for ob in obs:
         glass = ob.name.endswith("_glass"); bm = bmesh.new(); bm.from_mesh(ob.data); groups = {}
+        hidden = set() if glass else inside(bm)
         for f in bm.faces:
-            x, y, z = game(f.calc_center_median()); n = game(f.normal)
-            groups.setdefault(part_of((x, y, z), n), []).append(f.index)
+            x, y, z = game(f.calc_center_median()); n = game(f.normal); part = part_of((x, y, z), n)
+            groups.setdefault("body" if part.startswith("door") and f in hidden else part, []).append(f.index)
         bm.free()
         for name, faces in groups.items():
             q = ob.copy(); q.data = ob.data.copy(); q.name = name + ("_glass" if glass else ""); bpy.context.collection.objects.link(q)
             keep = set(faces); bm = bmesh.new(); bm.from_mesh(q.data); bm.faces.ensure_lookup_table()
             bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context="FACES"); bm.to_mesh(q.data); bm.free()
+            if not glass and name.startswith("door"): line_door(q, 1 if name.endswith("l") else -1, next(b for nm, s, b in boxes if nm == name))
+            if not glass and name == "body": jambs(q, boxes)
             hinge = next(((s, b) for nm, s, b in boxes if nm == name), None)
             if hinge:
                 s, b = hinge; me = q.data; xs = [abs(v.co.x) for v in me.vertices]
@@ -93,6 +116,77 @@ def split(kind, obs):
             s.box((.24, .17, .18), (-.45, b[0] - .03, b[2] + .22), "plastic", .01); s.tube([(.3, b[0] + .03, b[2] + .1), (.35, b[0] + .06, b[2] + .4), (.1, b[0] + .07, b[3] - .2)], .03, "plastic", 8)
             out += V.finish(s, "engine", split=False)
     return out
+
+THICK = .075  # A door, below the window. The frame round the window is half of that.
+TRIM, FRAME = "2b2d31", "3a3d42"
+
+def paint(bm, faces, tint, kind="plastic"):
+    lay = bm.loops.layers.float_color.get("Color")
+    c = (*V.hexa(tint), (V.KINDS.index(kind) * 16 + 8) / 255)
+    for f in faces:
+        for l in f.loops: l[lay] = c
+
+def rims(bm, wanted):
+    """The open edges of a sheet that `wanted` picks, without those of small things that lie on it."""
+    return [e for e in bm.edges if len(e.link_faces) == 1 and wanted(e)]
+
+def line_door(q, side, b):
+    """A cut-out sheet becomes a door: it gets a rim all round, an inner side with an armrest, a pull, a pocket and a loudspeaker."""
+    bm = bmesh.new(); bm.from_mesh(q.data); 
+    outer = list(bm.faces); belt = b[0] + (b[1] - b[0]) * .52
+    deep = lambda v: THICK if v.co.z < belt else THICK * .5
+    got = bmesh.ops.duplicate(bm, geom=outer + list({e for f in outer for e in f.edges}) + list({v for f in outer for v in f.verts}))
+    twin = {}
+    for k, v in got["vert_map"].items():
+        if isinstance(k, bmesh.types.BMVert) and k.is_valid: twin[k] = v
+    mine = {v for f in outer for v in f.verts}
+    inner = [g for g in got["geom"] if isinstance(g, bmesh.types.BMFace)]
+    paired = [(v, twin[v]) for v in mine if v in twin]
+    # What stands out on the outside, the handle and the mirror, has no place on the inside: there the sheet is smoothed.
+    wide = {}
+    for v in mine: wide.setdefault(round(v.co.z, 1), []).append(abs(v.co.x))
+    skin = {k: sorted(x)[len(x) // 2] for k, x in wide.items()}
+    for v, w in paired: w.co.x = side * (min(abs(v.co.x), skin[round(v.co.z, 1)] + .02) - deep(v))
+    back = dict(paired); new = []
+    for e in rims(bm, lambda e: all(v in back for v in e.verts)):
+        x, y = e.verts
+        try: new.append(bm.faces.new((x, y, back[y], back[x])))
+        except ValueError: pass
+    bmesh.ops.reverse_faces(bm, faces=inner)
+    paint(bm, inner, TRIM); paint(bm, new, FRAME)
+    # The inside of a door, on boxes with soft edges.
+    z0, z1 = b[2], b[3]; mid = (z0 + z1) / 2; at = lambda y, h: side * (min(x for k, x in skin.items() if abs(k - y) <= h / 2 + .1) - THICK)
+    long = z1 - z0
+    for y, z, size, tint, kind in ((belt - .20, mid - .05, (.075, .045, long * .56), "3f4248", "cloth"), (belt - .12, mid + long * .12, (.035, .03, .13), "c9ccce", "chrome"),
+            (b[0] + .16, mid, (.05, .17, long * .66), "1f2124", "plastic"), (belt - .06, mid, (.02, .10, long * .78), "4a4d53", "cloth")):
+        old = set(bm.faces); vs = bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((at(y, size[1]) - side * size[0] * .35, -z, y)) @ Matrix.Diagonal((size[0], size[2], size[1], 1)))["verts"]
+        bmesh.ops.bevel(bm, geom=list({e for v in vs for e in v.link_edges}), offset=min(size) * .35, segments=2, profile=.5, affect="EDGES")
+        paint(bm, set(bm.faces) - old, tint, kind)
+    bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
+    for f in bm.faces: f.smooth = True
+    for e in bm.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(9) < .62
+    bm.to_mesh(q.data); bm.free()
+
+def jambs(q, boxes):
+    """Round every door the body gets a frame as deep as the door, so that nobody sees the edge of a sheet."""
+    bm = bmesh.new(); bm.from_mesh(q.data); new = []
+    for name, s, b in boxes:
+        if not s: continue
+        def on(e):
+            for v in e.verts:
+                y, z = v.co.z, -v.co.y
+                if v.co.x * s < .4 or not (b[0] - .004 <= y <= b[1] + .004 and b[2] - .004 <= z <= b[3] + .004): return False
+            m = (e.verts[0].co + e.verts[1].co) / 2
+            return min(abs(m.z - b[0]), abs(m.z - b[1]), abs(-m.y - b[2]), abs(-m.y - b[3])) < .003
+        twin = {}
+        for e in rims(bm, on):
+            x, y = e.verts
+            for v in (x, y):
+                if v not in twin: twin[v] = bm.verts.new((v.co.x - s * THICK * 1.15, v.co.y, v.co.z))
+            try: new.append(bm.faces.new((y, x, twin[x], twin[y])))
+            except ValueError: pass
+    paint(bm, new, FRAME)
+    bmesh.ops.triangulate(bm, faces=new); bm.normal_update(); bm.to_mesh(q.data); bm.free()
 
 PLACE = {}
 def make(name, folder):

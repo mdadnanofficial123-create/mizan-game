@@ -60,6 +60,8 @@ static func join(made: Node3D) -> void:
 	if not made.has_meta("panels") or made.has_meta("bent"):
 		return
 	var clear := panes_whole(made)
+	if not clear and made.get_meta("panels").values().any(func(m: Node) -> bool: return is_instance_valid(m) and m.get_children().any(func(q: Node) -> bool: return q.is_in_group("panes") and q.visible)):
+		return  # One window is gone and the others are not: it stays in parts.
 	for part: Node in (made.get_meta("panels") as Dictionary).values():
 		part.queue_free()
 	var loose := made.get_node_or_null("part_body_glass")
@@ -83,6 +85,10 @@ static func show_glass(made: Node3D, on: bool) -> void:
 	elif made.has_node("body_glass"):
 		made.get_node("body_glass").visible = on
 
+static func pane(made: Node3D, id: String) -> MeshInstance3D:
+	var mi := part(made, id)
+	return mi.get_node_or_null("part_" + id + "_glass") if mi else null
+
 static func part(made: Node3D, id: String) -> MeshInstance3D:
 	return (made.get_meta("panels") as Dictionary).get(id) if made.has_meta("panels") else null
 
@@ -101,10 +107,33 @@ static func pose(made: Node3D, id: String, open: float) -> Transform3D:
 			return rest * Transform3D(Basis(Vector3.RIGHT, (-1.5 if made.get_meta("kind") == "pickup" else 1.2) * open), Vector3.ZERO)
 	return rest
 
+## An open door is in the way: nobody walks through it. Shut again it is part of the vehicle.
+static func solid(made: Node3D, id: String, on: bool) -> StaticBody3D:
+	var mi := part(made, id)
+	var body: StaticBody3D = mi.get_node_or_null("Solid") if mi else null
+	if on and mi and body == null:
+		var box := mi.mesh.get_aabb()
+		body = StaticBody3D.new()
+		body.name = "Solid"
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		# As thick as a door. The window frame leans in, the mirror stands out: neither counts.
+		shape.size = Vector3(0.10, box.size.y, box.size.z)
+		cs.shape = shape
+		cs.position = Vector3(-0.03 if (mi.get_meta("rest") as Transform3D).origin.x > 0.0 else 0.03, box.get_center().y, box.get_center().z)
+		body.add_child(cs)
+		mi.add_child(body)
+	elif not on and body:
+		body.queue_free()
+		body = null
+	return body
+
 static func swing(made: Node3D, id: String, open: float, seconds: float) -> Tween:
 	var mi := part(made, id)
 	var from := float(mi.get_meta("open", 0.0))
 	mi.set_meta("open", open)
+	if sort(id) == "door" and id != "door_sr":
+		solid(made, id, open > 0.1)
 	var t := mi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if open > from else Tween.EASE_IN)
 	t.tween_method(func(k: float) -> void:
 		if part(made, id):

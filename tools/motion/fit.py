@@ -453,6 +453,18 @@ def straight(b):
         b[k] = np.einsum("fab,fb->fa", t, b[k] - b["hips"]) + b["hips"]
 
 
+def along(b):
+    """Turns everything so that the way from the first to the last frame leads straight ahead, whichever way the person looks."""
+    go = b["hips"][-1] - b["hips"][0]
+    a = -np.arctan2(go[0], go[2])
+    t = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    for k in turns_in(b):
+        b[k] = t @ b[k]
+    for k in arrows_in(b) + ["hips", "stand.L", "stand.R", "ankle.L", "ankle.R"]:
+        b[k] = b[k] @ t.T
+    shift(b, b["hips"][0] * np.array([1, 0, 0]))
+
+
 def travel(b, r, fps):
     """Takes the way of the body out of the clip, so that the game can move the person itself: over the ground as the
     hips go, and up "flight" (seconds from the start of the clip when the feet leave and touch the ground, falling
@@ -521,6 +533,8 @@ def clip(m, r, tpose):
             straight(b)
         settle(b, r.get("face", "first"))
         facts["hips_first"], facts["hips_last"] = b["hips"][0].copy(), b["hips"][-1].copy()
+        if r.get("along"):
+            along(b)
         if "travel" in r:
             travel(b, r, fps)
     facts["slid_before"] = slid

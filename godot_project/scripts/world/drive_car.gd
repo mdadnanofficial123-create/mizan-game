@@ -134,6 +134,11 @@ func wear(id: String) -> float:
 func windows() -> void:
 	if is_instance_valid(glazing):
 		Panels.show_glass(hull.get_child(-1), wear("glass") >= 0.6)
+	if state.has("pane") and hull.get_child_count() > 0:  # Somebody came in by this window.
+		if wear("glass") >= 1.0:
+			state.erase("pane")
+		elif Panels.split(hull.get_child(-1), spec["model"]) and Panels.pane(hull.get_child(-1), state["pane"]):
+			Panels.pane(hull.get_child(-1), state["pane"]).visible = false
 
 func lamps_work() -> bool:
 	return wear("lamps") > 0.4
@@ -227,6 +232,8 @@ func _physics_process(delta: float) -> void:
 			look = 1.5
 			if visible and _afloat():
 				flood = 1.0
+			elif visible and not hull.get_child_count() == 0:
+				_stand_down()
 		return
 	if _afloat():
 		flood = 0.01
@@ -407,6 +414,13 @@ func shoved(way: Vector3, at: Vector3) -> void:
 	if TIPS.has(spec["model"]):  # A blow into the side lifts a high one.
 		tip_v += way.dot(basis.x) * (-0.16 if spec["model"] in ["car", "sport"] else -0.09)
 
+## Left standing it touches the ground, not a finger's breadth above it. Otherwise it would hop when somebody starts it.
+func _stand_down() -> void:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.5, 0), global_position - Vector3(0, 0.3, 0), 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["normal"].y > 0.99 and absf(slope.x) < 0.01 and absf(float(hit["position"].y) - global_position.y) < 0.12:
+		global_position.y = float(hit["position"].y)
+
 ## Left standing: the springs come to rest.
 func _settle() -> void:
 	if hull.rotation.z > 1.0 or over:  # It has fallen over.
@@ -490,7 +504,7 @@ func _ground(delta: float) -> void:
 	for p: Vector3 in ([ahead, -ahead] if two_wheels() else [ahead + side, -ahead + side, ahead - side, -ahead - side]).map(func(o: Vector3) -> Vector3: return global_position + o):
 		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.2, 0), p - Vector3(0, 2.5, 0), 1, [get_rid()])
 		var hit := space.intersect_ray(q)
-		ys.append(float(hit["position"].y) if not hit.is_empty() and hit["normal"].y > 0.5 else (global_position.y - 0.02 if hit.is_empty() else global_position.y - 0.02))
+		ys.append(float(hit["position"].y) if not hit.is_empty() and hit["normal"].y > 0.5 else global_position.y)
 	var across := 0.0
 	if ys.size() == 4:
 		across = atan2((ys[0] + ys[1] - ys[2] - ys[3]) / 2.0, float(spec["wide"]) * 1.6)
@@ -505,7 +519,7 @@ func _ground(delta: float) -> void:
 	var y: float = (ys[0] + ys[1]) / 2.0
 	if y < global_position.y - 0.3:
 		fall += delta * 9.8
-		global_position.y = maxf(global_position.y - fall * delta, y + 0.02)
+		global_position.y = maxf(global_position.y - fall * delta, y)
 	else:
 		if fall > 2.0:
 			sway.z -= minf(fall * 0.3, 2.4)
@@ -513,7 +527,7 @@ func _ground(delta: float) -> void:
 			if fall > 6.0:
 				take(fall - 5.0, Vector3.ZERO)
 		fall = 0.0
-		global_position.y = lerpf(global_position.y, y + 0.02, minf(1.0, delta * 14.0)) if absf(y) > 0.05 else y + 0.02
+		global_position.y = lerpf(global_position.y, y, minf(1.0, delta * 14.0)) if absf(y) > 0.05 else move_toward(global_position.y, y, delta * 0.6)
 	var tilt := atan2(ys[0] - ys[1], float(spec["half"]) * 1.4)
 	if absf(tilt) < 0.9:
 		slope = slope.lerp(Vector2(-tilt, clampf(across, -0.5, 0.5)), minf(1.0, delta * 8.0))
