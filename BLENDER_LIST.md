@@ -11,6 +11,11 @@ bends, cloth tears, by where and how hard it was hit. The assets that are alread
 Order: what one holds and touches first, then what stands in rooms, then what belongs to buildings. Each batch: script in `tools/blender`, picture, weight and
 material, solid shape (`tests/solids.gd`, `tests/properties.gd`), then the code version goes.
 
+**Next (user, 27 December 2026): about 100 different small real-world things for stalls and shop interiors, each in several varieties,** from Blender with real
+material and weight per part and a collision shape as tight as what is seen. The collisions of everything that was made before are perfected too, down to the
+small mismatches that `tests/collisions.gd` still names (ropes, wire fences, trim of aircraft). The same for the player, all
+people (body part by body part, in every pose) and all vehicles (panel by panel): checked against what is seen, for the player and for everybody else.
+
 Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella, the other finds in `director.gd` `_prop`, and the breaking by material.
 
 | Batch | Things | Where they are made now |
@@ -23,3 +28,10 @@ Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: 
 | 6. Mosque | pulpit, mihrab, washing place with taps, chandelier, book stands, Qur'an case, shoe racks, coat racks (shapes to be looked at by a person of knowledge) | `masjid.gd`, `joinery.gd` |
 | 7. Streets and play | market stalls, bus stop, park things, playhouse with slide, swings, fuel pumps, shop fronts, road works | `districts.gd`, `city_world.gd`, `streets.gd`, `joinery.gd` slide |
 | 8. Big structures | road and foot bridges, railway station and crossing, airport hall, crane, docks, camp, farms, fountain, halls with stairs and lift, roofs | `bridges.gd`, `railway.gd`, `airport.gd`, `outskirts.gd`, `halls.gd`, `massing.gd` |
+
+## Done: the list for the user
+
+The user wants at the end one list of everything that was made in Blender and everything that was corrected (27 December 2026). It is kept here.
+
+- Made in Blender, batch 1: walking stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, traffic cone, crate, football, tyre, barrel, wallet.
+- Corrected with them: tyre 9.9 kg and crates by the weight of their boards; heavy things thrown with both hands; parked vehicles no longer hop when taken; the door of a parked bus can be reached.

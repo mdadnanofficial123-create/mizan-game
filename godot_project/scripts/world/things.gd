@@ -3,19 +3,23 @@ extends RefCounted
 ## real material, so that weight, balance, sound and breaking follow from what it is made of. Every part can be used by itself.
 
 const Kit := preload("res://scripts/world/kit.gd")
-const MODEL := "res://assets/ready/gear/things.glb"
-const TABLE := "res://assets/ready/gear/things.json"
-const ROUGH := {"wood": 0.62, "steel": 0.38, "glass": 0.08, "plastic": 0.5, "rubber": 0.9, "card": 0.85, "cloth": 0.95, "stone": 0.9}
+const PLACE := "res://assets/ready/gear/"
+const SETS := ["things", "market"]  # A .glb and a .json each, from the script of that name in tools/blender.
+const ROUGH := {"wood": 0.62, "steel": 0.38, "glass": 0.08, "plastic": 0.5, "rubber": 0.9, "card": 0.85, "cloth": 0.95, "stone": 0.9, "fruit": 0.4}
 
 static var _parts := {}  # Thing: {part: mesh}
 static var _table := {}
 static var _whole := {}  # Thing and colour: one mesh with a surface for each material
 static var _mats := {}
 static var _hulls := {}
+static var _paints := {}
 
 static func table() -> Dictionary:
 	if _table.is_empty():
-		_table = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+		var all := {}
+		for s: String in SETS:
+			all.merge(JSON.parse_string(FileAccess.get_file_as_string(PLACE + s + ".json")))
+		_table = all  # Last, as others look at it.
 	return _table
 
 static func has(id: String) -> bool:
@@ -50,11 +54,14 @@ static func of(id: String) -> String:
 static func parts(id: String) -> Dictionary:
 	Kit.take()
 	if _parts.is_empty():
-		var file := (load(MODEL) as PackedScene).instantiate()
-		for mi: MeshInstance3D in file.find_children("*", "MeshInstance3D", true, false):
-			var name_ := String(mi.name).split("-")
-			_parts.get_or_add(name_[0], {})[name_[1]] = mi.mesh
-		file.free()
+		var all := {}
+		for s: String in SETS:
+			var file := (load(PLACE + s + ".glb") as PackedScene).instantiate()
+			for mi: MeshInstance3D in file.find_children("*", "MeshInstance3D", true, false):
+				var name_ := String(mi.name).split("-")
+				all.get_or_add(name_[0], {})[name_[1]] = mi.mesh
+			file.free()
+		_parts = all
 	Kit.lock.unlock()
 	return _parts[id]
 
@@ -81,18 +88,25 @@ static func build(id: String, own := Color.WHITE, size := 1.0) -> Node3D:
 	var n := Node3D.new()
 	var all := parts(id)
 	for p: String in all:
-		n.add_child(_shown(_painted(all[p], own), size, material(table()[id]["parts"][p]["of"]), p))
+		var about: Dictionary = table()[id]["parts"][p]
+		var mi := _shown(_painted(all[p], own), size, material(about["of"]), p)
+		mi.set_meta("of", about["of"])
+		mi.set_meta("own", own)
+		mi.set_meta("kilos", float(about["kilos"]) * size * size * size)
+		n.add_child(mi)
 	return n
 
-## The thing as one piece, which is lighter to draw.
-static func whole(id: String, own := Color.WHITE, size := 1.0) -> MeshInstance3D:
+## The thing as one piece, which is lighter to draw. `only` names some of its materials, `without` leaves them out.
+static func whole(id: String, own := Color.WHITE, size := 1.0, only: Array = [], without: Array = []) -> MeshInstance3D:
 	var all := parts(id)
 	Kit.take()
-	var key := "%s %s" % [id, own.to_html(false)]
+	var key := "%s %s %s %s" % [id, own.to_html(false), only, without]
 	if not _whole.has(key):
 		var piles := {}
 		for p: String in all:
-			(piles.get_or_add(table()[id]["parts"][p]["of"], []) as Array).append(all[p])
+			var m: String = table()[id]["parts"][p]["of"]
+			if (only.is_empty() or m in only) and not m in without:
+				(piles.get_or_add(m, []) as Array).append(all[p])
 		var mesh := ImporterMesh.new()
 		for m: String in piles:
 			var st := SurfaceTool.new()
@@ -109,6 +123,9 @@ static func whole(id: String, own := Color.WHITE, size := 1.0) -> MeshInstance3D
 static func _painted(mesh: Mesh, own: Color) -> Mesh:
 	if own == Color.WHITE:
 		return mesh
+	var key := [mesh, own.to_html(false)]
+	if _paints.has(key):
+		return _paints[key]
 	var data := mesh.surface_get_arrays(0)
 	var paint: PackedColorArray = data[Mesh.ARRAY_COLOR]
 	for i in paint.size():
@@ -118,6 +135,7 @@ static func _painted(mesh: Mesh, own: Color) -> Mesh:
 	data[Mesh.ARRAY_COLOR] = paint
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	_paints[key] = out
 	return out
 
 static func _shown(mesh: Mesh, size: float, m: Material, called: String) -> MeshInstance3D:
@@ -153,7 +171,7 @@ static func hull(id: String, size := 1.0) -> ConvexPolygonShape3D:
 	if not _hulls.has(key):
 		var points := PackedVector3Array()
 		for mesh: Mesh in parts(id).values():
-			points.append_array((mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points)
+			points.append_array((mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points)
 		for i in points.size():
 			points[i] *= size
 		var shape := ConvexPolygonShape3D.new()

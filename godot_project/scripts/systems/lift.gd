@@ -61,7 +61,7 @@ static func skin_of(model: Node3D) -> Shape3D:
 		while up != model:
 			t = (up as Node3D).transform * t
 			up = up.get_parent()
-		var hull := m.mesh.create_convex_shape(true, true)
+		var hull := m.mesh.create_convex_shape(true, false)
 		if hull:
 			points.append_array(Transform3D(Basis.from_scale(model.scale), Vector3.ZERO) * t * hull.points)
 	if points.size() < 4:

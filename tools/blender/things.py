@@ -1,6 +1,6 @@
 """Things one holds, carries or kicks: every thing is made of parts, and every part of one real material. Own work.
 
-blender -b --factory-startup -P tools/blender/things.py -- <things.glb> <things.json> <file.blend> [picture.png]
+blender -b --factory-startup -P tools/blender/things.py -- <things.glb> <things.json> <file.blend>
 
 Written in the axes of the game: +Y up, metres. What is held has the middle of the hand in the origin and points up; loose things
 have their middle there. The object of a part is called <thing>-<part>-<material>. The weight is not guessed: it is the volume of the
@@ -289,7 +289,7 @@ def wallet():
     n.done()
 
 ALL = [stick, bat, umbrella, pan, pipe, bottle, spade, plank, torch, rod, cone, crate, ball, tyre, barrel, wallet]
-def main(glb, table, blend, picture=None):
+def main(ALL, glb, table, blend):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m = pieces.MAT = bpy.data.materials.new("thing"); m.use_nodes = True; nt = m.node_tree
     vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Color"; gamma = nt.nodes.new("ShaderNodeGamma"); gamma.inputs[1].default_value = 2.2
@@ -303,9 +303,11 @@ def main(glb, table, blend, picture=None):
             if ob["thing"] == f.__name__: ob.location = (i * 1.2, 0, 0)
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     return {k: (v["kilos"], sum(p["faces"] for p in v["parts"].values())) for k, v in out.items()}
-if __name__ == "__main__" and "--" in sys.argv:
+def run(ALL):
+    """Called with the arguments behind --. Blender for the Store comes back at once, so the end of the work is written to %TEMP%/things.log."""
     a = sys.argv[sys.argv.index("--") + 1:]; log = open(os.path.join(os.environ.get("TEMP", "."), "things.log"), "w")
-    try: log.write(json.dumps(main(*a), indent=0) + "\nDONE\n")
+    try: log.write(json.dumps(main(ALL, *a)) + "\nDONE\n")
     except Exception:
         import traceback; log.write(traceback.format_exc() + "\nDONE\n")
     log.close()
+if __name__ == "__main__" and "--" in sys.argv: run(ALL)

@@ -6,8 +6,9 @@ extends Node
 const Kit := preload("res://scripts/world/kit.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 const Shards := preload("res://scripts/world/shards.gd")
+const Things := preload("res://scripts/world/things.gd")
 ## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
-## apart where it was hit, "splinters" is every beam for itself, "shatters" is glass. sound: name, loudness, pitch.
+## apart where it was hit, "splinters" is every beam for itself, "parts" comes apart where it was put together, each part as its material does, "shatters" is glass. sound: name, loudness, pitch.
 const KINDS := {
 	"lamp": {"of": "steel", "hold": 45000.0, "mass": 110.0, "how": "whole", "stump": 0.1, "sound": [["crash", 2.0, 0.8], ["tool", 4.0, 0.55]]},
 	"signal": {"of": "steel", "hold": 28000.0, "mass": 70.0, "how": "whole", "stump": 0.06, "sound": [["crash", 0.0, 1.0], ["tool", 4.0, 0.7]]},
@@ -20,7 +21,7 @@ const KINDS := {
 	"pane": {"of": "glass", "hold": 35.0, "mass": 6.0, "how": "shatters", "sound": [["bottle", 9.0, 1.3], ["tool", 2.0, 1.7]]},
 	"bench": {"of": "wood", "hold": 7000.0, "mass": 45.0, "how": "cracks", "sound": [["chop", 6.0, 0.75], ["tool", 3.0, 0.7]]},
 	"bin": {"of": "steel", "hollow": true, "hold": 3000.0, "mass": 16.0, "how": "cracks", "sound": [["tool", 6.0, 0.65], ["crash", -4.0, 1.4]]},
-	"stall": {"of": "wood", "hold": 5000.0, "mass": 70.0, "how": "cracks", "sound": [["chop", 6.0, 0.7], ["thud", 4.0, 0.9]]},
+	"stall": {"of": "wood", "hold": 5000.0, "mass": 180.0, "how": "parts", "sound": [["chop", 6.0, 0.7], ["thud", 4.0, 0.9]]},
 	"arm": {"of": "wood", "hold": 3000.0, "mass": 25.0, "how": "halves", "sound": [["chop", 4.0, 0.8], ["tool", 0.0, 1.0]]},
 }
 ## Kilos on the road, with whoever sits inside.
@@ -29,7 +30,7 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const MOST := 54  # Loose pieces at one time.
+const MOST := 90  # Loose pieces at one time.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 
@@ -237,7 +238,14 @@ func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float
 	if kind["how"] == "shatters":
 		_shatter(f, state, from, way, speed)
 		return
-	_wreckage(f, from, at, way, speed, state)
+	if kind["how"] == "parts":
+		var made := Node3D.new()
+		add_child(made)
+		f["apart"].call(made)
+		made.global_transform = from
+		_come_apart(made, at, way, speed, state)
+	else:
+		_wreckage(f, from, at, way, speed, state)
 	if kind["of"] == "wood":
 		game.rides.trample.bits(at, ["8a6748", "b98d5c", "6b5138"], clampi(int(speed * 3.0), 10, 40), way * speed)
 	if kind.has("stump"):
@@ -330,8 +338,167 @@ func _wreckage(f: Dictionary, from: Transform3D, at: Vector3, way: Vector3, spee
 			_loose(list, float(KINDS[f["kind"]]["mass"]) / out.size(), from, way, speed, state)
 	made.queue_free()
 
+## A thing made of parts, see things.gd. Close to the blow boards crack across and cloth tears; farther off the nails give way and
+## the parts come down whole. Cloth falls as cloth, and what was for sale rolls off.
+func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: Dictionary) -> void:
+	var work := []  # [mesh node, its place, its surfaces, planes, how much of the blow it gets]
+	var from := made.global_transform
+	for m: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):
+		var place := m.global_transform
+		var own := m.get_aabb()
+		var hit := place.affine_inverse() * at
+		var gap := (hit - hit.clamp(own.position, own.end)).length() * place.basis.get_scale().x
+		var share := exp(-gap / 0.9)
+		var of: String = m.get_meta("of")
+		var planes: Array[Plane] = []
+		var hard := speed * share
+		if of == "wood" and own.size[own.size.max_axis_index()] > 0.3 and hard > 3.0:
+			planes = Shards.cracks(own, hit, (place.basis.inverse() * way).normalized(), clampi(int(hard / 7.0) + randi() % 2, 1, 2))
+		elif of == "cloth" and hard > 6.0:
+			planes = Shards.cracks(own, hit, (place.basis.inverse() * way).normalized(), 1)
+		work.append([m, place, Shards.read(m.mesh) if not planes.is_empty() else [], planes, share, of])
+	var raw := Kit.mat(Color("c9a878"), 0.8)
+	var done := []
+	done.resize(work.size())
+	var task := WorkerThreadPool.add_group_task(func(k: int) -> void:
+		if not (work[k][3] as Array).is_empty():
+			done[k] = Shards.cut(work[k][2], work[k][3], raw if work[k][5] == "wood" else null), work.size())
+	while not WorkerThreadPool.is_group_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	if not is_instance_valid(made):
+		return
+	if not state.has("i") or is_same(hurt.get(state["i"]), state):
+		for k in work.size():
+			if k % 8 == 7:  # A few in every frame, so that nothing stutters. The others stand there until it is their turn.
+				await get_tree().physics_frame
+				if not is_instance_valid(made) or state.has("i") and not is_same(hurt.get(state["i"]), state):
+					break
+			var m: MeshInstance3D = work[k][0]
+			m.visible = false
+			var place: Transform3D = work[k][1]
+			var of: String = m.get_meta("of")
+			var kilos: float = m.get_meta("kilos")
+			var share: float = work[k][4]
+			if of == "fruit" and m.name != "body":
+				_roll(m, place, way, speed * share, state)
+				continue
+			var list := []  # [mesh, kilos]
+			if done[k] == null:
+				list.append([m.mesh, kilos])
+			else:
+				var meshes: Array = done[k].values().map(func(l: Array) -> ArrayMesh: return Shards.build(l))
+				var all := 0.0
+				for x: Mesh in meshes:
+					all += _bulk(x)
+				for x: Mesh in meshes:
+					list.append([x, kilos * _bulk(x) / maxf(all, 0.0001)])
+			for e: Array in list:
+				if of == "cloth":
+					_drape(e[0], place, float(e[1]), way * speed * share * 0.6, state)
+					continue
+				var piece := MeshInstance3D.new()
+				piece.mesh = e[0]
+				if done[k] == null:
+					piece.material_override = m.material_override
+				else:
+					for q in piece.mesh.get_surface_count():
+						if piece.mesh.surface_get_material(q) != raw:
+							piece.mesh.surface_set_material(q, m.material_override)
+				_loose([[piece, place]], maxf(0.05, float(e[1])), from, way, speed * (0.25 + 0.75 * share), state, of)
+	if is_instance_valid(made):
+		made.queue_free()
+
+## A little smaller all round: parts that were nailed together touch, and would push each other away as they come loose.
+static func _slim(shape: ConvexPolygonShape3D) -> ConvexPolygonShape3D:
+	var points := shape.points
+	if points.is_empty():
+		return shape
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(p)
+	var mid := box.get_center()
+	var k := Vector3.ONE - (Vector3.ONE * 0.012).min(box.size * 0.3) / box.size.max(Vector3.ONE * 0.001)
+	for i in points.size():
+		points[i] = mid + (points[i] - mid) * k
+	shape.points = points
+	return shape
+
+static func _bulk(m: Mesh) -> float:
+	var s := m.get_aabb().size
+	return maxf(s.x, 0.01) * maxf(s.y, 0.01) * maxf(s.z, 0.01)
+
+var cloths: Array[SoftBody3D] = []
+
+## Cloth that nothing holds any more: a net of points that falls, folds over what lies there and stays.
+func _drape(mesh: Mesh, place: Transform3D, kilos: float, push: Vector3, state: Dictionary) -> void:
+	if mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
+		var st := SurfaceTool.new()
+		st.create_from(mesh, 0)
+		st.index()
+		mesh = st.commit()
+	var c := SoftBody3D.new()
+	c.mesh = mesh
+	c.material_override = _cloth_look()
+	c.collision_layer = 0
+	c.collision_mask = 1 | PIECES
+	c.total_mass = maxf(0.3, kilos)
+	c.linear_stiffness = 0.6
+	c.damping_coefficient = 0.06
+	c.drag_coefficient = 0.4
+	c.simulation_precision = 6
+	c.transform = place
+	game.world.add_child(c)
+	c.apply_central_impulse(push * c.total_mass)
+	cloths.append(c)
+	state["pieces"].append(c)
+	while cloths.size() > 6:
+		var old: Variant = cloths.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+
+static var _cloth: StandardMaterial3D
+
+static func _cloth_look() -> StandardMaterial3D:
+	if _cloth == null:
+		_cloth = StandardMaterial3D.new()  # The corners wander, so a texture that hangs on their place would swim.
+		_cloth.vertex_color_use_as_albedo = true
+		_cloth.vertex_color_is_srgb = true
+		_cloth.roughness = 0.95
+		_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _cloth
+
+## A heap is spilled: a dozen roll away, the rest is under the boards.
+func _roll(heap: MeshInstance3D, place: Transform3D, way: Vector3, speed: float, state: Dictionary) -> void:
+	var own := heap.get_aabb()
+	var tone: Color = heap.get_meta("own", Color.WHITE)
+	for i in 12:
+		var b := RigidBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = SphereShape3D.new()
+		(cs.shape as SphereShape3D).radius = 0.045
+		b.add_child(cs)
+		b.add_child(Things.whole("fruit", tone))
+		b.mass = Things.kilos("fruit")
+		b.set_meta("of", "fruit")
+		b.set_meta("shard", true)
+		b.physics_material_override = Ground.physics("fruit")
+		b.collision_layer = PIECES
+		b.collision_mask = 1 | PIECES
+		b.angular_damp = 1.2
+		b.linear_damp = 0.15
+		b.position = place * (own.position + own.size * Vector3(randf(), 0.9 + randf() * 0.6, randf()))
+		game.world.add_child(b)
+		b.linear_velocity = way * speed * randf_range(0.3, 0.9) + Vector3(randf_range(-1.4, 1.4), randf_range(0.8, 2.6), randf_range(-1.4, 1.4))
+		b.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+		pieces.append(b)
+		state["pieces"].append(b)
+
 ## One body of wreckage. `list` holds meshes and where they are now.
-func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: float, state: Dictionary) -> void:
+func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: float, state: Dictionary, of := "") -> void:
+	var exact := of != ""  # Parts have a shape of their own, the rest is boxes.
+	if of == "":
+		of = KINDS[game.world.frails[state["i"]]["kind"]]["of"]
 	var box := AABB()
 	var first := true
 	for e: Array in list:
@@ -339,13 +506,13 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 		box = b if first else box.merge(b)
 		first = false
 	var body := RigidBody3D.new()
-	body.mass = maxf(0.4, kilos)
-	body.set_meta("of", KINDS[game.world.frails[state["i"]]["kind"]]["of"])
+	body.mass = maxf(0.05 if exact else 0.4, kilos)
+	body.set_meta("of", of)
 	body.collision_layer = PIECES
 	body.collision_mask = 1 | PIECES
 	body.continuous_cd = true
 	body.angular_damp = 0.6
-	body.physics_material_override = Ground.physics(KINDS[game.world.frails[state["i"]]["kind"]]["of"])
+	body.physics_material_override = Ground.physics(of)
 	var stand := Transform3D(from.basis.orthonormalized(), box.get_center())
 	body.transform = stand
 	for e: Array in list:
@@ -358,9 +525,14 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 				m.material_override = Kit.mat(Color("8f8d86"), 0.4)  # The light is out.
 			var own: AABB = m.get_aabb()
 			var real: Vector3 = own.size * m.transform.basis.get_scale()
-			if real[real.max_axis_index()] < 0.25:
+			if real[real.max_axis_index()] < 0.25 and not exact:
 				continue
 			var cs := CollisionShape3D.new()
+			if exact:
+				cs.shape = _slim((m as MeshInstance3D).mesh.create_convex_shape(true, false))
+				cs.transform = m.transform
+				body.add_child(cs)
+				continue
 			cs.shape = BoxShape3D.new()
 			(cs.shape as BoxShape3D).size = real.max(Vector3.ONE * 0.06)
 			cs.transform = Transform3D(m.transform.basis.orthonormalized(), m.transform * own.get_center())

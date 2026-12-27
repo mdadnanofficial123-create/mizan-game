@@ -15,6 +15,7 @@
   "rubber": {"density": 1100, "hard": 0.25, "friction": 0.95, "bounce": 0.60, "sound": "thud", "pitch": 1.2},
   "card": {"density": 120, "hard": 0.3, "friction": 0.55, "bounce": 0.08, "sound": "thud", "pitch": 1.3},
   "stone": {"density": 2400, "hard": 1.0, "friction": 0.75, "bounce": 0.05, "sound": "thud", "pitch": 0.7},
+  "fruit": {"density": 900, "hard": 0.15, "friction": 0.55, "bounce": 0.12, "sound": "thud", "pitch": 1.5},
   "cloth": {"density": 300, "hard": 0.05, "friction": 0.80, "bounce": 0.02, "sound": "cloth", "pitch": 1.0}
  }
 }

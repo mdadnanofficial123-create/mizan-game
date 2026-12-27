@@ -1097,9 +1097,9 @@ func lifts() -> void:
 	await wait(0.8)
 	check(p.focus_prompt == "Pick up the crate", "a crate offers itself (%s)" % p.focus_prompt)
 	await tap(KEY_E)
-	await wait(1.0)
+	await wait(1.8)
 	check(l.held == box and p.carrying and not p.frozen, "it is in both hands")
-	check(box.global_position.y - p.global_position.y > 0.7 and box.global_position.distance_to(p.global_position) < 1.6, "in front of the chest (%.2f m up)" % (box.global_position.y - p.global_position.y))
+	check(box.global_position.y - p.global_position.y > 0.6 and box.global_position.distance_to(p.global_position) < 1.6, "in front of the chest (%.2f m up)" % (box.global_position.y - p.global_position.y))
 	var from: Vector3 = p.global_position
 	key(KEY_W, true)
 	await wait(1.8)

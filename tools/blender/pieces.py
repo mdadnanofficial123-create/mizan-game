@@ -71,6 +71,7 @@ class Piece:
         n = d.cross(s).normalized() * size * .15
         p = [Vector(at), Vector(at) + d * size * .5 + s + n, Vector(at) + d * size, Vector(at) + d * size * .5 - s + n]
         self.bm.faces.new([self.bm.verts.new(q) for q in p]); self._own(set(self.bm.faces) - old, tuple(x * 1.0 for x in c), 9)  # 9: a leaf, taken out again in finish()
+    low = .42  # How dark the deepest corner gets.
     def finish(self, blocker=True):
         bm = self.bm
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
@@ -108,7 +109,7 @@ class Piece:
                 for g in l.vert.link_faces:
                     if g is f or g.normal.dot(f.normal) > .75: n += g.normal * g.calc_area()
                 n = n.normalized() if n.length > 1e-9 else f.normal.copy()
-                k = .42 + .58 * ao(l.vert.co, n)
+                k = self.low + (1 - self.low) * ao(l.vert.co, n)
                 if sk == 15 and f.normal.z > .9: k = 1  # The open face of a wall section: the next one must fit to it without a seam.
                 elif sk != 9 and max(e.calc_length() for e in f.edges) > .6: k = max(k, .86)
                 if sk == 9: sk, k = 0, .80 + .4 * (l.vert.index * 7 % 10) / 10  # Leaves let light through.

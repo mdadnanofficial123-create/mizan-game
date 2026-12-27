@@ -4,6 +4,7 @@ extends RefCounted
 
 const Bridges := preload("res://scripts/world/bridges.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Things := preload("res://scripts/world/things.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -216,23 +217,24 @@ static func _small_houses(w: Node3D) -> void:
 		w._bench(Vector3(x, 0, 21.2), PI)
 
 static func _stall(w: Node3D, c: Vector3, yaw: float, cloth: Color, goods: Array) -> void:
-	w.frail("stall", Transform3D(Basis(Vector3.UP, yaw), c), Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0), _build_stall.bind(cloth, goods))
+	var f: Dictionary = w.frail("stall", Transform3D(Basis(Vector3.UP, yaw), c), Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0), _build_stall.bind(cloth, goods, false))
+	f["apart"] = _build_stall.bind(cloth, goods, true)
 
-static func _build_stall(n: Node3D, cloth: Color, goods: Array) -> void:
-	var wood := Kit.mat(Color("8a6748"))
-	Kit.box(n, Vector3(3.2, 0.1, 1.2), Vector3(0, 0.9, 0), wood)
-	Kit.box(n, Vector3(3.1, 0.8, 0.06), Vector3(0, 0.45, 0.55), Kit.mat(cloth))
-	for x: float in [-1.55, 1.55]:
-		for z: float in [-0.6, 0.6]:
-			Kit.limb(n, Vector3(x, 0, z), Vector3(x, 2.3 if z > 0.0 else 2.6, z), 0.035, 0.035, wood, 5)
-	for i in 6:
-		var strip := Kit.box(n, Vector3(0.56, 0.05, 1.9), Vector3(-1.4 + i * 0.56, 2.48, 0.1), Kit.mat(cloth if i % 2 == 0 else Color("f1eee6")))
-		strip.rotation.x = 0.2
+## Modelled in Blender (tools/blender/market.py). `apart` gives every board and cloth by itself, for breaking.
+static func _build_stall(n: Node3D, cloth: Color, goods: Array, apart: bool) -> void:
+	if apart:
+		n.add_child(Things.build("stall", cloth))
+	else:
+		n.add_child(Things.whole("stall", cloth, 1.0, [], ["cloth"]))
+		n.add_child(Things.whole("stall", cloth, 1.0, ["cloth"]))
 	for i in goods.size():
-		var x := -1.5 + 3.0 * (i + 0.5) / goods.size()
-		Kit.box(n, Vector3(3.0 / goods.size() - 0.08, 0.16, 0.95), Vector3(x, 1.02, 0), Kit.mat(Color("b08d5e")))
-		for k in 12:
-			Kit.blob(n, Vector3(x + (k % 3 - 1) * 0.17, 1.13 + 0.03 * (k % 2), -0.33 + (k / 3) * 0.22), Vector3(0.09, 0.08, 0.09), Kit.mat(goods[i]), 7)
+		var kind := "tray%d" % goods.size()
+		var tray: Node3D = Things.build(kind, goods[i]) if apart else Things.whole(kind, goods[i])
+		tray.position = Vector3(-1.5 + 3.0 * (i + 0.5) / goods.size(), 0.945, 0)
+		n.add_child(tray)
+	for m: Node in n.get_children():
+		if m is GeometryInstance3D:
+			Kit.fade_far(m, 170.0, 20.0)
 
 static func _market(w: Node3D) -> void:
 	w._flat(Vector2(36, 27), Vector3(63.7, 0, 19.7), Color("c2a27e"), 0.02, Kit.ground_mat(Color("c2a27e"), 0.5))
