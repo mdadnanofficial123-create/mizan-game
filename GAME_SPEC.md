@@ -197,6 +197,7 @@ All paths are inside `godot_project/`.
 - People and cars look only at who is near: `crowd.around(point)`, `traffic.on_lane`. Do not loop over everyone for everyone.
 - `PLAN=island` walks and drives into Crescent Heights and counts the street pieces there. `tests/street_line.gd` (headless) checks that a road cut into tiles gets each piece once.
 - `tests/map.gd` tries the big map and the small one (SHOT_DIR for pictures). `tests/island_views.gd` takes pictures of island streets, `tests/island_speed.gd` measures frames there.
+  `tests/island_stress.gd` (with a window) jumps in and out so that tiles are built on the second thread all the time. Without a window they are built on the main thread: Godot's headless mesh lists are not safe for two.
 - `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.
 - `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker.
 - `tests/tower_doors.gd` checks that every downtown tower has its front door in the outer wall. `tests/light_cost.gd` measures what shadows and other light effects cost.

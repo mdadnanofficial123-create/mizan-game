@@ -123,7 +123,11 @@ func _process(_delta: float) -> void:
 		var k := _next()
 		if k.x != 99999:
 			making = k
-			work = WorkerThreadPool.add_task(_make.bind(k), false, "tile")
+			# Without a window Godot keeps meshes in lists that only one thread may touch (its real renderers lock theirs).
+			if DisplayServer.get_name() == "headless":
+				_make(k)
+			else:
+				work = WorkerThreadPool.add_task(_make.bind(k), false, "tile")
 	for k: Vector2i in here.keys():
 		if gap(k, at) > LET_GO:
 			_left(k)

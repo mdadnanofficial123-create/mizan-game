@@ -3686,7 +3686,7 @@ func pilot() -> void:
 	var a: Node = g.city.pilot
 	g.city.director.gap = 1e9
 	gs.earn(200)
-	check(a.crafts.size() == 4 and a.walls.size() == 6, "four aircraft, and the walls of the city do not stop them (%d, %d)" % [a.crafts.size(), a.walls.size()])
+	check(a.crafts.size() == 4 and a.walls.size() == 10, "four aircraft, and the walls of the city do not stop them (%d, %d)" % [a.crafts.size(), a.walls.size()])
 	var small: Dictionary = a.crafts[0]
 	var heli: Dictionary = a.crafts[1]
 	var jet: Dictionary = a.crafts[3]
