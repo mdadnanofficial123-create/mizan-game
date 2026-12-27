@@ -8,6 +8,7 @@ uniform float metres[16];
 uniform float rough = 0.9;
 global uniform float wet;
 global uniform vec3 wind;
+global uniform float wind_way; // Strength of the wind added up over time. TIME times the strength would make everything jump whenever the wind changes.
 uniform float worn = 0.0;
 uniform int part = 0;
 const float NEAR = 42.0; // As in facade.gd.
@@ -23,7 +24,7 @@ void vertex() {
 	}
 	kind = floor(COLOR.a * 255.0 / 12.0 + 0.5);
 	if (floor(COLOR.a * 255.0 + 0.5) == 101.0) { // The free edge of a blind of cloth.
-		float t = TIME * (0.8 + wind.y * 1.6);
+		float t = TIME * 0.8 + wind_way * 1.6;
 		vec2 way = normalize(wind.xz + vec2(0.001));
 		float push = min(wind.y, 1.6) * (0.05 + 0.05 * sin(t * 2.3 + world.x * 1.9 + world.z * 1.6) + 0.02 * sin(t * 5.1 + world.x * 6.0 + world.z * 7.0));
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(way.x * push, abs(push) * 0.35, way.y * push);

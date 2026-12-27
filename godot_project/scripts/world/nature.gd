@@ -29,6 +29,8 @@ func setup(w: Node3D, who: Node3D) -> void:
 	roofs.visible = false
 	add_child(roofs)
 
+static var blown := 0.0  # The way of the wind so far, for the shaders.
+
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("wet", 0.0)
 	RenderingServer.global_shader_parameter_set("rain_now", 0.0)
@@ -36,6 +38,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	wet = move_toward(wet, 1.0 if rain > 0.1 else 0.0, delta * (0.06 if rain > 0.1 else 0.012))
 	RenderingServer.global_shader_parameter_set("wind", wind)
+	blown += wind.y * delta
+	RenderingServer.global_shader_parameter_set("wind_way", blown)
 	RenderingServer.global_shader_parameter_set("wet", wet)
 	RenderingServer.global_shader_parameter_set("rain_now", rain)
 	if world and world.has_meta("sails"):

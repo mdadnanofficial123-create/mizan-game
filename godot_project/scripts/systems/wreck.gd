@@ -395,8 +395,7 @@ func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, forc
 	b.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-2, 2), randf_range(-3, 3)) * clampf(force / 10.0, 0.4, 1.6)
 	var all: Array[RigidBody3D] = game.city.breakage.pieces
 	all.append(b)
-	while all.size() > game.city.breakage.MOST:
-		all.pop_front().queue_free()
+	game.city.breakage.make_room()
 	game.sound.play("tool", b.global_position, 2.0, randf_range(0.6, 0.85))
 	var sparks := _puff(b.global_position, Color("ffc56a"), 10, 0.4, 3.5, 0.025)
 	sparks.gravity = Vector3(0, -9, 0)

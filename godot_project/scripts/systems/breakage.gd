@@ -30,7 +30,7 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const MOST := 90  # Loose pieces at one time.
+const MOST := 140  # Loose pieces at one time.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 
@@ -595,10 +595,17 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	body.angular_velocity = (way.cross(Vector3.UP) * speed * 0.5 / high).limit_length(5.0) + Vector3(0, randf_range(-1.0, 1.0), 0)
 	pieces.append(body)
 	state["pieces"].append(body)
-	while pieces.size() > MOST:
-		var old: Variant = pieces.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	make_room()
+
+## What fell stays where it lies. Only when there is too much of it, pieces go that nobody sees.
+func make_room() -> void:
+	if pieces.size() <= MOST:
+		return
+	var kept: Array = pieces.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.is_queued_for_deletion())
+	pieces.assign(kept)
+	for old: Variant in game.city.footing.spare(kept, MOST):
+		pieces.erase(old)
+		old.queue_free()
 
 # --- Glass -------------------------------------------------------------------
 

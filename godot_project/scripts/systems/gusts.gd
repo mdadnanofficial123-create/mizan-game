@@ -15,7 +15,7 @@ var open := {}  # Thing: whether the wind reaches it.
 func strength(at: Vector3) -> float:
 	var w: Vector3 = game.nature.wind
 	# The same slow swell as in assets/shaders/leaves.gdshader, so that things roll when the trees bow.
-	var t := time * (0.7 + w.y * 1.4)
+	var t: float = time * 0.7 + game.nature.blown * 1.4
 	return w.y * (0.7 + 0.45 * sin(t * 0.55 + at.x * 0.06 + at.z * 0.05) + 0.12 * sin(t * 2.3 + at.x * 0.3))
 
 func way() -> Vector3:

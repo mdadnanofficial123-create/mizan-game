@@ -1,6 +1,7 @@
 // What all plants share: how they lean in the wind, step aside, and change from one level of detail to the next.
 #include "trample.gdshaderinc"
 global uniform vec3 wind;
+global uniform float wind_way; // Strength of the wind added up over time. TIME times the strength would make everything jump whenever the wind changes.
 global uniform float wet;
 global uniform vec3 walker_at;
 uniform float calm = 1.0;  // Close to 0 for plants in a room.
@@ -13,7 +14,7 @@ float tone_of(vec3 root) {
 }
 
 vec3 sway(vec3 world, vec3 root, float own) {
-	float t = TIME * (0.7 + wind.y * 1.4);
+	float t = TIME * 0.7 + wind_way * 1.4;
 	float up = max(world.y - root.y, 0.0);
 	float gust = 0.6 + 0.4 * sin(t * 0.55 + root.x * 0.06 + root.z * 0.05);
 	float wave = sin(t * 1.3 + root.x * 0.35 + root.z * 0.27) * 0.6 + sin(t * 2.7 + own * 40.0) * 0.25;

@@ -106,7 +106,7 @@ Commands are for Git Bash. `G=/c/Users/minis/Downloads/Godot_v4.7.2-stable_win64
 1. After new scripts or assets once: `"$G" --headless --path godot_project --import`.
 2. Script check: `"$G" --headless --path godot_project -s tests/check.gd`. It must say `CHECK 0 scripts cannot be loaded`.
 3. One bot: `PLAN=smash LEAN_MESHES=1 "$G" --headless --fixed-fps 60 --path godot_project -s tests/play.gd`. It ends with `RESULT smash: 0 failures`. Some at once: `few.sh <bot> <bot>` from `godot_project`; 4 to 7 at a time, about 1 to 2 GB each.
-   A new bot is a function in `tests/play.gd` and one line of its own `"name": await name()` in its list; `bots.sh` finds it there.
+   A new bot is a function in `tests/play.gd` and one line of its own `"name": await name()` in its list; `bots.sh` finds it there. For the open city its name also has to stand in the two lists above it in `_initialize` (normal speed, `start_exploring`); without that it runs in the story at 16 times the speed and proves nothing.
 4. Full test and push: commit in `mechanics-fixes`, `git -C .../final-set merge --ff-only <commit>`, then in `final-set` `bash ship2.sh <commit>` (add `nospeed` to leave out the speed comparison). About 12 minutes: import, all bots on a copy, roads, map, street line, leaving, island stress, speed
    against the user's copy. It pushes to `main` only when everything is clean and at most 20 % slower, then updates `C:\MyVibeGame` if that is clean and the game is closed.
 5. Small change: `quick.sh <commit> <bots>`.
