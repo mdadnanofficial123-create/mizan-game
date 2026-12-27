@@ -30,7 +30,7 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const MOST := 140  # Loose pieces at one time.
+const MOST := 80  # Loose pieces at one time. Nobody can use them, so they may go (user, 27 December 2026); out of sight first.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 

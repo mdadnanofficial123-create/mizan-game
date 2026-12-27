@@ -374,6 +374,8 @@ Check the simulation's time and size on a small one first.
 
 ## Collisions: everything against everything (user, 27 December 2026)
 
+Rule (user, 27 December 2026): "If the objects are not interactable it is fine for them to vanish." What can be picked up, eaten or used stays where it landed; broken bits may be cleared away, out of sight first.
+
 Rule: check the solid shape of each asset, one by one. What is still made by game code is modelled in Blender first, then its solid shape comes from the model.
 - [x] vehicles as hulls, three-wheeler window and mirrors
 - [x] umbrellas and walking sticks of people fall when they are hit and can be picked up (bot `belongings`)
