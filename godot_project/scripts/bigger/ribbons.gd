@@ -4,12 +4,13 @@ extends RefCounted
 ## All is as flat as in the old city: the road lies at the height of the pavement, with a low kerb between them.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Roads := preload("res://scripts/world/roads.gd")
+const Lines := preload("res://scripts/world/street_line.gd")
 const Graph := preload("res://scripts/world/road_graph.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const DEEP := 0.012
-const LIP := 0.08  # The kerb.
+const CITY_END := 5.8  # Here the corners of the old city end, see street_ground.gd.
 const OLD_HALF := 3.5  # Roads that leave the old city begin as narrow as the streets there.
-const KERB := 0.18
 const STEP := 4.0
 
 var kinds: Dictionary
@@ -73,9 +74,9 @@ func heading(i: int, s: float) -> Vector2:
 func half_at(i: int, s: float) -> float:
 	var half: float = kinds[edges[i]["kind"]]["half"]
 	if old.has(int(edges[i]["a"])):
-		half = lerpf(OLD_HALF, half, smoothstep(3.5, 8.5, s))
+		half = lerpf(OLD_HALF, half, smoothstep(Graph.FLARE.x, Graph.FLARE.y, s))
 	if old.has(int(edges[i]["b"])):
-		half = lerpf(OLD_HALF, half, smoothstep(3.5, 8.5, long(i) - s))
+		half = lerpf(OLD_HALF, half, smoothstep(Graph.FLARE.x, Graph.FLARE.y, long(i) - s))
 	return half
 
 func _trim(n: int) -> void:
@@ -125,7 +126,7 @@ class Pile:
 static func up3(p: Vector2, y: float) -> Vector3:
 	return Vector3(p.x, y, p.y)
 
-## Kerb and pavement along a line of points. `out` looks away from the road, `wide` is the pavement at each point.
+## The pavement along a line of points, and its outer edge. The kerb stones come from street_line.gd. `out` looks away from the road, `wide` is the pavement at each point.
 static func _side(p: Pile, line: PackedVector2Array, out: PackedVector2Array, wide: PackedFloat32Array) -> void:
 	for i in line.size() - 1:
 		var a := line[i]
@@ -135,10 +136,7 @@ static func _side(p: Pile, line: PackedVector2Array, out: PackedVector2Array, wi
 		if a.distance_to(b) < 0.01 or maxf(wide[i], wide[i + 1]) < 0.3:
 			continue
 		var back := -up3((oa + ob).normalized(), 0.0)
-		p.quad("kerb", up3(a, 0.0), up3(b, 0.0), up3(b, LIP), up3(a, LIP), back)
-		p.quad("kerb", up3(a, LIP), up3(b, LIP), up3(b + ob * KERB, LIP), up3(a + oa * KERB, LIP), Vector3.UP)
-		p.quad("kerb", up3(a + oa * KERB, 0.0), up3(b + ob * KERB, 0.0), up3(b + ob * KERB, LIP), up3(a + oa * KERB, LIP), -back)
-		p.quad("paving", up3(a + oa * KERB, 0.0), up3(b + ob * KERB, 0.0), up3(b + ob * wide[i + 1], 0.0), up3(a + oa * wide[i], 0.0), Vector3.UP)
+		p.quad("paving", up3(a, 0.0), up3(b, 0.0), up3(b + ob * wide[i + 1], 0.0), up3(a + oa * wide[i], 0.0), Vector3.UP)
 		p.quad("kerb", up3(a + oa * wide[i], -0.3), up3(b + ob * wide[i + 1], -0.3), up3(b + ob * wide[i + 1], 0.0), up3(a + oa * wide[i], 0.0), -back)
 
 func build_run(p: Pile, run: Array) -> void:
@@ -170,27 +168,9 @@ func build_run(p: Pile, run: Array) -> void:
 			out.append(side[k] * s)
 			wide.append(kind["walk"])
 		_side(p, line, out, wide)
-	# Lane marks. Four lanes and more have a double line in the middle.
-	var lanes: int = kind["lanes"]
-	var dash := func(s: float, across: float, size: float, thick: float) -> void:
-		var a := point(i, s)
-		var b := point(i, minf(s + size, run[2]))
-		var r := right(heading(i, s + size / 2.0))
-		p.quad("paint", up3(a + r * (across - thick), DEEP + 0.012), up3(b + r * (across - thick), DEEP + 0.012), up3(b + r * (across + thick), DEEP + 0.012), up3(a + r * (across + thick), DEEP + 0.012), Vector3.UP)
-	var s: float = run[1] + 1.0
-	while s < run[2] - 1.0:
-		if lanes == 2:
-			dash.call(s, 0.0, 1.5, 0.07)
-		else:
-			for x: float in [-0.14, 0.14]:
-				dash.call(s, x, 3.0, 0.05)
-			for x in range(1, lanes / 2):
-				for t: float in [-1.0, 1.0]:
-					dash.call(s, t * x * half * 2.0 / lanes, 1.5, 0.06)
-		s += 3.0
 
 ## The ground of a junction with round corners, and the pavement along them.
-func build_node(p: Pile, n: int) -> void:
+func build_node(p: Pile, n: int, w: Node3D) -> void:
 	var mid := Vector2(nodes[n][0], nodes[n][1])
 	var list: Array = arms[n]
 	var rim := PackedVector2Array()
@@ -210,42 +190,82 @@ func build_node(p: Pile, n: int) -> void:
 		if hit != null and (hit as Vector2).distance_to(mid) < 30.0 and absf((a[1] as Vector2).cross(b[1])) > 0.1:
 			pull = hit
 		var line := PackedVector2Array()
+		var bend := Lines.bend(from, pull, to)
+		if (a[1] as Vector2).dot(b[1]) > 0.2:  # A sharp corner is round all the way, or cars would cut it.
+			bend.clear()
+			for k in 13:
+				bend.append(from.lerp(pull, k / 12.0).lerp(pull.lerp(to, k / 12.0), k / 12.0))
+		for q in bend:
+			if line.is_empty() or line[-1].distance_to(q) > 0.02:
+				line.append(q)
+		if line.size() < 2:
+			line = PackedVector2Array([from, to])
 		var out := PackedVector2Array()
 		var wide := PackedFloat32Array()
-		var many := 8 if ends.size() > 1 else 2
+		var many := line.size() - 1
 		for k in many + 1:
-			var t := float(k) / many
-			line.append(from.lerp(pull, t).lerp(pull.lerp(to, t), t))
-			wide.append(lerpf(a[3], b[3], t))
-		for k in many + 1:
-			var way := (line[mini(k + 1, many)] - line[maxi(k - 1, 0)]).normalized()
-			out.append(-right(way))
+			wide.append(lerpf(a[3], b[3], float(k) / many))
+			out.append(-right((line[mini(k + 1, many)] - line[maxi(k - 1, 0)]).normalized()))
 		if ends.size() > 1:
 			out[0] = right(a[1])
 			out[many] = -right(b[1])
 		rim.append_array(line)
 		if not soft:
 			_side(p, line, out, wide)
+			if maxf(a[3], b[3]) >= 0.3 and from.distance_to(to) > 0.4:
+				var cross := lit(n)
+				Lines.edge(w, line, out[0], Lines.corner_drops(line, cross and a[3] >= 0.3, cross and b[3] >= 0.3 and ends.size() > 1))
 	var y := 0.0 if soft else DEEP
 	var centre := Vector2.ZERO
 	for q in rim:
 		centre += q / rim.size()
 	for k in rim.size():
 		p.face("alley" if soft else "tar", up3(centre, y), up3(rim[k], y), up3(rim[(k + 1) % rim.size()], y), Vector3.UP)
-	if nodes[n][2] == "lights":
+	if lit(n):
 		for a: Array in ends:
-			if a[3] < 0.3:
-				continue
-			for k in int(a[2] * 2.0 / 1.1):  # A crossing for people on each arm.
-				var c: Vector2 = a[0] - (a[1] as Vector2) * 1.2 + right(a[1]) * (-a[2] + 0.75 + k * 1.1)
-				var u: Vector2 = a[1] * 1.0
-				var r := right(a[1]) * 0.27
-				p.quad("paint", up3(c - u - r, DEEP + 0.012), up3(c + u - r, DEEP + 0.012), up3(c + u + r, DEEP + 0.012), up3(c - u + r, DEEP + 0.012), Vector3.UP)
+			if a[3] >= 0.3:
+				Lines.crossing(w, a[0], a[1], a[2])
+
+## A junction with traffic lights, which means crossings for people as well. In the game traffic.gd decides, as in the city.
+func lit(n: int) -> bool:
+	var net := Roads.net()
+	var id := Vector2i(n, Graph.ISLAND)
+	return net.free[id].size() >= 3 if net.free.has(id) else nodes[n][2] == "lights"
+
+## Everything that stands and lies along a road, from the pieces of the city: kerbs, paint, wear, lamps, signs, poles, bollards.
+func dress(w: Node3D, run: Array) -> void:
+	var i: int = run[0]
+	var kind: Dictionary = kinds[edges[i]["kind"]]
+	var ends := []
+	var reach := []
+	for end in 2:
+		var n := int(edges[i]["a"] if end == 0 else edges[i]["b"])
+		if old.has(n):  # The city has made the corners. Its crossings lie 4.8 m from the middle.
+			reach.append(CITY_END)
+			ends.append({"lights": true, "may": "slr"})
+			var s := CITY_END + 0.2 if end == 0 else long(i) - CITY_END - 0.2
+			if s >= run[1] and s <= run[2]:
+				Lines.crossing(w, point(i, s), heading(i, s) * (1.0 if end == 0 else -1.0), OLD_HALF)
+			continue
+		reach.append(trims[i][end])
+		var list: Array = arms[n]
+		var at := 0
+		var ways := []
+		var most := 0.0
+		for a: Dictionary in list:
+			if a["edge"] == i and a["end"] == end:
+				at = ways.size()
+			if int(kinds[edges[a["edge"]]["kind"]]["lanes"]) >= 2:
+				ways.append(a["way"])
+				most = maxf(most, a["half"])
+		ends.append({"lights": lit(n), "yields": ways.size() >= 3 and most > float(kind["half"]), "last": list.size() < 2,
+			"soft": list.all(func(a: Dictionary) -> bool: return edges[a["edge"]]["kind"] in ["alley", "track"]), "may": Lines.turns(ways, at) if int(kind["lanes"]) >= 2 else ""})
+	Lines.dress(w, {"id": i, "kind": edges[i]["kind"], "line": curves[i], "from": run[1], "to": run[2], "start": reach[0], "end": long(i) - float(reach[1]),
+		"half": func(s: float) -> float: return half_at(i, s), "walk": float(kind["walk"]), "lanes": int(kind["lanes"]), "ends": ends})
 
 static func material(id: String) -> Material:
 	match id:
 		"tar": return Kit.ground_mat(Streets.ASPHALT)
 		"paving": return Kit.ground_mat(Streets.PAVING, 0.6)
 		"alley": return Kit.ground_mat(Color("b59c7c"), 0.35)
-		"paint": return Kit.mat(Streets.PAINT, 0.9)
 	return Kit.mat(Color("c8c5bc"))

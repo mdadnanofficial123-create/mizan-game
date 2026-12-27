@@ -4210,6 +4210,7 @@ func island() -> void:
 		g.city.trains.trains[i].merge({"d": float(g.world.rail[4 + i * 2]["d"]), "stop": 4 + i * 2, "dwell": 200.0, "v": 0.0}, true)
 	p.global_position = Vector3(82, 0.1, -205)
 	p.yaw = 0.0
+	await wait(0.3)
 	var t := Time.get_ticks_msec()
 	while not isle.ready_here() and Time.get_ticks_msec() - t < 30000:
 		await wait(0.2)
@@ -4224,6 +4225,25 @@ func island() -> void:
 		kinds[f.get("kind", "gone")] = int(kinds.get(f.get("kind", "gone"), 0)) + 1
 	for id: String in ["lamp", "signal", "sign"]:
 		check(int(kinds.get(id, 0)) >= 3, "streets of the island have what breaks: %s (%d)" % [id, kinds.get(id, 0)])
+	# And each kind of piece from Blender.
+	var laid := {}
+	for k: Vector2i in isle.here:
+		for id: String in isle.guests[k]["laid"]:
+			laid[id] = int(laid.get(id, 0)) + int(isle.guests[k]["laid"][id])
+	for id: String in ["kerb", "kerb_drop", "gully", "mark_dash", "mark_zebra", "mark_stop", "mark_line", "manhole", "cover", "pit", "lamp"]:
+		check(int(laid.get(id, 0)) >= 2, "pieces from Blender on the island: %s (%d)" % [id, laid.get(id, 0)])
+	check(kinds.get("pane", 0) > 0 and g.world.places.has("stop_crossing"), "a bus stop stands on the island")
+	# Line 7 has a road all the way, and turns nowhere on the spot.
+	var way: Array = g.world.traffic.seven
+	var broken := []
+	for i_ in way.size():
+		var a: Vector2i = way[i_]
+		var b: Vector2i = way[(i_ + 1) % way.size()]
+		var c_: Vector2i = way[(i_ + 2) % way.size()]
+		if not Roads.has_road(a, b) or not Roads.open(a, b) or not Roads.has_road(b, c_) or Roads.heading(a, b, Roads.length(a, b)).dot(Roads.heading(b, c_)) < -0.7:
+			broken.append(i_)
+	check(way.size() == 17 and broken.is_empty(), "bus line 7 has a road all the way round (%s)" % [broken])
+	check(g.world.traffic.cars.filter(func(c: Dictionary) -> bool: return c["line"] == 7).size() == 2, "two buses run on it")
 	check(g.world.parked_cars.size() > parked, "cars are parked there (%d)" % (g.world.parked_cars.size() - parked))
 	var lit := 0
 	for n: Vector2i in g.world.traffic.junctions:

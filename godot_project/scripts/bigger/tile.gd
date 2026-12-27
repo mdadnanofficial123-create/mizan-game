@@ -3,10 +3,12 @@ extends "res://scripts/world/city_world.gd"
 ## trees, shop fronts) works in it without a change. A house is built straight, then turned to its street.
 
 const Ribbons := preload("res://scripts/bigger/ribbons.gd")
+const Lines := preload("res://scripts/world/street_line.gd")
 const Doors := [Color("6f4d34"), Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")]
 const SHOPS := {"grocer": ["Grocer", "3f8a4f"], "cafe": ["Coffee House", "7a4a2a"], "restaurant": ["Kitchen", "b5552e"], "bakery": ["Bakery", "c98a2e"], "clothes": ["Clothes", "7c2f3d"], "barber": ["Barber", "3f6f8c"], "pharmacy": ["Pharmacy", "2f8f86"], "clinic": ["Clinic", "c23b2e"], "school": ["School", "5b5fa8"], "police": ["Police", "2f4f7f"], "bank": ["Bank", "1f4a3c"], "gym": ["Gym", "8a5a80"], "bookshop": ["Books", "5a3a28"], "garage": ["Garage", "4b5157"], "fuel": ["Fuel", "c23b2e"], "market": ["Market", "d9772f"], "masjid": ["Masjid", "1f7a78"], "flats_over_shops": ["Shop", "8a5a3c"]}
 
 var lights := {}  # Junction: its traffic lights, for traffic.gd.
+var laid := {}  # How many of each piece of street_kit.gd, for the tests.
 var spent := {}  # Milliseconds for each part of the work.
 
 func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> void:
@@ -30,6 +32,8 @@ func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> voi
 	merge_since(before)  # Not from 0: what is joined already would lose its colours.
 	t = _lap("fronts", t)
 	Kit.finish()
+	for one: Array in street:
+		laid[one[0]] = int(laid.get(one[0], 0)) + 1
 	StreetKit.draw(self)
 	t = _lap("to the card", t)
 	# Only needed while it is built.
@@ -46,7 +50,7 @@ func _ground(ribbons: Ribbons, square: Vector2i) -> void:
 	for r: Array in ribbons.runs.get(square, []):
 		ribbons.build_run(pile, r)
 	for n: int in ribbons.spots.get(square, []):
-		ribbons.build_node(pile, n)
+		ribbons.build_node(pile, n, self)
 	for id: String in pile.v:
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
@@ -115,9 +119,14 @@ func _plot(p: Array, kind: String) -> void:
 		hung[i][0]["at"] = turn * (hung[i][0]["at"] as Vector3)
 		hung[i][0]["yaw"] += deg_to_rad(p[5])
 
-## Lamps, trees and parked cars.
+## Everything along the roads: what street_line.gd puts there, bus stops, trees and parked cars.
 func _along(ribbons: Ribbons, square: Vector2i) -> void:
+	for b: Dictionary in Streets.STOPS:
+		var stop := Streets.stop_place(b)
+		if b.has("isle") and ribbons.key(Vector2(stop.x, stop.z)) == square:
+			Streets._bus_stop(self, b)
 	for r: Array in ribbons.runs.get(square, []):
+		ribbons.dress(self, r)
 		var i: int = r[0]
 		var kind: String = ribbons.edges[i]["kind"]
 		if not kind in ["street", "avenue"]:
@@ -127,14 +136,13 @@ func _along(ribbons: Ribbons, square: Vector2i) -> void:
 		while k * 13.0 < r[2]:
 			var s := k * 13.0
 			if s > ribbons.trims[i][0] + 2.0 and s < ribbons.long(i) - ribbons.trims[i][1] - 2.0:
-				var side := 1.0 if k % 2 == 0 else -1.0
+				var side := Lines.side_at(k)
 				var out := Ribbons.right(ribbons.heading(i, s)) * side
 				var p := ribbons.point(i, s) + out * (half + 0.62)
-				if k % 4 < 2:
-					var ahead := ribbons.heading(i, s) * side
-					Streets._lamp(self, Vector3(p.x, 0, p.y), -Vector3(out.x, 0, out.y) * 1.3, -Vector3(ahead.x, 0, ahead.y), 0 if k % 8 == 0 else 2, 3)
-				elif kind == "avenue" or k % 3 == 0:
-					_tree(Vector3(p.x, 0, p.y), rng.randf_range(2.6, 3.4))
+				var at := Vector3(p.x, 0, p.y)
+				if not Lines.has_lamp(k) and (kind == "avenue" or k % 3 == 0) and not Streets.STOPS.any(func(b: Dictionary) -> bool: return b.has("isle") and Streets.stop_place(b).distance_to(at) < 5.0):
+					_tree(at, rng.randf_range(2.6, 3.4))
+					StreetKit.lay(self, "pit", Transform3D(Basis.IDENTITY, at + Vector3(0, 0.012, 0)))
 				if kind == "street" and rng.randf() < 0.35:
 					var q := ribbons.point(i, s + 4.0) + Ribbons.right(ribbons.heading(i, s + 4.0)) * side * (half - 1.05)
 					var h := ribbons.heading(i, s + 4.0) * side

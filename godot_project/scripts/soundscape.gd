@@ -193,6 +193,8 @@ func _feel_ground() -> void:
 		if absf(here.x - s["at"].x) < s["size"].x / 2.0 and absf(here.y - s["at"].y) < s["size"].y / 2.0:
 			var c: Color = s["color"]
 			green = c.g > c.r * 1.08 and c.g > c.b * 1.08
+	if world.wide and p.z < -226.0:  # The island has no list of flat pieces.
+		green = world.ground.at(p) == "grass"
 	ground = "grass" if green else ("wet" if wet > 0.45 else "stone")
 
 # --- The sound of the place --------------------------------------------------

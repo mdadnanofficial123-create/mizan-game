@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 	super(delta)
 
 func _came(k: Vector2i, tile: Node3D) -> void:
-	var mine := {"frails": [], "cars": tile.parked_cars.duplicate(), "lights": tile.lights.keys()}
+	var mine := {"frails": [], "cars": tile.parked_cars.duplicate(), "lights": tile.lights.keys(), "laid": tile.laid}
 	for f: Dictionary in tile.frails:
 		var i: int = spare.pop_back() if spare.size() > 0 else world.frails.size()
 		if i == world.frails.size():

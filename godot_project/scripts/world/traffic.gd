@@ -19,6 +19,8 @@ const RING: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, -1), Vector2i(0, -2),
 
 const LENSES := ["red", "amber", "green", "dont", "walk"]  # Parts of the traffic light, in the order of StreetKit.lens().
 
+var seven: Array[Vector2i] = []  # The way of line 7, see streets.gd.
+
 signal hooted(at: Vector3)
 
 var cars: Array[Dictionary] = []
@@ -50,6 +52,10 @@ func setup(engine_sound: AudioStream = null) -> void:
 	if Roads.wide:
 		for i in 3:
 			add_car("bus", Color("b5552e"), RING[i * 9], RING[i * 9 + 1], 4.0, 5)
+		seven = Streets.line_seven()
+		if range(seven.size()).all(func(i: int) -> bool: return Roads.has_road(seven[i], seven[(i + 1) % seven.size()])):  # Not on a net without the island.
+			for i: int in [2, 9]:
+				add_car("bus", Color("4a5f94"), seven[i], seven[i + 1], 4.0, 7)
 	var lanes := []
 	for e: Array in Roads.city().edges:
 		if Roads.open(e[0], e[1]):
@@ -78,7 +84,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	body.add_child(cs)
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
-		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": RING if line == 5 else BUS_ROUTE, "line": line, "color": color.to_html(false)}
+		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": {5: RING, 7: seven}.get(line, BUS_ROUTE), "line": line, "color": color.to_html(false)}
 	c["next"] = _choose(c)
 	cars.append(c)
 	_put(c)

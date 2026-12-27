@@ -30,11 +30,15 @@ static func run(w: Node3D, a: Vector3, b: Vector3, road: Vector3, drains := fals
 		if drains and i % 5 == 2:
 			StreetKit.lay(w, "gully", facing(at, road))
 
+## A road of the city on this side, or an avenue that leads out to the island.
+static func _way(n: Vector2i, d: Vector2i) -> bool:
+	return Roads.has_road(n, n + d) or Roads.neighbours(n).any(func(m: Vector2i) -> bool: return Roads.heading(n, m).dot(Vector3(d.x, 0, d.y)) > 0.8)
+
 static func corner(w: Node3D, n: Vector2i) -> void:
 	var at := Roads.at(n)
 	var crossing := Roads.neighbours(n).size() >= 3
 	for d: Vector2i in Roads.DIRS:
-		if Roads.has_road(n, n + d) or Roads.neighbours(n).any(func(m: Vector2i) -> bool: return Roads.heading(n, m).dot(Vector3(d.x, 0, d.y)) > 0.8):  # The second is an avenue that leads out of the city.
+		if _way(n, d):
 			continue
 		# No road on this side: the kerb goes straight on.
 		var out := Vector3(d.x, 0, d.y)
@@ -42,7 +46,7 @@ static func corner(w: Node3D, n: Vector2i) -> void:
 		for t: int in [-1, 1]:
 			var side := Roads.right_of(out) * t
 			var end := KERB + 0.09
-			if Roads.has_road(n, n + Vector2i(roundi(side.x), roundi(side.z))):
+			if _way(n, Vector2i(roundi(side.x), roundi(side.z))):
 				end = END
 				if crossing:
 					StreetKit.lay(w, "kerb_drop", facing(at + out * KERB + side * CROSSING, -out))
@@ -51,7 +55,7 @@ static func corner(w: Node3D, n: Vector2i) -> void:
 		run(w, ends[0], ends[1], -out)
 	for x: int in [-1, 1]:
 		for z: int in [-1, 1]:
-			if Roads.has_road(n, n + Vector2i(x, 0)) and Roads.has_road(n, n + Vector2i(0, z)):
+			if _way(n, Vector2i(x, 0)) and _way(n, Vector2i(0, z)):
 				var first := Vector3(x, 0, 0) if x == z else Vector3(0, 0, z)
 				StreetKit.lay(w, "kerb_corner" if crossing else "kerb_corner_high", Transform3D(Basis(first, Vector3.UP, first.cross(Vector3.UP)), at + Vector3(x, 0, z) * KERB))
 

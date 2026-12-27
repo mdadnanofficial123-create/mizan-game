@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --path godot_project --resolution 1280x720 -s tests/island_views.gd    Env: SHOT_DIR, HOUR
 
 const VIEWS := {"city_street": [Vector3(60, 1.8, -86.5), Vector3(20, 2, -88)], "way_out": [Vector3(86, 2.2, -196), Vector3(90, 2, -260)], "crossing": [Vector3(97, 4.5, -207), Vector3(88, 0.5, -224)], "avenue": [Vector3(97, 2.0, -285), Vector3(108, 3, -360)],
-	"junction": [Vector3(108, 7, -300), Vector3(102, 0, -326)], "street": [Vector3(20, 1.8, -561), Vector3(60, 2, -575)], "above": [Vector3(60, 60, -260), Vector3(80, 0, -440)], "from_city": [Vector3(60, 45, -120), Vector3(80, 10, -400)], "back": [Vector3(110, 30, -400), Vector3(60, 5, -150)]}
+	"junction": [Vector3(108, 7, -300), Vector3(102, 0, -326)], "stop": [Vector3(178, 2.0, -492), Vector3(192, 1.5, -505)], "street": [Vector3(60, 1.8, -379), Vector3(100, 2, -376)], "above": [Vector3(60, 60, -260), Vector3(80, 0, -440)], "from_city": [Vector3(60, 45, -120), Vector3(80, 10, -400)], "back": [Vector3(110, 30, -400), Vector3(60, 5, -150)]}
 
 func _initialize() -> void:
 	await process_frame

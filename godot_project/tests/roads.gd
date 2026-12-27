@@ -83,7 +83,9 @@ func _on_tar(n: Vector2i, p: Vector3) -> bool:
 	if ribbons == null or n.y != Graph.ISLAND:
 		return false
 	var pile := Ribbons.Pile.new()
-	ribbons.build_node(pile, n.x)
+	var town := Town.new()
+	ribbons.build_node(pile, n.x, town)
+	town.free()
 	var v: PackedVector3Array = pile.v.get("tar", PackedVector3Array())
 	for i in range(0, v.size(), 3):
 		if Geometry2D.point_is_inside_triangle(Vector2(p.x, p.z), Vector2(v[i].x, v[i].z), Vector2(v[i + 1].x, v[i + 1].z), Vector2(v[i + 2].x, v[i + 2].z)):
@@ -167,6 +169,7 @@ func _net(called: String, seconds: float, here: Vector3) -> void:
 				for o: Dictionary in traffic.cars:
 					if not is_same(o, c) and o["node"].position.distance_to(p) < 1.6:
 						hit += 1
+						print("  close: %s %s>%s %.1f %s and %s %s>%s %.1f %s" % [c["kind"], c["a"], c["b"], c["s"], c["curve"] != null, o["kind"], o["a"], o["b"], o["s"], o["curve"] != null])
 		if i % 300 == 299:
 			await process_frame
 	check(jump < 0.7, "%s: cars move without a jump (largest step %.2f m, %s)" % [called, jump, worst])

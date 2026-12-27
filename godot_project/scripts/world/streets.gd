@@ -39,10 +39,30 @@ const FAR_STOPS := [
 ## Kind, the road from one junction to the next, and how far along it.
 const SIGNS := [["school", Vector2i(0, 2), Vector2i(0, 1), 9.0], ["school", Vector2i(1, 1), Vector2i(0, 1), 30.0], ["hospital", Vector2i(1, 0), Vector2i(2, 0), 27.0], ["noentry", Vector2i(2, 2), Vector2i(3, 2), 9.5], ["noentry", Vector2i(3, 2), Vector2i(2, 2), 9.5],
 	["park", Vector2i(3, 0), Vector2i(2, 0), 9.5], ["park", Vector2i(4, 2), Vector2i(3, 2), 30.0], ["park", Vector2i(3, 5), Vector2i(4, 5), 30.0], ["stop", Vector2i(-1, 2), Vector2i(-2, 2), 50.0], ["school", Vector2i(3, -1), Vector2i(2, -1), 28.0]]
+## Line 7 goes round Crescent Heights: out on College Avenue, back on Rose Avenue. The junctions are found by their places, because
+## their numbers change when the island is laid out anew.
+const HEIGHTS := [Vector2(88, -208), Vector2(102, -319), Vector2(127, -372), Vector2(152, -426), Vector2(204, -573), Vector2(92, -593), Vector2(25, -614), Vector2(-53, -625), Vector2(-68, -628),
+	Vector2(-94, -547), Vector2(-113, -479), Vector2(-92, -298), Vector2(-89, -242), Vector2(-88, -208), Vector2(-39.5, -208), Vector2(0, -208), Vector2(39.5, -208)]
+## The number of the junction in HEIGHTS where the road to the stop begins.
+const HEIGHTS_STOPS := [["stop_crossing", "North Crossing", 0, 62.0], ["stop_heights", "Crescent Heights", 3, 80.0], ["stop_rose", "Rose Avenue", 9, 36.0], ["stop_falcon", "Falcon Crescent", 10, 120.0]]
 static var STOPS: Array = NEAR_STOPS
+
+static func line_seven() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for p: Vector2 in HEIGHTS:
+		var best := Vector2i.ZERO
+		for n in Roads.nodes():
+			if Vector2(Roads.at(n).x, Roads.at(n).z).distance_to(p) < Vector2(Roads.at(best).x, Roads.at(best).z).distance_to(p):
+				best = n
+		out.append(best)
+	return out
 
 static func build(w: Node3D) -> void:
 	STOPS = NEAR_STOPS + FAR_STOPS if Roads.wide else NEAR_STOPS
+	if Roads.wide:
+		var way := line_seven()
+		for s: Array in HEIGHTS_STOPS:
+			STOPS.append({"id": s[0], "name": s[1], "a": way[s[2]], "b": way[(s[2] + 1) % way.size()], "s": s[3], "line": 7, "isle": true})
 	if Roads.wide:
 		w._flat(Vector2(700, 324.6), Vector3(0, 0, -62.3), PAVING, 0.0, Kit.ground_mat(PAVING, 0.6))  # Up to the ring line. Beyond it the tiles have their own ground.
 	else:
@@ -63,7 +83,10 @@ static func build(w: Node3D) -> void:
 	for p: Array in [["van", Vector3(24.5, 0, -2.4), -PI / 2, "e9e6de"], ["car", Vector3(12.0, 0, 2.4), PI / 2, "33506e"]]:
 		parked(w, p[0], p[1], p[2], Color(p[3]))
 	for s: Dictionary in STOPS:
-		_bus_stop(w, s)
+		if s.has("isle"):
+			w._place(s["id"], stop_place(s), 1.9, 2.6)  # The shelter comes with its tile.
+		else:
+			_bus_stop(w, s)
 		StreetKit.lay(w, "mark_bus", StreetGround.facing(Roads.lane(s["a"], s["b"], s["s"]), Roads.heading(s["a"], s["b"])))
 	# Signs with a post of their own: beside the road and turned to those who come.
 	for s: Array in SIGNS:

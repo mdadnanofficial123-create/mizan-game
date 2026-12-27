@@ -9,6 +9,10 @@ const STEP := 4.0  # Metres between two points of a curve.
 const REACH := 24.0  # No junction goes farther than this into a road.
 const CELL := 128.0
 
+## An avenue that leaves the old city widens between these metres, from the width of a street there to its own.
+const FLARE := Vector2(6.5, 24.0)
+const OLD_LANE := 1.75
+
 ## One road, seen by somebody who goes from a to b.
 class Way:
 	var a: Vector2i
@@ -28,6 +32,8 @@ class Way:
 	var called := ""
 	var open := true  # Traffic may use it.
 	var bridge := false
+	var flare_a := false  # It leaves the old city at a, as narrow as the streets there, see FLARE.
+	var flare_b := false
 	var box: Rect2
 
 	func length() -> float:
@@ -48,6 +54,10 @@ class Way:
 	## The middle of the outer lane on the right, `s` metres after the junction at a.
 	func lane(s: float) -> Vector3:
 		var side := half * (1.0 - 1.0 / maxf(lanes, 1.0))
+		if flare_a:
+			side = lerpf(OLD_LANE, side, smoothstep(FLARE.x, FLARE.y, trim_a + s))
+		if flare_b:
+			side = lerpf(OLD_LANE, side, smoothstep(FLARE.x, FLARE.y, long - trim_a - s))
 		if straight:
 			return from + dir * (trim_a + s) + Vector3(-dir.z, 0, dir.x) * side
 		var m := clampf(trim_a + s, 0.0, long)
@@ -264,6 +274,8 @@ static func from_files(old: RefCounted, area := Rect2()) -> RefCounted:
 		trim(all)
 		for a: Dictionary in all:
 			if n.y >= ISLAND or a["to"].y >= ISLAND:
+				g.links[n][a["to"]].flare_a = n.y < ISLAND
+				g.links[a["to"]][n].flare_b = n.y < ISLAND
 				g.links[n][a["to"]].trim_a = a["trim"]
 				g.links[a["to"]][n].trim_b = a["trim"]
 	g.finish()
