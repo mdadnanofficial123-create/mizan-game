@@ -22,16 +22,14 @@ func _initialize() -> void:
 	var pick := {}
 	for n: Node in g.world.get_children():
 		if n is Node3D and n.get_child_count() == 3 and n.get_child(0) is MeshInstance3D and n.get_child(0).has_meta("keep"):
-			for k: String in ["broad", "olive", "tall", "palm", "fir", "bush"]:
-				for f in 4:
-					var got: Array = g.world.Flora._grown.get("%s%d" % [k, f], [])
-					if got.size() > 0 and n.get_child(0).mesh == got[0] and not pick.has(k) and n.position.x > -300:
-						pick[k] = n.position
+			for k: String in g.world.Flora._files:
+				if not pick.has(k) and n.position.x > -300 and g.world.Flora._files[k].any(func(f: Array) -> bool: return f[0] == n.get_child(0).mesh):
+					pick[k] = n.position
 	print(pick)
 	for k: String in pick:
 		var p: Vector3 = pick[k]
-		views[k] = [p + Vector3(5.5, 1.8, 6.0) if k != "bush" else p + Vector3(1.6, 1.3, 1.8), p + Vector3(0, 3.2 if k != "bush" else 0.4, 0)]
-		if k in ["broad", "palm"]:
+		views[k] = [p + Vector3(5.5, 1.8, 6.0) if not k in g.world.Flora.SMALL else p + Vector3(1.6, 1.3, 1.8), p + Vector3(0, 3.2 if not k in g.world.Flora.SMALL else 0.4, 0)]
+		if k in ["plane", "palm"]:
 			views[k + "_far"] = [p + Vector3(0, 2, 45), p + Vector3(0, 3, 0)]
 	views["grass"] = [Vector3(-16, 0.7, 30), Vector3(-20, 0.1, 26)]
 	for id: String in views:

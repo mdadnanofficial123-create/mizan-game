@@ -119,12 +119,13 @@ func build() -> void:
 	traffic.setup(Soundscape.looped("engine"))
 	Fittings.build(self)
 	_things()
-	StreetKit.draw(self)
 	# On the maps the open country and the river lie under the roads and bridges, and walls over floors.
 	var country := func(s: Dictionary) -> bool: return s["size"].x * s["size"].y > 9000.0
 	map_shapes = map_shapes.filter(country) + map_shapes.filter(func(s: Dictionary) -> bool: return not country.call(s))
 	Kit.finish()
 	ground.draw(self)
+	Streets.StreetGround.finish(self)
+	StreetKit.draw(self)
 	if wide:
 		island = load("res://scripts/bigger/island.gd").new()
 		add_child(island)

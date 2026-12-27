@@ -537,9 +537,9 @@ func _prop(node: Node3D, id: String, i: int) -> void:
 			else:
 				Kit.box(node, Vector3(0.34, 0.05, 0.4), Vector3(0.6, 0.03, -0.2), Kit.mat(Color("d9c48f")))
 		"branch":
-			Kit.limb(node, Vector3(-1.7, 0.12, -0.7), Vector3(1.6, 0.22, -0.4), 0.13, 0.05, Kit.mat(Color("6d5138")), 7)
+			game.world.Flora.stand(node, Vector3(0, 0.02, -0.5), "branch", 0, Basis.from_scale(Vector3.ONE * 2.2))
 			for k in 4:
-				Kit.blob(node, Vector3(0.2 + k * 0.45, 0.35, -0.5 + (k % 2) * 0.3), Vector3(0.5, 0.34, 0.45), Kit.leaf(Color("557a3e"), 0.4), 8, 0.2)
+				game.world.Flora.stand(node, Vector3(0.1 + k * 0.45, 0.0, -0.5 + (k % 2) * 0.3), "bush", k % 3, Basis(Vector3.UP, k * 1.7).scaled(Vector3.ONE * 0.55))
 		"cat":
 			Kit.blob(node, Vector3(0, 0.09, 0), Vector3(0.08, 0.08, 0.18), Kit.mat(Color("8d8579")), 10)
 			Kit.blob(node, Vector3(0.05, 0.13, 0.19), Vector3(0.06, 0.055, 0.055), Kit.mat(Color("8d8579")), 10)

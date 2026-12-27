@@ -4,8 +4,8 @@ extends SceneTree
 
 const StreetKit := preload("res://scripts/world/street_kit.gd")
 const VIEWS := {"lamp": [Vector3(1.0, 1.7, 26), Vector3(4.5, 3.0, 14)], "junction": [Vector3(-1.2, 1.8, 16), Vector3(1.0, 2.6, 0)], "signal": [Vector3(-1.5, 1.9, 13.0), Vector3(-4.2, 3.6, 6.4)], "signal_near": [Vector3(-2.6, 2.6, -9.6), Vector3(-4.1, 2.9, -6.7)],
-	"corner": [Vector3(8.6, 1.9, 9.6), Vector3(3.2, 0.1, 3.2)], "kerb": [Vector3(6.6, 1.3, 22), Vector3(3.2, 0.1, 14)], "road": [Vector3(0, 2.2, 38), Vector3(0, 0.0, 14)], "names": [Vector3(6.6, 2.0, -7.6), Vector3(4.2, 2.5, -4.2)], "stop": [Vector3(18.5, 1.8, 1.0), Vector3(12.0, 1.3, 5.6)],
-	"high": [Vector3(14, 13, 16), Vector3(0, 0, 0)], "far": [Vector3(0, 2.0, -34), Vector3(0, 2.0, 40)], "old": [Vector3(-88, 1.8, -112), Vector3(-94, 2.6, -140)], "alley": [Vector3(-148, 1.7, -166), Vector3(-148, 1.2, -190)], "alley2": [Vector3(-161, 1.7, -122), Vector3(-161, 1.2, -145)], "works": [Vector3(206, 1.8, 70), Vector3(209, 4.0, 40)], "mill": [Vector3(-80, 1.8, 221), Vector3(-50, 3.5, 219)],
+	"corner": [Vector3(-8.2, 2.0, 7.2), Vector3(-3.6, 0.0, 3.8)], "kerb": [Vector3(-5.4, 1.1, 25.5), Vector3(-3.4, 0.0, 21.5)], "road": [Vector3(0, 2.2, 38), Vector3(0, 0.0, 14)], "names": [Vector3(6.6, 2.0, -7.6), Vector3(4.2, 2.5, -4.2)], "stop": [Vector3(18.5, 1.8, 1.0), Vector3(12.0, 1.3, 5.6)],
+	"high": [Vector3(1, 11, 24), Vector3(0, 0, 6)], "far": [Vector3(0, 2.0, -34), Vector3(0, 2.0, 40)], "old": [Vector3(-88, 1.8, -112), Vector3(-94, 2.6, -140)], "alley": [Vector3(-148, 1.7, -166), Vector3(-148, 1.2, -190)], "alley2": [Vector3(-161, 1.7, -122), Vector3(-161, 1.2, -145)], "works": [Vector3(206, 1.8, 70), Vector3(209, 4.0, 40)], "mill": [Vector3(-80, 1.8, 221), Vector3(-50, 3.5, 219)],
 	"market": [Vector3(55, 1.8, 43), Vector3(75, 1.5, 38)], "downtown": [Vector3(118, 1.8, -86), Vector3(150, 3.0, -90)], "plaza": [Vector3(42.5, 1.7, -14), Vector3(50, 0.6, -20)], "tree": [Vector3(52, 1.6, -17), Vector3(50.0, 0.1, -19.5)]}
 
 func _initialize() -> void:

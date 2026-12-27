@@ -77,6 +77,9 @@ static func _listed(list: Array, a: Vector2i, b: Vector2i) -> bool:
 static func at(n: Vector2i) -> Vector3:
 	return net().places[n] if net().places.has(n) else Vector3(COLUMNS[n.x + EXTRA], 0, ROWS[n.y + EXTRA])
 
+static func exists(n: Vector2i) -> bool:
+	return n in nodes()
+
 static func has_road(a: Vector2i, b: Vector2i) -> bool:
 	return net().way(a, b) != null
 

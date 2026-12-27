@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "acoustics", "layers", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -189,6 +189,7 @@ func _initialize() -> void:
 		"acoustics": await acoustics()
 		"heft": await heft()
 		"layers": await layers_heard()
+		"water": await waters()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1998,12 +1999,44 @@ func acoustics() -> void:
 	check(clear > 4000.0 and last < 1500.0 and step < clear * 0.25 and hum.bus == &"World", "an engine behind a house is muffled, little by little")
 	hum.queue_free()
 
+## What the sound costs on a street at noon, with its traffic and its people, and in the masjid. Run it alone for a true number.
+func sound_cost(g: Node3D) -> void:
+	var p: CharacterBody3D = g.player
+	var a: Node = g.sound.place
+	var l: Node = g.sound.layers
+	var hour: float = clock.hour
+	clock.hour = 12.0
+	var cost := {}
+	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
+		p.global_position = spot[1]
+		p.velocity = Vector3.ZERO
+		await wait(1.5)
+		var from := Time.get_ticks_usec()
+		for i in 200:
+			a.feel()
+		var felt := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			g.sound._listen()
+		var listened := (Time.get_ticks_usec() - from) / 200.0
+		from = Time.get_ticks_usec()
+		for i in 200:
+			a._process(0.0)
+			l._process(0.0)
+			g.sound._process(0.0)
+		cost[spot[0]] = {"places": felt, "layers": listened, "each frame": (Time.get_ticks_usec() - from) / 200.0,
+			"cars": g.world.traffic.cars.size(), "people within 45 m": g.crowd.everyone().filter(func(n: Node3D) -> bool: return n.visible and n.global_position.distance_to(p.global_position) < 45.0).size()}
+		print("      microseconds, places and layers 4 times a second, %s: %s" % [spot[0], cost[spot[0]]])
+	clock.hour = hour
+	check(cost.values().all(func(c: Dictionary) -> bool: return c["places"] + c["layers"] < 3000.0 and c["each frame"] < 400.0), "listening costs next to nothing")
+
 ## Rain on what is above, tyres by ground and speed, wind by height, people by number, the city by the hour.
 func layers_heard() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
 	g.city.director.gap = 1e9
 	load("res://scripts/options.gd").flags["mortal"] = false
+	await sound_cost(g)
 	for n: Node3D in g.crowd.strangers:
 		n.busy = true
 		n.global_position = Vector3(0, -20, 0)
@@ -2130,26 +2163,87 @@ func layers_heard() -> void:
 			if i == many - 1 and heard.size() < many:
 				same.append(id)
 	check(same.is_empty() and beyond.is_empty(), "no sound plays twice alike in a row, and none is bent far (%s %s)" % [same, beyond])
-	# What it costs.
-	var cost := {}
-	for spot: Array in [["street", Vector3(5, 0.1, 9)], ["masjid", Vector3(19, 0.1, -15)]]:
-		await stand.call(spot[1], 0.6)
-		var from := Time.get_ticks_usec()
-		for i in 200:
-			a.feel()
-		var felt := (Time.get_ticks_usec() - from) / 200.0
-		from = Time.get_ticks_usec()
-		for i in 200:
-			g.sound._listen()
-		var listened := (Time.get_ticks_usec() - from) / 200.0
-		from = Time.get_ticks_usec()
-		for i in 200:
-			a._process(0.0)
-			l._process(0.0)
-			g.sound._process(0.0)
-		cost[spot[0]] = [felt, listened, (Time.get_ticks_usec() - from) / 200.0]
-	print("      microseconds [places, layers: 4 times a second; each frame]: ", cost)
-	check(cost.values().all(func(c: Array) -> bool: return c[0] + c[1] < 3000.0 and c[2] < 400.0), "listening costs next to nothing")
+## Floating and sinking, the current, splashes, wakes, and how a boat gathers and loses speed.
+func waters() -> void:
+	var g := await quiet()
+	var w: Node = g.city.water
+	var l: Node = g.city.lift
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	load("res://scripts/options.gd").flags["mortal"] = false
+	var named := func(id: String) -> Array: return g.world.loose.filter(func(b: RigidBody3D) -> bool: return l.name_of(b) == id)
+	var drop := func(b: RigidBody3D, at: Vector3) -> void:
+		b.global_transform = Transform3D(Basis.IDENTITY, at)
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+		b.sleeping = false
+	p.global_position = Vector3(-10, 0.1, 96)
+	var crate: RigidBody3D = named.call("the crate")[0]
+	var ball: RigidBody3D = named.call("the ball")[0]
+	var barrel: RigidBody3D = named.call("the barrel")[0]
+	var tyre: RigidBody3D = named.call("the tyre")[0]
+	var pots: RigidBody3D = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.has_meta("item") and b.get_meta("item") == "pots")[0]
+	var x := -30.0
+	for b: RigidBody3D in [crate, ball, barrel, tyre, pots]:
+		drop.call(b, Vector3(x, 0.9, 118))
+		x += 4.0
+	await wait(1.1)
+	check(w.rings.any(func(r: MeshInstance3D) -> bool: return r.visible), "a splash and rings where something falls in")
+	await wait(5.0)
+	var level := -0.6
+	check([crate, ball, barrel].all(func(b: RigidBody3D) -> bool: return absf(b.global_position.y - level) < b.tall * 0.6 + 0.1), "wood, a ball and an empty barrel float (%.2f, %.2f, %.2f m)" % [crate.global_position.y - level, ball.global_position.y - level, barrel.global_position.y - level])
+	check([tyre, pots].all(func(b: RigidBody3D) -> bool: return b.global_position.y < level - 1.2), "a tyre and pots go to the bottom (%.2f, %.2f m)" % [tyre.global_position.y - level, pots.global_position.y - level])
+	check([crate, ball, barrel].all(func(b: RigidBody3D) -> bool: return b.linear_velocity.length() < 1.2 and b.angular_velocity.length() < 2.5), "and they lie calmly on the waves")
+	# The current: fast in the middle, slow at the bank.
+	drop.call(crate, Vector3(-30, -0.5, 122))
+	drop.call(ball, Vector3(-30, -0.5, 101.5))
+	await wait(6.0)
+	check(crate.global_position.x > -29.0 and crate.global_position.x - ball.global_position.x > 0.6, "the current takes them along, faster in the middle (%.1f and %.1f m)" % [crate.global_position.x + 30.0, ball.global_position.x + 30.0])
+	p.global_position = Vector3(-10, -1.6, 122)
+	p.velocity = Vector3.ZERO
+	await wait(4.0)
+	check(p.swimming and p.global_position.x > -9.2, "and a swimmer too (%.1f m)" % (p.global_position.x + 10.0))
+	p.yaw = PI / 2.0
+	key(KEY_W, true)
+	await wait(4.0)
+	var before: float = p.global_position.x
+	await wait(2.0)
+	key(KEY_W, false)
+	check(p.global_position.x < before - 1.0, "who can still swim against it (%.1f m)" % (before - p.global_position.x))
+	# Wreckage.
+	var b: Node = g.city.breakage
+	var all: Array = g.world.frails
+	p.global_position = Vector3(-10, 0.1, 96)
+	for kind: String in ["wood", "rail"]:
+		var i: int = range(all.size()).filter(func(k: int) -> bool: return all[k]["kind"] == kind)[0]
+		b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
+		b._break(i, all[i], b.hurt[i], Vector3.RIGHT, 1.0, all[i]["node"].global_position)
+		var bit: RigidBody3D = b.hurt[i]["pieces"][0]
+		drop.call(bit, Vector3(10, 0.2, 120))
+		await wait(4.0)
+		var y: float = bit.global_position.y
+		check(y > level - 0.35 if kind == "wood" else y < level - 1.0, "%s of a broken fence %s (%.2f m)" % [kind, "floats" if kind == "wood" else "sinks", y - level])
+	# A boat gathers speed, and the water stops it.
+	var boats: Node = g.city.boats
+	boats._board(boats.boats[0])
+	await wait(0.3)
+	var n: CharacterBody3D = boats.boats[0]["node"]
+	n.global_position = Vector3(-60, n.global_position.y, 122)
+	n.rotation.y = PI / 2.0
+	n.reset_physics_interpolation()
+	key(KEY_W, true)
+	await wait(1.0)
+	var early: float = boats.speed
+	await wait(8.0)
+	var late: float = boats.speed
+	key(KEY_W, false)
+	check(early < 3.2 and late > 7.5 and late <= boats.TOP + 0.1, "a boat gathers speed (%.1f, then %.1f m/s)" % [early, late])
+	check(w.rings.filter(func(r: MeshInstance3D) -> bool: return r.visible).size() >= 4, "and leaves a wake")
+	await wait(1.0)
+	var first: float = late - boats.speed
+	await wait(5.0)
+	check(boats.speed < 2.6 and first > 1.2, "the water takes the speed off, at first quickly (%.1f in the first second, %.1f left)" % [first, boats.speed])
+	check(absf(n.global_position.y - level) < 0.4, "and it lies on the water")
 
 ## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:
@@ -2839,7 +2933,7 @@ func nature() -> void:
 	await wait(1.6)
 	key(KEY_W, false)
 	check(box.global_position.distance_to(was) > 0.2, "walking into a crate moves it (%.2f m)" % box.global_position.distance_to(was))
-	var floats: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return b.global_position.z > 100.0)
+	var floats: Array = g.world.loose.filter(func(b: RigidBody3D) -> bool: return Rect2(-60, 100, 120, 44).has_point(Vector2(b.global_position.x, b.global_position.z)))
 	check(floats.size() == 4 and floats.all(func(b: RigidBody3D) -> bool: return b.global_position.y > -1.4), "crates and a ball float in the river")
 	# Swimming.
 	p.global_position = Vector3(-10, 0.0, 111.5)

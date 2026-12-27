@@ -42,6 +42,7 @@ func _init() -> void:
 
 func _go() -> void:
 	Roads.wide = true
+	Roads.use(Roads.city())
 	_grid()
 	await _net("city", 20.0, Vector3(0, 0, 0))
 	var t := Time.get_ticks_msec()
@@ -59,7 +60,8 @@ func _go() -> void:
 	await _net("Glass Bay and motorway", 25.0, Vector3(640, 0, -430))
 	_guide()
 	Roads.use(null)
-	check(Roads.nodes().size() == Roads.grid(true).nodes.size(), "the city is back after the island")
+	var known := Roads.nodes().size()
+	check(known > 79 and known < 300 and Roads.city().nodes.size() == 79, "the game knows the city and Crescent Heights (%d junctions)" % known)
 	print("ROADS %d failed" % fails)
 	quit(mini(fails, 1))
 

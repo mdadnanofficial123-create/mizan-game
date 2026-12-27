@@ -368,28 +368,28 @@
   },
   {
     "id": "tex_leaf_broad",
-    "export_path": "godot_project/assets/textures/leaf_broad.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_broad.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_olive",
-    "export_path": "godot_project/assets/textures/leaf_olive.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_olive.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_bush",
-    "export_path": "godot_project/assets/textures/leaf_bush.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_bush.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_palm",
-    "export_path": "godot_project/assets/textures/leaf_palm.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_palm.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_fir",
-    "export_path": "godot_project/assets/textures/leaf_fir.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_fir.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "building_pieces",
@@ -467,5 +467,21 @@
       1.5
     ],
     "notes": "Lamps, traffic lights, signs, poles (size given: one lamp). Made with tools/blender/streets.py. Own work"
+  },
+  {
+    "id": "plants",
+    "blender_name": "a_near, a_mid, a_far, b_near ...",
+    "export_path": "godot_project/assets/ready/plants/<kind>.glb",
+    "dimensions_m": [
+      5.0,
+      7.2,
+      5.0
+    ],
+    "notes": "54 kinds of trees, bushes, flowers, crops, pot plants, forest and desert plants, 2 to 4 forms each (size given: a plane tree). Made with tools/blender/plants.py. Own work"
+  },
+  {
+    "id": "plant_pictures",
+    "export_path": "godot_project/assets/ready/plants/{leaf,bark}_<name>.webp, <kind>_far.webp, and _n.webp for their relief",
+    "notes": "Twigs of modelled leaves, bark, and whole plants seen from 8 sides and 3 heights. Made with tools/blender/plants.py. Own work"
   }
 ]

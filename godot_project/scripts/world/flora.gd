@@ -1,35 +1,65 @@
 extends RefCounted
-## Trees, palms, firs and bushes. Trunks fork into branches and twigs, and the twigs carry cards with single leaves on them.
-## A few of each kind are grown once and used everywhere, turned and scaled. Each has three versions for near, middle and far.
+## Every plant of the game. The shapes and pictures are modelled in Blender (tools/blender/plants.py), one file for each kind in
+## assets/ready/plants, so that each can be swapped for a better one. Every kind has a few forms, and every form a version for
+## near, middle and far. The far one is a flat picture that turns to the eye. One gives way to the next dot by dot.
 
 const Kit := preload("res://scripts/world/kit.gd")
-const NEAR := 34.0
-const MIDDLE := 85.0
-## leaf picture, tint, forms, height in metres
-const KINDS := {"broad": ["leaf_broad", "ffffff", 4, 6.2], "olive": ["leaf_olive", "f2f4ea", 2, 5.0], "tall": ["leaf_broad", "d6e8cc", 2, 9.0], "palm": ["leaf_palm", "ffffff", 3, 7.6], "fir": ["leaf_fir", "ffffff", 3, 8.0], "bush": ["leaf_bush", "ffffff", 3, 1.0]}
+const HOME := "res://assets/ready/plants/"
+const NEAR := 32.0
+const MIDDLE := 78.0
+## How many forms each kind has.
+const KINDS := {
+	"plane": 3, "ficus": 3, "jacaranda": 3, "poplar": 2, "cypress": 3, "olive": 3, "orange": 3, "pome": 3, "palm": 3, "fanpalm": 2,
+	"bush": 3, "box": 2, "oleander": 3, "bougain": 2, "rose": 2, "hedge": 2, "grass": 3, "daisy": 2, "dandelion": 2, "marigold": 2, "petunia": 2, "lavender": 2, "tulip": 2,
+	"weed": 3, "tallgrass": 2, "reed": 3, "litter": 2, "branch": 2, "wheat": 2, "maize": 2, "sunflower": 2, "cabbage": 2,
+	"monstera": 2, "snakeplant": 2, "banana": 2, "fernpot": 2, "figpot": 2,
+	"pine": 3, "fir": 3, "oak": 3, "birch": 3, "fern": 2, "hazel": 2, "bramble": 2, "deadtree": 2, "log": 3, "rock": 4,
+	"acacia": 3, "tamarisk": 2, "dryshrub": 3, "euphorbia": 2, "pear": 2, "agave": 2, "drygrass": 3}
+## The names the city asks for, and what may stand there. A kind that is named twice comes twice as often.
+const MIXED := {"": ["plane", "plane", "ficus", "ficus", "jacaranda", "orange", "olive", "poplar", "cypress"], "broad": ["plane", "ficus", "jacaranda"], "tall": ["cypress", "poplar"],
+	"palm": ["palm", "palm", "palm", "fanpalm"], "conifer": ["fir", "fir", "pine"], "forest": ["pine", "pine", "oak", "birch", "fir"], "desert": ["acacia", "acacia", "tamarisk"], "bush": ["bush", "bush", "oleander", "box", "bougain", "rose"]}
+## What bends at your feet, and is not seen from far.
+const LOW := ["daisy", "dandelion", "marigold", "petunia", "lavender", "tulip", "weed", "tallgrass", "reed", "litter", "branch", "wheat", "maize", "sunflower", "cabbage", "fern", "drygrass", "rose", "monstera", "snakeplant", "banana", "fernpot", "figpot", "agave", "dryshrub", "bramble"]
+## Kinds between a tree and a flower: their levels change sooner.
+const SMALL := ["bush", "box", "oleander", "bougain", "hedge", "hazel", "rock", "log", "pear", "euphorbia"]
+## Skins that need no picture.
+const PLAIN := {"fruit_orange": "e08a1e", "fruit_red": "b5342a", "fruit_date": "a8682a", "fruit_green": "6d8a45", "leaf_core": "3f5c30", "bark_succulent": "6f8f62"}
 
-static var _grown := {}
+static var _files := {}
 static var _looks := {}
-
-var wood := []
-var leaves := []
-var anchors: Array[Dictionary] = []  # Where twigs with leaves sit: {at, way, size}
-var middle := Vector3.ZERO
-var rng := RandomNumberGenerator.new()
+static var _boxes := {}
 
 # --- Putting them into the world ---------------------------------------------
 
-## Stands a tree at a place. The same place always gets the same tree.
+## Stands a tree at a place. The same place always gets the same tree. `kind` is a name from KINDS or MIXED.
 static func tree(w: Node3D, pos: Vector3, size: float, kind := "") -> void:
 	var luck := RandomNumberGenerator.new()
 	luck.seed = hash(Vector2i((Vector2(pos.x, pos.z) * 10.0).round()))
-	if kind == "":
-		kind = ["broad", "broad", "broad", "tall", "olive"][luck.randi() % 5]
-	stand(w, pos, kind, luck.randi() % int(KINDS[kind][2]), Basis(Vector3.UP, luck.randf() * TAU).scaled(Vector3.ONE * size * luck.randf_range(0.9, 1.12)))
+	var choice: Array = MIXED.get(kind, [kind])
+	kind = choice[luck.randi() % choice.size()]
+	stand(w, pos, kind, luck.randi() % int(KINDS[kind]), Basis(Vector3.UP, luck.randf() * TAU).scaled(Vector3.ONE * size * luck.randf_range(0.9, 1.12)))
 
-## A bush, `size` is half of its width, height and depth.
-static func bush(parent: Node, pos: Vector3, size: Vector3) -> Node3D:
-	return stand(parent, pos - Vector3(0, size.y, 0), "bush", absi(hash(pos.snapped(Vector3.ONE * 0.1))) % 3, Basis(Vector3.UP, pos.x * 3.7 + pos.z).scaled(Vector3(maxf(size.x, size.z), size.y * 2.0, maxf(size.x, size.z)) * 1.08))
+## A bush, `size` is half of its width, height and depth. Very small ones are flowers.
+static func bush(parent: Node, pos: Vector3, size: Vector3, kind := "bush") -> Node3D:
+	var luck := absi(hash(pos.snapped(Vector3.ONE * 0.1)))
+	var choice: Array = MIXED.get(kind, [kind])
+	if size.y < 0.25 and kind == "bush":
+		choice = ["petunia", "marigold", "petunia"]
+	kind = choice[luck / 7 % choice.size()]
+	return fit(parent, pos - Vector3(0, size.y, 0), kind, luck % int(KINDS[kind]), Vector3(maxf(size.x, size.z), size.y, maxf(size.x, size.z)) * 2.16, pos.x * 3.7 + pos.z)
+
+## A plant of exactly this width, height and depth.
+static func fit(parent: Node, pos: Vector3, kind: String, form: int, room: Vector3, yaw := 0.0) -> Node3D:
+	Kit.lock.lock()
+	var it := _safe_fit(parent, pos, kind, form, room, yaw)
+	Kit.lock.unlock()
+	return it
+
+static func _safe_fit(parent: Node, pos: Vector3, kind: String, form: int, room: Vector3, yaw := 0.0) -> Node3D:
+	meshes(kind)
+	var box: AABB = _boxes[kind][form]
+	var wide := maxf(box.size.x, box.size.z)
+	return stand(parent, pos, kind, form, Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(room.x / wide, room.y / box.end.y, room.z / wide)))
 
 static func stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Basis) -> Node3D:
 	Kit.lock.lock()
@@ -38,26 +68,66 @@ static func stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Bas
 	return it
 
 static func _safe_stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Basis) -> Node3D:
-	var key := "%s%d" % [kind, form]
-	if not _grown.has(key):
-		_grown[key] = _grow(kind, form)
+	var forms: Array = meshes(kind)
 	var group := Node3D.new()
 	group.position = pos
 	parent.add_child(group)
-	var small := 0.45 if kind == "bush" else 1.0
-	for lod in 3:
+	var all: Array = forms[form]
+	for lod in all.size():
 		var mi := MeshInstance3D.new()
-		mi.mesh = _grown[key][lod]
+		mi.mesh = all[lod]
 		mi.basis = turn
 		mi.set_meta("keep", true)
-		mi.visibility_range_begin = [0.0, NEAR, MIDDLE][lod] * small
-		mi.visibility_range_end = ([NEAR, MIDDLE, 0.0 if kind != "bush" else 420.0][lod]) * small
-		mi.visibility_range_begin_margin = 1.5 if lod > 0 else 0.0
-		mi.visibility_range_end_margin = 1.5 if lod < 2 else 0.0
-		if lod == 2:
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_range(mi, kind, lod, all.size(), (_boxes[kind][form] as AABB).size.length() * turn.get_scale().y * 0.6)
+		if lod == 2:  # A square that turns needs room on all sides.
+			var half: float = mi.mesh.get_aabb().size.x / 2.0
+			mi.custom_aabb = AABB(Vector3(-half, mi.mesh.get_aabb().position.y, -half), Vector3.ONE * half * 2.0)
 		group.add_child(mi)
 	return group
+
+## Many of one kind at once, for beds, rows and undergrowth. Drawn in patches of `patch` metres.
+static func many(parent: Node, kind: String, places: Array[Transform3D], patch := 14.0) -> void:
+	var piles := {}
+	for t in places:
+		var form := absi(hash(Vector2i((Vector2(t.origin.x, t.origin.z) * 20.0).round()))) % int(KINDS[kind])
+		(piles.get_or_add(Vector3i(floori(t.origin.x / patch), form, floori(t.origin.z / patch)), []) as Array).append(t)
+	for key: Vector3i in piles:
+		var pile: Array = piles[key]
+		var all: Array = meshes(kind)[key.y]
+		var mid := Vector3((key.x + 0.5) * patch, (pile[0] as Transform3D).origin.y, (key.z + 0.5) * patch)
+		for lod in all.size():
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = all[lod]
+			mm.instance_count = pile.size()
+			for i in pile.size():
+				mm.set_instance_transform(i, Transform3D((pile[i] as Transform3D).basis, (pile[i] as Transform3D).origin - mid))
+			if lod == 2:
+				var high: float = (all[2] as Mesh).get_aabb().size.y * 1.3
+				mm.custom_aabb = AABB(Vector3(-patch / 2.0 - high, -high / 2.0, -patch / 2.0 - high), Vector3(patch + high * 2.0, high * 2.0, patch + high * 2.0))
+			var n := MultiMeshInstance3D.new()
+			n.multimesh = mm
+			n.position = mid
+			n.set_meta("keep", true)
+			_range(n, kind, lod, all.size(), patch * 0.75)
+			if lod == 1 or kind == "litter":
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(n)
+
+## Where the levels of a kind change: end of the near one, end of the middle one, and the end of all.
+static func reach(kind: String) -> Vector3:
+	if LOW.has(kind):
+		return Vector3(15.0, 52.0, 52.0)
+	return Vector3(17.0, 45.0, 230.0) if SMALL.has(kind) else Vector3(NEAR, MIDDLE, 0.0)
+
+## `spare`: how far the middle of the thing can be from the plants on it.
+static func _range(n: GeometryInstance3D, kind: String, lod: int, levels: int, spare: float) -> void:
+	var r := reach(kind)
+	var from: float = [0.0, r.x, r.y][lod]
+	var to: float = r.z if lod == levels - 1 else [r.x, r.y, r.z][lod]
+	# The shader does the change itself, dot by dot. These only leave out what is not seen at all.
+	n.visibility_range_begin = maxf(0.0, from - 3.0 - spare) if from > 0.0 else 0.0
+	n.visibility_range_end = to + 3.0 + spare if to > 0.0 else 0.0
 
 ## Takes the wind away from a plant that stands in a room.
 static func still(plant: Node3D) -> void:
@@ -72,251 +142,72 @@ static func still(plant: Node3D) -> void:
 				_looks[from] = m
 			mi.set_surface_override_material(i, _looks[from])
 
-static func _look(kind: String) -> ShaderMaterial:
+# --- Shapes and pictures -----------------------------------------------------
+
+## All forms of a kind: [[near, middle, far], ...]. Low plants have no far one.
+static func meshes(kind: String) -> Array:
 	Kit.lock.lock()
-	var it := _safe_look(kind)
+	var it := _safe_meshes(kind)
 	Kit.lock.unlock()
 	return it
 
-static func _safe_look(kind: String) -> ShaderMaterial:
-	if not _looks.has(kind):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/leaves.gdshader")
-		m.set_shader_parameter("leaf", load("res://assets/textures/%s.png" % KINDS[kind][0]))
-		m.set_shader_parameter("tint", Color(KINDS[kind][1]))
-		_looks[kind] = m
-	return _looks[kind]
+static func _safe_meshes(kind: String) -> Array:
+	if not _files.has(kind):
+		var forms := []
+		var boxes := []
+		var file := (load(HOME + kind + ".glb") as PackedScene).instantiate()
+		for f in int(KINDS[kind]):
+			var levels := []
+			for id: String in ["near", "mid", "far"]:
+				var mi := file.get_node_or_null("%s_%s" % ["abcd"[f], id]) as MeshInstance3D
+				if mi == null:
+					continue
+				for i in mi.mesh.get_surface_count():
+					mi.mesh.surface_set_material(i, _look(kind, mi.mesh.surface_get_material(i).resource_name, levels.size()))
+				levels.append(mi.mesh)
+			forms.append(levels)
+			boxes.append((levels[0] as Mesh).get_aabb())
+		file.free()
+		_boxes[kind] = boxes
+		_files[kind] = forms
+	return _files[kind]
 
-static func _bark(kind: String) -> ShaderMaterial:
+static func _look(kind: String, picture: String, lod: int) -> ShaderMaterial:
 	Kit.lock.lock()
-	var it := _safe_bark(kind)
+	var it := _safe_look(kind, picture, lod)
 	Kit.lock.unlock()
 	return it
 
-static func _safe_bark(kind: String) -> ShaderMaterial:
-	var key := "bark_" + ("palm" if kind == "palm" else ("olive" if kind == "olive" else "wood"))
+static func _safe_look(kind: String, picture: String, lod: int) -> ShaderMaterial:
+	var r := reach(kind)
+	var span := Vector2([0.0, r.x, r.y][lod], [r.x, r.y, r.z][lod])
+	if lod == 1 and not LOW.has(kind) and not ResourceLoader.exists(HOME + kind + "_far.webp"):
+		span.y = r.z
+	var low := 1.0 if LOW.has(kind) else 0.0
+	var key := "%s|%s|%s" % [picture if picture != "far" else kind, span, low]
 	if not _looks.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/bark.gdshader")
-		m.set_shader_parameter("skins", Kit.skins())
-		m.set_shader_parameter("tint", {"bark_palm": Color("84705a"), "bark_olive": Color("857b6c"), "bark_wood": Color("77614b")}[key])
+		var file := HOME + (kind + "_far" if picture == "far" else picture)
+		if picture == "far":
+			m.shader = load("res://assets/shaders/far.gdshader")
+			m.set_shader_parameter("rows", float(KINDS[kind]) * 3.0)
+		else:
+			m.shader = load("res://assets/shaders/%s.gdshader" % ("leaves" if picture.begins_with("leaf") else "bark"))
+		if picture == "grass":  # Its own shader is put on by nature.gd.
+			pass
+		elif PLAIN.has(picture):
+			m.set_shader_parameter("tint", Color(PLAIN[picture]))
+			if not picture.begins_with("leaf"):
+				m.set_shader_parameter("shine", 1.0)
+		else:
+			m.set_shader_parameter("bark" if picture.begins_with("bark") else "leaf", load(file + ".webp"))
+			m.set_shader_parameter("bumps", load(file + "_n.webp"))
+		if picture.begins_with("leaf_fallen"):  # They lie flat in the full sun, and would glow.
+			m.set_shader_parameter("tint", Color(0.52, 0.56, 0.68))
+		elif picture == "leaf_drygrass":
+			m.set_shader_parameter("tint", Color(0.72, 0.80, 1.0))
+		m.set_shader_parameter("span", span)
+		m.set_shader_parameter("band", 3.0)
+		m.set_shader_parameter("low", low)
 		_looks[key] = m
 	return _looks[key]
-
-# --- Growing -----------------------------------------------------------------
-
-static func _grow(kind: String, form: int) -> Array:
-	var out := []
-	for lod in 3:
-		var f: RefCounted = load("res://scripts/world/flora.gd").new()
-		out.append(f.grow(kind, form, lod))
-	return out
-
-func grow(kind: String, form: int, lod: int) -> ArrayMesh:
-	rng.seed = hash("%s %d" % [kind, form])
-	for list: Array in [wood, leaves]:
-		list.append_array([PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()])
-	match kind:
-		"palm": _palm(lod)
-		"fir": _fir(lod)
-		"bush": _bush(lod)
-		_: _broad(kind, lod)
-	var mesh := ArrayMesh.new()
-	for pair: Array in [[wood, _bark(kind)], [leaves, _look(kind)]]:
-		if pair[0][0].size() == 0:
-			continue
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = pair[0][0]
-		a[Mesh.ARRAY_NORMAL] = pair[0][1]
-		a[Mesh.ARRAY_TEX_UV] = pair[0][2]
-		a[Mesh.ARRAY_COLOR] = pair[0][3]
-		a[Mesh.ARRAY_INDEX] = pair[0][4]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, pair[1])
-	return mesh
-
-## A round branch through these points, thinner towards the end.
-func _tube(points: Array, radii: Array, sides: int, shade := 1.0) -> void:
-	var first: int = wood[0].size()
-	var along := 0.0
-	var right := Vector3.RIGHT
-	for i in points.size():
-		var p: Vector3 = points[i]
-		var way: Vector3 = ((points[mini(i + 1, points.size() - 1)] as Vector3) - (points[maxi(i - 1, 0)] as Vector3)).normalized()
-		right = (right - way * right.dot(way)).normalized() if absf(right.dot(way)) < 0.95 else way.cross(Vector3.FORWARD).normalized()
-		var up := way.cross(right)
-		if i > 0:
-			along += p.distance_to(points[i - 1])
-		for s in sides + 1:
-			var a := TAU * s / sides
-			var n := right * cos(a) + up * sin(a)
-			wood[0].append(p + n * float(radii[i]))
-			wood[1].append(n)
-			wood[2].append(Vector2(along * 0.85, float(s) / sides * maxf(1.0, roundf(float(radii[0]) * 7.0))))
-			wood[3].append(Color(shade, shade, shade))
-	for i in points.size() - 1:
-		for s in sides:
-			var a := first + i * (sides + 1) + s
-			var b := a + sides + 1
-			wood[4].append_array([a, a + 1, b, a + 1, b + 1, b])
-
-## Grows a branch, and more from its sides and end.
-func _branch(at: Vector3, way: Vector3, length: float, thick: float, depth: int, lod: int, up: float) -> void:
-	var points := [at]
-	var radii := [thick * (1.7 if depth == 0 else 1.0)]
-	var steps := 6 if depth == 0 else 4
-	var p := at
-	for i in steps:
-		way = (way + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.6), rng.randf_range(-1, 1)) * (0.09 if depth == 0 else 0.20) + Vector3.UP * up * 0.12).normalized()
-		p += way * length / steps
-		points.append(p)
-		radii.append(thick * lerpf(1.0, 0.55, float(i + 1) / steps) * (1.12 if depth == 0 and i == 0 else 1.0))
-	if depth < [4, 3, 2][lod]:
-		_tube(points, radii, maxi(3, [11, 7, 5][lod] - depth * 2), 1.0 - 0.10 * depth)
-	if depth >= 2:
-		for i in range(1, points.size()):
-			for k in 2:
-				anchors.append({"at": points[i], "way": (way + Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.7), rng.randf_range(-1, 1)) * 0.95).normalized()})
-	if depth >= 3:
-		return
-	var count: int = [5, 3, 3][depth]
-	var turn := rng.randf() * TAU
-	for i in count:
-		var t := 1.0 if i == 0 else rng.randf_range(0.55 if depth == 0 else 0.35, 0.95)
-		var k := clampi(int(t * steps), 1, steps)
-		var side := way.cross(Vector3.RIGHT if absf(way.x) < 0.8 else Vector3.FORWARD).normalized().rotated(way, turn + i * 2.4)
-		var lean := 0.25 if i == 0 and depth == 0 else rng.randf_range(0.65, 1.0)
-		_branch(points[k], (way * (1.0 - lean * 0.45) + side * lean).normalized(), length * rng.randf_range(0.58, 0.78) * (1.0 if depth > 0 else 0.86), float(radii[k]) * (0.78 if i == 0 else 0.6), depth + 1, lod, up)
-
-func _broad(kind: String, lod: int) -> void:
-	var tall: float = KINDS[kind][3]
-	var trunk: float = tall * {"broad": 0.36, "olive": 0.32, "tall": 0.34}[kind]
-	_branch(Vector3(0, -0.15, 0), Vector3(rng.randf_range(-0.05, 0.05), 1, rng.randf_range(-0.05, 0.05)).normalized(), trunk, {"broad": 0.15, "olive": 0.19, "tall": 0.17}[kind], 0, lod, {"broad": 0.75, "olive": 1.0, "tall": 2.4}[kind])
-	if lod == 0:  # Roots that show at the foot.
-		for i in 5:
-			var a := TAU * i / 5.0 + rng.randf() * 0.6
-			var out := Vector3(cos(a), 0, sin(a))
-			_tube([Vector3(0, 0.30, 0) + out * 0.10, Vector3(0, 0.08, 0) + out * 0.26, Vector3(0, -0.06, 0) + out * 0.46], [0.09, 0.07, 0.02], 6)
-	# Fits the crown to the wanted height, so that all grow to about the same size.
-	var high := 0.0
-	for a in anchors:
-		middle += a["at"]
-		high = maxf(high, a["at"].y)
-	middle /= maxf(1.0, anchors.size())
-	var reach := 0.1
-	for a in anchors:
-		reach = maxf(reach, a["at"].distance_to(middle))
-	var step: int = [1, 3, 8][lod]
-	var size: float = {"broad": 0.86, "olive": 0.72, "tall": 0.9}[kind] * [1.0, 1.55, 2.4][lod]
-	for i in range(0, anchors.size(), step):
-		var a: Dictionary = anchors[i]
-		_card(a["at"], (a["way"] + (a["at"] - middle).normalized() * 0.7).normalized(), size * rng.randf_range(0.85, 1.2), reach, lod)
-
-## One twig: a bent card that starts at `at` and points along `way`.
-func _card(at: Vector3, way: Vector3, size: float, reach: float, lod: int) -> void:
-	var side := way.cross(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()).normalized()
-	if side.length() < 0.5:
-		side = way.cross(Vector3.RIGHT).normalized()
-	var out := ((at + way * size * 0.5) - middle)
-	var light := clampf(0.42 + 0.62 * out.length() / reach + 0.16 * out.normalized().y, 0.38, 1.08)
-	var n := (out.normalized() * 0.9 + Vector3(0, 0.35, 0) + side.cross(way) * 0.25).normalized()
-	var rows := 2 if lod == 0 else 1
-	var first: int = leaves[0].size()
-	for r in rows + 1:
-		var t := float(r) / rows
-		var p := at + way * size * t - Vector3(0, 0.16 * size * t * t, 0)
-		for s: float in [-0.5, 0.5]:
-			leaves[0].append(p + side * s * size)
-			leaves[1].append((n + side * s * 0.5).normalized())
-			leaves[2].append(Vector2(0.5 + s, 1.0 - t))
-			leaves[3].append(Color(light, t, 0))
-	for r in rows:
-		var a := first + r * 2
-		leaves[4].append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
-
-func _palm(lod: int) -> void:
-	var tall := 5.6 + rng.randf_range(-0.7, 0.9)
-	var lean := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * 0.55
-	var points := []
-	var radii := []
-	var rings: int = [26, 8, 3][lod]
-	for i in rings + 1:
-		var t := float(i) / rings
-		points.append(Vector3(0, -0.1 + tall * t, 0) + lean * t * t)
-		radii.append((0.17 + 0.09 * pow(1.0 - t, 4.0)) * (1.0 + (0.11 if lod == 0 and i % 2 == 0 else 0.0)) * (1.0 + 0.35 * smoothstep(0.93, 1.0, t)))
-	_tube(points, radii, [12, 7, 5][lod])
-	var top: Vector3 = points[-1]
-	middle = top - Vector3(0, 0.8, 0)
-	var count: int = [34, 22, 13][lod]
-	for i in count:
-		var k := float(i) / count
-		var a := i * 2.39996
-		var rise := lerpf(1.25, -0.55, pow(k, 0.85))
-		var way := Vector3(cos(a) * cos(rise), sin(rise), sin(a) * cos(rise))
-		_frond(top, way, rng.randf_range(2.2, 2.7), [7, 4, 2][lod], (1.0 if k < 0.85 else 0.62) * rng.randf_range(0.85, 1.05), [0.95, 1.25, 1.7][lod])
-	if lod < 2:  # Bunches of dates.
-		for i in 5:
-			var a := i * 1.3 + 0.5
-			var hang := top + Vector3(cos(a) * 0.5, -0.45, sin(a) * 0.5)
-			_tube([top, top + Vector3(cos(a) * 0.42, 0.0, sin(a) * 0.42), hang], [0.02, 0.018, 0.012], 4)
-			for j in 9 if lod == 0 else 3:
-				var q := hang + Vector3(rng.randf_range(-0.11, 0.11), -0.05 - j * 0.05 if lod == 0 else -0.05 - j * 0.15, rng.randf_range(-0.11, 0.11))
-				_tube([q + Vector3(0, 0.035, 0), q, q - Vector3(0, 0.045, 0)], [0.01, 0.05 if lod == 0 else 0.10, 0.01], 5, 1.25)
-
-func _frond(at: Vector3, way: Vector3, length: float, rows: int, light: float, wide: float, tilt := 0.0) -> void:
-	var side := way.cross(Vector3.UP).normalized()
-	if side.length() < 0.5:
-		side = Vector3.RIGHT
-	side = side.rotated(way.normalized(), tilt)
-	var first: int = leaves[0].size()
-	var p := at
-	var step := length / rows
-	for r in rows + 1:
-		var t := float(r) / rows
-		var up := side.cross(way).normalized()
-		for s: float in [-0.5, 0.0, 0.5]:  # Two halves, folded like an open book.
-			leaves[0].append(p + side * s * wide - up * absf(s) * 0.34 * wide)
-			leaves[1].append((up + side * s * 0.8 + Vector3(0, 0.3, 0)).normalized())
-			leaves[2].append(Vector2(0.5 + s, 1.0 - t))
-			leaves[3].append(Color(light * lerpf(0.72, 1.05, t), t, 0))
-		way = (way + Vector3(0, -0.42 * step * (0.35 + t), 0)).normalized()
-		p += way * step
-	for r in rows:
-		for h in 2:
-			var a := first + r * 3 + h
-			leaves[4].append_array([a, a + 1, a + 3, a + 1, a + 4, a + 3])
-
-func _fir(lod: int) -> void:
-	var tall := 7.6 + rng.randf_range(-0.8, 0.8)
-	_tube([Vector3(0, -0.1, 0), Vector3(0, 0.4, 0), Vector3(0, tall * 0.5, 0), Vector3(0, tall * 0.97, 0)], [0.24, 0.17, 0.10, 0.015], [10, 6, 4][lod])
-	var levels: int = [23, 12, 6][lod]
-	for i in levels:
-		var t := float(i) / levels
-		var y := tall * lerpf(0.13, 0.96, t)
-		var length := lerpf(1.95, 0.35, pow(t, 0.9)) * rng.randf_range(0.80, 1.14)
-		var count: int = [7, 6, 5][lod]
-		for k in count:
-			var a := TAU * k / count + i * 0.7 + rng.randf_range(-0.15, 0.15)
-			var way := Vector3(cos(a), lerpf(-0.10, 0.55, t), sin(a)).normalized()
-			middle = Vector3(0, y - 0.8, 0)
-			_frond(Vector3(0, y, 0), way, length, 3 if lod == 0 else 1, rng.randf_range(0.78, 1.0), length * [0.78, 0.95, 1.35][lod], (0.5 if lod == 0 else 0.95) * (1.0 if (k + i) % 2 == 0 else -1.0))
-
-func _bush(lod: int) -> void:
-	middle = Vector3(0, 0.32, 0)
-	# A dark core, so that nobody looks through it.
-	var profile := []
-	var radii := []
-	for i in 6:
-		var a := PI * i / 5.0
-		profile.append(Vector3(0, 0.46 - cos(a) * 0.40, 0))
-		radii.append(maxf(0.02, sin(a) * 0.56))
-	_tube(profile, radii, [9, 7, 6][lod], 0.35)
-	var count: int = [190, 64, 24][lod]
-	for i in count:
-		var y := 1.0 - 1.75 * (i + 0.5) / count
-		var a := i * 2.39996
-		var flat := sqrt(maxf(0.0, 1.0 - y * y))
-		var out := Vector3(cos(a) * flat, y, sin(a) * flat)
-		var at := Vector3(0, 0.46, 0) + out * Vector3(0.62, 0.34, 0.62) * rng.randf_range(0.85, 1.05)
-		_card(at, (out + Vector3(rng.randf_range(-1, 1), rng.randf_range(0.0, 1.0), rng.randf_range(-1, 1)) * 0.6).normalized(), [0.42, 0.62, 0.95][lod] * rng.randf_range(0.85, 1.15), 0.9, maxi(lod, 1))

@@ -1,7 +1,7 @@
 # The bigger world: plan
 
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
-districts, desert and names stand. Step 1 of part 8 is being built. The layout of Mecca (part 10) is approved by the user as well
+districts, desert and names stand. Step 1 of part 8 is built; step 2 is next. The layout of Mecca (part 10) is approved by the user as well
 ("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.
 
 ![Map](docs/bigger_world_map.png)
@@ -188,7 +188,22 @@ Each one leaves a game that can be played and pushed. All bots run after each.
 Missions and story move into a district when it is built, not before. Steps 1 to 3 are the ground for everything else and
 show little that is new; from step 4 on each step shows a new place.
 
-### Step 1: built and tested, 27 December 2026; not merged into main yet
+### Everything new must meet on the island
+
+Asked for by the user on 27 December 2026: work done side by side has to come together in one game, not only merge without a clash.
+The island is built from the same pieces as the city, through the same functions, never from copies.
+
+| Piece | On the island today (checked in the code, 27 December) | Needed in step 2 |
+|---|---|---|
+| Lamps, trees | come from the functions of the city; the new Blender lamps and trees are connected (27 December) | keep it so |
+| Kerbs, gutters, road surface, paint, crossings, paving, alleys | drawn by `bigger/ribbons.gd` with old materials | the pieces and shaders of `world/street_kit.gd`, bent along the curve |
+| Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | not there | placed along every road by its kind, from `street_kit.gd` |
+| Breaking, puddles, tyre grip and sound by ground | not there | the same lists as in the city |
+
+Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
+and fails when one kind is missing.
+
+### Step 1: built and tested, 27 December 2026
 
 `scripts/world/road_graph.gd` holds roads as lines that may bend and meet at any angle; `roads.gd` answers from it with the same functions
 as before. Traffic, the guide, police (parking), the director, halls and the lights for the player's car use it.
@@ -209,21 +224,6 @@ Different from the plan, and still open:
 - Cars that are far away move to a random road of the whole net. On the island few of these lie near the player, so only 8 to 14 cars were within 110 m, against 22 in the city.
   Step 2 must choose among near roads.
 - Setting up all traffic lights of the island at once takes about 0.3 s. In step 2 they belong to the tiles.
-
-### Everything new must meet on the island
-
-Asked for by the user on 27 December 2026: work done side by side has to come together in one game, not only merge without a clash.
-The island is built from the same pieces as the city, through the same functions, never from copies.
-
-| Piece | On the island today (checked in the code, 27 December) | Needed in step 2 |
-|---|---|---|
-| Lamps, trees | come from the functions of the city, so new models arrive by themselves | keep it so |
-| Kerbs, gutters, road surface, paint, crossings, paving, alleys | drawn by `bigger/ribbons.gd` with old materials | the pieces and shaders of `world/street_kit.gd`, bent along the curve |
-| Traffic lights, street names, signs, bollards, drains, utility poles, bus stops | not there | placed along every road by its kind, from `street_kit.gd` |
-| Breaking, puddles, tyre grip and sound by ground | not there | the same lists as in the city |
-
-Before each merge: pictures of the same kind of street in the city and on the island side by side, and a bot that counts these pieces on island streets
-and fails when one kind is missing.
 
 ### Step 2: unfinished, paused on 27 December 2026
 
