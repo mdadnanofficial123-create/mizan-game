@@ -262,7 +262,7 @@ Asked for by the user on 27 December 2026: "update the map and minimap with the 
 - The way of the guide follows the bends of the roads on both maps.
 - The shops shown in Crescent Heights are the ones of the plan. One cannot go in yet, and the map says so.
 
-Tests: `tests/map.gd`, 9 checks, no failure. The story of the neighbourhood (without the open city) keeps its small, still map in the new colours; no picture of it was looked at.
+Tests: `tests/map.gd`, 9 checks, no failure. The story of the neighbourhood (without the open city) keeps its small, still map in the new colours (`STORY=1`).
 
 ## 9. Risks
 
