@@ -10,6 +10,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Panels := preload("res://scripts/world/panels.gd")
 const BURN := 13.0
+const TOUCH := 0.9  # Metres a second. Less is no blow but a touch.
 
 var game: Node3D
 var known := {}  # Vehicle: {smoke, fire, light, burning, fuse, out}
@@ -48,6 +49,9 @@ func _process(delta: float) -> void:
 		return
 	_mind_others(delta)
 	var fire_at := Vector3(0, -60, 0)
+	for c: Variant in known.keys():
+		if not is_instance_valid(c):
+			known.erase(c)
 	for c: CharacterBody3D in game.rides.fleet:
 		if not known.has(c):
 			_meet(c)
@@ -114,6 +118,8 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 	if c.hit_on is CharacterBody3D and c.hit_on in game.rides.fleet and c.hit_on != c:
 		var mine: CharacterBody3D = c.hit_on
 		var both := _exchange(c, mine, mine.spec["model"], Vector3.ZERO)
+		if float(both[3]) < TOUCH:
+			return
 		mine.take(both[2], mine.to_local(c.hit_at))
 		crumple(mine, mine.hull.to_local(c.hit_at), minf(float(both[2]) * 0.028, 0.34), both[2])
 		if (both[0] as Vector3).length() > 1.5 and not mine.two_wheels() and not mine.over:
@@ -130,9 +136,16 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 	if node == null:
 		return
 	var rolls: Vector3 = node.global_basis.z * float(car.get("v", 0.0)) if not car.is_empty() else Vector3.ZERO
+	for l: Dictionary in game.city.rollover.loose:  # Thrown already: then it is as fast as its body.
+		if l["node"] == node and is_instance_valid(l.get("body")):
+			rolls = (l["body"] as RigidBody3D).linear_velocity * Vector3(1, 0, 1)
 	var got := _exchange(c, node, kind, rolls)
+	# How fast they come together, by weight. As long as they only lean on each other it is no new blow.
+	force = float(got[2]) * 1.25
+	if float(got[3]) < TOUCH:
+		return
 	var share := clampf(sqrt(float(weights.get(c.spec["model"], 1300.0)) / float(weights.get(kind, 1300.0))), 0.35, 1.5)
-	var o := dent(node, car, node.to_local(c.hit_at), maxf(force * share, got[2]), kind)
+	var o := dent(node, car, node.to_local(c.hit_at), force, kind)
 	if not car.is_empty():
 		car["shove"] = 1.0 if force > 4.0 else 0.0  # Shoved over the road on wheels that do not turn.
 		game.city.nerve.struck(car, force)
@@ -154,7 +167,7 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 	if force > 6.0:
 		game.city.law.offence("crash")
 
-## Two vehicles meet: gives how the other one goes on [speed, turn, how hard it was], and leaves the same for `c` in `knocked`.
+## Two vehicles meet: gives how the other one goes on [speed, turn, how hard it was, how fast they came together], and leaves the same for `c` in `knocked`.
 func _exchange(c: CharacterBody3D, other: Node3D, kind: String, rolls: Vector3) -> Array:
 	var weights: Dictionary = game.city.breakage.WEIGHT
 	var kinds := [c.spec["model"], kind]
@@ -188,7 +201,7 @@ func _exchange(c: CharacterBody3D, other: Node3D, kind: String, rolls: Vector3) 
 	var high: float = (Car.SIZE.get(kind, Vector3.ONE * 1.4) as Vector3).y
 	var aside := theirs.dot(other.global_basis.x.normalized())
 	spun += Vector3.UP.cross(other.global_basis.x.normalized() * aside) * 0.34 * clampf(high - 0.7, 0.4, 1.4)
-	return [rolls + theirs + Vector3(0, minf(theirs.length() * 0.06, 0.8), 0), spun, theirs.length() * 1.55]
+	return [rolls + theirs + Vector3(0, minf(theirs.length() * 0.06, 0.8), 0), spun, theirs.length() * 1.55, closing]
 
 ## Too fast in a bend, or hit from the side: it goes over.
 func over(c: CharacterBody3D, side: float) -> void:
@@ -210,7 +223,7 @@ func solid() -> Array:
 	for l: Dictionary in game.city.rollover.loose:
 		if is_instance_valid(l["node"]) and not l["node"] is CharacterBody3D:
 			out.append([l["node"], Car.SIZE[l["kind"]].z / 2.0, Car.SIZE[l["kind"]].x / 2.0])
-	for node: Variant in others:
+	for node: Variant in others.keys():
 		if is_instance_valid(node) and (others[node]["car"].has("wreck") or others[node]["car"].is_empty()) and not game.city.rollover.is_loose(node):
 			out.append([node, float(others[node]["half"]), 1.0])
 	return out
@@ -796,7 +809,8 @@ func ignite(c: CharacterBody3D) -> void:
 	game.hud.show_toast("Fire under the bonnet! Stop, press E and get away. There is an extinguisher in the boot.", 6.0)
 
 func _burning_near() -> CharacterBody3D:
-	for c: CharacterBody3D in known:
+	# Through keys(): two vehicles that are gone count as the same key, and a loop over the table itself would never end.
+	for c: Variant in known.keys():
 		if is_instance_valid(c) and known[c]["burning"] > 0.0 and game.rides.mode != "drive" and c.global_position.distance_to(game.player.global_position) < 6.0:
 			return c
 	return null

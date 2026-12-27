@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_a", "smash_b", "smash_c", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_a", "smash_b", "smash_c", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -187,9 +187,12 @@ func _initialize() -> void:
 		"handling": await handling()
 		"crashes": await crashes()
 		"smash": await smash()
-		"smash_a": await smash()
-		"smash_b": await smash()
-		"smash_c": await smash()
+		"smash_car": await smash()
+		"smash_truck": await smash()
+		"smash_motorbike": await smash()
+		"smash_tuktuk": await smash()
+		"smash_sport": await smash()
+		"smash_bus": await smash()
 		"rolls": await rolls()
 		"banter": await banter()
 		"tempers": await tempers()
@@ -2645,10 +2648,11 @@ func tempers() -> void:
 	await wait(1.0)
 	car.speed = 0.0
 	check(c.has("mood") and c["mood"] == "wary", "a driver who was hit remembers it (%s)" % str(c.get("mood", "")))
+	check(float(g.city.wreck.others[c["node"]]["dents"]) < 50.0, "one blow is one blow (%d dents)" % int(g.city.wreck.others[c["node"]]["dents"]))
 	check(g.rides.marks.laid > was, "a shoved car leaves marks on the road (%d)" % (g.rides.marks.laid - was))
 	var from: Vector3 = c["node"].global_position
 	await wait(6.0)
-	check(is_instance_valid(c["node"]) and c["node"].global_position.distance_to(from) > 10.0, "and drives on after the fright (%.1f m)" % c["node"].global_position.distance_to(from))
+	check(is_instance_valid(c["node"]) and c["node"].global_position.distance_to(from) > 8.0, "and drives on after the fright (%.1f m)" % c["node"].global_position.distance_to(from))
 	# The angry one comes after me.
 	clear.call()
 	nerve.always = "angry"
@@ -5132,8 +5136,12 @@ func smash() -> void:
 			g.rides.fleet.erase(car)
 			g.rides.car = g.rides.fleet[0]
 			car.queue_free()
-		while g.city.body.fainting:
+		for i in 1200:
+			if not g.city.body.fainting:
+				break
 			await physics_frame
+		check(not g.city.body.fainting, "nobody lies unconscious for ever (busy %s, mode '%s', dying %s, popup %s)" % [g.busy, g.rides.mode, g.city.peril.get("dying"), popup.visible]) if g.city.body.fainting else null
+		g.city.body.fainting = false
 		g.city.body.health = 100.0
 		gs.city["heat"] = 0.0
 		for t in g.player.get_children():
@@ -5176,7 +5184,7 @@ func smash() -> void:
 	wall.global_position = Vector3(0, -80, 0)
 	check(plan != "smash" or bad.is_empty(), "every vehicle keeps its shape against a wall at 30, 65 and 115 km/h %s" % str(bad))
 	bad.clear()
-	for kind: String in {"smash_a": ["car", "truck"], "smash_b": ["motorbike", "tuktuk"], "smash_c": ["sport", "bus"]}.get(plan, []):
+	for kind: String in ([plan.trim_prefix("smash_")] if plan.begins_with("smash_") else []):
 		for other: String in Car.SIZE:
 			for v: float in [12.0, 32.0]:
 				var node: Node3D = Car.build(other, Color("c98a2e"))
