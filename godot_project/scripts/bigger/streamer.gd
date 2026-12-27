@@ -172,7 +172,12 @@ func _make(k: Vector2i) -> void:
 
 func _exit_tree() -> void:
 	if work >= 0:
+		Kit.rush = true
+		while not WorkerThreadPool.is_task_completed(work):  # See Kit.take(): only waiting would freeze the game for ever.
+			RenderingServer.force_sync()
+			OS.delay_usec(200)
 		WorkerThreadPool.wait_for_task_completion(work)
+		Kit.rush = false
 	for n: Variant in [made, coming]:
 		if n:
 			n.free()

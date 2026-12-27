@@ -4,7 +4,8 @@ Since 27 December 2026 tasks run one after another, to save tokens. Nothing here
 Whoever starts a task reads its entry first, and the user's words count more than the notes under them.
 After each task: all bots, a speed test, pictures or a short film looked at, push, short note to the user.
 
-Running: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). Its step 4 needs the user's approval.
+Running: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). Its step 4 needs the user's approval. **It is the main priority** (the user,
+27 December). Every district in detailed Blender models and fast at the same time, see "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
 

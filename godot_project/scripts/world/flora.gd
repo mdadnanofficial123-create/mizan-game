@@ -50,7 +50,7 @@ static func bush(parent: Node, pos: Vector3, size: Vector3, kind := "bush") -> N
 
 ## A plant of exactly this width, height and depth.
 static func fit(parent: Node, pos: Vector3, kind: String, form: int, room: Vector3, yaw := 0.0) -> Node3D:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_fit(parent, pos, kind, form, room, yaw)
 	Kit.lock.unlock()
 	return it
@@ -62,7 +62,7 @@ static func _safe_fit(parent: Node, pos: Vector3, kind: String, form: int, room:
 	return stand(parent, pos, kind, form, Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(room.x / wide, room.y / box.end.y, room.z / wide)))
 
 static func stand(parent: Node, pos: Vector3, kind: String, form: int, turn: Basis) -> Node3D:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_stand(parent, pos, kind, form, turn)
 	Kit.lock.unlock()
 	return it
@@ -146,7 +146,7 @@ static func still(plant: Node3D) -> void:
 
 ## All forms of a kind: [[near, middle, far], ...]. Low plants have no far one.
 static func meshes(kind: String) -> Array:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_meshes(kind)
 	Kit.lock.unlock()
 	return it
@@ -173,7 +173,7 @@ static func _safe_meshes(kind: String) -> Array:
 	return _files[kind]
 
 static func _look(kind: String, picture: String, lod: int) -> ShaderMaterial:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_look(kind, picture, lod)
 	Kit.lock.unlock()
 	return it

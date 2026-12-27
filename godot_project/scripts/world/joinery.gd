@@ -41,7 +41,7 @@ static func _rod(n: Node3D, a: Vector3, b: Vector3, r: float, c: Color, rough :=
 
 ## A stuffed shape: a box with wide round edges, as a cushion or a mattress has.
 static func cushion(n: Node3D, size: Vector3, at: Vector3, c: Color, puff := 0.42, skin := 8) -> MeshInstance3D:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_cushion(n, size, at, c, puff, skin)
 	Kit.lock.unlock()
 	return it
@@ -98,7 +98,7 @@ static func leg(n: Node3D, at: Vector3, high: float, c: Color, r := 0.03) -> voi
 
 ## Puts a finished piece at `at`. `make` builds it on an empty node the first time a `key` is asked for.
 static func stamp(parent: Node, key: String, at: Vector3, yaw: float, make_it: Callable) -> Node3D:
-	Kit.lock.lock()
+	Kit.take()
 	var it := _safe_stamp(parent, key, at, yaw, make_it)
 	Kit.lock.unlock()
 	return it

@@ -266,6 +266,19 @@ Asked for by the user on 27 December 2026: "update the map and minimap with the 
 
 Tests: `tests/map.gd`, 9 checks, no failure. The story of the neighbourhood (without the open city) keeps its small, still map in the new colours (`STORY=1`).
 
+### Detailed and fast at the same time (the user, 27 December 2026)
+
+> Bigger world and map is our main priority with blender made detailed assets, but try to make sure we are using optimisation strategies and also they should not make the world look less realistic in any way so subtle optimisations needs to be added parallely in the world making
+
+A fixed rule for every district, built in while it is made and not added afterwards:
+
+- Models come from Blender in full detail for close up, with simpler forms for the distance. The change between them is soft and must not be seen while walking or driving.
+- What is alike is drawn together (one mesh for many lamps, trees, windows). Shared materials and textures; textures no larger than can be seen.
+- What stands behind houses or far away is not drawn. Small things and their shadows end earlier than large ones. Far people and cars think and move less often.
+- Loading never stops a frame: built on the second thread, handed over in small portions, deleted there as well.
+- Limits: at least 90 fps on average at 1920 x 1080 on the user's computer, no more than the city's 4 or so stutters in the 20 second trip, no more than about 5 GB of graphics memory.
+- Proof for each district before it is merged: pictures before and after from the same places, close, middle and far, by day, night and rain, plus the speed test. If a difference can be seen, the optimisation is changed, not the look.
+
 ## 9. Risks
 
 - **Sameness.** Nearly 5,000 buildings from one kit can look alike. Each district needs a few forms of its own and hand-made landmarks.

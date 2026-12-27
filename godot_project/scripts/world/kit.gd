@@ -5,8 +5,18 @@ static var _mats := {}
 ## Tiles of the bigger world are built on a second thread. Whoever reads or fills a shared list of finished things holds this.
 static var lock := Mutex.new()
 
+## Takes the lock. The main thread never just waits for it: whoever holds it may be waiting for the graphics server, whose work
+## the main thread does. So it does that work while it waits, or both would stand still for ever.
+static func take() -> void:
+	if aside():
+		lock.lock()
+		return
+	while not lock.try_lock():
+		RenderingServer.force_sync()
+		OS.delay_usec(50)
+
 static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> StandardMaterial3D:
-	lock.lock()
+	take()
 	var it := _safe_mat(color, rough, plaster, glow)
 	lock.unlock()
 	return it
@@ -41,7 +51,7 @@ const METRES := [3.0, 4.0, 2.0, 1.4, 2.4, 2.4, 1.6, 0.7, 3.0, 2.0, 2.0, 3.0, 1.2
 static var _skins: Texture2DArray
 
 static func skins() -> Texture2DArray:
-	lock.lock()
+	take()
 	var it := _safe_skins()
 	lock.unlock()
 	return it
@@ -93,7 +103,7 @@ static func skin_for(color: Color, rough: float, plaster: bool, size: Vector3) -
 
 ## Takes its colour from the corners of the mesh, and the texture from their alpha. Many pieces can share it.
 static func painted(rough: float) -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_painted(rough)
 	lock.unlock()
 	return it
@@ -113,7 +123,7 @@ static func _safe_painted(rough: float) -> ShaderMaterial:
 
 ## The same surface with streaks of rain and dirt from the street, for walls outside. `part` 1 shows only what is close, 2 only what is not.
 static func worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_worn(m, part)
 	lock.unlock()
 	return it
@@ -129,7 +139,7 @@ static func _safe_worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
 
 ## A material that glows only after dark. Shared by name.
 static func night_mat(id: String, day: Color, glow: Color, power: float) -> StandardMaterial3D:
-	lock.lock()
+	take()
 	var it := _safe_night_mat(id, day, glow, power)
 	lock.unlock()
 	return it
@@ -149,7 +159,7 @@ static func _safe_night_mat(id: String, day: Color, glow: Color, power: float) -
 
 ## The opposite: glows by day and goes dark at night.
 static func day_mat(id: String, color: Color, power: float) -> StandardMaterial3D:
-	lock.lock()
+	take()
 	var it := _safe_day_mat(id, color, power)
 	lock.unlock()
 	return it
@@ -169,7 +179,7 @@ static func _safe_day_mat(id: String, color: Color, power: float) -> StandardMat
 
 ## Leaves that move with the wind. With `pin`, cloth that hangs from that height.
 static func leaf(color: Color, pin := -1.0) -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_leaf(color, pin)
 	lock.unlock()
 	return it
@@ -185,7 +195,7 @@ static func _safe_leaf(color: Color, pin := -1.0) -> ShaderMaterial:
 	return _mats[key]
 
 static func water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_water_mat(flow, swell)
 	lock.unlock()
 	return it
@@ -202,7 +212,7 @@ static func _safe_water_mat(flow: Vector2, swell: float) -> ShaderMaterial:
 	return _mats[key]
 
 static func window_mat() -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_window_mat()
 	lock.unlock()
 	return it
@@ -216,7 +226,7 @@ static func _safe_window_mat() -> ShaderMaterial:
 
 ## The fronts of the far city.
 static func tower_mat() -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_tower_mat()
 	lock.unlock()
 	return it
@@ -232,7 +242,7 @@ static func _safe_tower_mat() -> ShaderMaterial:
 static var night := 0.0  # How dark it is, for things that are made later.
 
 static func set_night(amount: float) -> void:
-	lock.lock()
+	take()
 	_safe_set_night(amount)
 	lock.unlock()
 
@@ -249,7 +259,7 @@ static func _safe_set_night(amount: float) -> void:
 
 ## Asphalt, or paving when `slab` gives the size of the stones in metres.
 static func ground_mat(color: Color, slab := 0.0) -> ShaderMaterial:
-	lock.lock()
+	take()
 	var it := _safe_ground_mat(color, slab)
 	lock.unlock()
 	return it
@@ -329,7 +339,7 @@ static var _boxes := {}
 
 ## A box with softened edges that catch the light. Walls, floors and thin sheets stay sharp, so that they join without a gap.
 static func cuboid(size: Vector3) -> Mesh:
-	lock.lock()
+	take()
 	var it := _safe_cuboid(size)
 	lock.unlock()
 	return it
@@ -441,7 +451,7 @@ static var _drafts: Array[ArrayMesh] = []
 
 ## Sends a mesh to the graphics card now, for code that needs its surfaces.
 static func real(mesh: Mesh) -> Mesh:
-	lock.lock()
+	take()
 	var it := _safe_real(mesh)
 	lock.unlock()
 	return it
@@ -483,12 +493,12 @@ static func arrays(mesh: Mesh, s: int) -> Array:
 	if mesh.resource_path == "":
 		return mesh.surface_get_arrays(s)
 	var key := "%s|%d" % [mesh.resource_path, s]
-	lock.lock()
+	take()
 	var it: Array = _read.get(key, [])
 	lock.unlock()
 	if it.is_empty():
 		it = mesh.surface_get_arrays(s)  # Not under the lock: it waits for the main thread, which may be waiting for the lock.
-		lock.lock()
+		take()
 		_read[key] = it
 		lock.unlock()
 	return it
@@ -604,7 +614,7 @@ static var _balls := {}
 static var _blobs := {}
 
 static func blob(parent: Node, pos: Vector3, size: Vector3, m: Material, seg := 9, bumpy := 0.0) -> MeshInstance3D:
-	lock.lock()
+	take()
 	var it := _safe_blob(parent, pos, size, m, seg, bumpy)
 	lock.unlock()
 	return it
