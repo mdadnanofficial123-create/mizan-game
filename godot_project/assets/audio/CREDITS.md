@@ -23,3 +23,4 @@ All recordings below were published on OpenGameArt.org under CC0 (public domain)
 | Wind | Mild wind background noise | Bashar3A |
 
 Made by the script itself, not recorded: signal chimes, car horn, tyre skid, crickets, slow breathing.
+Everything in `layers/` (rain on roofs, cars and umbrellas, tyres, wind, the far city) is made from noise by `tools/make_layers.py`.

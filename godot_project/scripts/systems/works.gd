@@ -158,9 +158,8 @@ func _grow(t: Array) -> void:
 	var n := Node3D.new()
 	n.position = Vector3(t[0], t[1], t[2])
 	var h := clampf(0.8 + 0.22 * (GameState.day - int(t[3])), 0.8, 3.4)
-	Kit.limb(n, Vector3.ZERO, Vector3(0, h, 0), 0.03 + h * 0.035, 0.02 + h * 0.02, Kit.mat(Color("6d5138")), 6)
-	for i in 3:
-		Kit.blob(n, Vector3(cos(i * 2.1) * 0.17 * h, h + 0.1 * i, sin(i * 2.1) * 0.17 * h), Vector3.ONE * (0.36 - i * 0.04) * h, Kit.leaf(Color("6a9348") if i % 2 == 0 else Color("7aa552"), 0.3), 8, 0.08)
+	var luck := absi(hash(Vector2i(int(t[0] * 10.0), int(t[2] * 10.0))))
+	game.world.Flora.stand(n, Vector3.ZERO, ["orange", "pome", "olive"][luck % 3], luck / 3 % 3, Basis(Vector3.UP, luck % 63 * 0.1).scaled(Vector3.ONE * h * 0.3))
 	if h > 1.6:
 		Kit.block(n, Vector3(0.25, h, 0.25), Vector3(0, h / 2.0, 0))
 	game.world.add_child(n)

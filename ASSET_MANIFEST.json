@@ -74,7 +74,7 @@
       1.3,
       0.26
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_child_f",
@@ -85,7 +85,7 @@
       1.3,
       0.26
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_young_adult_m",
@@ -96,7 +96,7 @@
       1.74,
       0.35
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_young_adult_f",
@@ -107,7 +107,7 @@
       1.64,
       0.33
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_adult_m",
@@ -118,7 +118,7 @@
       1.78,
       0.36
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_adult_f",
@@ -129,7 +129,7 @@
       1.65,
       0.33
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_elder_m",
@@ -140,7 +140,7 @@
       1.7,
       0.34
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "people_elder_f",
@@ -151,7 +151,7 @@
       1.58,
       0.32
     ],
-    "notes": "One skeleton and about 65 layers (heads, hair, clothes). Built by blender_src/people.py, dressed by character_look.gd"
+    "notes": "One skeleton and about 80 layers: six faces, eyes, brows, hair, beards and every piece of clothing as a part of its own. Built by tools/blender/humans.py from the MakeHuman base mesh and MakeHuman asset packs (CC0), dressed by character_look.gd"
   },
   {
     "id": "prop_trash_bin_deprecated",
@@ -290,6 +290,13 @@
     "notes": "Sound files made by tools/make_audio.py from CC0 recordings. Sources in godot_project/assets/audio/CREDITS.md"
   },
   {
+    "id": "audio_layers",
+    "blender_name": "",
+    "export_path": "godot_project/assets/audio/layers/",
+    "dimensions_m": [],
+    "notes": "Loops for rain on roofs, cars and umbrellas, tyres, wind and the far city. Made from noise by tools/make_layers.py, nothing recorded"
+  },
+  {
     "id": "tex_plaster",
     "export_path": "godot_project/assets/textures/plaster.png",
     "notes": "Own work, made by tools/make_textures.py"
@@ -361,28 +368,28 @@
   },
   {
     "id": "tex_leaf_broad",
-    "export_path": "godot_project/assets/textures/leaf_broad.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_broad.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_olive",
-    "export_path": "godot_project/assets/textures/leaf_olive.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_olive.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_bush",
-    "export_path": "godot_project/assets/textures/leaf_bush.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_bush.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_palm",
-    "export_path": "godot_project/assets/textures/leaf_palm.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_palm.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "tex_leaf_fir",
-    "export_path": "godot_project/assets/textures/leaf_fir.png",
-    "notes": "Own work, made by tools/make_leaves.py"
+    "export_path": "_archive/leaves_before_blender/leaf_fir.png",
+    "notes": "Retired 27 December 2026, replaced by assets/ready/plants. Own work, made by make_leaves.py in the same folder"
   },
   {
     "id": "building_pieces",
@@ -440,6 +447,17 @@
     "notes": "Passenger plane, small plane, helicopter and three train cars (size given: one train car). Made with tools/blender/crafts.py. Own work"
   },
   {
+    "id": "people_textures",
+    "blender_name": "",
+    "export_path": "godot_project/assets/ready/people/{skin,cloth,hair}.png",
+    "dimensions_m": [
+      0,
+      0,
+      0
+    ],
+    "notes": "Pictures of skin, cloth and hair in layers, shared by all people. Made by tools/people_textures.py from MakeHuman asset packs (only pieces marked CC0 in the list and in their own files). Source packs: third_party/makehuman_packs, not in the repository, from the MakeHuman community asset pack page"
+  },
+  {
     "id": "streets",
     "blender_name": "pole_near, head_near, glow_near ... (parts differ by piece)",
     "export_path": "godot_project/assets/ready/streets/*.glb",
@@ -449,5 +467,21 @@
       1.5
     ],
     "notes": "Lamps, traffic lights, signs, poles (size given: one lamp). Made with tools/blender/streets.py. Own work"
+  },
+  {
+    "id": "plants",
+    "blender_name": "a_near, a_mid, a_far, b_near ...",
+    "export_path": "godot_project/assets/ready/plants/<kind>.glb",
+    "dimensions_m": [
+      5.0,
+      7.2,
+      5.0
+    ],
+    "notes": "54 kinds of trees, bushes, flowers, crops, pot plants, forest and desert plants, 2 to 4 forms each (size given: a plane tree). Made with tools/blender/plants.py. Own work"
+  },
+  {
+    "id": "plant_pictures",
+    "export_path": "godot_project/assets/ready/plants/{leaf,bark}_<name>.webp, <kind>_far.webp, and _n.webp for their relief",
+    "notes": "Twigs of modelled leaves, bark, and whole plants seen from 8 sides and 3 heights. Made with tools/blender/plants.py. Own work"
   }
 ]

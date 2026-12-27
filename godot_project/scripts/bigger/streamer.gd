@@ -1,0 +1,134 @@
+extends Node3D
+## Keeps the tiles round a point in the world and lets go of the others. A tile is built on a second thread, then handed over
+## piece by piece, a few pieces in each frame, so that no frame waits for it.
+
+const Ribbons := preload("res://scripts/bigger/ribbons.gd")
+const Tile := preload("res://scripts/bigger/tile.gd")
+const Far := preload("res://scripts/bigger/far.gd")
+const NEAR := 190.0  # A tile closer than this is wanted.
+const LET_GO := 270.0  # And one farther than this may go. The gap stops tiles that come and go at a border.
+const BUDGET := 2000  # Microseconds for each frame.
+
+var ribbons: Ribbons
+var plots := {}  # tile: [plot]
+var kinds: Array = []
+var far := {}
+var here := {}  # tile: its Node3D
+var going: Array[Node3D] = []
+var coming: Node3D  # Handed over at the moment.
+var coming_key := Vector2i.ZERO
+var coming_root: Node3D
+var work := -1
+var making := Vector2i.ZERO
+var made: Node3D
+var log_ := []  # {key, houses, ms, spent, nodes, pieces}
+var at := Vector3.ZERO
+var ahead := Vector3.ZERO
+var start_ms := {}
+
+func setup() -> void:
+	var t := Time.get_ticks_msec()
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/layout.json"))
+	var streets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/streets.json"))
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/plots.json"))
+	start_ms["reading"] = Time.get_ticks_msec() - t
+	t = Time.get_ticks_msec()
+	ribbons = Ribbons.new(layout, streets)
+	start_ms["road curves"] = Time.get_ticks_msec() - t
+	t = Time.get_ticks_msec()
+	var of := {"farm": "village"}
+	for d: Dictionary in layout["districts"]:
+		of[d["id"]] = d["kind"]
+	kinds = (all["districts"] as Array).map(func(id: String) -> String: return of[id])
+	for p: Array in all["plots"]:
+		(plots.get_or_add(ribbons.key(Vector2(p[0], p[1])), []) as Array).append(p)
+	for k: Vector2i in plots:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Far.mesh(plots[k])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		add_child(mi)
+		far[k] = mi
+	start_ms["far city"] = Time.get_ticks_msec() - t
+
+func gap(k: Vector2i, p: Vector3) -> float:
+	var box := Rect2(Vector2(k) * ribbons.tile, Vector2.ONE * ribbons.tile)
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(q.clamp(box.position, box.end))
+
+## Nothing missing within reach.
+func ready_here() -> bool:
+	return _next() == Vector2i(99999, 0) and work < 0 and made == null and coming == null
+
+func _next() -> Vector2i:
+	var best := Vector2i(99999, 0)
+	var score := INF
+	var mid := ribbons.key(Vector2(at.x, at.z))
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var k := mid + Vector2i(x, z)
+			if here.has(k) or (coming and coming_key == k) or ((work >= 0 or made) and making == k) or not (ribbons.runs.has(k) or plots.has(k)) or gap(k, at) > NEAR:
+				continue
+			var s := gap(k, at + ahead * 1.5)  # What lies in front comes first.
+			if s < score:
+				score = s
+				best = k
+	return best
+
+func _process(_delta: float) -> void:
+	var stop := Time.get_ticks_usec() + BUDGET
+	if work >= 0 and WorkerThreadPool.is_task_completed(work):
+		WorkerThreadPool.wait_for_task_completion(work)
+		work = -1
+	if work < 0 and made and coming == null:
+		coming = made
+		made = null
+		coming_key = making
+		coming_root = Node3D.new()
+		coming_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		coming_root.visible = false
+		add_child(coming_root)
+	if coming:
+		while coming.get_child_count() > 0 and Time.get_ticks_usec() < stop:
+			var c := coming.get_child(coming.get_child_count() - 1)
+			coming.remove_child(c)
+			coming_root.add_child(c)
+		if coming.get_child_count() == 0:
+			coming_root.visible = true
+			if far.has(coming_key):
+				far[coming_key].visible = false
+			here[coming_key] = coming_root
+			coming.free()
+			coming = null
+	if work < 0 and made == null:
+		var k := _next()
+		if k.x != 99999:
+			making = k
+			work = WorkerThreadPool.add_task(_make.bind(k), false, "tile")
+	for k: Vector2i in here.keys():
+		if gap(k, at) > LET_GO:
+			here[k].visible = false
+			going.append(here[k])
+			here.erase(k)
+			if far.has(k):
+				far[k].visible = true
+	while going.size() > 0 and Time.get_ticks_usec() < stop:
+		var g := going[-1]
+		if g.get_child_count() > 0:
+			g.get_child(g.get_child_count() - 1).free()
+		else:
+			g.free()
+			going.pop_back()
+
+func _make(k: Vector2i) -> void:
+	var t := Time.get_ticks_usec()
+	var tile := Tile.new()
+	tile.make(ribbons, k, plots.get(k, []), kinds)
+	log_.append({"key": k, "houses": plots.get(k, []).size(), "ms": (Time.get_ticks_usec() - t) / 1000.0, "spent": tile.spent, "pieces": tile.get_child_count()})
+	made = tile
+
+func _exit_tree() -> void:
+	if work >= 0:
+		WorkerThreadPool.wait_for_task_completion(work)
+	for n: Variant in [made, coming]:
+		if n:
+			n.free()

@@ -28,7 +28,7 @@ func start() -> void:
 			_put_out(o[0], game.world.venues[o[1]], o[2])
 	spot = game.place("lift", Vector3(0, -60, 0), 1.35, func() -> String:
 		if held:
-			return "Put it down (left mouse throws%s)" % (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")
+			return "%s (left mouse throws%s)" % ["Put it on top" if _top() else "Put it down", (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")]
 		return "Pick up %s" % name_of(near) if near and not game.busy and _free() else "", func() -> void: await use())
 	spot.minor = true
 
@@ -57,7 +57,7 @@ func _put_out(item: String, v: Dictionary, side: float) -> void:
 		first = false
 	var shape := BoxShape3D.new()
 	shape.size = (box.size * model.scale).max(Vector3.ONE * 0.06)
-	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 1.4, half * 2.0)
+	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 0.06 if item == "pots" else 0.3, half * 2.0)
 	body.of = OF.get(item, "wood")
 	body.add_child(model)
 	body.set_meta("item", item)
@@ -66,6 +66,8 @@ func _put_out(item: String, v: Dictionary, side: float) -> void:
 func name_of(b: RigidBody3D) -> String:
 	if b.has_meta("item"):
 		return "the " + game.city.bag.name_of(b.get_meta("item")).to_lower()
+	if b.has_meta("name"):
+		return b.get_meta("name")
 	var shape: Shape3D = (b.get_child(0) as CollisionShape3D).shape
 	return "the ball" if shape is SphereShape3D else ("the crate" if shape is BoxShape3D else "the cone")
 
@@ -110,7 +112,31 @@ func _release() -> RigidBody3D:
 	b.reset_physics_interpolation()
 	return b
 
+## The flat top of whatever stands in front, not higher than the chest: {position, collider}.
+func _top() -> Dictionary:
+	var p: CharacterBody3D = game.player
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	for far: float in [0.55, 0.8]:
+		var at: Vector3 = p.global_position + ahead * (far + held.tall * 0.3)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, p.tall * 0.8, 0), at + Vector3(0, 0.22, 0), 1, [p.get_rid(), held.get_rid()])
+		var hit: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or hit["normal"].y < 0.95:
+			continue
+		var room := PhysicsShapeQueryParameters3D.new()  # Something may be in the way above it.
+		room.shape = BoxShape3D.new()
+		room.shape.size = Vector3.ONE * held.tall * 0.6
+		room.transform.origin = hit["position"] + Vector3(0, held.tall * 0.5 + 0.06, 0)
+		room.collision_mask = 1
+		room.exclude = [p.get_rid(), held.get_rid()]
+		if p.get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty():
+			return hit
+	return {}
+
 func put_down() -> void:
+	var top := _top()
+	if not top.is_empty():
+		_put_on(top)
+		return
 	var p: CharacterBody3D = game.player
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
 	p.act("pick_up")
@@ -129,6 +155,28 @@ func put_down() -> void:
 		b.linear_velocity = Vector3.ZERO
 		b.angular_velocity = Vector3.ZERO
 		game.sound.play("thud", at, -10.0)
+
+## On top of another thing: over its middle and turned as it is, so that it stands.
+func _put_on(top: Dictionary) -> void:
+	var p: CharacterBody3D = game.player
+	p.act("interact")
+	var b := _release()
+	if b == null:
+		return
+	var at: Vector3 = top["position"]
+	var turn: float = p.model.global_rotation.y
+	var under := top["collider"] as RigidBody3D
+	if under:
+		at.x = under.global_position.x
+		at.z = under.global_position.z
+		var ahead: Vector3 = under.global_basis.z if absf(under.global_basis.z.y) < 0.5 else under.global_basis.x
+		turn = atan2(ahead.x, ahead.z)
+	b.global_transform = Transform3D(Basis(Vector3.UP, turn), at + Vector3(0, b.tall * 0.5 + 0.015, 0))
+	b.linear_velocity = Vector3.ZERO
+	b.angular_velocity = Vector3.ZERO
+	b.was = Vector3.ZERO
+	b.reset_physics_interpolation()
+	game.sound.play("thud", at, -8.0, 1.1)
 
 func throw() -> void:
 	var p: CharacterBody3D = game.player
@@ -233,8 +281,8 @@ func _fly(delta: float) -> void:
 	for n: Node3D in game.crowd.everyone():
 		if not n.visible or n.has_meta("down") or game.actions.is_child(n):
 			continue
-		var to: Vector3 = n.global_position - b.global_position
-		if Vector2(to.x, to.z).length() < 0.42 + b.tall * 0.4 and to.y < 0.1 and to.y > -n.tall:
+		var to: Vector3 = n.global_position - b.global_position - b.linear_velocity * delta * 2.0  # A corner may touch first.
+		if Vector2(to.x, to.z).length() < 0.42 + b.tall * 0.5 and to.y < 0.1 and to.y > -n.tall:
 			flying = {}
 			_hits(n, b, fast)
 			return

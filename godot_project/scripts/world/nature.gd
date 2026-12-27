@@ -204,6 +204,8 @@ func _grass() -> void:
 			var p := pond + Vector2i(x, z)
 			if x * x + z * z < reach * reach and Rect2i(Vector2i.ZERO, im.get_size()).has_point(p):
 				im.set_pixelv(p, Color(0, 0, 0, 0))
+	lawn = im
+	Undergrowth.grow(world, self, grows)
 	blades = ShaderMaterial.new()
 	blades.shader = load("res://assets/shaders/blades.gdshader")
 	blades.set_shader_parameter("lawns", ImageTexture.create_from_image(im))
@@ -215,7 +217,7 @@ func _grass() -> void:
 		for lod in 2:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = _clump(9, 3, 0.018) if lod == 0 else _clump(4, 1, 0.036)
+			mm.mesh = Flora.meshes("grass")[form][lod]
 			mm.instance_count = int(TILE * TILE * (7.5 if lod == 0 else 5.0))
 			for i in mm.instance_count:
 				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.65, 1.25), 1.0) * rng.randf_range(0.8, 1.3)), Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5) * TILE))
@@ -223,14 +225,22 @@ func _grass() -> void:
 			lawn_forms.append(mm)
 
 const Outskirts := preload("res://scripts/world/outskirts.gd")
+const Flora := preload("res://scripts/world/flora.gd")
+const Undergrowth := preload("res://scripts/world/undergrowth.gd")
 const GRAIN := 0.5  # Metres per dot of the picture.
 var lawn_area := Rect2()
+var lawn: Image  # Where grass grows, one dot for each GRAIN.
 var lawn_tiles := {}
 var lawn_forms: Array[MultiMesh] = []
 var blades: ShaderMaterial
 var laid := {}  # Tile: its two nodes, for near and far.
 var spare := []
 var stood := Vector2i(99999, 0)
+
+## Whether grass grows at this point (x, z).
+func grows(p: Vector2) -> bool:
+	var d := Vector2i(((p - lawn_area.position) / GRAIN).floor())
+	return d.x >= 0 and d.y >= 0 and d.x < lawn.get_width() and d.y < lawn.get_height() and lawn.get_pixelv(d).a > 0.5
 
 ## Lays tiles where the camera is, and takes up those left behind.
 func _lay(at: Vector3) -> void:
@@ -250,7 +260,7 @@ func _lay(at: Vector3) -> void:
 			var key := here + Vector2i(x, z)
 			if laid.has(key) or not lawn_tiles.has(key):
 				continue
-			var pair: Array = spare.pop_back() if spare.size() > 0 else [_tile(0.0, 26.0), _tile(26.0, 64.0)]
+			var pair: Array = spare.pop_back() if spare.size() > 0 else [_tile(0.0, 26.0), _tile(26.0, 64.0), _wild()]
 			var luck := absi(hash(key))
 			var mid := (Vector2(key) + Vector2(0.5, 0.5)) * TILE
 			var high := 0.0
@@ -262,7 +272,39 @@ func _lay(at: Vector3) -> void:
 				n.transform = Transform3D(Basis(Vector3.UP, (luck / 3 % 4) * PI / 2.0), Vector3(mid.x, high, mid.y))
 				n.extra_cull_margin = 6.0 if high > 0.0 or mid.y > 230.0 else 0.0
 				n.visible = true
+			_sow(pair[2], key, mid)
 			laid[key] = pair
+
+## Wild flowers and tall tufts between the blades of one tile.
+func _wild() -> MultiMeshInstance3D:
+	var n := MultiMeshInstance3D.new()
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_end = 62.0
+	n.multimesh = MultiMesh.new()
+	n.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	n.multimesh.custom_aabb = AABB(Vector3(-TILE / 2.0, 0, -TILE / 2.0), Vector3(TILE, 1.0, TILE))
+	add_child(n)
+	return n
+
+func _sow(n: MultiMeshInstance3D, key: Vector2i, mid: Vector2) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash(key) + 3
+	var country := mid.y > 100.0
+	var kind: String = (["tallgrass", "daisy", "tallgrass", "dandelion", "drygrass"] if country else ["daisy", "dandelion", "daisy", "weed"])[luck.randi() % (5 if country else 4)]
+	var places := []
+	for i in (16 if country else 7):
+		var p := mid + (Vector2(luck.randf(), luck.randf()) - Vector2.ONE * 0.5) * (TILE - 1.0)
+		if grows(p) and grows(p + Vector2(0.6, 0.6)) and grows(p - Vector2(0.6, 0.6)):
+			var y := maxf(0.02, Outskirts.height(p.x, p.y)) if world.wide and p.y > 230.0 else 0.02
+			places.append(Transform3D(Basis(Vector3.UP, luck.randf() * TAU).scaled(Vector3.ONE * luck.randf_range(0.7, 1.1)), Vector3(p.x - mid.x, y, p.y - mid.y)))
+	n.visible = places.size() > 0
+	n.multimesh.instance_count = 0
+	n.multimesh.mesh = Flora.meshes(kind)[luck.randi() % 2][0]
+	n.multimesh.instance_count = places.size()
+	for i in places.size():
+		n.multimesh.set_instance_transform(i, places[i])
+	n.position = Vector3(mid.x, 0, mid.y)
+	n.extra_cull_margin = 20.0 if mid.y > 230.0 else 0.0
 
 func _tile(from: float, to: float) -> MultiMeshInstance3D:
 	var n := MultiMeshInstance3D.new()
@@ -275,30 +317,3 @@ func _tile(from: float, to: float) -> MultiMeshInstance3D:
 	n.material_override = blades
 	add_child(n)
 	return n
-
-## A tuft of bent blades that get narrower to the tip. UV.y is the height along the blade, UV.x across it.
-func _clump(count: int, bends: int, wide: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 11
-	for i in count:
-		var a := TAU * i / count + luck.randf() * 0.8
-		var root := Vector3(cos(a), 0, sin(a)) * luck.randf_range(0.01, 0.17)
-		var way := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, luck.randf_range(-0.9, 0.9))
-		var side := way.cross(Vector3.UP) * wide * luck.randf_range(0.7, 1.1)
-		var tall := luck.randf_range(0.13, 0.30)
-		var lean := luck.randf_range(0.03, 0.17)
-		var own := luck.randf()
-		var rows := []
-		for r in bends + 1:
-			var t := float(r) / bends
-			rows.append([root + way * lean * t * t + Vector3(0, tall * (t - 0.18 * t * t), 0), side * (1.0 - t * t * 0.96) * 0.5, t])
-		for r in bends:
-			for v: Array in [[0, -1], [0, 1], [1, -1], [0, 1], [1, 1], [1, -1]]:
-				var row: Array = rows[r + v[0]]
-				st.set_uv(Vector2(0.5 + v[1] * 0.5, row[2]))
-				st.set_color(Color(own, 0, 0))
-				st.set_normal(Vector3.UP)
-				st.add_vertex(row[0] + row[1] * v[1])
-	return st.commit()

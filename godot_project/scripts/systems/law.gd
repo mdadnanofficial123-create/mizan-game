@@ -51,12 +51,7 @@ func crashed(c: CharacterBody3D, force: float) -> void:
 
 func parked(c: CharacterBody3D) -> void:
 	var p := c.global_position
-	var near := INF
-	for e: Array in Roads.edges():
-		var a := Roads.at(e[0])
-		var b := Roads.at(e[1])
-		near = minf(near, Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p))
-	var in_way := near < 2.4
+	var in_way := Roads.edge_far(p) < -1.1
 	for s: Dictionary in game.world.Streets.STOPS:
 		in_way = in_way or p.distance_to(game.world.Streets.stop_place(s)) < 5.0
 	for id: String in ["old_masjid", "west_masjid", "clinic", "hospital"]:

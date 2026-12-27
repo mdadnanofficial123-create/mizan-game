@@ -23,8 +23,8 @@ static func build(w: Node3D) -> void:
 ## Matches each door to its building, and makes doors for the buildings that have none.
 static func _doors(w: Node3D) -> void:
 	var roads := []
-	for e: Array in Roads.edges():
-		roads.append([Vector2(Roads.at(e[0]).x, Roads.at(e[0]).z), Vector2(Roads.at(e[1]).x, Roads.at(e[1]).z)])
+	for e: Array in Roads.pieces():
+		roads.append([Vector2(e[0].x, e[0].z), Vector2(e[1].x, e[1].z)])
 	var left: Array = w.blocks.filter(func(b: Dictionary) -> bool: return b["size"].y > 4.2 and minf(b["size"].x, b["size"].z) > 5.5)
 	var kept := []
 	for f: Dictionary in w.fronts:
