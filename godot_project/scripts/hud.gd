@@ -7,6 +7,7 @@ const Strain := preload("res://scripts/ui/strain.gd")
 const Vitals := preload("res://scripts/ui/vitals.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const Minimap := preload("res://scripts/ui/minimap.gd")
+const Options := preload("res://scripts/options.gd")
 const CityMap := preload("res://scripts/ui/city_map.gd")
 const PrayerDots := preload("res://scripts/ui/prayer_dots.gd")
 const SHORT_LIST := 3
@@ -29,14 +30,12 @@ var bottom: VBoxContainer
 var prompt_box: HBoxContainer
 var prompt_label: Label
 var key_cap: Label
-var strip := ""
 var toast_box: Label
 var banner: VBoxContainer
 var banner_ar: Label
 var banner_tr: Label
 var banner_en: Label
 var shade: TextureRect
-var keys: Label
 var fade: ColorRect
 var card_title: Label
 var card_text: Label
@@ -222,16 +221,6 @@ func _build_bottom() -> void:
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
-	strip = "WASD move    Shift run    Ctrl crouch    E use    Q actions    C cap or scarf    " + ("I bag    P phone    J notes    " if GameState.explore else "") + "Tab goals    M map    Esc pause"
-	keys = _text("", 11, Style.SOFT)
-	add_child(keys)
-	name_keys()
-	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	keys.position -= Vector2(20, 14)
-	var t := create_tween()
-	t.tween_interval(25.0)
-	t.tween_property(keys, "modulate:a", 0.0, 1.5)
 
 func _build_fade() -> void:
 	fade = ColorRect.new()
@@ -308,7 +297,7 @@ func refresh_tasks() -> void:
 	if GameState.explore and missions:
 		list.append_array(missions.game.city.goals_list())
 	if list.is_empty() and GameState.explore:
-		list.append(["Your day", "P phone, I bag, J notebook, M map", false])
+		pass  # Nothing to do now, so nothing on the screen. All keys stand on the page Keys of the settings.
 	elif list.is_empty():
 		list.append(["All done for today", "Rest on the bench, pray, then sleep", false])
 	for i in list.size():
@@ -358,7 +347,6 @@ func _process(_delta: float) -> void:
 	tasks.visible = not listing or missions.game.sheet.skin != "book"
 	bottom.offset_left = -170 if listing else -290
 	bottom.offset_right = 410 if listing else 290
-	keys.visible = not talking and not listing
 	shade.visible = not talking and (banner.visible or toast_box.visible or prompt_box.visible)
 
 func _show_date() -> void:
@@ -389,7 +377,6 @@ func _show_signs() -> void:
 ## After the player has chosen other keys.
 func name_keys() -> void:
 	key_cap.text = Controls.named("interact")
-	keys.text = Controls.words(strip)
 
 func show_prompt(text: String) -> void:
 	prompt_label.text = text
@@ -409,6 +396,11 @@ func vignette(alpha: float) -> void:
 
 func hide_prompt() -> void:
 	prompt_box.visible = false
+
+## A small remark on what just happened. The screen stays free of them, unless the player wants them (settings, Content).
+func comment(text: String, seconds := 4.0) -> void:
+	if Options.on("remarks"):
+		show_toast(text, seconds)
 
 func show_toast(text: String, seconds := 4.0) -> void:
 	toast_box.text = Controls.words(text)

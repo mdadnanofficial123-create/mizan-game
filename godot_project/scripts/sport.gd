@@ -249,7 +249,7 @@ func race() -> void:
 		runner.anim.speed_scale = 1.0
 		runner.play("idle")
 	if ended == "left":
-		game.hud.show_toast("You leave the race.")
+		game.hud.comment("You leave the race.")
 	else:
 		if best <= 0.0 or time < best:
 			GameState.steps["best_race"] = snappedf(time, 0.1)

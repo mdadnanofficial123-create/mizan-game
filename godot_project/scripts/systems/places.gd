@@ -67,7 +67,7 @@ func _deposit() -> void:
 	GameState.spend(20)
 	GameState.city["safe_box"] = int(GameState.city.get("safe_box", 0)) + 20
 	game.sound.play("till")
-	game.hud.show_toast("A key turns twice. %d coins lie in your box, and tomorrow there will be just as many." % int(GameState.city["safe_box"]), 5.0)
+	game.hud.comment("A key turns twice. %d coins lie in your box, and tomorrow there will be just as many." % int(GameState.city["safe_box"]), 5.0)
 
 func _withdraw() -> void:
 	var much := mini(20, int(GameState.city.get("safe_box", 0)))
@@ -75,7 +75,7 @@ func _withdraw() -> void:
 	GameState.coins += much
 	GameState.stats_changed.emit()
 	game.sound.play("till")
-	game.hud.show_toast("%d coins, the same ones, as far as anybody can tell." % much)
+	game.hud.comment("%d coins, the same ones, as far as anybody can tell." % much)
 
 func _map() -> void:
 	GameState.spend(5)
@@ -84,7 +84,7 @@ func _map() -> void:
 		if not game.city.atlas.known.has(id):
 			game.city.atlas.known[id] = true
 			n += 1
-	game.hud.show_toast("The clerk unfolds it, and unfolds it again. %d places are new on your map." % n if n > 0 else "You know the city better than the map does. The clerk gives you a biscuit.", 5.0)
+	game.hud.comment("The clerk unfolds it, and unfolds it again. %d places are new on your map." % n if n > 0 else "You know the city better than the map does. The clerk gives you a biscuit.", 5.0)
 
 func _paper() -> void:
 	await game.city.folk.paper()
@@ -106,7 +106,7 @@ func care(where: String) -> void:
 	game.city.needs.pass_time(0.5)
 	game.city.body.heal(100.0)
 	await game.hud.fade_to(0.0)
-	game.hud.show_toast("Clean, closed and covered. \"Alhamdulillah,\" says the nurse. \"Now stop doing whatever you are doing.\"", 5.0)
+	game.hud.comment("Clean, closed and covered. \"Alhamdulillah,\" says the nurse. \"Now stop doing whatever you are doing.\"", 5.0)
 
 func machine() -> void:
 	if not GameState.spend(2):
@@ -114,7 +114,7 @@ func machine() -> void:
 		return
 	game.sound.play("till")
 	game.city.bag.add("juice")
-	game.hud.show_toast("It hums, thinks about it, and drops a bottle.")
+	game.hud.comment("It hums, thinks about it, and drops a bottle.")
 
 func patient(id: String) -> void:
 	var gifts: Array = ["flowers", "apple", "orange", "dates", "juice", "book"].filter(func(k: String) -> bool: return game.city.bag.has(k))
@@ -133,7 +133,7 @@ func patient(id: String) -> void:
 	if not waits("bed_" + id, 1):
 		done["bed_" + id] = GameState.day
 		GameState.deed("people", "visited_sick", "Visited the sick", 5.0, {"barakah": 3.0, "choice": "bedside"})
-	game.hud.show_toast(["The hand on the blanket stops counting the days for a moment.", "\"Ameen,\" says the bed beside them too.", "It is moved twice, until it stands where the light falls on it."][i], 5.0)
+	game.hud.comment(["The hand on the blanket stops counting the days for a moment.", "\"Ameen,\" says the bed beside them too.", "It is moved twice, until it stands where the light falls on it."][i], 5.0)
 
 # --- Police station ----------------------------------------------------------
 
@@ -171,10 +171,10 @@ func statement() -> void:
 			GameState.change_trust("police", 8.0)
 			game.city.law.fines.append({"what": "What you owned up to", "cost": 15, "day": GameState.day})
 			GameState.deed("self", "owned_up", "Owned up to a wrong", 6.0, {"choice": "police", "barakah": 2.0})
-			game.hud.show_toast("He writes, reads it back, and lets you sign. There is a fine of 15 coins. Outside the air is lighter than before.", 6.0)
+			game.hud.comment("He writes, reads it back, and lets you sign. There is a fine of 15 coins. Outside the air is lighter than before.", 6.0)
 		2:
 			done["false_word"] = GameState.day
 			GameState.change_trust("police", -6.0)
 			GameState.deed("people", "false_witness", "Accused someone who had done nothing", -14.0, {"choice": "false", "barakah": -8.0, "news": ""})
 			game.city.good_name(-2.0)
-			game.hud.show_toast("It takes four minutes. Tonight they will knock at a door where people are eating.", 6.0)
+			game.hud.comment("It takes four minutes. Tonight they will knock at a door where people are eating.", 6.0)

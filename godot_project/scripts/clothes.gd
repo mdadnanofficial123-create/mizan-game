@@ -63,13 +63,13 @@ func cover() -> void:
 func _process(_delta: float) -> void:
 	if GameState.is_girl() and not GameState.head_on and not at_home():
 		cover()
-		game.hud.show_toast("You put your scarf on at the door.")
+		game.hud.comment("You put your scarf on at the door.")
 
 func change() -> void:
 	var list: Array = outfits[group()]
 	var pick: int = await game.popup.ask("Wardrobe", "What will you wear?", list.map(func(o: Dictionary) -> String: return o["name"]) + ["Leave it"])
 	if pick >= list.size():
-		game.hud.show_toast("You close the door again.")
+		game.hud.comment("You close the door again.")
 		return
 	if list[pick]["id"] == GameState.outfit:
 		game.hud.show_toast("You are already wearing these.")

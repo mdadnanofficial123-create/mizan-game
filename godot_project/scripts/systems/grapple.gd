@@ -104,7 +104,7 @@ func seize(n: Node3D) -> void:
 	_show()
 	if not GameState.steps.get("knows_grapple", false):
 		GameState.steps["knows_grapple"] = true
-		game.hud.show_toast("You have hold of them. Left mouse strikes, hold right mouse to choke, G throws, E lets go. They will not hold still for long.", 6.0)
+		game.hud.comment("You have hold of them. Left mouse strikes, hold right mouse to choke, G throws, E lets go. They will not hold still for long.", 6.0)
 
 func _show(blend := 0.2) -> void:
 	var p: CharacterBody3D = game.player

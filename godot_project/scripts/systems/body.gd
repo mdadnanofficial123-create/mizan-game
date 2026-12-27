@@ -141,7 +141,7 @@ func slip() -> void:
 	hurt(6.0, "wet ground")
 	if not GameState.steps.get("slipped", false):
 		GameState.steps["slipped"] = true
-		game.hud.show_toast("The wet ground takes your feet away. Walk in the rain, or turn gently when you run.", 5.0)
+		game.hud.comment("The wet ground takes your feet away. Walk in the rain, or turn gently when you run.", 5.0)
 
 ## The player is thrown. `back` lands them on their back whatever the direction.
 func throw(push: Vector3, lie := 1.4, back := false) -> Node:

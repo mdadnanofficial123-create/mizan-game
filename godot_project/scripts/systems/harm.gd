@@ -268,9 +268,9 @@ func caught() -> void:
 		if game.city.body.stamina > 0.45 and randf() < 0.65:
 			game.city.body.stamina = 0.1
 			chase = randf_range(45.0, 90.0)
-			game.hud.show_toast("Two alleys, a wall, a yard with a dog. You have lost them, for now. The city is small.", 5.0)
+			game.hud.comment("Two alleys, a wall, a yard with a dog. You have lost them, for now. The city is small.", 5.0)
 			return
-		game.hud.show_toast("You get as far as the corner.", 3.0)
+		game.hud.comment("You get as far as the corner.", 3.0)
 		await game.actions.wait(1.2)
 	else:
 		GameState.deed("people", "gave_up", "Gave yourself up", 6.0, {"choice": "gave_up"})
@@ -455,4 +455,4 @@ func dress_own() -> void:
 	wash()
 	game.city.body.heal(35.0)
 	GameState.practise("aid", 3.0)
-	game.hud.show_toast("You clean the cuts and wrap what needs wrapping. It stings, and then it does not.")
+	game.hud.comment("You clean the cuts and wrap what needs wrapping. It stings, and then it does not.")

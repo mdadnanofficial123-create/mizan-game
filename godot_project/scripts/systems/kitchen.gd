@@ -31,7 +31,7 @@ func cook() -> void:
 	PrayerClock.advance(0.35)
 	GameState.practise("cooking", 3.0 + 4.0 * how)
 	if how < 0.25:
-		game.hud.show_toast("Burnt, all of it. The cat next door looks interested.")
+		game.hud.comment("Burnt, all of it. The cat next door looks interested.")
 		GameState.city["waste"] = int(GameState.city.get("waste", 0)) + 1
 		return
 	var plates := int(r["makes"]) + (1 if how > 0.85 else 0)
@@ -50,7 +50,7 @@ func cook() -> void:
 			plates -= 1
 			GameState.city["neighbours"] = float(GameState.city.get("neighbours", 0.0)) + 3.0
 			GameState.deed("people", "neighbour_plate", "Shared food with the neighbours", 4.0, {"barakah": 4.0, "who": ["neighbours"]})
-			game.hud.show_toast("The plate comes back the next day, with something else on it. It always does.")
+			game.hud.comment("The plate comes back the next day, with something else on it. It always does.")
 	if plates > 0:
 		game.city.bag.add(r["id"], plates, "store")
 
@@ -64,7 +64,7 @@ func fridge() -> void:
 		if game.city.bag.spoiled(s):
 			stacks.erase(s)
 			GameState.city["waste"] = int(GameState.city.get("waste", 0)) + int(s[1])
-			game.hud.show_toast("You throw it out. It was good food once.")
+			game.hud.comment("You throw it out. It was good food once.")
 			continue
 		s[1] = int(s[1]) - 1
 		if int(s[1]) <= 0:

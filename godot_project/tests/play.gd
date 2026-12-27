@@ -3767,6 +3767,51 @@ func pilot() -> void:
 	check(angle_difference(was, n.rotation.y) > 0.4, "it turns left (%.2f)" % angle_difference(was, n.rotation.y))
 	check(absf(angle_difference(g.city.guide.facing(), n.rotation.y)) < 0.05, "the map shows where the nose points")
 	await wait(3.0)
+	# The throttle stays where it is left, and there is more than one way to slow down.
+	var up_there := func(speed: float, power: float) -> void:
+		n.position = Vector3(-100, 140, 100)
+		n.rotation = Vector3.ZERO
+		small.merge({"aloft": true, "speed": speed, "throttle": power, "pitch": 0.0, "bank": 0.0, "flaps": 0}, true)
+	up_there.call(36.0, 0.5)
+	await wait(2.0)
+	check(absf(float(small["throttle"]) - 0.5) < 0.01 and absf(small["speed"] - 32.0) < 5.0, "hands off, the power stays (%.0f %%, %.0f m/s)" % [small["throttle"] * 100.0, small["speed"]])
+	key(KEY_CTRL, true)
+	await wait(1.6)
+	key(KEY_CTRL, false)
+	check(small["throttle"] < 0.05, "less power (%.0f %%)" % (small["throttle"] * 100.0))
+	up_there.call(45.0, 0.0)
+	await wait(2.0)
+	var glide: float = 45.0 - small["speed"]
+	up_there.call(45.0, 0.0)
+	key(KEY_SPACE, true)
+	await wait(2.0)
+	key(KEY_SPACE, false)
+	var braked: float = 45.0 - small["speed"]
+	check(glide > 3.0 and braked > glide * 1.8, "it slows down in the air: %.1f m/s without power, %.1f with the air brake" % [glide, braked])
+	check(small["aloft"] and n.position.y > 90.0, "and does not fall like a stone (%.0f m)" % n.position.y)
+	key(KEY_SHIFT, true)
+	await wait(2.2)
+	key(KEY_SHIFT, false)
+	check(small["throttle"] > 0.95, "full power again")
+	var plain: float = a.least(small)
+	await tap(KEY_F)
+	await tap(KEY_F)
+	check(small["flaps"] == 2 and a.least(small) < plain * 0.8, "flaps let it fly slower (%.0f instead of %.0f m/s)" % [a.least(small), plain])
+	await tap(KEY_F)
+	up_there.call(36.0, 0.5)
+	was = n.rotation.y
+	key(KEY_X, true)
+	await wait(1.5)
+	key(KEY_X, false)
+	check(angle_difference(n.rotation.y, was) > 0.2 and absf(small["bank"]) < 0.05, "the rudder turns it without leaning (%.2f)" % angle_difference(n.rotation.y, was))
+	load("res://scripts/options.gd").flags["easy_flying"] = false
+	key(KEY_D, true)
+	await wait(0.4)
+	key(KEY_D, false)
+	var leans: float = small["bank"]
+	await wait(1.0)
+	check(leans > 0.2 and absf(small["bank"] - leans) < 0.02, "without the easy way it stays as it was left (%.2f)" % small["bank"])
+	load("res://scripts/options.gd").flags["easy_flying"] = true
 	# Down again.
 	n.position = Vector3(-318, 6.0, 300)
 	n.rotation = Vector3.ZERO
@@ -3911,6 +3956,12 @@ func settings() -> void:
 	var Options: GDScript = load("res://scripts/options.gd")
 	g.city.director.gap = 1e9
 	Controls.reset()
+	await tap(KEY_M)
+	await wait(0.2)
+	check(g.hud.city.visible, "M opens the map")
+	await tap(KEY_ESCAPE)
+	await wait(0.2)
+	check(not g.hud.city.visible and not popup.visible and not paused, "Esc closes the map and nothing else")
 	await tap(KEY_ESCAPE)
 	await process_frame
 	check(popup.visible and popup.texts == ["Continue", "Settings", "Save and leave the city"], "the pause menu is short (%s)" % [popup.texts])
@@ -3923,11 +3974,17 @@ func settings() -> void:
 		s.show_page(page)
 		await process_frame
 		check(s.body.get_child_count() > 1, "page %s has something on it" % page)
+	# The screen stays free of small remarks and of keys.
+	g.hud.toast_box.hide()
+	g.hud.comment("A small thing happened.")
+	check(not g.hud.toast_box.visible, "small remarks stay away")
+	g.hud.show_toast("Something that matters.")
+	check(g.hud.toast_box.visible, "warnings and speech are shown")
 	# Another key for using things.
 	s.show_page("Keys")
 	s._ask_key("interact")
 	await tap(KEY_F)
-	check(Controls.named("interact") == "F" and g.hud.key_cap.text == "F" and "F use" in g.hud.keys.text, "E becomes F, also on the screen")
+	check(Controls.named("interact") == "F" and g.hud.key_cap.text == "F", "E becomes F, also on the screen")
 	s._ask_key("grab")
 	await tap(KEY_F)
 	check(Controls.named("grab") == "F" and Controls.named("interact") == "G", "two actions trade keys when they want the same one")

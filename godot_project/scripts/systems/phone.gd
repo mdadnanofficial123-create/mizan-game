@@ -172,7 +172,7 @@ func _scroll() -> void:
 	GameState.city["screen"] = float(GameState.city.get("screen", 0.0)) + 0.5
 	game.city.needs.add("stress", -6.0 if float(GameState.city["screen"]) < 3.0 else 5.0)
 	game.city.needs.add("energy", -3.0)
-	game.hud.show_toast(["Half an hour is gone. You cannot name one thing you saw.", "A stranger's holiday, an argument, a cat. Half an hour.", "You put the phone down more tired than you picked it up."].pick_random())
+	game.hud.comment(["Half an hour is gone. You cannot name one thing you saw.", "A stranger's holiday, an argument, a cat. Half an hour.", "You put the phone down more tired than you picked it up."].pick_random())
 
 # --- Camera ------------------------------------------------------------------
 
@@ -180,7 +180,7 @@ func _camera() -> void:
 	shooting = true
 	game.player.set_frozen(true)
 	take_out("phone_shoot")
-	game.hud.show_toast("Left mouse takes a photo. Esc puts the camera away.")
+	game.hud.comment("Left mouse takes a photo. Esc puts the camera away.")
 	await get_tree().create_timer(1.8, false).timeout
 	game.hud.toast_box.hide()
 

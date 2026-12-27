@@ -227,7 +227,7 @@ func caught() -> void:
 			who = null
 			GameState.deed("people", "paid_for_theft", "Paid for what you had taken", 2.0, {"choice": "paid", "who": [_key(n)]})
 			GameState.change_trust(_key(n), 4.0)
-			game.hud.show_toast("The coins are counted twice. Nobody says goodbye.", 4.0)
+			game.hud.comment("The coins are counted twice. Nobody says goodbye.", 4.0)
 			_go_back(n)
 		2:
 			if game.city.body.stamina > 0.3 and randf() >= grip:

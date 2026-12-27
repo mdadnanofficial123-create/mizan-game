@@ -5,11 +5,24 @@ static var file := "user://options.cfg"  # Tests use one of their own.
 ## id: [what it does, key or mouse button, group]
 const LIST := {
 	"move_forward": ["Forward", KEY_W, "Moving"], "move_back": ["Back", KEY_S, "Moving"], "move_left": ["Left", KEY_A, "Moving"], "move_right": ["Right", KEY_D, "Moving"],
-	"run": ["Run, full power", KEY_SHIFT, "Moving"], "jump": ["Jump, brake, go up", KEY_SPACE, "Moving"], "crouch": ["Crouch, go down", KEY_CTRL, "Moving"],
+	"run": ["Run, more power", KEY_SHIFT, "Moving"], "jump": ["Jump, brake, air brake, go up", KEY_SPACE, "Moving"], "crouch": ["Crouch, less power, go down", KEY_CTRL, "Moving"],
 	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"],
-	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
+	"rudder": ["In the air: rudder left, slide left", KEY_Z, "Doing"], "flaps": ["Flaps of an aeroplane", KEY_F, "Doing"],
+	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push. In the air: rudder right, slide right", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
 	"hold_back": ["Hold your anger back", KEY_V, "Fighting"], "weapon": ["Take or put away what you swing", KEY_B, "Fighting"],
 	"bag": ["Bag", KEY_I, "Looking"], "phone": ["Phone", KEY_P, "Looking"], "notes": ["Journal", KEY_J, "Looking"], "map": ["Map", KEY_M, "Looking"], "goals": ["All goals", KEY_TAB, "Looking"]}
+
+## What the same keys do in and on things, for the page with all keys.
+const WAYS := [
+	["Car, motorbike", "W and S drive and brake, A and D steer, Space is the hand brake, H the horn. Stop, then E to get out"],
+	["Bicycle", "WASD to ride, Shift to go faster, E to get off"],
+	["Aeroplane", "W rolls on the ground, S lifts the nose. In the air W dives, S climbs, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down, on the ground it brakes. Z and X rudder, F flaps. E jumps out with a parachute"],
+	["Helicopter", "Space goes up, Ctrl goes down. W forward, S back, A and D turn, Z and X slide sideways. E gets out on the ground"],
+	["Boat", "W and S for the motor, A and D to steer. E steps off"],
+	["Train", "W gives power, S brakes. E gets out while the doors are open"],
+	["Parachute", "A and D turn, W dives, S floats"],
+	["Fight", "Left mouse strikes, hold right mouse to block. Space steps away. G grabs and throws, hold right mouse then to choke, E lets go"],
+	["Everywhere", "M map, Tab all goals, Esc pause"]]
 
 static var chosen := {}  # Only what differs from the list: id to code. Mouse buttons are below zero.
 

@@ -43,7 +43,7 @@ func offence(id: String, sure := false) -> void:
 func crashed(c: CharacterBody3D, force: float) -> void:
 	game.city.needs.add("stress", force * 0.8)
 	if force > 6.0:
-		game.hud.show_toast("The whole car shakes. Check that nobody is hurt.")
+		game.hud.comment("The whole car shakes. Check that nobody is hurt.")
 		for n: Node3D in game.crowd.everyone():
 			if n.visible and n.global_position.distance_to(c.global_position) < 5.0:
 				offence("crash", true)
@@ -58,7 +58,7 @@ func parked(c: CharacterBody3D) -> void:
 		in_way = in_way or p.distance_to(game.world.venues[id]["door"]) < 3.6
 	c.state["bad_park"] = in_way
 	if in_way:
-		game.hud.show_toast("You have left it in the way of others. Somebody will have to go around, or call the police.", 5.0)
+		game.hud.comment("You have left it in the way of others. Somebody will have to go around, or call the police.", 5.0)
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore or game.rides.mode != "drive":
@@ -80,7 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if n.visible and n.crossing != null and n.global_position.distance_to(game.player.global_position) < 14.0:
 				n.speed = 2.2
 		if quiet_zone(game.player.global_position) and not PrayerClock.due().is_empty():
-			game.hud.show_toast("Inside, forty people lose their place in the recitation.")
+			game.hud.comment("Inside, forty people lose their place in the recitation.")
 			offence("noise")
 
 ## New day: old fines grow, badly parked cars get tickets, and tempers cool.
@@ -127,14 +127,14 @@ func pulled_over() -> void:
 			fines.append({"what": "Several offences", "cost": cost, "day": GameState.day})
 			GameState.city["heat"] = 1.0
 			game.city.needs.add("stress", 8.0)
-			game.hud.show_toast("She writes for a long time, in a very neat hand.")
+			game.hud.comment("She writes for a long time, in a very neat hand.")
 		2:
 			if GameState.trust("police") < 0.0 or randf() < 0.7:
 				fines.append({"what": "Offering a bribe", "cost": cost * 2, "day": GameState.day})
 				game.hud.show_toast("\"I will pretend that these fell out by accident. Once.\" The fine is double.")
 			else:
 				GameState.city["heat"] = 0.0
-				game.hud.show_toast("The papers come back lighter. Neither of you looks at the other.")
+				game.hud.comment("The papers come back lighter. Neither of you looks at the other.")
 			GameState.coins = maxi(0, GameState.coins - 10)
 			GameState.deed("people", "bribe", "Offered a bribe", -9.0, {"choice": "police", "barakah": -6.0, "harmed": "police", "who": ["police"]})
 			GameState.change_trust("police", -15.0)

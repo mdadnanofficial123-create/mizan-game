@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 			GameState.practise("defence", 0.35)
 			GameState.practise("fitness", 0.25)
 			if blows % 20 == 0:
-				game.hud.show_toast("%d blows on the bag. Your hands hum." % blows, 3.0)
+				game.hud.comment("%d blows on the bag. Your hands hum." % blows, 3.0)
 
 func talk() -> void:
 	var skill := GameState.skill("defence")
@@ -119,7 +119,7 @@ func talk() -> void:
 		PrayerClock.advance(0.15)
 		GameState.practise("defence", 9.0)
 		game.city.needs.add("energy", -3.0)
-		game.hud.show_toast("Left, right, left, kick. Guard up between them. The bag over there does not hit back.", 6.0)
+		game.hud.comment("Left, right, left, kick. Guard up between them. The bag over there does not hit back.", 6.0)
 		return
 	begin(3 if i == 1 else 6)
 
@@ -136,5 +136,5 @@ func _over(won: bool) -> void:
 	game.city.needs.add("stress", -10.0)
 	if game.actions.first_today("spar"):
 		GameState.deed("self", "trained", "Trained your body and your temper", 2.0, {"choice": "sparred"})
-	game.hud.show_toast("\"Enough! Good.\" You shake hands. Your breath burns, and your head is clear." if won else "A hand reaches down and pulls you up. \"You looked at my hands. Look at my chest.\"", 6.0)
+	game.hud.comment("\"Enough! Good.\" You shake hands. Your breath burns, and your head is clear." if won else "A hand reaches down and pulls you up. \"You looked at my hands. Look at my chest.\"", 6.0)
 	create_tween().tween_property(coach, "global_position", mid + Vector3(0, 0.08, -1.9), 0.8)

@@ -371,7 +371,7 @@ func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
 	game.player.lock = n
 	if GameState.steps.get("knows_defence", 0) == 0:
 		GameState.steps["knows_defence"] = 1
-		game.hud.show_toast("Left mouse strikes, and keeps a combination going. Hold right mouse to block. Raise the guard just in time and the blow is turned aside. Space steps away, E calms, V holds back. Or simply walk away.", 7.0)
+		game.hud.comment("Left mouse strikes, and keeps a combination going. Hold right mouse to block. Raise the guard just in time and the blow is turned aside. Space steps away, E calms, V holds back. Or simply walk away.", 7.0)
 
 func _physics_process(delta: float) -> void:
 	var p: CharacterBody3D = game.player
@@ -532,7 +532,7 @@ func _good(deed: Array, how: String, n: Node3D) -> void:
 	GameState.remember("anger", how, true, [game.actions.id_of(n)])
 	if game.actions.first_today("anger"):
 		GameState.record(deed[0], deed[1], deed[2])
-	game.hud.show_toast({"calmed": "The anger goes out of them. \"Forgive me. I lost myself.\"", "held": "You hold on until the anger passes, and let go.", "tired": "They lower their hands and turn away.", "left": "You walk away. Nothing was worth staying for.", "struck": "It is over. Let them get up in peace, or help them up.", "lost": "You are winded. They leave you be."}[how], 4.5)
+	game.hud.comment({"calmed": "The anger goes out of them. \"Forgive me. I lost myself.\"", "held": "You hold on until the anger passes, and let go.", "tired": "They lower their hands and turn away.", "left": "You walk away. Nothing was worth staying for.", "struck": "It is over. Let them get up in peace, or help them up.", "lost": "You are winded. They leave you be."}[how], 4.5)
 
 ## Back to what they were doing. Someone who was moved goes by the pavements again, never straight across.
 func _resume(n: Node3D) -> void:
@@ -642,7 +642,7 @@ func _step_in() -> void:
 			_turn_on_player()
 		3:
 			GameState.remember("trouble", "walked_past", false, [game.actions.id_of(weak)])
-			game.hud.show_toast("You walk on. The voices follow you for a while.")
+			game.hud.comment("You walk on. The voices follow you for a while.")
 
 func _turn_on_player() -> void:
 	var bad: Node3D = trouble["bad"]
@@ -665,7 +665,7 @@ func _over(how: String) -> void:
 	GameState.remember("trouble", "protected", true, [game.actions.id_of(weak)])
 	_good(["Fetched help for someone", 5.0, 2.0] if how == "fetched" else ["Stood up for someone weaker", 6.0, 2.0], "calmed", bad)
 	if how == "fetched":
-		game.hud.show_toast("A neighbour comes with you, and it stops at once.", 4.5)
+		game.hud.comment("A neighbour comes with you, and it stops at once.", 4.5)
 
 ## Whatever the other one was swinging falls away.
 func disarm() -> void:

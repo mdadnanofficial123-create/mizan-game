@@ -92,7 +92,7 @@ func _flies(b: RigidBody3D, of: String, delta: float) -> void:
 		var whose: String = f["owner"]
 		GameState.deed("people", "broke_window", "Broke a window with a throw", -4.0, {"choice": "broke_window", "barakah": -2.0, "harmed": whose, "who": [whose]})
 		GameState.change_trust(whose, -8.0)
-		game.hud.show_toast("That was somebody's window.", 4.0)
+		game.hud.comment("That was somebody's window.", 4.0)
 
 ## What the vehicle will touch in this step or the next.
 func _ahead(c: CharacterBody3D, delta: float) -> void:

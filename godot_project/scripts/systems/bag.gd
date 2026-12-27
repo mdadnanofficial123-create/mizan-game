@@ -126,7 +126,7 @@ func _use(s: Array) -> bool:
 			if spoiled(s):
 				GameState.city["waste"] = int(GameState.city.get("waste", 0)) + int(s[1])
 				GameState.barakah = maxf(0.0, GameState.barakah - 1.0)
-				game.hud.show_toast("Good food, gone to waste. Buy a little less next time.")
+				game.hud.comment("Good food, gone to waste. Buy a little less next time.")
 	return true
 
 func eat(id: String) -> void:
@@ -135,9 +135,9 @@ func eat(id: String) -> void:
 	game.city.body.heal(float(items[id].get("food", 0)) * 0.12 + float(items[id].get("water", 0)) * 0.06)
 	if not GameState.city.get("said_bismillah", false):
 		GameState.city["said_bismillah"] = true
-		game.hud.show_toast("Bismillah. You eat with your right hand, and slowly.")
+		game.hud.comment("Bismillah. You eat with your right hand, and slowly.")
 	else:
-		game.hud.show_toast("%s. Alhamdulillah." % name_of(id), 2.0)
+		game.hud.comment("%s. Alhamdulillah." % name_of(id), 2.0)
 
 func give(n: Node3D, id: String) -> void:
 	var who: String = game.actions.name_of(n).get_slice(",", 0)

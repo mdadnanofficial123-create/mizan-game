@@ -89,7 +89,7 @@ func fill() -> void:
 	GameState.spend(full if i == 0 else int(ceil(10 * each)))
 	c.state["fuel"] = tank if i == 0 else float(c.state["fuel"]) + 10.0
 	game.sound.play("till")
-	game.hud.show_toast("The tank holds %d litres." % int(c.state["fuel"]))
+	game.hud.comment("The tank holds %d litres." % int(c.state["fuel"]))
 
 func _pour() -> void:
 	var c := near_car(5.0)
@@ -99,7 +99,7 @@ func _pour() -> void:
 	game.city.bag.take("jerrycan")
 	c.state["fuel"] = minf(float(c.spec["tank"]), float(c.state["fuel"]) + 5.0)
 	game.player.act("interact")
-	game.hud.show_toast("Five litres. Enough to reach a pump.")
+	game.hud.comment("Five litres. Enough to reach a pump.")
 
 func _patch() -> void:
 	var c := near_car(5.0)
@@ -111,7 +111,7 @@ func _patch() -> void:
 	if how > 0.4:
 		game.city.bag.take("tyre_kit")
 		c.state["tyres"] = minf(100.0, float(c.state["tyres"]) + 25.0 * how + 10.0)
-	game.hud.show_toast("The tyre holds air again." if how > 0.4 else "It hisses at you. Try again.")
+	game.hud.comment("The tyre holds air again." if how > 0.4 else "It hisses at you. Try again.")
 
 # --- Workshop ----------------------------------------------------------------
 
@@ -167,7 +167,7 @@ func workshop(id: String) -> void:
 					s[part] = minf(100.0, float(s[part]) + help)
 				s["dents"] = maxf(0.0, float(s["dents"]) - help)
 				PrayerClock.advance(0.5)
-				game.hud.show_toast("Half an hour, black hands, and it runs better." if how > 0.4 else "Two screws are left over. That is never good.")
+				game.hud.comment("Half an hour, black hands, and it runs better." if how > 0.4 else "Two screws are left over. That is never good.")
 			"wash":
 				GameState.spend(4)
 				s["dirt"] = 0.0

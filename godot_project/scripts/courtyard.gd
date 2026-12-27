@@ -354,7 +354,7 @@ func _watch(delta: float) -> void:
 func _fell(speed: float) -> void:
 	sound.play("bump")
 	fight.tumble()
-	hud.show_toast("You land badly and lie there for a moment. Nothing is broken, alhamdulillah." if speed < 13.0 else "That was much too high. You lie still until the pain passes.", 5.0)
+	hud.comment("You land badly and lie there for a moment. Nothing is broken, alhamdulillah." if speed < 13.0 else "That was much too high. You lie still until the pain passes.", 5.0)
 
 # --- Places -----------------------------------------------------------------
 
@@ -493,7 +493,7 @@ func _wudu() -> void:
 	GameState.wudu = true
 	if city.on:
 		city.harm.wash()
-	hud.show_toast("Your wudu is complete.")
+	hud.comment("Your wudu is complete.")
 	hud.refresh_tasks()
 
 func _pray(id: String, prayer: Dictionary, late := false) -> void:

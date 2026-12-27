@@ -212,7 +212,7 @@ func into_bag() -> void:
 	var shop: String = b.get_meta("shop")
 	GameState.deed("people", "shoplift", "Took %s from in front of a shop" % game.city.bag.name_of(item).to_lower(), -7.0, {"choice": item, "barakah": -5.0, "harmed": "shop_" + shop, "who": ["shop_" + shop]})
 	GameState.change_trust("shop_" + shop, -10.0)
-	game.hud.show_toast("It is in your bag. It was standing in front of somebody's shop.", 4.0)
+	game.hud.comment("It is in your bag. It was standing in front of somebody's shop.", 4.0)
 	game.city.theft.report("theft", 0.0)
 
 func _unhandled_input(event: InputEvent) -> void:

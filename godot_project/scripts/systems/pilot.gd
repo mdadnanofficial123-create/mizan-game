@@ -4,6 +4,7 @@ extends Node
 
 const Airport := preload("res://scripts/world/airport.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Options := preload("res://scripts/options.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 
 ## lift: speed that carries the wings. push: metres a second faster every second. body: boxes that hit things.
@@ -60,7 +61,7 @@ func _flat_place(by: Vector3) -> Vector3:
 	return by + Vector3(0, 0, 14)
 
 func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
-	var c := {"kind": kind, "node": n, "home": at, "yaw": yaw, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "aloft": false, "v": Vector3.ZERO, "spin": 0.0, "wreck": false, "away": false, "health": 100.0}
+	var c := {"kind": kind, "node": n, "home": at, "yaw": yaw, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "aloft": false, "v": Vector3.ZERO, "spin": 0.0, "wreck": false, "away": false, "throttle": 0.0, "flaps": 0, "brake": false, "health": 100.0}
 	if kind != "jet":
 		game.world.add_child(n)
 		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # Else it jerks in front of the camera, which glides.
@@ -137,7 +138,7 @@ func take_off(c: Dictionary) -> void:
 	p.yaw = c["node"].rotation.y + PI
 	c["hum"].play()
 	game.sound.play("car_door_close")
-	game.hud.show_toast("W forward, S back, A and D turn. Space goes up, Ctrl goes down. E gets out on the ground." if c["kind"] == "heli" else "W rolls. When it is fast enough, S lifts the nose. In the air: W down, S up, A and D lean, Shift full power, Space power off. E jumps out.", 9.0)
+	game.hud.comment("W forward, S back, A and D turn. Z and X slide sideways. Space goes up, Ctrl goes down. E gets out on the ground." if c["kind"] == "heli" else "W rolls. When it is fast enough, S lifts the nose. In the air: W down, S up, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down. Z and X rudder, F flaps. E jumps out.", 9.0)
 
 func leave() -> void:
 	var c := mine
@@ -173,9 +174,9 @@ func _physics_process(delta: float) -> void:
 		if on:
 			var stick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			if c["kind"] == "heli":
-				_hover(c, delta, stick, Input.get_action_strength("jump") - Input.get_action_strength("crouch"))
+				_hover(c, delta, stick, Input.get_action_strength("jump") - Input.get_action_strength("crouch"), rudder())
 			else:
-				_wing(c, delta, stick, Input.is_action_pressed("jump"), Input.is_action_pressed("run"))
+				_wing(c, delta, stick, rudder(), Input.get_action_strength("run") - Input.get_action_strength("crouch"), Input.is_action_pressed("jump"))
 		elif c["aloft"]:  # Nobody holds the stick.
 			c["pitch"] = move_toward(float(c["pitch"]), -0.6, delta * 0.12)
 			if c["kind"] == "heli":
@@ -183,11 +184,19 @@ func _physics_process(delta: float) -> void:
 				c["node"].rotation.y += delta * 2.0
 				_go(c, c["node"].position + (c["v"] as Vector3) * delta)
 			else:
-				_wing(c, delta, Vector2(0.2, -0.6), true, false)
+				_wing(c, delta, Vector2(0.2, -0.6), 0.0, -1.0, false)
 	if not mine.is_empty():
 		_ride(delta)
 	if not chute.is_empty():
 		_hang(delta)
+
+## The feet: 1 to the right, -1 to the left.
+func rudder() -> float:
+	return Input.get_action_strength("push") - Input.get_action_strength("rudder")
+
+## The slowest speed that still carries it. Flaps make it lower.
+func least(c: Dictionary) -> float:
+	return float(KINDS[c["kind"]]["lift"]) * (1.0 - 0.13 * int(c["flaps"]))
 
 func _blades(c: Dictionary, delta: float) -> void:
 	var s := float(c["spin"])
@@ -209,7 +218,10 @@ func _ride(delta: float) -> void:
 	game.rides._follow_behind(n.rotation.y, delta * 1.3)
 	c["hum"].pitch_scale = (0.8 + float(c["speed"]) * 0.018) if c["kind"] != "jet" else 1.3 + float(c["speed"]) * 0.014
 	var high := n.position.y - ground(n.position)
-	game.hud.meter("%d km/h    Height %d m%s" % [int(absf(float(c["speed"])) * 3.6), int(high), "    Damage %d%%" % int(100.0 - float(c["health"])) if c["health"] < 99.0 else ""], clampf(absf(float(c["speed"])) / float(KINDS[c["kind"]]["top"]), 0.0, 1.0))
+	var more := ""
+	if c["kind"] != "heli":
+		more = "    Power %d%%" % roundi(float(c["throttle"]) * 100.0) + ("    Flaps %d" % int(c["flaps"]) if int(c["flaps"]) > 0 else "") + ("    Air brake" if c["brake"] else "")
+	game.hud.meter("%d km/h    Height %d m%s%s" % [int(absf(float(c["speed"])) * 3.6), int(high), more, "    Damage %d%%" % int(100.0 - float(c["health"])) if c["health"] < 99.0 else ""], clampf(absf(float(c["speed"])) / float(KINDS[c["kind"]]["top"]), 0.0, 1.0))
 	if c["aloft"] and high > 5.0:
 		GameState.practise("flying", delta * 0.08)
 	if float(c["health"]) < 45.0 and Engine.get_physics_frames() % 6 == 0:
@@ -228,21 +240,34 @@ func ground(at: Vector3) -> float:
 	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.2, 0), at - Vector3(0, 500, 0), 1, skip))
 	return float(hit["position"].y) if not hit.is_empty() else 0.0
 
-## `stick`: x leans to the right, y pulls the nose up.
-func _wing(c: Dictionary, delta: float, stick: Vector2, idle: bool, full: bool) -> void:
+## `stick`: x leans to the right, y pulls the nose up. `feet`: the rudder. `more`: 1 pushes the throttle forward, -1 pulls it back; it
+## stays where it is left. `slow`: air brakes up there, wheel brakes on the ground.
+func _wing(c: Dictionary, delta: float, stick: Vector2, feet: float, more: float, slow: bool) -> void:
 	var k: Dictionary = KINDS[c["kind"]]
 	var n: Node3D = c["node"]
 	var v := float(c["speed"])
-	var lift := float(k["lift"])
+	var lift := least(c)
 	var at := n.position
+	var easy := Options.on("easy_flying") or not is_same(c, mine)
+	var flaps := int(c["flaps"])
+	var power := clampf(float(c["throttle"]) + more * delta * 0.55, 0.0, 1.0)
+	c["brake"] = slow
 	if not c["aloft"]:
-		var push := float(k["push"]) if (stick.y < -0.1 or (stick.y > 0.1 and v > lift * 0.7)) and not idle else (-8.0 if idle else (-1.6 if v > 0.0 else 0.0))
-		if stick.y > 0.1 and v < lift * 0.5:
+		if stick.y < -0.1 and not slow:  # On the ground the stick gives power as well, which is all one needs to start.
+			power = move_toward(power, 1.0, delta * 1.6)
+		elif slow or (stick.y > 0.1 and v < lift * 0.7):
+			power = move_toward(power, 0.0, delta * 2.5)
+		elif v < lift * 0.6 and absf(more) < 0.1 and stick.y <= 0.1 and stick.y > -0.1:
+			power = move_toward(power, 0.0, delta * 1.0)
+		var push := power * float(k["push"]) - (1.6 * (1.0 - power) if v > 0.0 else 0.0)
+		if slow:
+			push = -8.0
+		elif stick.y > 0.1 and v < lift * 0.5:
 			push = -8.0 if v > 0.2 else -2.0  # Brakes, then slowly backwards.
 		v = clampf(v + push * delta, -2.5, float(k["top"]) * 0.8)
-		if absf(push) < 2.0 and push < 0.0 and v < 0.0:
+		if v < 0.0 and not (stick.y > 0.1 and not slow):
 			v = 0.0
-		n.rotation.y -= stick.x * delta * clampf(v / 5.0, -1.0, 1.0) * lerpf(0.9, 0.2, clampf(v / lift, 0.0, 1.0))
+		n.rotation.y -= clampf(stick.x + feet, -1.0, 1.0) * delta * clampf(v / 5.0, -1.0, 1.0) * lerpf(0.9, 0.2, clampf(v / lift, 0.0, 1.0))
 		c["bank"] = move_toward(float(c["bank"]), 0.0, delta)
 		c["pitch"] = move_toward(float(c["pitch"]), 0.15 if stick.y > 0.1 and v > lift * 0.9 else 0.0, delta * 0.4)
 		c["speed"] = v
@@ -256,14 +281,30 @@ func _wing(c: Dictionary, delta: float, stick: Vector2, idle: bool, full: bool) 
 			at.y = floor_y
 	else:
 		var pitch := float(c["pitch"])
-		var goal := (lift * 0.9 if idle else float(k["top"] if full else k["cruise"])) - sin(pitch) * float(k["cruise"]) * 0.45
-		v = move_toward(v, goal, delta * float(k["push"]) * 0.7)
-		pitch = move_toward(pitch, clampf(stick.y * float(k["climb"]), -0.6, 0.6) if absf(stick.y) > 0.05 else 0.0, delta * (0.6 if absf(stick.y) > 0.1 else 0.3))
+		if slow and easy:  # Space means slower, whatever the throttle says. High up it lets go before the wings do.
+			power = move_toward(power, 0.0, delta * 0.7)
+			slow = v > lift * 1.2 or at.y - ground(at) < 8.0
+			if not slow:
+				power = maxf(power, 0.2)
+		# What the engine can hold against the air at this throttle. Flaps and air brakes catch the air.
+		var holds := lerpf(lift * 0.72, float(k["top"]), power) * (1.0 - 0.11 * flaps) * (0.72 if slow else 1.0)
+		if slow and easy:
+			holds = maxf(holds, lift * 0.9)
+		var goal := holds - sin(pitch) * float(k["cruise"]) * 0.45
+		var rate := float(k["push"]) * (0.7 if goal > v else 0.42 + 0.16 * flaps + (0.75 if slow else 0.0))
+		v = move_toward(v, goal, delta * rate)
+		if absf(stick.y) > 0.05:
+			pitch = move_toward(pitch, clampf(stick.y * float(k["climb"]), -0.6, 0.6), delta * 0.6)
+		elif easy:
+			pitch = move_toward(pitch, 0.0, delta * 0.3)
 		if v < lift:  # The wings let go and the nose drops.
 			pitch = move_toward(pitch, -0.35, delta * 0.7)
-			say("Too slow! Nose down, power on.")
-		c["bank"] = move_toward(float(c["bank"]), stick.x * float(k["roll"]), delta * (1.2 if absf(stick.x) > 0.1 else 0.8))
-		n.rotation.y -= tan(float(c["bank"])) * float(k["turn"]) / maxf(v, 12.0) * delta
+			say("Too slow! Nose down, more power." if power < 0.9 else "Too slow! Nose down.")
+		elif v < lift * 1.12 and at.y - ground(at) > 12.0:
+			say("Slow. The wings begin to shake.")
+		if absf(stick.x) > 0.05 or easy:
+			c["bank"] = move_toward(float(c["bank"]), stick.x * float(k["roll"]), delta * (1.2 if absf(stick.x) > 0.1 else 0.8))
+		n.rotation.y -= (tan(float(c["bank"])) * float(k["turn"]) / maxf(v, 12.0) + feet * 0.22) * delta
 		var sink := maxf(0.0, lift + 2.0 - v) * 0.8 * clampf((n.position.y - ground(n.position)) / 5.0, 0.35, 1.0)  # Close to the ground the air carries.
 		var fall := sin(pitch) * v - sink
 		at += (Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * cos(pitch) * v + Vector3(0, fall, 0)) * delta
@@ -280,6 +321,8 @@ func _wing(c: Dictionary, delta: float, stick: Vector2, idle: bool, full: bool) 
 			at.y = low
 			c["aloft"] = false
 			c["pitch"] = maxf(pitch, 0.0)
+			if easy:
+				power = 0.0
 			game.sound.play("skid", at, -4.0, 1.4)
 			if fall < -4.0:
 				c["health"] = float(c["health"]) + fall * 4.0
@@ -287,13 +330,15 @@ func _wing(c: Dictionary, delta: float, stick: Vector2, idle: bool, full: bool) 
 			elif is_same(c, mine):
 				GameState.practise("flying", 4.0)
 				say("Down, and in one piece. Alhamdulillah.")
+	c["throttle"] = power
 	_go(c, at)
 	if c["wreck"]:
 		return
 	n.rotation = Vector3(-float(c["pitch"]), n.rotation.y, 0)
-	n.rotate_object_local(Vector3.BACK, float(c["bank"]))
+	var shakes := clampf(1.0 - (v - lift) / (lift * 0.12), 0.0, 1.0) * 0.014 if c["aloft"] else 0.0
+	n.rotate_object_local(Vector3.BACK, float(c["bank"]) + randf_range(-shakes, shakes))
 
-func _hover(c: Dictionary, delta: float, stick: Vector2, lift: float) -> void:
+func _hover(c: Dictionary, delta: float, stick: Vector2, lift: float, side: float) -> void:
 	var k: Dictionary = KINDS["heli"]
 	var n: Node3D = c["node"]
 	var v: Vector3 = c["v"]
@@ -302,6 +347,8 @@ func _hover(c: Dictionary, delta: float, stick: Vector2, lift: float) -> void:
 		lift = minf(lift, 0.0)
 	var head := Vector3(sin(n.rotation.y), 0, cos(n.rotation.y))
 	var want := head * -stick.y * float(k["top"]) * (1.0 if stick.y < 0.0 else 0.35) if c["aloft"] else Vector3.ZERO
+	if c["aloft"]:
+		want -= Vector3(head.z, 0, -head.x) * side * float(k["top"]) * 0.35
 	want.y = lift * (9.0 if lift > 0.0 else 7.0)
 	if want.y < 0.0:  # The air under the blades carries it for the last metres.
 		want.y = maxf(want.y, -1.5 - maxf(0.0, n.position.y - ground(n.position)) * 0.45)
@@ -417,7 +464,7 @@ func crash(c: Dictionary, force: float) -> void:
 	_black(n)
 	GameState.deed("people", "plane_crash", "Crashed a %s" % KINDS[c["kind"]]["name"], -6.0 if inside else -12.0, {"choice": "crashed", "barakah": -4.0})
 	game.city.law.offence("crash", true)
-	game.hud.show_toast("The %s is gone. By morning they will have cleared it away." % KINDS[c["kind"]]["name"], 6.0)
+	game.hud.comment("The %s is gone. By morning they will have cleared it away." % KINDS[c["kind"]]["name"], 6.0)
 
 func _black(n: Node3D) -> void:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
@@ -429,7 +476,7 @@ func morning() -> void:
 		if not c["away"] or is_same(c, mine):
 			continue
 		var n: Node3D = c["node"]
-		c.merge({"wreck": false, "away": false, "health": 100.0, "aloft": false, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "v": Vector3.ZERO}, true)
+		c.merge({"wreck": false, "away": false, "throttle": 0.0, "flaps": 0, "brake": false, "health": 100.0, "aloft": false, "speed": 0.0, "pitch": 0.0, "bank": 0.0, "v": Vector3.ZERO}, true)
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			m.material_overlay = null
 		n.position = c["home"]
@@ -472,7 +519,7 @@ func jump() -> void:
 	create_tween().tween_property(sail, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	chute = {"sail": sail, "v": Vector3(0, -9.0, 0), "yaw": n.rotation.y}
 	game.sound.play("cloth", null, 2.0, 0.7)
-	game.hud.show_toast("The parachute opens. A and D turn, W dives, S floats. Behind you nobody is flying the aircraft.", 6.0)
+	game.hud.comment("The parachute opens. A and D turn, W dives, S floats. Behind you nobody is flying the aircraft.", 6.0)
 
 func _hang(delta: float) -> void:
 	var p: CharacterBody3D = game.player
@@ -509,6 +556,12 @@ func _hang(delta: float) -> void:
 			game.city.body.hurt(8.0, "a hard landing")
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not mine.is_empty() and mine["kind"] != "heli" and event.is_action_pressed("flaps") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		mine["flaps"] = (int(mine["flaps"]) + 1) % 3
+		game.sound.play("tool", null, -8.0, 0.7)
+		game.hud.comment(["Flaps in.", "Flaps half out: it flies slower and lands softer.", "Flaps full out, for landing."][mine["flaps"]], 2.5)
+		return
 	if mine.is_empty() or not event.is_action_pressed("interact") or event.is_echo():
 		return
 	get_viewport().set_input_as_handled()

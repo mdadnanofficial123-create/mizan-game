@@ -147,7 +147,7 @@ func ride_bike() -> void:
 	bike.rotation = Vector3.ZERO
 	player.global_position = bike_spot.global_position
 	player.mount(bike)
-	game.hud.show_toast("WASD to ride, Shift to go faster, E to get off.")
+	game.hud.comment("WASD to ride, Shift to go faster, E to get off.")
 
 func leave_bike() -> void:
 	if mode != "bike":
@@ -189,7 +189,7 @@ func take_bus(id: String) -> void:
 			GameState.city["bus_kindness"] = true
 		if int(to.get("line", 2)) != line:
 			await quick_trip(Streets.stop_place(to), 14.0)
-			game.hud.show_toast("%s. You changed buses once and shared a bench with a man and his melons." % to["name"])
+			game.hud.comment("%s. You changed buses once and shared a bench with a man and his melons." % to["name"])
 			return
 	await game.hud.fade_to(1.0)
 	var bus := {}
@@ -199,7 +199,7 @@ func take_bus(id: String) -> void:
 			break
 	if bus.is_empty():  # No bus of this line on the road: the trip is told instead of shown.
 		await quick_trip(Streets.stop_place(to), 14.0)
-		game.hud.show_toast("%s. You thank the driver." % to["name"])
+		game.hud.comment("%s. You thank the driver." % to["name"])
 		return
 	_stop_at(bus, from, 2.5)
 	_board(bus, "bus")
@@ -214,7 +214,7 @@ func take_bus(id: String) -> void:
 		_stop_at(bus, to, 6.0)
 	bus["dwell"] = maxf(bus["dwell"], 3.0)
 	await _get_out(Streets.stop_place(to))
-	game.hud.show_toast("%s. You thank the driver." % to["name"])
+	game.hud.comment("%s. You thank the driver." % to["name"])
 
 func _stop_at(c: Dictionary, s: Dictionary, wait: float) -> void:
 	traffic.clear_spot(s["a"], s["b"], s["s"], c)
@@ -350,7 +350,7 @@ func _drive() -> void:
 	player.spring_arm.spring_length = 6.5
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
-		game.hud.show_toast("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)
+		game.hud.comment("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)
 
 ## The rider leaves the motorbike without wanting to.
 func thrown_off(push: Vector3) -> void:
@@ -425,7 +425,7 @@ func _physics_process(delta: float) -> void:
 	car_spot.global_position = car.global_position
 	if mode == "bike" and game.world.is_indoors(player.global_position):
 		leave_bike()
-		game.hud.show_toast("The bicycle stays outside.")
+		game.hud.comment("The bicycle stays outside.")
 	if mode != "drive" and seat.is_empty() and game.world.get("edge") and Vector2(player.velocity.x, player.velocity.z).length() > 0.5:
 		game.world.edge.mind(game, player.global_position, Vector3(player.velocity.x, 0, player.velocity.z).normalized(), 3.0)
 	if not seat.is_empty():

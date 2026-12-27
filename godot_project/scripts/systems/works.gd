@@ -59,7 +59,7 @@ func food_bank() -> void:
 			GameState.change_trust("at_food_bank", 5.0)
 			game.city.good_name(1.0)
 			GameState.deed("people", "food_bank", "Packed food for families", 5.0 + score * 2.0, {"barakah": 3.0, "who": ["at_food_bank"]})
-			game.hud.show_toast("Twenty boxes stand by the door. One has a drawing on it. Nobody knows who drew it.", 5.0)
+			game.hud.comment("Twenty boxes stand by the door. One has a drawing on it. Nobody knows who drew it.", 5.0)
 		1:
 			var k: int = await game.sheet.open("What will you give?", "", food.map(func(s: Array) -> Dictionary: return {"text": "%s  x%d" % [game.city.bag.name_of(s[0]), int(s[1])]}))
 			if k < 0:
@@ -70,11 +70,11 @@ func food_bank() -> void:
 			var worth := float(game.city.bag.items[id]["price"]) * many
 			GameState.deed("intention", "gave_food", "Gave food away", clampf(2.0 + worth * 0.4, 2.0, 10.0), {"barakah": clampf(worth * 0.3, 1.0, 5.0)})
 			GameState.change_trust("at_food_bank", 3.0)
-			game.hud.show_toast("She writes nothing down. \"It is known,\" she says, \"where it needs to be known.\"", 5.0)
+			game.hud.comment("She writes nothing down. \"It is known,\" she says, \"where it needs to be known.\"", 5.0)
 		2:
 			for id: String in ["rice", "lentils", "bread", "onion"]:
 				game.city.bag.add(id)
-			game.hud.show_toast("Rice, lentils, bread, an onion. She has turned to the shelves, so that you can go without being looked at.", 6.0)
+			game.hud.comment("Rice, lentils, bread, an onion. She has turned to the shelves, so that you can go without being looked at.", 6.0)
 
 func _can(id: String, days := 1) -> bool:
 	return GameState.day - int(GameState.city.get("works", {}).get(id, -99)) >= days
@@ -95,7 +95,7 @@ func hospital() -> void:
 		game.city.bag.add("apple")
 		GameState.deed("people", "gave_blood", "Gave blood", 9.0, {"barakah": 4.0})
 		game.city.director._later({"days": 2, "from": "City Hospital", "text": "Your blood was used last night. We may not say for whom. She is awake, and has asked for ice cream."})
-		game.hud.show_toast("You press the cotton to your arm. Somewhere in this building it is already being counted on.", 5.0)
+		game.hud.comment("You press the cotton to your arm. Somewhere in this building it is already being counted on.", 5.0)
 	elif i == 1:
 		game.hud.show_toast("\"Hajj Yunus, out there in the sun. His sons live abroad. He says he does not mind.\"", 5.0)
 
@@ -108,7 +108,7 @@ func clinic() -> void:
 		var score: float = await game.hands.play("order", "First aid", GameState.skill("aid"))
 		PrayerClock.advance(1.0)
 		GameState.practise("aid", 6.0 + score * 10.0)
-		game.hud.show_toast("Check, call, press, and keep talking. You bandage a teddy bear beyond recognition.", 5.0)
+		game.hud.comment("Check, call, press, and keep talking. You bandage a teddy bear beyond recognition.", 5.0)
 	elif i == 1:
 		GameState.spend(4)
 		var c: Dictionary = GameState.city
@@ -134,7 +134,7 @@ func visit() -> void:
 	if first:
 		GameState.change_trust("patient", 6.0)
 		GameState.deed("people", "visited_sick", "Visited the sick", 6.0, {"barakah": 3.0, "who": ["patient"]})
-	game.hud.show_toast([["He tells you about a ship, a storm, and a cook who could not swim. The nurse has heard it. She stays to hear it again."], ["He knows it by heart, and lets you read. At one place he corrects you with one finger."], ["\"Ameen,\" he says, before you have finished, and \"ameen\" again after."]][i][0] if i < 3 else "He holds it for a while before he puts it down. \"So that I remember it was real,\" he says.", 6.0)
+	game.hud.comment([["He tells you about a ship, a storm, and a cook who could not swim. The nurse has heard it. She stays to hear it again."], ["He knows it by heart, and lets you read. At one place he corrects you with one finger."], ["\"Ameen,\" he says, before you have finished, and \"ameen\" again after."]][i][0] if i < 3 else "He holds it for a while before he puts it down. \"So that I remember it was real,\" he says.", 6.0)
 
 # --- Trees -------------------------------------------------------------------
 
@@ -152,7 +152,7 @@ func plant() -> void:
 	_grow(t)
 	GameState.practise("growing", 4.0 + score * 4.0)
 	GameState.deed("intention", "planted_tree", "Planted a tree", 6.0, {"barakah": 3.0})
-	game.hud.show_toast("Whoever sits in its shade, and every bird that eats from it, is written for you for as long as it stands.", 6.0)
+	game.hud.comment("Whoever sits in its shade, and every bird that eats from it, is written for you for as long as it stands.", 6.0)
 
 func _grow(t: Array) -> void:
 	var n := Node3D.new()
@@ -173,4 +173,4 @@ func morning() -> void:
 		_grow(t)
 	if trees.size() > 0 and GameState.day % 7 == 0:
 		GameState.barakah = minf(100.0, GameState.barakah + minf(5.0, trees.size()))
-		game.hud.show_toast("Your trees have grown. %s" % ("There is a nest in one of them." if trees.size() > 2 else "Someone has watered them."))
+		game.hud.comment("Your trees have grown. %s" % ("There is a nest in one of them." if trees.size() > 2 else "Someone has watered them."))

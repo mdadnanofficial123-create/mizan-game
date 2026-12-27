@@ -327,7 +327,7 @@ func _ride(t: Dictionary, from: Dictionary, to: Dictionary, paid: bool) -> void:
 		_bring(to, t)
 		PrayerClock.advance(0.02 * stops)
 	await _alight(to)
-	game.hud.show_toast("%s. Mind the gap." % to["name"])
+	game.hud.comment("%s. Mind the gap." % to["name"])
 
 ## Puts a train at a station, as if time had passed.
 func _bring(s: Dictionary, t := {}) -> Dictionary:
@@ -363,7 +363,7 @@ func _take_cab(t: Dictionary) -> void:
 	game.player.spring_arm.spring_length = 0.0
 	game.player.pitch = -0.06
 	t["dwell"] = minf(float(t["dwell"]), 5.0)
-	game.hud.show_toast("W gives power, S brakes. Stop at the marks of each platform. E gets out while the doors are open.", 8.0)
+	game.hud.comment("W gives power, S brakes. Stop at the marks of each platform. E gets out while the doors are open.", 8.0)
 
 func _leave_cab() -> void:
 	cab = false
@@ -401,7 +401,7 @@ func _inspector() -> void:
 	if randf() < 0.45:
 		skip = true
 		game.city.law.offence("no_ticket", true)
-		game.hud.show_toast("\"Tickets, please.\" The whole carriage looks at its shoes. So do you.", 6.0)
+		game.hud.comment("\"Tickets, please.\" The whole carriage looks at its shoes. So do you.", 6.0)
 	else:
 		GameState.deed("people", "no_ticket", "Rode the train without a ticket", -2.0, {"choice": "no_ticket"})
 

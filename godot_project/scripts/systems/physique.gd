@@ -47,7 +47,7 @@ func ate(id: String, food: float) -> void:
 	fat += over * 0.05 + (food * 0.06 if id in SWEET else 0.0)
 	if over > 8.0:
 		full = minf(2.0, full + over / 22.0)
-		game.hud.show_toast("Too much. \"A third for food, a third for drink and a third for breath,\" and you left no room for the breath.", 5.0)
+		game.hud.comment("Too much. \"A third for food, a third for drink and a third for breath,\" and you left no room for the breath.", 5.0)
 	_show()
 
 ## Time that passes, in hours.

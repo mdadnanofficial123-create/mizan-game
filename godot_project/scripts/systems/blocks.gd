@@ -27,7 +27,7 @@ func start() -> void:
 	game.place("office_desk", office["desk"], 1.7, func() -> String: return "Speak to somebody", func() -> void: await game.city.places.visit("office"))
 	game.place("office_window", office["window"], 1.3, func() -> String: return "Look out", func() -> void:
 		game.city.needs.add("stress", -4.0)
-		game.hud.show_toast(["The cars are the size of dates. From up here nobody honks.", "You find your own street by the minaret, and then your own roof.", "A bird goes past below you. It does not look up."].pick_random(), 5.0))
+		game.hud.comment(["The cars are the size of dates. From up here nobody honks.", "You find your own street by the minaret, and then your own roof.", "A bird goes past below you. It does not look up."].pick_random(), 5.0))
 	_place_on_map()
 
 func _prompt() -> String:
@@ -157,7 +157,7 @@ func to_roof() -> void:
 	await _move(roof(f) + Vector3(0, 0.1, 0), 0.0)
 	game.city.needs.add("stress", -3.0)
 	if game.actions.first_today("roof"):
-		game.hud.show_toast("Wind, washing, water tanks, and the whole city talking at once.", 4.0)
+		game.hud.comment("Wind, washing, water tanks, and the whole city talking at once.", 4.0)
 
 func doorman() -> void:
 	var i: int = await game.popup.ask("The doorman", "\"Peace be upon you. Everybody who works here walks past me twice a day. You are the first to stop.\"", ["Ask how long he has stood here", "Ask who is upstairs", "Wish him an easy shift"])

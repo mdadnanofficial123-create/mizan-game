@@ -122,7 +122,7 @@ func take_vehicle() -> void:
 			alarm_at = n.global_position
 			p.set_frozen(false)
 			GameState.deed("people", "car_try", "Tried to break into somebody's car", -5.0, {"choice": "tried"})
-			game.hud.show_toast("The alarm goes off, and every window in the street turns to you.", 4.0)
+			game.hud.comment("The alarm goes off, and every window in the street turns to you.", 4.0)
 			report("car_theft", 0.6)
 			return
 	else:
@@ -303,13 +303,13 @@ func shoplift(id: String) -> void:
 	if randf() < luck:
 		game.city.bag.add(item)
 		game.sound.play("cloth", null, -6.0)
-		game.hud.show_toast("It is in your bag, and nobody has said a word. The door seems a long way off.", 4.5)
+		game.hud.comment("It is in your bag, and nobody has said a word. The door seems a long way off.", 4.5)
 		return
 	GameState.change_trust("shop_" + id, -40.0)
 	var k: int = await game.popup.ask(s["keeper"], "\"Open the bag, please.\" The whole shop has gone quiet.", ["Put it back and say that you are sorry", "Pay double and leave", "Run"])
 	var cost: int = game.city.trade.price(item, id) * 2
 	if k == 1 and GameState.spend(cost):
-		game.hud.show_toast("The coins are counted without a word.")
+		game.hud.comment("The coins are counted without a word.")
 	elif k == 2:
 		game.city.bag.add(item)
 		var keeper: Node3D = game.city.service.keeper()
@@ -318,7 +318,7 @@ func shoplift(id: String) -> void:
 			game.city.pursuit.begin(keeper, item, maxi(1, game.city.trade.price(item, id)), id)
 		else:
 			game.city.law.offence("theft", true)
-		game.hud.show_toast("\"Thief!\" You are out of the door before the bell stops ringing.", 4.0)
+		game.hud.comment("\"Thief!\" You are out of the door before the bell stops ringing.", 4.0)
 	else:
 		GameState.change_trust("shop_" + id, 12.0)
 		game.city.needs.add("stress", 12.0)

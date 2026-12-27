@@ -219,7 +219,7 @@ func lead(id: String, title: String, text: String) -> void:
 			l["text"] = text
 			return
 	GameState.city["leads"].append({"id": id, "title": title, "text": text})
-	game.hud.show_toast("Written in your notebook: " + title)
+	game.hud.comment("Written in your notebook: " + title)
 
 func close_lead(id: String) -> void:
 	GameState.city["leads"] = GameState.city["leads"].filter(func(l: Dictionary) -> bool: return l["id"] != id)
@@ -260,7 +260,7 @@ func make_right(key: String, who: String) -> bool:
 	return true
 
 func photographed() -> void:
-	game.hud.show_toast("Saved to your photos.")
+	game.hud.comment("Saved to your photos.")
 
 ## Lines for the goal list.
 func goals_list() -> Array:

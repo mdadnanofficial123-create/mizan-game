@@ -374,7 +374,7 @@ func _put_out() -> void:
 		known[c]["burning"] = 0.0
 		c.state["engine"] = minf(float(c.state["engine"]), 20.0)
 		GameState.practise("aid", 3.0)
-		game.hud.show_toast("White foam, a hiss, and it is over. The engine is not what it was.", 5.0)
+		game.hud.comment("White foam, a hiss, and it is over. The engine is not what it was.", 5.0)
 
 ## A great fire at one place, for what is not a car.
 func blast(at: Vector3, reach: float, inside := false) -> void:

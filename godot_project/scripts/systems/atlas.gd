@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	if m.size() == 2 and Vector2(here.x - float(m[0]), here.z - float(m[1])).length() < (13.0 if game.rides.mode == "drive" else 6.0):
 		set_mark(null)
 		game.sound.play("note", null, -6.0)
-		game.hud.show_toast("You are where you wanted to be.")
+		game.hud.comment("You are where you wanted to be.")
 
 ## `called` names the place. Without it the nearest place you know within a few steps gives its door and its name.
 func set_mark(at: Variant, called := "") -> void:

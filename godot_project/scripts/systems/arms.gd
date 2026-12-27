@@ -58,7 +58,7 @@ func take_up(id: String) -> void:
 	put_away()
 	hand = id
 	game.sound.play("cloth", null, -4.0)
-	game.hud.show_toast("%s in your hand. Left mouse swings it, B puts it away." % game.city.bag.name_of(id), 4.0)
+	game.hud.comment("%s in your hand. Left mouse swings it, B puts it away." % game.city.bag.name_of(id), 4.0)
 
 func put_away() -> void:
 	hand = ""
@@ -139,7 +139,7 @@ func used(at: Vector3) -> void:
 	if what == "bottle":
 		game.city.wreck._glass(at, 5.0)
 	game.sound.play("thud", at, 2.0, 1.4)
-	game.hud.show_toast("The %s breaks." % game.city.bag.name_of(what).to_lower(), 2.5)
+	game.hud.comment("The %s breaks." % game.city.bag.name_of(what).to_lower(), 2.5)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not GameState.explore or not event.is_action_pressed("weapon") or event.is_echo() or game.busy or game.player.frozen:

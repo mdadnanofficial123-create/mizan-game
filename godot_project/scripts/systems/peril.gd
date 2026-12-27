@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	if game.rides.mode == "bike" and p.swimming:
 		game.rides.leave_bike()
 		game.rides.bike.global_position.y = float(game.world.water_at(p.global_position).get("bed", 0.0)) + 0.1
-		game.hud.show_toast("The bicycle goes to the bottom without you. It will be back at the door in the morning.", 5.0)
+		game.hud.comment("The bicycle goes to the bottom without you. It will be back at the door in the morning.", 5.0)
 	if game.rides.mode == "drive" and c.flood > 0.0:
 		if c.open_air():
 			if c.flood > 0.22:
@@ -89,7 +89,7 @@ func _into_water(c: CharacterBody3D) -> void:
 	var side: Vector3 = c.global_position + c.basis.x * 1.4
 	game.rides.release(Vector3(side.x, c.surface - 0.7 * p.tall, side.z))
 	game.sound.play("splash")
-	game.hud.show_toast("The %s sinks under you. A tow truck may still get it out." % str(c.spec.get("name", "motorbike")).to_lower(), 5.0)
+	game.hud.comment("The %s sinks under you. A tow truck may still get it out." % str(c.spec.get("name", "motorbike")).to_lower(), 5.0)
 
 ## Now and then, in a quiet moment, the day is written down.
 func _keep(delta: float) -> void:

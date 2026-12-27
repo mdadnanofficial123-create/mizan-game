@@ -13,18 +13,19 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 > Once the bigger world main issue is solved, let's pause it for a second and start another subtask serially in the order of quick and fastest wins
 
 1. Built, 27 December: driving feel: slowing down without the accelerator, brake marks, exhaust smoke (physics, point 6)
-2. Plane controls and slowing down in the air (physics, point 6)
-3. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
-4. Health and stamina only, and running that obeys the bar (same section, point 4)
-5. Diagonal walking (movement, points 1 and 2)
+2. Built, 27 December: plane controls and slowing down in the air (physics, point 6). Not built: landing gear that folds and flaps one can see, both need parts in Blender
+   Built with it: no key hints and no small comments on the screen
+3. Smoke and fire made in Blender
+4. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
+5. Health and stamina only, and running that obeys the bar (same section, point 4). Look at diagonal running here too: if it is only a turning fault in the code, mend it now
 6. A cleaner screen and better looking talks (same section as 3, point 5)
 7. Grass and plants under wheels and feet (physics, point 4)
 8. Realistic road cracks
-9. Smoke and fire made in Blender
-10. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
-11. Ragdoll
+9. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
+10. Ragdoll
+11. Diagonal running and the other recorded movements (movement, all points)
 12. Real police with own vehicles, officers and uniforms, chases and arrests
-13. The rest of what is described below: animals, cargo ship and other big structures, doors, remaining recorded movements, other physics
+13. The rest of what is described below: animals, cargo ship and other big structures, doors, other physics
 
 Older wishes of the user, not placed yet; the user may move any of them up:
 
@@ -67,9 +68,19 @@ Seen in the code: `encounter_popup.gd` pauses the whole game for every question,
    - Old saves are carried over. Fasting in Ramadan must still mean something.
 5. The screen and the talks drawn anew: less on it, only what matters now, one clean style. Show the user a picture of the design before it is built everywhere.
 
+   > Also on the hud type remove the top right instruction for phone journal and bag, we will just have one control mapping setting in the map and people can learn from them no need of that instruction. Same for the bottom right set of instructions. Also right now each thing that happens gets a subtitle like 'you fell badly but nothing broken, alhamdulillah.' These type of small instructions for each small things are not needed
+
+   - Built, 27 December: gone are the key hints at the top right (phone, bag, journal) and the row of keys at the bottom right. The page Keys in the settings is enough ("there is a key mapping for controls that setting should be enough for instructions and we don't need them on our main screen, it has nothing to do  with our game map").
+   - Built, 27 December: gone are 90 small comments (`hud.comment`; they can be switched on in the settings). About 150 other lines stay (`hud.show_toast`). Text only for what one needs: people speaking, goals, real warnings, prices and results one cannot see.
+
+
 ## Movement and recorded motion (session "Prepare recorded motion", branch `claude/recorded-motion-265847`)
 
 > Mocap is not working at all, complex movements like diagonal walk by pressing both movement buttons together makes the walk very bad, Other animation is also not at all close to realistic animation.
+
+> I think walking diagonal moment should change to running diagonal moment, because walking is ok, second thing I think that might take time as it involves mocap animation (not sure though) if that is the case maybe we can send it to later step, upto you
+
+(The user, later on 27 December. Walking is fine as it is; **running diagonally** is what looks bad.)
 
 So the nine clips now in the game do not count as done, although their tests pass. Seen in the code, not yet proved as the cause:
 

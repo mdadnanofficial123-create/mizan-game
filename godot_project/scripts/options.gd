@@ -10,11 +10,13 @@ const FLAGS := {
 	"shake": ["picture", "The view shakes", "After a blow or a crash", true],
 	"voices": ["voice", "People speak", "With the voices of this computer. Qur'an and prayers are never spoken by it", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
+	"easy_flying": ["mouse", "Easy flying", "The aeroplane levels itself when you let go. Off: it stays as you leave it, and you fly every bit of it", true],
 	"deaths": ["content", "People can die", "Off: people who are badly hurt still live", true],
 	"mortal": ["content", "You can die", "Off: you faint and wake up in the hospital, whatever happens", true],
 	"run_over": ["content", "Vehicles hit people", "Off: everybody jumps clear in time", true],
 	"fights": ["content", "You can hit and grab people", "Off: your hand stops before it lands. Others can still start trouble", true],
 	"animals": ["content", "Animals can be hurt", "Off: cats always get away from your wheels", true],
+	"remarks": ["view", "Small remarks", "A line of text for little things that happen. Speech, goals and warnings are always shown", false],
 	"blood": ["view", "Blood", "Off: only bruises are shown", true]}
 const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "voice": ["voice", "Voices of people", 0.0, 1.0, 0.8], "fov": ["picture", "Width of the view", 55.0, 95.0, 75.0]}
 

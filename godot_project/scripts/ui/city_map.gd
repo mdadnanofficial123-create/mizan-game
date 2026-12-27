@@ -103,7 +103,13 @@ func _keep() -> void:
 	centre = centre.clamp(Vector2(-3000, -2500), Vector2(2500, 2500))
 
 func _input(event: InputEvent) -> void:
-	if not visible or world == null or not world.wide:
+	if not visible or world == null:
+		return
+	if event.is_action_pressed("ui_cancel"):  # Closes the map, and nothing else hears it.
+		get_viewport().set_input_as_handled()
+		hide()
+		return
+	if not world.wide:
 		return
 	if event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
@@ -310,7 +316,7 @@ func _streets(art: RefCounted, k: float, o: Vector2) -> void:
 ## What one can do here, where the way leads, and how long 100 m are.
 func _foot(k: float) -> void:
 	var font := get_theme_default_font()
-	var text := "North is up, towards the qibla    B is a bus stop    " + ("Wheel: closer    Drag: move    Click: set your mark    " if world.wide else "") + "M closes"
+	var text := "North is up, towards the qibla    B is a bus stop    " + ("Wheel: closer    Drag: move    Click: set your mark    " if world.wide else "") + "M or Esc closes"
 	var box := paper() if world.wide else paper().grow_side(SIDE_BOTTOM, 34.0)
 	Style.pane(over, Rect2(box.position.x + 10, box.end.y - 32, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20, 24), 0.8, 8, Style.INK)
 	over.draw_string(font, Vector2(box.position.x + 20, box.end.y - 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.SOFT)

@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 			warned[s[0]] = PrayerClock.hour
 			var line: String = {"Tired": "Your eyes are heavy. Sit for a while, drink tea, or sleep.", "Thirsty": "Your mouth is dry. Find some water.", "Hungry": "Your stomach reminds you that you have not eaten.", "On edge": "Your shoulders are tight. A prayer, a walk in the park or a good talk would help.", "Too full": "", "Heavy bag": "The bag cuts into your shoulder. You cannot run with this much.", "Soaked": "You are getting soaked. An umbrella would have been wise."}[s[0]]
 			if line != "":
-				game.hud.show_toast(line)
+				game.hud.comment(line)
 	if float(c["energy"]) <= 0.0 and not game.busy and p.is_on_floor() and game.rides.mode == "":
 		game._guard(_collapse)
 

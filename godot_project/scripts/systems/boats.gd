@@ -102,7 +102,7 @@ func _board(b: Dictionary) -> void:
 	p.pitch = -0.3
 	Postures.take(p.model, Postures.on_seat("tiller", 0.36, p.tall), 0.4)
 	game.sound.play("engine_start", null, -6.0, 1.4)
-	game.hud.show_toast("W and S for the motor, A and D to steer. E steps off near the bank, or into the water.", 6.0)
+	game.hud.comment("W and S for the motor, A and D to steer. E steps off near the bank, or into the water.", 6.0)
 
 ## Out of the boat at once, for whoever faints or is taken away.
 func let_go() -> void:

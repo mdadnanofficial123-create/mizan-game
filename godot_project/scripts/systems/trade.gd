@@ -109,7 +109,7 @@ func wrong_change(id: String, spent: int) -> void:
 			2:
 				GameState.spend(extra)
 				GameState.deed("people", "wrong_change", "Gave away money that belonged to the shop", -1.0, {"choice": "given_away", "harmed": "shop_" + id, "who": ["shop_" + id]})
-				game.hud.show_toast("A good box, with money that was not yours to give.")
+				game.hud.comment("A good box, with money that was not yours to give.")
 	else:
 		var pick: int = await game.popup.ask("In your hand", "Outside the door you count the change. You are %d coins short." % extra, ["Go back and ask politely", "Let it go", "Go back and shout about it"])
 		match pick:
@@ -123,7 +123,7 @@ func wrong_change(id: String, spent: int) -> void:
 				GameState.change_trust("shop_" + id, -12.0)
 				game.city.needs.add("stress", 8.0)
 				GameState.deed("self", "short_change", "Shamed someone over a mistake", -3.0, {"choice": "shouted", "who": ["shop_" + id]})
-				game.hud.show_toast("You get your coins. Everyone in the shop looks at the floor.")
+				game.hud.comment("You get your coins. Everyone in the shop looks at the floor.")
 
 func _sell(id: String) -> void:
 	var s: Dictionary = shops[id]
@@ -160,7 +160,7 @@ func _haggle(id: String) -> void:
 			game.hud.show_toast("\"For you, a little less. Do not tell my wife.\"")
 		1:
 			deal[id] = 0.15 + 0.02 * skill if luck > 0.6 else 0.0
-			game.hud.show_toast("\"Come back, come back. Fine.\"" if luck > 0.6 else "He lets you walk. You turn around after ten steps, and the price is what it was.")
+			game.hud.comment("\"Come back, come back. Fine.\"" if luck > 0.6 else "He lets you walk. You turn around after ten steps, and the price is what it was.")
 		2:
 			deal[id] = 0.14
 			GameState.deed("people", "haggle_lie", "Lied to lower a price", -3.0, {"choice": "lied", "barakah": -2.0, "who": ["shop_" + id]})

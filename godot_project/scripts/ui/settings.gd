@@ -249,6 +249,9 @@ func _keys() -> void:
 		_framed(b)
 		row.add_child(b)
 		key_buttons[id] = b
+	_heading("In and on things")
+	for way: Array in Controls.WAYS:
+		_row(way[0], Controls.words(way[1]))
 	body.add_child(_button("Back to the usual keys", func() -> void:
 		Controls.reset()
 		_name_keys()))

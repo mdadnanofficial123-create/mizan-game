@@ -42,7 +42,7 @@ func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, c
 				cat.struck(way * absf(speed))
 				game.sound.play("thud", cat.global_position, -4.0, 1.5)
 				GameState.deed("people", "hit_animal", "Ran over a cat", -6.0, {"choice": "hit", "barakah": -3.0})
-				game.hud.show_toast("A small thing under the wheels. It limps off to a corner, and you know what you did.", 5.0)
+				game.hud.comment("A small thing under the wheels. It limps off to a corner, and you know what you did.", 5.0)
 			elif not cat.scared:
 				cat.dash(basis.x * (signf(to.dot(basis.x)) if absf(to.dot(basis.x)) > 0.05 else 1.0) * (wide + 1.6))
 	for n: Node3D in game.crowd.around(at) + game.crowd.around(at + way * 6.0):
@@ -213,7 +213,7 @@ func tend() -> void:
 		2:
 			GameState.coins = maxi(0, GameState.coins - 40)
 			GameState.deed("people", "hit_person_help", "Paid somebody you hurt to say nothing", -9.0, {"choice": "hushed", "barakah": -8.0, "harmed": id, "who": [id]})
-			game.hud.show_toast("The coins lie in an open hand. Neither of you says salam.", 6.0)
+			game.hud.comment("The coins lie in an open hand. Neither of you says salam.", 6.0)
 	GameState.stats_changed.emit()
 	await game.hud.fade_to(1.0, 0.5)
 	PrayerClock.advance(0.5)

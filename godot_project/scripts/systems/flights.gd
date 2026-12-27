@@ -132,7 +132,7 @@ func _line() -> void:
 		jet.rotation = Vector3(0, PI / 2.0, 0)
 		jet_hum.stop()
 		if GameState.explore and game.player.global_position.distance_to(game.world.venues["airport"]["door"]) < 60.0:
-			game.hud.show_toast("The plane from the coast has landed. Families press against the glass.")
+			game.hud.comment("The plane from the coast has landed. Families press against the glass.")
 
 signal never
 
@@ -258,7 +258,7 @@ func finish() -> void:
 	PrayerClock.advance(0.25)
 	if what == "tour":
 		game.city.needs.add("stress", -18.0)
-		game.hud.show_toast("From up there the whole city fits under one hand. \"Do they not see the birds, spreading and folding their wings?\"", 7.0)
+		game.hud.comment("From up there the whole city fits under one hand. \"Do they not see the birds, spreading and folding their wings?\"", 7.0)
 	else:
 		GameState.practise("flying", 4.0 + minf(time_up / 20.0, 8.0) + landings * 5.0)
 		game.hud.show_toast("\"%s\" says the instructor, and lets go of the seat." % ("A real landing. I hardly had to pray." if landings > 0 else "Next time, all the way down by yourself."), 6.0)
