@@ -9,6 +9,7 @@ All jobs share one queue (`mizan_run.sh`), which keeps memory free.
 | `bots.sh` | All bots on a copy (`ONLY="a b"` for some) |
 | `ship2.sh <commit> [nospeed or nopush]` | The full test of what stands in `final-set`, then the push to GitHub and into the user's own copy |
 | `quick.sh <commit> <bots>` | Small changes, up to 120 lines |
+| `mizan_run.sh light\|alone <command>` | The queue: two places, of these one for a run with a window; `alone` keeps all others out |
 | `ab.sh <folder> <folder>` | Speed of two versions, through `mizan_run.sh alone` |
 | `bl.sh <name>` | A Blender script of `tools/blender` that writes to `gear` |
 
