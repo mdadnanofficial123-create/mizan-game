@@ -10,12 +10,22 @@ const ROSE := Color("f0685f")
 
 static var _theme: Theme
 static var _panes := {}
+static var _plain := {}
 static var _solid: StyleBoxFlat
 
 static func serif() -> SystemFont:
 	var f := SystemFont.new()
 	f.font_names = PackedStringArray(["Georgia", "Noto Serif", "serif"])
 	return f
+
+## The letters of the whole screen: clear and a little narrow. `weight` 300 is light, 700 is bold.
+static func plain(weight := 400) -> SystemFont:
+	if not _plain.has(weight):
+		var f := SystemFont.new()
+		f.font_names = PackedStringArray(["Bahnschrift", "Segoe UI", "Noto Sans", "sans-serif"])
+		f.font_weight = weight
+		_plain[weight] = f
+	return _plain[weight]
 
 static func panel(alpha := 0.86, pad := 16, color := INK) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -28,6 +38,7 @@ static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
+	t.default_font = plain()
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", CREAM)
 	t.set_stylebox("panel", "PanelContainer", panel())

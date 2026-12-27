@@ -1,6 +1,7 @@
 {
  "family": {
   "name": "Family car",
+  "badge": "Rihla Darna",
   "model": "car",
   "price": 900,
   "top": 16,
@@ -16,6 +17,7 @@
  },
  "hatch": {
   "name": "Small hatchback",
+  "badge": "Qamar Luma",
   "model": "car",
   "price": 700,
   "top": 17,
@@ -31,6 +33,7 @@
  },
  "sedan": {
   "name": "Long saloon",
+  "badge": "Rihla Sarmad",
   "model": "car",
   "price": 1900,
   "top": 21,
@@ -46,6 +49,7 @@
  },
  "van": {
   "name": "Delivery van",
+  "badge": "Hamil Cargo 3",
   "model": "van",
   "price": 1500,
   "top": 15,
@@ -61,6 +65,7 @@
  },
  "pickup": {
   "name": "Farm pickup",
+  "badge": "Badawi Sahra",
   "model": "pickup",
   "price": 1300,
   "top": 16,
@@ -76,6 +81,7 @@
  },
  "motorbike": {
   "name": "Motorbike",
+  "badge": "Barq 400",
   "model": "motorbike",
   "price": 450,
   "top": 22,
@@ -91,6 +97,7 @@
  },
  "scooter": {
   "name": "Scooter",
+  "badge": "Nahla 125",
   "model": "scooter",
   "open": true,
   "price": 260,
@@ -107,6 +114,7 @@
  },
  "quad": {
   "name": "Quad bike",
+  "badge": "Kathib Dune",
   "model": "quad",
   "open": true,
   "price": 620,
@@ -123,6 +131,7 @@
  },
  "tuktuk": {
   "name": "Three-wheeler",
+  "badge": "Zahra Trio",
   "model": "tuktuk",
   "price": 520,
   "top": 13,
@@ -138,6 +147,7 @@
  },
  "truck": {
   "name": "Box truck",
+  "badge": "Hamil Jabal",
   "model": "truck",
   "price": 2600,
   "top": 14,
@@ -153,6 +163,7 @@
  },
  "sport": {
   "name": "Sports car",
+  "badge": "Barq Shihab GT",
   "model": "sport",
   "price": 4200,
   "top": 30,
@@ -168,6 +179,7 @@
  },
  "bus": {
   "name": "City bus",
+  "badge": "Noor Citybus",
   "model": "bus",
   "price": 5200,
   "top": 15,

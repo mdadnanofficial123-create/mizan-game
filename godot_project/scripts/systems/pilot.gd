@@ -9,9 +9,9 @@ const Soundscape := preload("res://scripts/soundscape.gd")
 
 ## lift: speed that carries the wings. push: metres a second faster every second. body: boxes that hit things.
 const KINDS := {
-	"small": {"name": "small aeroplane", "lift": 20.0, "cruise": 36.0, "top": 50.0, "push": 6.5, "climb": 0.45, "roll": 0.8, "turn": 9.8, "zoom": 11.0, "eye": 1.6, "door": 1.7, "rent": 25, "skill": 1, "body": [Vector3(1.2, 1.5, 6.0), Vector3(10.2, 0.4, 1.4)], "mid": [1.3, 2.2]},
-	"jet": {"name": "passenger plane", "lift": 38.0, "cruise": 78.0, "top": 105.0, "push": 7.0, "climb": 0.32, "roll": 0.55, "turn": 14.0, "zoom": 30.0, "eye": 3.6, "door": 3.2, "rent": 0, "skill": 0, "body": [Vector3(2.8, 2.8, 22.0), Vector3(24.0, 0.6, 4.0)], "mid": [2.7, 2.2]},
-	"heli": {"name": "helicopter", "lift": 0.0, "cruise": 38.0, "top": 38.0, "push": 9.0, "climb": 0.0, "roll": 0.35, "turn": 0.0, "zoom": 11.0, "eye": 1.7, "door": 1.7, "rent": 40, "skill": 2, "body": [Vector3(1.6, 1.9, 7.4), Vector3(4.6, 0.3, 4.6)], "mid": [1.35, 2.95]}}
+	"small": {"name": "small aeroplane", "badge": "Hudhud 172", "lift": 20.0, "cruise": 36.0, "top": 50.0, "push": 6.5, "climb": 0.45, "roll": 0.8, "turn": 9.8, "zoom": 11.0, "eye": 1.6, "door": 1.7, "rent": 25, "skill": 1, "body": [Vector3(1.2, 1.5, 6.0), Vector3(10.2, 0.4, 1.4)], "mid": [1.3, 2.2]},
+	"jet": {"name": "passenger plane", "badge": "Rukh 320", "lift": 38.0, "cruise": 78.0, "top": 105.0, "push": 7.0, "climb": 0.32, "roll": 0.55, "turn": 14.0, "zoom": 30.0, "eye": 3.6, "door": 3.2, "rent": 0, "skill": 0, "body": [Vector3(2.8, 2.8, 22.0), Vector3(24.0, 0.6, 4.0)], "mid": [2.7, 2.2]},
+	"heli": {"name": "helicopter", "badge": "Yasub H2", "lift": 0.0, "cruise": 38.0, "top": 38.0, "push": 9.0, "climb": 0.0, "roll": 0.35, "turn": 0.0, "zoom": 11.0, "eye": 1.7, "door": 1.7, "rent": 40, "skill": 2, "body": [Vector3(1.6, 1.9, 7.4), Vector3(4.6, 0.3, 4.6)], "mid": [1.35, 2.95]}}
 const ROOM := 1000.0  # Farther out than this, the tower calls you back.
 
 var game: Node3D
@@ -129,6 +129,7 @@ func take_off(c: Dictionary) -> void:
 	if c["kind"] == "jet":
 		game.city.flights.taken = true
 	game.rides.mode = "pilot"
+	game.hud.show_place(k["badge"], str(k["name"]).capitalize())
 	p.set_frozen(true)
 	p.model.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)

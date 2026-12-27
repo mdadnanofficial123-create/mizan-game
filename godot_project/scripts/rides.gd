@@ -146,6 +146,7 @@ func ride_bike() -> void:
 	if mode != "" or game.busy:
 		return
 	mode = "bike"
+	game.hud.show_place("Nasim Classic", "Bicycle")
 	bike_shape.disabled = true
 	bike.reparent(player.model, false)
 	bike.position = Vector3.ZERO
@@ -477,7 +478,8 @@ func _drive() -> void:
 	player.spring_arm.add_excluded_object(car.get_rid())
 	player.yaw = car.rotation.y + PI
 	player.pitch = -0.3
-	player.spring_arm.spring_length = 6.5
+	player.spring_arm.spring_length = float(car.spec["half"]) + 3.4
+	game.hud.show_place(str(car.spec["badge"]), str(car.spec["name"]))
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
 		game.hud.comment("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)
@@ -577,7 +579,7 @@ func _physics_process(delta: float) -> void:
 		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)
 		if player.model.visible:
 			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
-		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, 5.8 + absf(car.speed) * 0.12, minf(1.0, delta * 2.0))
+		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, float(car.spec["half"]) + 2.8 + absf(car.speed) * 0.09, minf(1.0, delta * 2.0))
 		if absf(car.speed) > 1.0 and not is_instance_valid(car.tumbling):
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():

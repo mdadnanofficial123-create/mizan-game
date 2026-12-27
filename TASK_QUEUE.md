@@ -12,6 +12,8 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 A. Done: speed and fuel in a ring, slimmer bars, a clearer minimap with the road ahead, markers that come in at the rim at any speed, and a new map with legend, keys, scale and compass.
 A2. Done: rectangular minimap, one look for clock, prayer marks, tasks, purse, buttons, sheets and meters. User, 27 December: NO box behind subtitles, messages and prompts, only plain text with an edge.
+A3. Done (user, 27 December): coins with a coin and counting number, Deen and Barakah only when they change or with Tab, missions only when they change or with Tab (Tab shows all for 9 seconds), small adhan text, names of new places and of the vehicle you enter bottom right, invented vehicle names (`badge` in `vehicles.json`), Bahnschrift as font, camera nearer and with a ball round it so it keeps off walls.
+    Rule from the user: "Keep the focus on the game depth more." So after this no more HUD work unless asked: E, F, then breakable parts and the deeper systems.
 B. Stutters: door and bumper models are now read ahead, and no plant picture is sent while on a road. See the speed test for what is left.
 C. Done: tyres hold better in the wet (asphalt 0.79 to 0.90, paving 0.76 to 0.87, grass 0.52 to 0.62). To be judged by the user.
 D. Done: a blast tears off doors, bonnet, boot, bumpers and two wheels, for your own and for other vehicles.

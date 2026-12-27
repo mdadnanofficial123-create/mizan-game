@@ -58,7 +58,7 @@ var frozen := false
 var action_time := 0.0
 var focus: Node
 var focus_prompt := ""
-var zoom := 3.5
+var zoom := 2.9
 var indoors := false
 var kind := "child"
 var ride: Node3D  # The bicycle, while riding.
@@ -76,6 +76,11 @@ func _ready() -> void:
 	add_to_group("player")
 	Controls.add()
 	spring_arm.add_excluded_object(get_rid())
+	# A ball instead of a thin ray: it stays clear of ledges, frames and corners, so the view does not end up inside them.
+	var ball := SphereShape3D.new()
+	ball.radius = 0.2
+	spring_arm.shape = ball
+	spring_arm.margin = 0.05
 	_use_model(Look.person(kind, {}), PI)
 
 ## Gives the player the body and clothes of the current life stage.

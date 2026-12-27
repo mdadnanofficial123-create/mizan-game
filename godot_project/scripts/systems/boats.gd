@@ -93,6 +93,7 @@ func _board(b: Dictionary) -> void:
 	mine = b
 	speed = 0.0
 	game.rides.mode = "boat"
+	game.hud.show_place("Mawj 5", "Boat")
 	p._leave_water()
 	p.set_frozen(true)
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)

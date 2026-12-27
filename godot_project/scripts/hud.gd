@@ -56,8 +56,18 @@ var meter_text: Label
 var meter_big: Label
 var meter_ring: Control
 var ring_speed := 0.0
-var news := 8.0  # Seconds that name, coins, Deen and Barakah still show. They come when something changes, and with Tab.
-var last_stats := ""
+var rows := {}
+var show_for := {"coins": 8.0, "deen": 8.0, "barakah": 8.0}
+var gain: Label
+var coins_shown := 0.0
+var tasks_for := 8.0
+var tasks_were := ""
+var all_for := 0.0
+var place_box: VBoxContainer
+var place_small: Label
+var place_big: Label
+var place_tween: Tween
+var stats_were := {}
 var meter_bar: ProgressBar
 
 func _ready() -> void:
@@ -76,6 +86,7 @@ func _ready() -> void:
 	tasks = _column(Control.PRESET_TOP_RIGHT, Vector2(-20, 18), 255)
 	tasks.add_theme_constant_override("separation", 6)
 	_build_bottom()
+	_build_place()
 	city = CityMap.new()
 	add_child(city)
 	_build_fade()
@@ -103,21 +114,31 @@ func _text(text: String, size: int, color := Style.CREAM, wrap := false) -> Labe
 	Style.outline(l)
 	return l
 
+## Name, coins, Deen and Barakah. Each row comes by itself when it changes, and all of them with Tab.
 func _build_stats() -> void:
-	stats = _column(Control.PRESET_TOP_LEFT, Vector2(27, 22), 190)
-	Style.card(stats)
-	stats.add_theme_constant_override("separation", 4)
-	var top := HBoxContainer.new()
-	who = _text("", 15)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(who)
-	purse = _text("", 13, Style.BRASS)
-	top.add_child(purse)
-	stats.add_child(top)
+	stats = _column(Control.PRESET_TOP_LEFT, Vector2(24, 18), 190)
+	stats.add_theme_constant_override("separation", 6)
+	who = _text("", 14, Style.SOFT)
+	stats.add_child(who)
+	var money := HBoxContainer.new()
+	money.add_theme_constant_override("separation", 8)
+	var coin := Control.new()
+	coin.custom_minimum_size = Vector2(26, 26)
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin.draw.connect(_draw_coin.bind(coin))
+	money.add_child(coin)
+	purse = _text("", 27)
+	purse.add_theme_font_override("font", Style.plain(600))
+	money.add_child(purse)
+	gain = _text("", 16)
+	gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	money.add_child(gain)
+	stats.add_child(money)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 1)
-	deen_text = _text("", 11, Style.SOFT)
-	deen_text.custom_minimum_size.x = 62
+	deen_text = _text("", 13)
+	deen_text.custom_minimum_size.x = 68
 	row.add_child(deen_text)
 	deen_low = Style.bar(Style.ROSE)
 	deen_low.fill_mode = ProgressBar.FILL_END_TO_BEGIN
@@ -129,8 +150,8 @@ func _build_stats() -> void:
 	stats.add_child(row)
 	var second := HBoxContainer.new()
 	second.add_theme_constant_override("separation", 1)
-	var name_tag := _text("Barakah", 11, Style.SOFT)
-	name_tag.custom_minimum_size.x = 62
+	var name_tag := _text("Barakah", 13)
+	name_tag.custom_minimum_size.x = 68
 	second.add_child(name_tag)
 	barakah = Style.bar(Style.BRASS)
 	barakah.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -140,6 +161,30 @@ func _build_stats() -> void:
 	signs = HBoxContainer.new()
 	signs.add_theme_constant_override("separation", 5)
 	stats.add_child(signs)
+	rows = {"coins": money, "deen": row, "barakah": second}
+
+## A gold coin with an eight-pointed star.
+func _draw_coin(on: Control) -> void:
+	var c := Vector2(13, 13)
+	on.draw_circle(c + Vector2(0, 1.5), 12.0, Color(0, 0, 0, 0.35), true, -1.0, true)
+	on.draw_circle(c, 11.5, Color("b97f22"), true, -1.0, true)
+	on.draw_circle(c, 10.0, Color("f3c65a"), true, -1.0, true)
+	on.draw_arc(c, 8.2, 0, TAU, 32, Color("c98f2c"), 1.0, true)
+	for turn: float in [0.0, PI / 4.0]:
+		var four := PackedVector2Array()
+		for i in 4:
+			four.append(c + Vector2.from_angle(turn + i * PI / 2.0) * 6.0)
+		on.draw_colored_polygon(four, Color("a86f1a"))
+	on.draw_circle(c, 2.2, Color("f3c65a"), true, -1.0, true)
+
+static func grouped(n: int) -> String:
+	var t := str(absi(n))
+	var i := t.length() - 3
+	while i > 0:
+		t = t.insert(i, ",")
+		i -= 3
+	return ("-" if n < 0 else "") + t
+
 
 func _build_map() -> void:
 	corner = _column(Control.PRESET_BOTTOM_LEFT, Vector2(16, -14), 0)
@@ -202,7 +247,8 @@ func _build_bottom() -> void:
 	meter_box = VBoxContainer.new()
 	meter_box.add_theme_constant_override("separation", 1)
 	meter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meter_big = _text("", 40)
+	meter_big = _text("", 42)
+	meter_big.add_theme_font_override("font", Style.plain(600))
 	meter_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	meter_box.add_child(meter_big)
 	meter_text = _text("", 12, Style.SOFT)
@@ -221,6 +267,7 @@ func _build_bottom() -> void:
 	meter_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	meter_ring.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	meter_ring.draw.connect(_draw_ring)
+	meter_ring.hide()
 	add_child(meter_ring)
 	move_child(meter_ring, meter_box.get_index())
 	meter_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -265,6 +312,34 @@ func _build_bottom() -> void:
 	for l: Label in [prompt_label, banner_ar, banner_tr, banner_en, toast_box]:
 		l.add_theme_constant_override("outline_size", 5)
 		l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.8))
+
+## Names of places and vehicles: bottom right, above the speed if there is one, for a few seconds.
+func _build_place() -> void:
+	place_box = VBoxContainer.new()
+	place_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place_box.add_theme_constant_override("separation", -2)
+	add_child(place_box)
+	place_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	place_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	place_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	place_box.offset_left = -430
+	place_box.offset_right = -30
+	place_small = _right(_text("", 13, Style.BRASS))
+	place_big = _right(_text("", 28, Style.CREAM, true))
+	place_big.add_theme_font_override("font", Style.plain(600))
+	place_box.add_child(place_small)
+	place_box.add_child(place_big)
+	place_box.modulate.a = 0.0
+
+func show_place(big: String, small := "", seconds := 4.0) -> void:
+	place_big.text = big
+	place_small.text = small
+	if place_tween:
+		place_tween.kill()
+	place_tween = create_tween()
+	place_tween.tween_property(place_box, "modulate:a", 1.0, 0.3)
+	place_tween.tween_interval(seconds)
+	place_tween.tween_property(place_box, "modulate:a", 0.0, 0.8)
 
 func _build_fade() -> void:
 	fade = ColorRect.new()
@@ -319,11 +394,17 @@ func refresh() -> void:
 	deen_low.value = maxf(-d, 0.0)
 	deen_high.value = maxf(d, 0.0)
 	barakah.value = GameState.barakah
-	purse.text = "%d coins" % GameState.coins
-	var now := "%d %d %d" % [GameState.coins, int(d), int(GameState.barakah)]
-	if now != last_stats:
-		last_stats = now
-		news = 7.0
+	var now := {"coins": GameState.coins, "deen": int(d), "barakah": int(GameState.barakah)}
+	for id: String in now:
+		if stats_were.has(id) and stats_were[id] != now[id]:
+			show_for[id] = 6.0
+			if id == "coins":
+				var more: int = now[id] - stats_were[id]
+				gain.text = "%s%s" % ["+" if more > 0 else "-", grouped(absi(more))]
+				gain.add_theme_color_override("font_color", Color("7fd6a0") if more > 0 else Style.ROSE)
+		elif id == "coins" and not stats_were.has(id):
+			coins_shown = now[id]
+	stats_were = now
 	refresh_tasks()
 
 func refresh_tasks() -> void:
@@ -347,6 +428,12 @@ func refresh_tasks() -> void:
 		pass  # Nothing to do now, so nothing on the screen. All keys stand on the page Keys of the settings.
 	elif list.is_empty():
 		list.append(["All done for today", "Rest on the bench, pray, then sleep", false])
+	# Only what is new brings the list back. A number that counts, like the metres to go, does not.
+	var digits := RegEx.create_from_string("[0-9]+")
+	var are := digits.sub(str(list), "", true)
+	if are != tasks_were:
+		tasks_were = are
+		tasks_for = 8.0
 	for i in list.size():
 		if i < SHORT_LIST or show_all:
 			_task(list[i][0], list[i][1], list[i][2])
@@ -376,6 +463,8 @@ func _right(l: Label) -> Label:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("goals"):
 		show_all = not show_all
+		all_for = 9.0
+		tasks_for = 0.0
 		refresh_tasks()
 	elif event.is_action_pressed("map") and city.world:
 		city.visible = not city.visible
@@ -400,8 +489,29 @@ func _process(_delta: float) -> void:
 	# A list covers the left side, so the map and the numbers make room.
 	var listing: bool = missions != null and is_instance_valid(missions.game) and missions.game.sheet != null and missions.game.sheet.visible
 	stats.visible = not listing
-	news -= _delta
-	stats.modulate.a = move_toward(stats.modulate.a, (1.0 if news > 0.0 or show_all or not GameState.explore else 0.0) * (1.0 - calm_edge.modulate.a), _delta * 2.5)
+	if show_all:
+		all_for -= _delta
+		if all_for <= 0.0:
+			show_all = false
+			refresh_tasks()
+	var calm := 1.0 - calm_edge.modulate.a
+	var always: bool = show_all or not GameState.explore
+	who.visible = always
+	for id: String in rows:
+		show_for[id] -= _delta
+		var row: Control = rows[id]
+		row.modulate.a = move_toward(row.modulate.a, 1.0 if always or show_for[id] > 0.0 else 0.0, _delta * 2.5)
+		row.visible = row.modulate.a > 0.01
+	coins_shown = move_toward(coins_shown, GameState.coins, _delta * maxf(30.0, absf(coins_shown - GameState.coins) * 5.0))
+	purse.text = grouped(roundi(coins_shown))
+	gain.visible = show_for["coins"] > 1.5 and gain.text != ""
+	if show_for["coins"] <= 0.0:
+		gain.text = ""
+	stats.modulate.a = calm
+	tasks_for -= _delta
+	tasks.modulate.a = move_toward(tasks.modulate.a, 1.0 if show_all or tasks_for > 0.0 else 0.0, _delta * 2.5)
+	place_box.offset_bottom = -196.0 if meter_box.visible else -30.0
+	place_box.offset_top = place_box.offset_bottom
 	corner.visible = not listing
 	tasks.visible = not listing or missions.game.sheet.skin != "book"
 	bottom.offset_left = -170 if listing else -290
@@ -511,8 +621,6 @@ func _on_deed(e: Dictionary) -> void:
 		parts.append("%+d Deen" % int(e["deen"]))
 	if e["barakah"] != 0.0:
 		parts.append("%+d Barakah" % int(e["barakah"]))
-	if e["coins"] != 0:
-		parts.append("%+d coins" % int(e["coins"]))
 	if parts.size() > 0:
 		_float_text("   ".join(parts), Style.TILE if e["good"] else Style.ROSE)
 
@@ -520,9 +628,9 @@ func _on_deed(e: Dictionary) -> void:
 func _float_text(text: String, color: Color) -> void:
 	var l := _text(text, 13, color)
 	add_child(l)
-	var y := stats.position.y + stats.size.y + 4.0 + notes * 18.0
+	var y := stats.position.y + stats.get_combined_minimum_size().y + 4.0 + notes * 18.0
 	notes += 1
-	l.position = Vector2(20 if stats.visible else 480, y + 14.0)
+	l.position = Vector2(24 if stats.visible else 480, y + 14.0)
 	var t := create_tween()
 	t.tween_property(l, "position:y", y, 2.4)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(1.7)
@@ -530,7 +638,9 @@ func _float_text(text: String, color: Color) -> void:
 		notes -= 1
 		l.queue_free())
 
-func show_lines(ar: String, tr_text: String, en: String) -> void:
+func show_lines(ar: String, tr_text: String, en: String, small := false) -> void:
+	for one: Array in [[banner_ar, 25, 18], [banner_tr, 16, 13], [banner_en, 13, 11]]:
+		one[0].add_theme_font_size_override("font_size", one[2] if small else one[1])
 	banner_ar.text = ar
 	banner_ar.visible = ar != ""
 	banner_tr.text = tr_text
@@ -549,7 +659,7 @@ func adhan(prayer_id: String, per_line := 2.6) -> void:
 	for l: Dictionary in GameState.lessons["adhan"]:
 		if l.has("only") and l["only"] != prayer_id:
 			continue
-		show_lines(l["ar"], l["tr"], l["en"])
+		show_lines(l["ar"], l["tr"], l["en"], true)
 		await get_tree().create_timer(per_line, false).timeout
 		if run != adhan_run or not is_inside_tree():
 			return

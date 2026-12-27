@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 		if not known.has(id) and here.distance_to(game.world.venues[id]["door"]) < 16.0:
 			known[id] = true
 			if not game.busy:
-				game.hud.show_toast("New on your map: " + str(game.world.venues[id]["name"]))
+				game.hud.show_place(str(game.world.venues[id]["name"]), "New on your map")
 			GameState.city["places"] = int(GameState.city.get("places", 0)) + 1
 	for id: String in VIEWS:
 		var p: Vector3 = VIEWS[id][0]
