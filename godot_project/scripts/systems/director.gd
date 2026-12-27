@@ -12,6 +12,8 @@ const REST := 12  # Days before the same thing may happen again.
 const USED_UP := ["tyre_kit", "bread", "cat_food", "first_aid", "water_bottle"]
 const CAMERAS := ["bank", "mall", "police", "hall", "gold", "dock_office", "dealer"]
 
+const MEN := ["man", "worker", "trader", "thobe"]
+
 var game: Node3D
 var list: Array = GameState.load_json("res://data/encounters.json")["encounters"]
 var by_id := {}
@@ -175,6 +177,9 @@ func _actor(types: Variant, taken: Array) -> Node3D:
 	var here: Vector3 = game.player.global_position
 	var free: Array = game.crowd.strangers.filter(func(n: Node3D) -> bool:
 		return n.get_meta("type") in want and not n in taken and not n.busy and not n.has_meta("post") and not n in game.crowd.jamaah and not n.has_meta("scene") and unseen(n.global_position))
+	if free.is_empty() and want.all(func(t: String) -> bool: return t in MEN):  # That one is busy elsewhere: another man takes the part.
+		free = game.crowd.strangers.filter(func(n: Node3D) -> bool:
+			return n.get_meta("type") in MEN and not n in taken and not n.busy and not n.has_meta("post") and not n in game.crowd.jamaah and not n.has_meta("scene") and unseen(n.global_position))
 	if free.is_empty():
 		return null
 	free.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(here) > b.global_position.distance_to(here))
