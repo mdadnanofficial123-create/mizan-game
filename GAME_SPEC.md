@@ -71,6 +71,7 @@ All paths are inside `godot_project/`.
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
 | How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox`, `lamps` and `glass` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`; `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
 | Water | `scripts/world/afloat.gd` says how water carries a thing: the waves of `water.gdshader`, lift by weight and room, drag, and a current that is fast in the middle of the river. Loose things, wreckage, boats and swimmers use it. `scripts/systems/water.gd` makes splashes, rings and wakes and brings back what drifted away. Bot `water`, pictures `tests/water.gd` |
+| Wind on things | `scripts/systems/gusts.gd` pushes loose things, wreckage and whoever walks, in the same gusts that bend the trees; walls give shelter. Strength comes from `nature.wind`, which the weather sets. What was blown away comes back while nobody is near. Bot `wind` |
 | Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, how hard, friction, bounce, sound). Every module that needs such numbers takes them from here |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
 | Movement layer on every body | `scripts/world/alive.gd` |
@@ -205,7 +206,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `water`, `wind`, `handling` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.
