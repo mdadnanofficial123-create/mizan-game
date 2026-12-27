@@ -43,7 +43,7 @@ def make(clips, raw, out, tpose, credit):
         try:
             key = (path, r.get("part"))
             if key not in seen:
-                seen = {key: gltf.read(path, r["part"]) if path.endswith(".glb") else bvh.read(path)}
+                seen = {key: gltf.read(path, r.get("part")) if path.endswith(".glb") else bvh.read(path)}
             clip, facts = fit.clip(seen[key], r, r.get("tpose", "rest" if path.endswith(".glb") else tpose))
         except Exception as e:  # One bad recording must not stop the others. It is named at the end.
             failed.append("%s (%s): %s" % (name, r["file"], e))

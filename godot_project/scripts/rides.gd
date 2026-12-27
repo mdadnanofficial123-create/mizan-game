@@ -238,7 +238,7 @@ func _board(c: Dictionary, how: String) -> void:
 	player.model.visible = false
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	var body: CollisionObject3D = c["node"].find_children("*", "AnimatableBody3D", true, false)[0]
-	player.spring_arm.add_excluded_object(body.get_rid())
+	player.spring_arm.spare(body.get_rid())
 	player.spring_arm.spring_length = 10.0 if how == "bus" else 7.0
 	player.yaw = c["node"].rotation.y + PI
 	player.pitch = -0.35
@@ -252,7 +252,7 @@ func _get_out(at: Vector3) -> void:
 	player.global_position = at + Vector3(0, 0.1, 0)
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.spring_length = player.zoom
+	player.spring_arm.settle(player.zoom)
 	player.set_frozen(false)
 	await game.hud.fade_to(0.0)
 
@@ -375,6 +375,7 @@ func get_in(opened := false) -> void:
 		return
 	stepping = true
 	player.set_frozen(true)
+	player.spring_arm.spare(c.get_rid())
 	var side: float = door[1]
 	var to := _at_door(side)
 	to.y = player.global_position.y
@@ -492,7 +493,7 @@ func _drive() -> void:
 		player.anim.speed_scale = 1.0
 		player.anim.play("moto", 0.2)
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
-	player.spring_arm.add_excluded_object(car.get_rid())
+	player.spring_arm.spare(car.get_rid())
 	player.yaw = car.rotation.y + PI
 	player.pitch = -0.3
 	player.spring_arm.spring_length = float(car.spec["half"]) + 3.4
@@ -516,7 +517,7 @@ func thrown_off(push: Vector3) -> void:
 	player.model.rotation = Vector3(0, c.rotation.y, 0)
 	player.global_position = c.global_position + Vector3(0, 0.3, 0)
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.spring_length = player.zoom
+	player.spring_arm.settle(player.zoom)
 	if GameState.explore:
 		game.city.garage.left(c)
 	player.Postures.release(player.model)
@@ -575,7 +576,7 @@ func release(at: Vector3) -> void:
 	player.global_position = at
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.spring_length = player.zoom
+	player.spring_arm.settle(player.zoom)
 	player.set_frozen(false)
 
 func _physics_process(delta: float) -> void:

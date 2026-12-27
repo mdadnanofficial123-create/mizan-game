@@ -221,7 +221,7 @@ func _begin(what: String) -> void:
 	p.set_frozen(true)
 	p.model.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
-	p.spring_arm.add_excluded_object((small.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
+	p.spring_arm.spare((small.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
 	p.spring_arm.spring_length = 12.0
 	p.pitch = -0.2
 	small.position = Vector3(Airport.RUNWAY, 0, 172)
@@ -252,7 +252,7 @@ func finish() -> void:
 	p.global_position = Airport.SMALL + Vector3(2.6, 0.1, 2.4)
 	p.model.visible = true
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.spring_length = p.zoom
+	p.spring_arm.settle(p.zoom)
 	p.set_frozen(false)
 	await game.hud.fade_to(0.0)
 	PrayerClock.advance(0.25)

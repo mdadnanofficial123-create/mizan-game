@@ -140,7 +140,7 @@ func take_off(c: Dictionary) -> void:
 	p.set_frozen(true)
 	p.model.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
-	p.spring_arm.add_excluded_object(c["body"].get_rid())
+	p.spring_arm.spare(c["body"].get_rid())
 	p.spring_arm.spring_length = k["zoom"]
 	p.pitch = -0.2
 	p.yaw = c["node"].rotation.y + PI
@@ -169,7 +169,7 @@ func _on_foot(at: Vector3) -> void:
 	p.model.visible = true
 	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.spring_length = p.zoom
+	p.spring_arm.settle(p.zoom)
 
 # --- Flying ------------------------------------------------------------------
 

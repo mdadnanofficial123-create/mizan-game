@@ -97,7 +97,7 @@ func _board(b: Dictionary) -> void:
 	p._leave_water()
 	p.set_frozen(true)
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
-	p.spring_arm.add_excluded_object(b["node"].get_rid())
+	p.spring_arm.spare(b["node"].get_rid())
 	p.spring_arm.spring_length = 6.0
 	p.yaw = b["node"].rotation.y + PI
 	p.pitch = -0.3
@@ -132,7 +132,7 @@ func _leave() -> void:
 	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
 	p.global_position = out
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.spring_length = p.zoom
+	p.spring_arm.settle(p.zoom)
 	p.set_frozen(false)
 
 func _physics_process(delta: float) -> void:

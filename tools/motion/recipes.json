@@ -27,6 +27,8 @@
 		"climb_stand": {"file": "114_02.bvh", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 8.3, "to": 10.7, "speed": 2.2, "ground": 30},
 		"roll": {"file": "UAL1.glb", "part": "Roll_RM", "kind": "once", "time": "own", "ends": "own", "travel": "hips", "ground": 20, "credit": "Universal Animation Library by Quaternius, CC0", "from": 0.48},
 		"get_up": {"file": "113_08.bvh", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 9.6, "to": 13.7, "speed": 1.9, "ground": 30},
+		"car_in": {"file": "mixamo/enter_car.glb", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 0.0, "to": 5.4, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"car_out": {"file": "mixamo/exit_car.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.4, "to": 5.8, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"driving": {"file": "UAL1.glb", "part": "Driving_Loop", "kind": "loop", "least": 1.0, "most": 1.6, "planted": false, "credit": "Universal Animation Library by Quaternius, CC0"},
 		"kneel_work": {"file": "UAL1.glb", "part": "Fixing_Kneeling", "kind": "once", "time": "own", "ends": "own", "credit": "Universal Animation Library by Quaternius, CC0"},
 		"get_up_front": {"file": "114_02.bvh", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 4.4, "to": 11.0, "speed": 2.7, "ground": 30}

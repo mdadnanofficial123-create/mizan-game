@@ -350,7 +350,7 @@ func _board(t: Dictionary) -> void:
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	Postures.take(p.model, Postures.seated("bench", 0.45, p.tall)[0], 0.4)
 	for c: Node3D in t["cars"]:
-		p.spring_arm.add_excluded_object((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
+		p.spring_arm.spare((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
 	p.spring_arm.spring_length = 7.5
 	p.pitch = -0.22
 	p.yaw = t["cars"][1].rotation.y + PI + 0.9
@@ -391,7 +391,7 @@ func let_go() -> void:
 	Postures.release(p.model)
 	p.anim.play("idle")
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.spring_length = p.zoom
+	p.spring_arm.settle(p.zoom)
 	p.set_frozen(false)
 
 func _inspector() -> void:

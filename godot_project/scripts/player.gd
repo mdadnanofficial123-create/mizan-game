@@ -10,6 +10,7 @@ signal stepped
 signal jumped
 signal tipped(way: Vector3)  # Lost the balance at an edge.
 
+const Boom := preload("res://scripts/world/boom.gd")
 const Options := preload("res://scripts/options.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -24,7 +25,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 @export var turn_speed := 12.0
 @export var mouse_sensitivity := 0.003
 
-@onready var spring_arm: SpringArm3D = $SpringArm3D
+@onready var spring_arm: Boom = $SpringArm3D
 
 var model: Node3D
 var tall := 1.3
@@ -79,12 +80,6 @@ var interest: Variant = null  # Somebody the player speaks with.
 func _ready() -> void:
 	add_to_group("player")
 	Controls.add()
-	spring_arm.add_excluded_object(get_rid())
-	# A ball instead of a thin ray: it stays clear of ledges, frames and corners, so the view does not end up inside them.
-	var ball := SphereShape3D.new()
-	ball.radius = 0.2
-	spring_arm.shape = ball
-	spring_arm.margin = 0.05
 	_use_model(Look.person(kind, {}), PI)
 
 ## Gives the player the body and clothes of the current life stage.

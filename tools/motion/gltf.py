@@ -42,7 +42,7 @@ def names(path):
     return {a["name"]: max(g["accessors"][s["input"]]["max"][0] for s in a["samplers"]) for a in g["animations"]}
 
 
-def read(path, clip, fps=60.0):
+def read(path, clip=None, fps=60.0):
     """The turns are measured from the pose the skeleton is bound in (a T-pose or close to one)."""
     g, raw = _load(path)
     skin = g["skins"][0]
@@ -59,7 +59,7 @@ def read(path, clip, fps=60.0):
         j = todo.pop(0)
         order.append(j)
         todo += [c for c in nodes[j].get("children", []) if c in chain]
-    anim = next(a for a in g["animations"] if a["name"] == clip)
+    anim = next(a for a in g["animations"] if clip in (None, a["name"]))
     ways = {}
     for c in anim["channels"]:
         s = anim["samplers"][c["sampler"]]
