@@ -19,6 +19,7 @@ var freed := false
 var zoom := 0.95
 var centre := Vector2.ZERO  # The place in the middle of the map, in metres.
 var legend := true
+var frame: Control  # The drawing ends at the edge of the paper.
 var sheet: Node2D
 var over: Control
 var pressed := Vector2.INF
@@ -38,7 +39,11 @@ func _ready() -> void:
 	bold.font_weight = 700
 	sheet = Node2D.new()
 	sheet.draw.connect(func() -> void: Art.of(world).draw_on(sheet, true))
-	add_child(sheet)
+	frame = Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents = true
+	add_child(frame)
+	frame.add_child(sheet)
 	over = Control.new()
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,7 +66,9 @@ func _process(_delta: float) -> void:
 		if state != drawn:
 			drawn = state
 			sheet.queue_redraw()
-		sheet.transform = Transform2D(0.0, Vector2.ONE * scale_now(), 0.0, middle())
+		sheet.transform = Transform2D(0.0, Vector2.ONE * scale_now(), 0.0, middle() - paper().position)
+		frame.position = paper().position
+		frame.size = paper().size
 		queue_redraw()
 		over.queue_redraw()
 		if world.wide and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -304,7 +311,7 @@ func _streets(art: RefCounted, k: float, o: Vector2) -> void:
 func _foot(k: float) -> void:
 	var font := get_theme_default_font()
 	var text := "North is up, towards the qibla    B is a bus stop    " + ("Wheel: closer    Drag: move    Click: set your mark    " if world.wide else "") + "M closes"
-	var box := paper()
+	var box := paper() if world.wide else paper().grow_side(SIDE_BOTTOM, 34.0)
 	Style.pane(over, Rect2(box.position.x + 10, box.end.y - 32, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20, 24), 0.8, 8, Style.INK)
 	over.draw_string(font, Vector2(box.position.x + 20, box.end.y - 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.SOFT)
 	var more := said
