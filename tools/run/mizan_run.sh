@@ -11,7 +11,7 @@ case $KIND in light) ;; alone) KIND=solo;; *) echo "first word must be light or 
 case "$KIND $*" in light*[Gg]odot*) case "$*" in *--headless*) ;; *) KIND=window;; esac;; esac
 [ -n "$MIZAN_SLOT" ] && { "$@"; exit $?; }   # Already inside a job.
 mkdir -p $D/wait $D/run
-T=$D/wait/$(date +%s%N)-$KIND-$$; R=$D/run/$KIND-$$;
+T=$D/wait/${MIZAN_FIRST:+0}$(date +%s%N)-$KIND-$$; R=$D/run/$KIND-$$;
 clean() { rm -f "$T" "$R"; }
 trap clean EXIT; trap 'exit 143' TERM; trap 'exit 130' INT; trap 'exit 129' HUP
 : > $T

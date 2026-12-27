@@ -3,8 +3,10 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 28 December 2026
 
 NOW
-  28 December 2026: on GitHub is `198941f` (59 of 59 bots). Held on this computer in branch `mechanics-fixes`, no full test yet: umbrellas and sticks that fall, wardrobe and fridge with
-  hinged doors, solid room doors, haze, motion blur, grain, bloom, broken pieces solid in their own shape. Next: finish and test these, see HANDOVER.md sections 3 and 4.
+  28 December 2026: umbrellas and sticks fall and are picked up again; wardrobe, fridge and room doors hang on hinges, are solid open and shut, and push people aside (bot `hinges`); broken pieces are
+  solid in their own shape; haze, motion blur, grain and bloom, each with a switch (all on; together about 1.1 ms a picture, no more flicker; the user has not decided yet what is on at first).
+  Faults found on the way are in BUG_LOG.md, the largest: lit windows of towers broke up into noise at night. `tests/tour.gd` looks for flicker all over the city.
+  In work side by side, each in a copy of its own: cloth, stall roofs, plants; truck, bus, phone, reading, drivers; exact shapes of Blender assets; kitchen and home models. Rule: Blender first, then the solid shape.
   Decisions of the user, 28 December 2026: the repository stays public. First what is half built is finished, tested and pushed, then assets and collisions, then the rest by quickest win and highest
   return (order: top of TASK_QUEUE.md). Haze, blur, grain and bloom are tested with pictures and a speed test before it is decided whether they are on at first. Softer distant shadows: no yes, left for later.
   Full handover for a model or person with no context: HANDOVER.md (state, unfinished work, next steps, tests, known faults, history).

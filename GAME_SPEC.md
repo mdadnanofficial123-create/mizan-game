@@ -223,7 +223,8 @@ All paths are inside `godot_project/`.
 - `tests/collisions.gd` (needs a window) looks for things without collision and for collision without a thing (`ONLY=air|open`, `PART`/`PARTS`). `tests/camera.gd` looks for views through things.
 - `tests/bones.gd` (headless) checks rest pose, scale, directions of the limbs against the recordings, joints that fold the wrong way and jumps between frames.
 - `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.
-- `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker.
+- `tests/sky.gd` checks that sun, moon and brightness never jump, with pictures of the sky. `tests/flicker.gd` and `flicker.py` measure flicker. `tests/tour.gd` and `tour.py` look for it at 60 places of the city, by day and by night, and show the worst close up.
+- Bot `hinges`: doors of wardrobe, fridge and rooms push whoever stands in the way, stop at what cannot move, are solid when open and keep what is behind them out of reach when shut (`world/hinged.gd`).
 - `tests/tower_doors.gd` checks that every downtown tower has its front door in the outer wall. `tests/light_cost.gd` measures what shadows and other light effects cost.
 - `tests/cost.gd` shows what each part of a frame costs. `tests/soak.gd` drives through the whole city for a minute.
 - Movement clips are kept in `user://clips` after they are first worked out. A changed script or body makes new ones.
