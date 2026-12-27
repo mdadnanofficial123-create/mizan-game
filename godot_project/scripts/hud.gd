@@ -115,7 +115,7 @@ func _text(text: String, size: int, color := Style.CREAM, wrap := false) -> Labe
 	Style.outline(l)
 	return l
 
-## Name, coins, Deen and Barakah. Each row comes by itself when it changes, and all of them with Tab.
+## Name, coins, Deen and Barakah. The coins always stand there. The others come when they change, and with Tab.
 func _build_stats() -> void:
 	stats = _column(Control.PRESET_TOP_LEFT, Vector2(24, 18), 190)
 	stats.add_theme_constant_override("separation", 6)
@@ -503,7 +503,7 @@ func _process(_delta: float) -> void:
 	for id: String in rows:
 		show_for[id] -= _delta
 		var row: Control = rows[id]
-		row.modulate.a = move_toward(row.modulate.a, 1.0 if always or show_for[id] > 0.0 else 0.0, _delta * 2.5)
+		row.modulate.a = move_toward(row.modulate.a, 1.0 if always or id == "coins" or show_for[id] > 0.0 else 0.0, _delta * 2.5)
 		row.visible = row.modulate.a > 0.01
 	coins_shown = move_toward(coins_shown, GameState.coins, _delta * maxf(30.0, absf(coins_shown - GameState.coins) * 5.0))
 	purse.text = grouped(roundi(coins_shown))
