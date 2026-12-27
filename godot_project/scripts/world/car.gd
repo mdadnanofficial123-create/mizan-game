@@ -9,6 +9,7 @@ const Wheels := preload("res://scripts/world/wheels.gd")
 const SIZE := {"car": Vector3(1.8, 1.46, 4.64), "sport": Vector3(1.86, 1.25, 4.54), "pickup": Vector3(1.82, 1.8, 5.36), "van": Vector3(1.92, 1.97, 4.92), "bus": Vector3(2.32, 2.95, 9.2), "truck": Vector3(2.16, 2.95, 6.7), "tuktuk": Vector3(1.3, 1.86, 2.66), "motorbike": Vector3(0.7, 1.1, 2.02), "scooter": Vector3(0.66, 1.1, 2.0), "quad": Vector3(1.2, 1.06, 2.16)}
 
 static var _files := {}
+static var _pipes := {}
 static var _beam: ShaderMaterial
 static var _pool: PlaneMesh
 static var _paints := {}
@@ -21,12 +22,23 @@ static func parts(kind: String) -> Dictionary:
 	Kit.lock.unlock()
 	return it
 
+## Where the smoke of the engine comes out. Empty for what has none.
+static func pipes(kind: String) -> Array[Vector3]:
+	if not SIZE.has(kind):
+		return []
+	parts(kind)
+	return _pipes[kind]
+
 static func _safe_parts(kind: String) -> Dictionary:
 	if not _files.has(kind):
 		var out := {}
 		var file := (load("res://assets/ready/vehicles/%s.glb" % kind) as PackedScene).instantiate()
 		for mi: MeshInstance3D in file.find_children("*", "MeshInstance3D", true, false):
 			out[String(mi.name)] = [mi.mesh, mi.transform]
+		var ends: Array[Vector3] = []
+		for end: Node3D in file.find_children("exhaust*", "Node3D", true, false):
+			ends.append(end.position)
+		_pipes[kind] = ends
 		file.free()
 		for id: String in out:  # All wheels are one mesh.
 			if id.begins_with("wheel"):

@@ -48,6 +48,8 @@ var gear := 1
 var rpm := 0.0  # From 0 to 1 of what the engine can turn.
 var shifting := 0.0
 var pull := 0.0  # How the speed changes, in metres a second each second.
+var locks := 0.0  # How hard the wheels rub because they are braked, from 0 to 1. `by_hand`: only those at the back.
+var by_hand := false
 var spin := 0.0  # A blow beside the middle turns it round.
 var slope := Vector2.ZERO  # The ground under it: forward and to the side.
 var lean := Vector3.ZERO  # What the springs give: nose down, side up, height. `sway` is how fast they move.
@@ -231,7 +233,11 @@ func _physics_process(delta: float) -> void:
 	elif pedal < 0.0:
 		speed = move_toward(speed, 0.0 if speed > 0.0 or dry else -4.0, delta * (stop if speed > 0.0 else 3.0))
 	else:
-		speed = move_toward(speed, 0.0, delta * (1.2 + 0.8 * rpm if not dry else 2.4))
+		# Off the accelerator the engine holds it back, and the air does when it is fast.
+		speed = move_toward(speed, 0.0, delta * ((1.7 + 1.9 * rpm) * minf(1.0, 0.4 + absf(speed) / 5.0) + 0.0035 * speed * speed if not dry else 2.4))
+	by_hand = hand_brake
+	var rubs := absf(speed) > 2.5 and (hand_brake or pedal * speed < 0.0)
+	locks = move_toward(locks, 1.0 if rubs else 0.0, delta * (3.2 if rubs else 6.0))
 	speed = move_toward(speed, 0.0, delta * drag * minf(absf(speed) / 3.0, 1.0))
 	if state.has("fuel") and not dry:
 		state["fuel"] = maxf(0.0, float(state["fuel"]) - delta * (0.004 + absf(speed) * 0.0022 * (1.3 if pedal > 0.0 else 0.6)) * float(spec["thirst"]))
@@ -270,6 +276,9 @@ func _physics_process(delta: float) -> void:
 		sliding.emit()
 		if not state.is_empty():
 			state["tyres"] = maxf(0.0, float(state["tyres"]) - 0.12)
+	elif locks > 0.8 and absf(speed) > 8.0 and skid_wait <= 0.0 and wet < 0.3:
+		skid_wait = 0.9
+		sliding.emit()
 	var flat := Basis(Vector3.UP, rotation.y)
 	velocity = flat * Vector3(-slip, 0, speed)
 	var before := global_position
@@ -438,7 +447,7 @@ func _spring(delta: float, turn: float) -> void:
 ## Dust from a dry track, spray from a wet road.
 func _leave_trail(g: float) -> void:
 	var dust: String = Ground.surface(under)["dust"]
-	var wants := absf(speed) > 4.0 and fall <= 0.0 and ((dust != "" and wet < 0.3) or wet > 0.3 or (absf(slip) > 1.6 and g > 0.8))
+	var wants := absf(speed) > 4.0 and fall <= 0.0 and ((dust != "" and wet < 0.3) or wet > 0.3 or ((absf(slip) > 1.6 or (locks > 0.7 and absf(speed) > 7.0)) and g > 0.8))
 	if trail == null:
 		if not wants:
 			return

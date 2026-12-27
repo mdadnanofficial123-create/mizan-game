@@ -51,6 +51,8 @@ BIGGER WORLD (map approved, steps in BIGGER_WORLD_PLAN.md)
 [x] 1. Roads as curves  [x] 2. Tiles that load  [x] 3. New map  [ ] 4-10. Districts, countryside, desert, coast, lines
 One can walk, drive or take bus line 7 out of the city into Crescent Heights. Its houses cannot be entered yet and it has no shops or people of its own:
 that is step 4, approved on 27 December. It was begun and is paused at the user's wish: first quick wins from TASK_QUEUE.md, one after the other.
+Quick win 1, driving feel: vehicles slow down by themselves off the accelerator, hard braking and sliding leave tyre marks (tracks on soft ground), engines smoke from the exhaust.
+Seen in pictures and tested by a bot, not driven by a person yet.
 Roads that go on where nothing is open yet are closed with rails, signs and cones. Before, a car hit an unseen wall there, smoked and swerved. The big map and the minimap show the whole island; what is not open yet is pale.
 
 PHASE 6A STEPS

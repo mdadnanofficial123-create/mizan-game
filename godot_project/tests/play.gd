@@ -2387,6 +2387,39 @@ func handling() -> void:
 	var nose: float = car.lean.x
 	check(nose > 0.012, "it nods when braking (%.1f degrees)" % rad_to_deg(nose))
 	key(KEY_S, false)
+	# Off the accelerator it slows down by itself, quicker than it used to but far from a stop with the brakes.
+	car.global_position = Vector3(1.75, 0.02, 92)
+	car.rotation.y = PI
+	car.speed = 14.0
+	car.slip = 0.0
+	await wait(1.0)
+	var after: float = car.speed
+	check(after < 12.0 and after > 8.0, "let go of the accelerator and it slows down (14.0 to %.1f m/s in a second)" % after)
+	await wait(3.0)
+	check(car.speed < 5.0, "and rolls out (%.1f m/s after four)" % car.speed)
+	# Marks on the road, only where the wheels rub.
+	var lines: Node = g.rides.marks
+	car.global_position = Vector3(1.75, 0.02, 92)
+	car.speed = 14.0
+	await wait(0.4)
+	var bare: int = lines.laid
+	await wait(0.4)
+	check(lines.laid == bare, "rolling leaves nothing on asphalt")
+	key(KEY_S, true)
+	await wait(0.9)
+	key(KEY_S, false)
+	check(lines.laid > bare + 8, "braking hard leaves marks (%d pieces)" % (lines.laid - bare))
+	bare = lines.laid
+	car.ground_at = func(_p: Vector3) -> String: return "sand"
+	car.speed = 6.0
+	await wait(0.5)
+	check(lines.laid > bare + 4, "and every wheel leaves a track in sand (%d)" % (lines.laid - bare))
+	car.ground_at = real
+	var fumes: Node = g.rides.get_node("Fumes")
+	check(fumes.takes.any(func(t_: Array) -> bool: return not t_.is_empty() and t_[0] == car) and fumes.pool.any(func(q: CPUParticles3D) -> bool: return q.emitting), "smoke comes from the exhaust while the engine runs")
+	for kind: String in ["car", "sport", "pickup", "van", "bus", "truck", "tuktuk", "motorbike", "scooter", "quad"]:
+		var ends: Array = load("res://scripts/world/car.gd").pipes(kind)
+		check(not ends.is_empty() and ends[0].z < 0.2 and ends[0].y > 0.1, "%s has a pipe (%s)" % [kind, ends])
 	# A bend: the body leans outwards, and comes back level.
 	car.global_position = Vector3(1.75, 0.02, 80)
 	car.rotation.y = PI

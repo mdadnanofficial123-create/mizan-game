@@ -4,6 +4,8 @@ extends Node3D
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
+const Marks := preload("res://scripts/world/tyre_marks.gd")
+const Fumes := preload("res://scripts/systems/fumes.gd")
 const DriveCar := preload("res://scripts/world/drive_car.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Interactable := preload("res://scripts/interactable.gd")
@@ -24,6 +26,7 @@ var fleet: Array[CharacterBody3D] = []
 var speed_seen := 0.0
 var seat := {}  # The vehicle in the traffic that carries the player.
 var skip := false
+var marks := Marks.new()
 var leaving: Array[Dictionary] = []
 var mouse_rest := 0.0
 
@@ -31,6 +34,11 @@ func setup(g: Node3D) -> void:
 	game = g
 	player = g.player
 	traffic = g.world.traffic
+	add_child(marks)
+	var fumes := Fumes.new()
+	fumes.name = "Fumes"
+	fumes.game = game
+	add_child(fumes)
 	bike = _build_bike()
 	add_child(bike)
 	bike_spot = _spot("bicycle", 1.4, func() -> String: return "" if game.busy or mode != "" else "Ride the bicycle", func() -> void: ride_bike())
@@ -424,6 +432,7 @@ func _physics_process(delta: float) -> void:
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
+		marks.follow(car)
 		if game.world.get("edge"):
 			car.room = Vector2(game.world.edge.room(car.global_position, car.basis.z), game.world.edge.room(car.global_position, -car.basis.z))
 			if absf(car.speed) > 0.5:

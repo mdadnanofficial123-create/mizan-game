@@ -870,11 +870,28 @@ def driver(x, y, z, hx, hy, hz, k=1.0, lean=-.16):
         hip = up(-.02, .02) + Vector((e * .09, 0, 0)); knee = Vector((x + e * .13, y + .20 * k, z + .36 * k)); s.tube([hip, (hip + knee) / 2 + Vector((0, .02, 0)), knee, knee + Vector((0, -.20, .10)), knee + Vector((0, -.38 * k, .20))], [.082 * k, .076 * k, .062 * k, .054 * k, .042 * k], "cloth", 12, tint=cloth)
     return s
 PEOPLE = {"car": (.353, .43, .08, .37, .90, .53, .93), "sport": (.343, .28, -.12, .35, .77, .37, .84, -.34), "pickup": (.358, .66, .22, .38, 1.10, .65, .92), "van": (.407, .62, .72, .42, 1.12, 1.11), "truck": (.456, .98, 2.02, .42, 1.38, 2.37), "bus": (.62, 1.05, 3.65, .62, 1.34, 3.98), "tuktuk": (0, .60, .20, 0, 1.0, .53)}
+# Where the exhaust comes out. Some have it in their shape; the others get a pipe here: (across, thickness).
+ENDS = {"car": [(-.52, .315, -2.33), (.52, .315, -2.33)], "sport": [(-.30, .355, -2.30), (.30, .355, -2.30)], "truck": [(-.93, .49, .06)], "motorbike": [(.176, .352, -.93)], "scooter": [(-.14, .27, -.90)], "quad": [(.20, .50, -.96)]}
+PIPES = {"pickup": [(.56, .034)], "van": [(-.62, .032)], "bus": [(-.80, .050)], "tuktuk": [(.30, .022)]}
+def exhaust(s, name):
+    """Hangs the end of a pipe just under the back of what has none, and returns where the smoke comes out."""
+    if name in ENDS: return ENDS[name]
+    s.bm.verts.ensure_lookup_table(); tree, back, out = BVHTree.FromBMesh(s.bm), min(v.co.z for v in s.bm.verts), []
+    for x, r in PIPES.get(name, []):
+        y, z = .30, back + .1
+        for i in range(60):  # The lowest place at the back that belongs to the body.
+            h = tree.ray_cast(Vector((x, .14 + i * .01, back - 2)), Vector((0, 0, 1)))[0]
+            if h and h.z < back + .30: y, z = .14 + i * .01, h.z; break
+        y = max(y - r * .75, r + .10)
+        s.tube([(x, y + .03, z + .62), (x, y + .01, z + .34), (x, y, z + .12), (x, y, z - .015)], [r * .72, r * .8, r, r], "chrome", 16, tint=hexa("9a9da0")); s.tube([(x, y, z - .012), (x, y, z - .020)], r * .78, "plastic", 14)
+        out.append((x, y, z - .03))
+    return out
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def make(name, folder):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     s, places, w = ALL[name]()[:3]
+    ends = exhaust(s, name)
     n = len(s.bm.faces); obs = finish(s, "body"); ws = finish(w, "wheel", split=False)
     more = finish(driver(*PEOPLE[name]), "driver", split=False) if name in PEOPLE else []
     for i, (x, y, z) in enumerate(places):
@@ -882,8 +899,10 @@ def make(name, folder):
         if x < 0: q.rotation_euler = (0, 0, math.pi)
         more.append(q)
     bpy.data.objects.remove(ws[0])
+    for i, (x, y, z) in enumerate(ends):
+        q = bpy.data.objects.new("exhaust%d" % i, None); bpy.context.collection.objects.link(q); q.location = (x, -z, y)
     bpy.ops.export_scene.gltf(filepath=folder + "/" + name + ".glb", export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_texcoords=False)
     return {o.name: len(o.data.polygons) for o in obs + more[:2]}
 if __name__ == "__main__" and "--" in sys.argv:
     a = sys.argv[sys.argv.index("--") + 1:]; reset()
-    for n in (a[2:] or ALL): print(n, make(n, a[0]))
+    for n in (a[2:] or ALL): print(n, make(n, a[0]), [tuple(round(v, 2) for v in o.location) for o in bpy.data.objects if o.name.startswith("exhaust")], flush=True)

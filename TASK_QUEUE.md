@@ -12,19 +12,60 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 > Once the bigger world main issue is solved, let's pause it for a second and start another subtask serially in the order of quick and fastest wins
 
-1. Driving feel: slowing down without the accelerator, brake marks, exhaust smoke (physics, point 6)
+1. Built, 27 December: driving feel: slowing down without the accelerator, brake marks, exhaust smoke (physics, point 6)
 2. Plane controls and slowing down in the air (physics, point 6)
-3. Diagonal walking (movement, points 1 and 2)
-4. Grass and plants under wheels and feet (physics, point 4)
-5. Realistic road cracks
-6. Smoke and fire made in Blender
-7. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
-8. Ragdoll
-9. The rest: animals, big structures, other recorded movements
+3. The world never stops: questions while life goes on, short choices ("The world never stops", points 1 and 2)
+4. Health and stamina only, and running that obeys the bar (same section, point 4)
+5. Diagonal walking (movement, points 1 and 2)
+6. A cleaner screen and better looking talks (same section as 3, point 5)
+7. Grass and plants under wheels and feet (physics, point 4)
+8. Realistic road cracks
+9. Smoke and fire made in Blender
+10. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
+11. Ragdoll
+12. Real police with own vehicles, officers and uniforms, chases and arrests
+13. The rest of what is described below: animals, cargo ship and other big structures, doors, remaining recorded movements, other physics
+
+Older wishes of the user, not placed yet; the user may move any of them up:
+
+14. Scenes instead of text: court, prison time, Jumu'ah with khutbah and a full crowd, reading the Qur'an and other books with the page readable, more short scenes
+15. Shops and looks: barber, clothing shop, mutton shop, real models for every fruit and thing one buys
+16. Gym with working equipment, fighting ring with boxing and grappling
+17. Climbing low fences and walls, resting and sleeping under trees and on benches
+18. Horse riding (needs the horse from "Animals"), sprint swimming, view from inside vehicles
+19. People who talk with each other and with the player on their own
+20. Voices, adhan and prayers in sound (adhan and Qur'an only as recordings of people, never a computer voice), listening through the city sound
+21. Lawns and far crops made lighter (branch `claude/plants-e94426`), clothes that show skin or cut through in movement
+22. The Mecca map, after a person of knowledge has looked at it
+Outside this order: the bigger world (rest of step 4 and on), which goes on when the user says so. Work, trade and factions come after it.
 
 The bigger world goes on when the user says so.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
+
+## The world never stops: questions, police, screen and one energy (added by the user on 27 December)
+
+> Also I think we have added useless stuffs which pauses the game at random moments like there is a case where I steel a car and starts driving then the whole world stops because police asks as few questions and we have to choose, I think we have to revamp the whole thing, how modern game works in these mechanics, first don't make the whole surrounding stops or driving or movement should still be allowed but give options too. The options are very long right now so we will be making them smaller and right to point, also the dialogue and choice options are still not looking very good, no police are there, hud still is not upto the level, I think we can minimise or compact few mechanics, like hunger, tiredness, thirst all can be removed with let's say if i eat or drink anything it restores all by some amount, each of these should not have different mechanics like hunger, tired - ask me if you get what I am trying to get
+
+Seen in the code: `encounter_popup.gd` pauses the whole game for every question, and about 30 systems ask through it. So one new way of asking changes all of them.
+
+1. Questions while life goes on: a small box at the edge, two to four choices of two to five words on the keys 1 to 4, nothing is frozen, one can drive or walk away. Not answering is an answer too (a sensible one for each question). Only
+   real scenes, such as a lesson, a prayer or a talk that the player begins, may hold the player, and never the world.
+2. All texts gone through: what is said in one short line, choices in a few words. The ids of choices and missions stay as they are, old saves must open.
+3. Real police, **later, as a task of its own**: officers on foot and cars that see, follow, signal to stop and arrest, with a level of attention on the screen (phase 6A, steps 4 and 5). One gives up by stopping, or gets away.
+   Until then being stopped is a short choice on the screen that freezes nothing. The user:
+
+   > Adding police chase might take time because we have to make it realistic police should have their own vehicle designs and character model designs so maybe we can work on the police part later, since we are prioritising in the quickest implementation and win order
+
+4. Health and stamina are the only two bars. Hunger, thirst and tiredness go away. The user, on 27 December, after being asked:
+
+   > So food and drink should heal you build muscles or fat and sleep or rest should give a boost to your stamina (temporary). Also in some cases even after stamina is depleted it is still able to run and in some cases even if the stamina is full it doesn't run so we have to work on these whole things again
+
+   - Food and drink heal, and slowly build muscle or fat depending on what one eats and how one moves.
+   - Sleep and rest give stamina a boost for some hours.
+   - Running is made anew with one rule in one place: an empty bar always stops the running until a part of it is back, a full one always lets you run. Find first which systems hold it back or let it through today (`player.gd`, `sport.gd` `wind`, `body.spend`, `needs.gd`).
+   - Old saves are carried over. Fasting in Ramadan must still mean something.
+5. The screen and the talks drawn anew: less on it, only what matters now, one clean style. Show the user a picture of the design before it is built everywhere.
 
 ## Movement and recorded motion (session "Prepare recorded motion", branch `claude/recorded-motion-265847`)
 
