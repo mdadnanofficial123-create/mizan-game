@@ -12,7 +12,8 @@ NOW
   Crashes (27 December 2026, from the user's play test): damage goes by what is hit (wall most, vehicle by weight, breakables little, people next to none); every vehicle,
   driven, in traffic and parked, is solid as hulls cut from its Blender model (tests/hulls.gd); dents fit the size of the vehicle, so a scooter stays a scooter; several people
   hit at once all stay, need help and never block the car; people thrown out walk round fences and vehicles; a vehicle that lands on its wheels rolls on with its speed; smoke hangs
-  together instead of coming in balls; the rear window and mirrors of the three-wheeler are attached. Bots `smash`, `smash_a` to `smash_c`.
+  together instead of coming in balls; the rear window and mirrors of the three-wheeler are attached. Bots `smash` and `smash_<vehicle>`.
+  Vehicles that stay in touch no longer count as crashing 60 times a second, which had burnt cars after one bump.
   Still to do: broken pieces, doors, fridge, wardrobe and all other assets with exact shapes, then everything against everything (table in TASK_QUEUE.md).
   Moving (27 December 2026): running diagonally bends in a curve at full speed; heavy things are pushed and pulled as in Mixamo recordings, with both hands
   on the side of the thing (bots `heft`, `lift`, `moves`). Phone and reading are still posed: Mixamo has a texting clip (stored, not used yet), none for reading.
