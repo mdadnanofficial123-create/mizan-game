@@ -35,6 +35,9 @@ Write what is not tested or not finished as plainly as what is.
 
 - Nothing pops up or vanishes suddenly in sight: between the simple and the detailed version of a thing there is a soft change, without a loss of speed. The haze (volumetric fog) is there to help hide it. (User, 28 December 2026.)
 
+- Smooth play comes before the number of things: every new asset or physics feature has to stay inside a budget of frame time, measured in the worst case (stalls broken, crashes, crowds), not only on a quiet drive.
+  The number of loose things may be limited for it, as long as it still feels real. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of

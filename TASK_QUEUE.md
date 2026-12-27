@@ -10,6 +10,9 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 ## SECOND PUSH: GO ON HERE FIRST (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
 
+0. Performance comes first (user): many assets and much physics are in now; plan it as a whole, without a loss of play or realism. Fewer objects at once are allowed where it is needed for smooth play.
+   One budget for all physics (bodies awake, new bodies in one frame, soft cloths, broken pieces), shared by stock.gd, breakage.gd, wreck.gd, belongings.gd, in place of a limit in each; what is near and large goes first. Same for what is drawn and for scripts per frame.
+   Worst cases as a bot with a limit on frame time: three stalls hit at speed, a crash of several vehicles, a shop knocked over, a crowd in the rain at night. Measured before and after every batch.
 1. MAJOR: heavy lag as soon as one drives into a food stall; the user thinks too many loose things fall at once. Measure first (bot + window: ms of physics, script, drawing, bodies awake, before and after a crash into 1 and 3 stalls), then mend.
    Ideas: few real bodies at once (nearest, biggest), the rest fall as simple drawn things without physics and lie still; simple shape per fruit; let them sleep soon; spread the waking over frames; no fruit against fruit; fewer soft cloths.
    What fell stays lying and can still be picked up. A bot has to hold the frame time from now on: the full test did not see this lag.
