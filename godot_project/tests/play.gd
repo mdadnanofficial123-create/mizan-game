@@ -4255,7 +4255,7 @@ func pilot() -> void:
 		kinds[w["kind"]] = w
 	check(g.city.theft.ABOUT.all(func(x: Array) -> bool: return kinds.has(x[0])), "motorbikes, scooters, a bus and more stand about (%s)" % [kinds.keys()])
 	var bus: Dictionary = kinds["bus"]
-	p.global_position = g.city.theft.door({"node": bus["node"]}) + bus["node"].global_basis.x * 0.6
+	p.global_position = g.city.theft.door(bus) + bus["node"].global_basis.x * 0.6
 	await wait(0.6)
 	check(p.focus_prompt == "Break into this vehicle", "even the bus can be taken (%s)" % p.focus_prompt)
 

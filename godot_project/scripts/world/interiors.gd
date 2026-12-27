@@ -3,6 +3,7 @@ extends RefCounted
 ## shops), and the real goods on the shelves. rooms.gd calls it. The door is at +Z, the keeper stands near -Z.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Things := preload("res://scripts/world/things.gd")
 const Fitted := preload("res://scripts/world/fitted.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Equipment := preload("res://scripts/world/equipment.gd")
@@ -562,6 +563,8 @@ static func shelf_mesh(id: String) -> Array:
 		(tools[m] as SurfaceTool).commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
 	thing.free()
+	if Things.has("ball" if id == "football" else id):
+		mesh = Things.light(mesh)
 	baked[id] = [mesh, mesh.get_aabb()]
 	return baked[id]
 

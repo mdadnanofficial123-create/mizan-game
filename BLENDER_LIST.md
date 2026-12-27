@@ -11,6 +11,8 @@ bends, cloth tears, by where and how hard it was hit. The assets that are alread
 Order: what one holds and touches first, then what stands in rooms, then what belongs to buildings. Each batch: script in `tools/blender`, picture, weight and
 material, solid shape (`tests/solids.gd`, `tests/properties.gd`), then the code version goes.
 
+Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella, the other finds in `director.gd` `_prop`, and the breaking by material.
+
 | Batch | Things | Where they are made now |
 |---|---|---|
 | 1. In the hand and loose | walking stick, umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod; cone, crate, ball, tyre; wallet and other finds | `arms.gd` thing, `loose.gd`, `director.gd` _prop, `walker.gd` umbrella, `goods.gd` |

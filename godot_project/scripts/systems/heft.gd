@@ -54,7 +54,7 @@ func _put_out(kind: String, v: Dictionary, side: float, count: int) -> void:
 		match kind:
 			"tyre": Loose.tyre(game.world, hit["position"] + Vector3(0, i * 0.21, 0))
 			"barrel": Loose.barrel(game.world, hit["position"])
-			"chest": Loose.crate(game.world, hit["position"], 0.92, Color("8f6b42")).set_meta("name", "the big crate")
+			"chest": Loose.crate(game.world, hit["position"], 0.92, Color("d8c0a0")).set_meta("name", "the big crate")
 
 # --- Sound -------------------------------------------------------------------
 

@@ -521,5 +521,11 @@
       2.8
     ],
     "notes": "Shape keys: packed, streamed, half, flat, flutter_a, flutter_b, brake_l, brake_r. Made with tools/blender/parachute.py. Own work"
+  },
+  {
+    "id": "things",
+    "blender_name": "<thing>-<part>-<material>",
+    "export_path": "godot_project/assets/ready/gear/things.glb",
+    "notes": "ball (skin); barrel (bottom, lid, shell); bat (body, grip); bottle (glass, label); cone (bands, body, foot); crate (back, floor, frame, front, left, lid, nails, right); pan (arm, bowl, handle); pipe (coupling, tube); plank (board, nails); rod (blank, eyes, grip, line, reel); spade (blade, handle, shaft, socket); stick (collar, foot, handle, shaft); torch (body, cone, lens, switch); tyre (rubber); umbrella (cover, handle, ribs, shaft, strap); wallet (cards, leather, notes). Made with tools/blender/things.py. Own work"
   }
 ]

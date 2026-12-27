@@ -3,6 +3,7 @@ extends Node
 ## hand, wear out or break, and everybody can see that you carry one.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Things := preload("res://scripts/world/things.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 ## Harm, extra reach, how readily it draws blood, and the chance that it breaks with each blow.
 const KINDS := {
@@ -94,38 +95,8 @@ func hold(model: Node3D, id: String) -> Node3D:
 ## The handle is at the origin, and the thing points up.
 static func thing(id: String) -> Node3D:
 	var n := Node3D.new()
-	var wood := Kit.mat(Color("8a5f38"), 0.6)
-	var steel := Kit.mat(Color("8d9499"), 0.35)
-	var dark := Kit.mat(Color("2a2c30"), 0.5)
-	match id:
-		"stick":
-			Kit.limb(n, Vector3(0, -0.10, 0), Vector3(0, 0.74, 0), 0.015, 0.011, wood, 8)
-			Kit.limb(n, Vector3(0, -0.10, -0.06), Vector3(0, -0.10, 0.03), 0.016, 0.016, wood, 8)
-		"umbrella":
-			Kit.limb(n, Vector3(0, -0.08, 0), Vector3(0, 0.16, 0), 0.013, 0.013, dark, 8)
-			Kit.put(n, Kit.lathe([Vector2(0, 0.14), Vector2(0.036, 0.18), Vector2(0.028, 0.45), Vector2(0.008, 0.68), Vector2(0, 0.76)], 10), Kit.mat(Color("2f4a5f"), 0.8))
-		"bat":
-			Kit.put(n, Kit.lathe([Vector2(0, -0.09), Vector2(0.022, -0.09), Vector2(0.016, -0.05), Vector2(0.016, 0.20), Vector2(0.034, 0.48), Vector2(0.034, 0.68), Vector2(0, 0.72)], 12), wood)
-		"pan":
-			Kit.limb(n, Vector3(0, -0.06, 0), Vector3(0, 0.16, 0), 0.013, 0.013, dark, 8)
-			var pan := Kit.put(n, Kit.lathe([Vector2(0, 0), Vector2(0.11, 0), Vector2(0.13, 0.04), Vector2(0.12, 0.04), Vector2(0.105, 0.01), Vector2(0, 0.01)], 18), dark, Vector3(0, 0.28, 0))
-			pan.rotation.x = PI / 2.0
-		"pipe":
-			Kit.limb(n, Vector3(0, -0.10, 0), Vector3(0, 0.62, 0), 0.017, 0.017, steel, 8)
-			Kit.limb(n, Vector3(0, 0.56, 0), Vector3(0, 0.64, 0), 0.026, 0.026, steel, 8)
-		"bottle":
-			Kit.put(n, Kit.lathe([Vector2(0, -0.06), Vector2(0.013, -0.06), Vector2(0.014, 0.03), Vector2(0.036, 0.08), Vector2(0.036, 0.23), Vector2(0, 0.24)], 12), Kit.mat(Color("3f7a4c"), 0.1))
-		"spade":
-			Kit.limb(n, Vector3(0, -0.22, 0), Vector3(0, 0.62, 0), 0.016, 0.016, wood, 8)
-			Kit.box(n, Vector3(0.17, 0.25, 0.012), Vector3(0, 0.74, 0), steel)
-		"plank":
-			Kit.box(n, Vector3(0.09, 0.86, 0.022), Vector3(0, 0.33, 0), Kit.mat(Color("b98d5c"), 0.8))
-		"torch":
-			Kit.limb(n, Vector3(0, -0.06, 0), Vector3(0, 0.12, 0), 0.017, 0.017, dark, 10)
-			Kit.limb(n, Vector3(0, 0.12, 0), Vector3(0, 0.18, 0), 0.027, 0.030, dark, 10)
-		"rod":
-			Kit.limb(n, Vector3(0, -0.15, 0), Vector3(0, 0.12, 0), 0.014, 0.012, Kit.mat(Color("b08a5a"), 0.8), 8)
-			Kit.limb(n, Vector3(0, 0.12, 0), Vector3(0, 1.5, 0), 0.008, 0.003, dark, 6)
+	if Things.has(id):
+		n.add_child(Things.whole(id, Color("2f4a5f") if id == "umbrella" else Color.WHITE))
 	return n
 
 ## After a blow that landed. A bottle breaks at once.

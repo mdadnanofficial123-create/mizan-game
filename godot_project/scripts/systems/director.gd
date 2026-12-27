@@ -4,6 +4,7 @@ extends Node
 
 const Roads := preload("res://scripts/world/roads.gd")
 const Kit := preload("res://scripts/world/kit.gd")
+const Things := preload("res://scripts/world/things.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Interactable := preload("res://scripts/interactable.gd")
@@ -526,8 +527,8 @@ func _prop(node: Node3D, id: String, i: int) -> void:
 			node.add_child(c)
 			Kit.block(c, Vector3(1.8, 1.4, 4.2), Vector3(0, 0.7, 0))
 		"wallet":
-			Kit.box(node, Vector3(0.13, 0.03, 0.1), Vector3(0, 0.03, 0), Kit.mat(Color("5a3a28")))
-			Kit.box(node, Vector3(0.09, 0.01, 0.07), Vector3(0.05, 0.045, 0.01), Kit.mat(Color("f1ece0")))
+			node.add_child(Things.whole("wallet"))
+			node.get_child(-1).position.y = 0.012
 		"groceries", "oranges":
 			var tone := Color("e0842c") if id == "oranges" else Color("b5653f")
 			for k in (14 if id == "oranges" else 7):
@@ -548,8 +549,10 @@ func _prop(node: Node3D, id: String, i: int) -> void:
 			Kit.put(node, Kit.lathe([Vector2(1.5, 0), Vector2(1.4, 0.015), Vector2(0, 0.02)], 18), Kit.water_mat(Vector2(0.4, 0.0), 0.01), Vector3(0, 0.02, 0.9))
 			Kit.blob(node, Vector3(0, 0.12, 0.9), Vector3(0.16, 0.18, 0.16), Kit.mat(Color("bfe0ea"), 0.1), 8)
 		"crate", "crate2":
-			Kit.box(node, Vector3(0.6, 0.5, 0.5), beside + Vector3(0, 0.25, 0), Kit.mat(Color("a07c4f")), true)
-			Kit.box(node, Vector3(0.62, 0.06, 0.52), beside + Vector3(0, 0.42, 0), Kit.mat(Color("7b5a36")))
+			var made := Things.whole("crate", Color.WHITE, 0.5)
+			made.position = beside + Vector3(0, 0.25, 0)
+			node.add_child(made)
+			Kit.block(node, Vector3.ONE * 0.5, made.position)
 		"pot":
 			for k in 9:
 				var piece := Kit.box(node, Vector3(0.12, 0.02, 0.09), Vector3(rng.randf_range(-0.4, 0.4), 0.02, rng.randf_range(-0.5, 0.1)), Kit.mat(Color("2f5f8c"), 0.3))

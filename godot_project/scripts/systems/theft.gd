@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		for w: Dictionary in game.world.parked_cars:
 			if w["node"].visible:
 				var d: float = w["node"].global_position.distance_to(at)
-				if d < best:
+				if d < best + maxf(0.0, Panels.Car.SIZE[w["kind"]].z / 2.0 - 2.0):  # The door of a bus is far from its middle.
 					best = d
 					near = {"parked": w, "node": w["node"], "kind": w["kind"]}
 	if not near.is_empty() and game.city.wreck.lost(near["node"]):
@@ -144,8 +144,8 @@ func take_vehicle() -> void:
 		game.world.traffic.refill(p.global_position)
 	else:
 		n.visible = false
-		for b in n.find_children("*", "StaticBody3D", true, false):
-			(b.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
+		for b: CollisionShape3D in n.find_children("*", "CollisionShape3D", true, false):
+			b.set_deferred("disabled", true)
 	near = {}
 	game.rides.car = c
 	if what.has("car"):  # The door the driver was pulled out of stands open, also on this one.
@@ -462,8 +462,8 @@ func morning() -> void:
 	for w: Dictionary in game.world.parked_cars:
 		if not w["node"].visible:
 			w["node"].visible = true
-			for b in w["node"].find_children("*", "StaticBody3D", true, false):
-				(b.get_child(0) as CollisionShape3D).set_deferred("disabled", false)
+			for b: CollisionShape3D in w["node"].find_children("*", "CollisionShape3D", true, false):
+				b.set_deferred("disabled", false)
 	for c: CharacterBody3D in game.rides.fleet.duplicate():
 		if c.state.get("stolen", false) and game.rides.mode != "drive":
 			if c == game.rides.car:

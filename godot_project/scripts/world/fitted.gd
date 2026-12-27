@@ -25,6 +25,8 @@ static func boxes(key: String, meshes: Array) -> Array:
 	var whole := _around(meshes)
 	var id := "%s %s" % [name_of(key), whole.size.snappedf(0.01)]
 	if not _list.has(id):
+		id = _nearly(id, name_of(key), whole.size)
+	if not _list.has(id):
 		var made := []
 		for b: AABB in work_out(meshes, whole):
 			made.append([b.position.x, b.position.y, b.position.z, b.size.x, b.size.y, b.size.z].map(func(v: float) -> float: return snappedf(v, 0.001)))
@@ -33,6 +35,16 @@ static func boxes(key: String, meshes: Array) -> Array:
 		if _list.size() > fresh.size():  # Not while tests/solids.gd works all of them out.
 			print("FITTED only now: ", id)
 	return (_list[id] as Array).map(func(b: Array) -> AABB: return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5])))
+
+## A size that lies between two hundredths can be rounded either way.
+static func _nearly(id: String, called: String, size: Vector3) -> String:
+	for x: float in [-0.005, 0.005]:
+		for y: float in [-0.005, 0.005]:
+			for z: float in [-0.005, 0.005]:
+				var other := "%s %s" % [called, (size + Vector3(x, y, z)).snappedf(0.01)]
+				if _list.has(other):
+					return other
+	return id
 
 static func _around(meshes: Array) -> AABB:
 	var out := AABB()

@@ -3,6 +3,10 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Blender batch 1 of 8 (27 December 2026): stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, cone, crate, ball, tyre, barrel and
+  wallet are modelled in parts, each part of one real material; their weight is worked out from volume and density. Still from code in this batch: the open
+  umbrella and the other finds of the director (fruit, cat, sheep, pot, carpet, trough, fire). Breaking them by material comes next. Mended on the way: a parked
+  vehicle hopped 2 m when it was taken; a parked bus could not be broken into at its door; heavy things are thrown with both hands.
   Batch 13 (27 December 2026), assets before animations (order of the user, TASK_QUEUE.md "ORDER NOW"): every piece of furniture, stall, bench, parked vehicle,
   aircraft, rock and roof thing is solid as it is seen (185 kinds, fitted boxes; 125 small mismatches left of about 340: ropes, wire fences, trim of aircraft).
   Hands and feet on the rungs of ladders, over the top and back down; lying on the mattress, sitting down on benches, fridge and wardrobe doors, crouching,

@@ -4,6 +4,7 @@ extends RigidBody3D
 const Kit := preload("res://scripts/world/kit.gd")
 const Afloat := preload("res://scripts/world/afloat.gd")
 const Ground := preload("res://scripts/world/ground.gd")
+const Things := preload("res://scripts/world/things.gd")
 
 signal dipped(force: float)
 
@@ -67,66 +68,47 @@ static func _thin(b: Variant) -> void:
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			first = false
 
-static func cone(w: Node3D, at: Vector3) -> RigidBody3D:
-	var shape := ConvexPolygonShape3D.new()
-	var pts := PackedVector3Array([Vector3(0, 0.3, 0)])
-	for i in 8:
-		pts.append(Vector3(cos(TAU * i / 8.0) * 0.24, -0.3, sin(TAU * i / 8.0) * 0.24))
-	shape.points = pts
-	var b := make(w, at + Vector3(0, 0.33, 0), shape, 2.0, 0.67, 0.6)
+## A thing from Blender: weight, balance, grip and sound follow from the parts that it is made of.
+static func thing(w: Node3D, id: String, middle: Vector3, shape: Shape3D, tight: float, high: float, own := Color.WHITE, size := 1.0, kilos := 0.0) -> RigidBody3D:
+	var b := make(w, middle, shape, kilos if kilos > 0.0 else Things.kilos(id, size), tight, high)
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	b.center_of_mass = Vector3(0, -0.2, 0)
-	b.of = "plastic"
-	Kit.put(b, Kit.lathe([Vector2(0.24, -0.3), Vector2(0.24, -0.26), Vector2(0.17, -0.25), Vector2(0.035, 0.3), Vector2(0, 0.3)], 12), Kit.mat(Color("e8762c")))
-	Kit.put(b, Kit.lathe([Vector2(0.128, -0.09), Vector2(0.093, 0.05)], 12), Kit.mat(Color("f4f1ea")))
+	b.center_of_mass = Things.balance(id, size)
+	b.of = Things.of(id)
+	b.set_meta("thing", id)
+	b.add_child(Things.whole(id, own, size))
 	return b
 
-## A box of boards. Without a weight of its own it weighs what its boards do.
-static func crate(w: Node3D, at: Vector3, size := 0.5, color := Color("a9814f"), kilos := 0.0) -> RigidBody3D:
+static func cone(w: Node3D, at: Vector3) -> RigidBody3D:
+	return thing(w, "cone", at + Vector3(0, 0.33, 0), Things.hull("cone"), 0.67, 0.6)
+
+## A box of boards. The model is pine, `color` tints it.
+static func crate(w: Node3D, at: Vector3, size := 0.5, color := Color.WHITE, kilos := 0.0) -> RigidBody3D:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3.ONE * size
-	if kilos == 0.0:
-		kilos = 6.0 * size * size * 0.0085 * float(Ground.material("wood")["density"])
-	var b := make(w, at + Vector3(0, size / 2.0 + 0.02, 0), shape, kilos, 0.3, size)
-	Kit.box(b, Vector3.ONE * size * 0.96, Vector3.ZERO, Kit.mat(color))
-	for y: float in [-1.0, 1.0]:
-		for s: float in [-1.0, 1.0]:
-			Kit.box(b, Vector3(size, size * 0.12, 0.03), Vector3(0, y * size * 0.43, s * size * 0.485), Kit.mat(color.darkened(0.2)))
-			Kit.box(b, Vector3(0.03, size * 0.12, size), Vector3(s * size * 0.485, y * size * 0.43, 0), Kit.mat(color.darkened(0.2)))
-	return b
+	return thing(w, "crate", at + Vector3(0, size / 2.0 + 0.02, 0), shape, 0.3, size, color, size, kilos)
 
 static func ball(w: Node3D, at: Vector3, r: float, color: Color) -> RigidBody3D:
 	var shape := SphereShape3D.new()
 	shape.radius = r
-	var b := make(w, at + Vector3(0, r + 0.02, 0), shape, 0.4, 1.0, r * 2.0)
+	var b := thing(w, "ball", at + Vector3(0, r + 0.02, 0), shape, 1.0, r * 2.0, color, r)
 	b.angular_damp = 0.8
-	b.of = "rubber"
 	b.linear_damp = 0.25
-	Kit.blob(b, Vector3.ZERO, Vector3.ONE * r, Kit.mat(color, 0.5), 14)
-	Kit.put(b, Kit.lathe([Vector2(r * 1.01, -r * 0.14), Vector2(r * 1.01, r * 0.14)], 14), Kit.mat(Color("f4f1ea"), 0.5))
 	return b
 
 static func tyre(w: Node3D, at: Vector3) -> RigidBody3D:
 	var shape := CylinderShape3D.new()
-	shape.radius = 0.31
-	shape.height = 0.2
-	var b := make(w, at + Vector3(0, 0.11, 0), shape, 9.0, 0.1, 0.3)
-	b.of = "rubber"
+	shape.radius = 0.315
+	shape.height = 0.212
+	var b := thing(w, "tyre", at + Vector3(0, 0.116, 0), shape, 0.1, 0.3)
 	b.angular_damp = 0.8
 	b.set_meta("name", "the tyre")
-	Kit.put(b, Kit.lathe([Vector2(0.18, -0.07), Vector2(0.21, -0.1), Vector2(0.285, -0.1), Vector2(0.31, -0.07), Vector2(0.31, 0.07), Vector2(0.285, 0.1), Vector2(0.21, 0.1), Vector2(0.18, 0.07), Vector2(0.18, -0.07)], 20), Kit.mat(Color("26282b"), 0.95))
 	return b
 
 static func barrel(w: Node3D, at: Vector3) -> RigidBody3D:
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.29
 	shape.height = 0.88
-	var b := make(w, at + Vector3(0, 0.45, 0), shape, 18.0, 0.26, 0.88)
-	b.of = "steel"
+	var b := thing(w, "barrel", at + Vector3(0, 0.45, 0), shape, 0.26, 0.88, Color("2f5f7a"))
 	b.angular_damp = 0.4
 	b.set_meta("name", "the barrel")
-	var ring := [Vector2(0, -0.42), Vector2(0.27, -0.42), Vector2(0.285, -0.44), Vector2(0.285, -0.42)]
-	for y: float in [-0.15, 0.15]:
-		ring.append_array([Vector2(0.278, y - 0.03), Vector2(0.292, y), Vector2(0.278, y + 0.03)])
-	Kit.put(b, Kit.lathe(ring + [Vector2(0.285, 0.42), Vector2(0.285, 0.44), Vector2(0.27, 0.42), Vector2(0, 0.42)], 20), Kit.mat(Color("2f5f7a"), 0.5))
 	return b

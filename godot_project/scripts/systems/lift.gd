@@ -77,8 +77,7 @@ func name_of(b: RigidBody3D) -> String:
 		return "the " + game.city.bag.name_of(b.get_meta("item")).to_lower()
 	if b.has_meta("name"):
 		return b.get_meta("name")
-	var shape: Shape3D = (b.get_child(0) as CollisionShape3D).shape
-	return "the ball" if shape is SphereShape3D else ("the crate" if shape is BoxShape3D else "the cone")
+	return "the " + String(b.get_meta("thing", "thing"))
 
 func _free() -> bool:
 	var p: CharacterBody3D = game.player
@@ -193,7 +192,7 @@ func throw() -> void:
 	var p: CharacterBody3D = game.player
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
 	p.carrying = false
-	var far: bool = p.anim.has_animation("throw_far")
+	var far: bool = held.mass < 3.5 and p.anim.has_animation("throw_far")  # Heavy things are pushed off with both hands.
 	p.act("throw_far" if far else "push")
 	throwing = far
 	var b := held

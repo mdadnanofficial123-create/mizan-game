@@ -4,6 +4,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Arms := preload("res://scripts/systems/arms.gd")
+const Things := preload("res://scripts/world/things.gd")
 
 static var fine := true  # Off for the many copies on the shelves.
 
@@ -520,13 +521,8 @@ static func make(id: String) -> Node3D:
 				ball(n, Vector3(x, 0.05, 0), Vector3(0.022, 0.042, 0.038), "c23b2e", 0.4)
 				ball(n, Vector3(x * 0.8, 0.05, 0), Vector3(0.014, 0.036, 0.033), "1f2226", 0.95)
 		"football":
-			ball(n, Vector3(0, 0.11, 0), Vector3.ONE * 0.11, "f4f2ec", 0.5)
-			for i in 12:  # The dark patches sit where the corners of an icosahedron would.
-				var y := [1.0, 0.447, -0.447, -1.0][0 if i == 0 else (3 if i == 11 else (1 if i < 6 else 2))] as float
-				var a := (i * 2 + (1 if i > 5 else 0)) * PI / 5.0
-				var r := sqrt(maxf(0.0, 1.0 - y * y))
-				var d := Vector3(cos(a) * r, y, sin(a) * r)
-				ball(n, Vector3(0, 0.11, 0) + d * 0.084, Vector3.ONE * 0.034, "23262b", 0.5)
+			n.add_child(Things.whole("ball", Color("23262b"), 0.11))
+			n.get_child(0).position.y = 0.11
 		"teddy":
 			var fur := "b07d4c"
 			ball(n, Vector3(0, 0.085, 0), Vector3(0.062, 0.075, 0.052), fur, 1.0)
