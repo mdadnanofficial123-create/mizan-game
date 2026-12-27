@@ -195,6 +195,7 @@ static func lines(w: Node3D) -> void:
 				last_at = at
 
 ## The cables of one span. They are gone while one of the two poles is down or has been knocked askew.
+## `two` is empty when that pole belongs to another tile of the island.
 static func _cables(w: Node3D, one: Dictionary, a: Vector3, two: Dictionary, b: Vector3, d: Vector3) -> void:
 	var tris := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -220,7 +221,7 @@ static func _cables(w: Node3D, one: Dictionary, a: Vector3, two: Dictionary, b: 
 	var line := Cable.new()
 	line.mesh = Kit.shaped(tris, normals)
 	line.material_override = Kit.mat(Color("1b1c1d"), 0.6)
-	line.ends = [one["node"], two["node"]]
+	line.ends = [one["node"]] if two.is_empty() else [one["node"], two["node"]]
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Kit.fade_far(line, 130.0, 30.0)
 	w.add_child(line)
