@@ -45,7 +45,8 @@ void fragment() {
 	slip *= 1.0 - blur;
 	float hole = inside(at, lo, hi, soft);
 	float pane = inside(at + slip, lo, hi, soft) * hole;
-	float own = hash(cell + floor(house.rg * 97.0) + floor(out_.xz * 3.0) * 13.0);
+	// Rounded, not cut off: a wall that looks straight along an axis lies on the edge between two numbers, and its windows broke up into noise.
+	float own = hash(cell + floor(house.rg * 97.0) + floor(out_.xz * 3.0 + 0.5) * 13.0);
 	float own2 = hash(cell.yx + 5.0 + floor(house.b * 61.0));
 	// Behind the glass: a dark room, blinds or curtains at another height in each window.
 	float blind = step(0.45, own2) * smoothstep(hi.y - own * 0.45 - soft.y, hi.y - own * 0.45 + soft.y, at.y + slip.y);

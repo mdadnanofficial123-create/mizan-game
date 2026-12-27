@@ -259,6 +259,8 @@ static func _full(air: PackedByteArray, n: Vector3i, row: int, from: Vector3i, t
 ## One solid body for all boxes of a thing.
 static func put(parent: Node, key: String, meshes: Array, moving := false) -> PhysicsBody3D:
 	var body: PhysicsBody3D = AnimatableBody3D.new() if moving else StaticBody3D.new()
+	if moving:  # It goes where its parent goes. Otherwise it would stay behind, and a door would be solid where it hung when shut.
+		(body as AnimatableBody3D).sync_to_physics = false
 	for b: AABB in boxes(key, meshes):
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()

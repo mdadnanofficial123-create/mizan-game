@@ -19,7 +19,7 @@ func _initialize() -> void:
 			for i in ([20, 22, 110][s]): await physics_frame
 			if s == 2: print(id, " angles ", p.leaves.map(func(l: Node3D) -> float: return snappedf(l.rotation.y, 0.01)), " player ", g.player.global_position - c)
 			g.player.visible = true
-			cam.current = true; cam.global_position = c + Vector3(1.0, 1.75, 2.3); cam.look_at(c + Vector3(0, 1.0, 0))
+			cam.current = true; cam.make_current(); cam.global_position = c + Vector3(-1.1, 1.75, 2.2); cam.look_at(c + Vector3(0, 1.0, 0))
 			await process_frame; await process_frame
 			var im := root.get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); im.resize(640, 360)
 			out.blit_rect(im, Rect2i(0, 0, 640, 360), Vector2i(k % 3 * 640, k / 3 * 360)); k += 1

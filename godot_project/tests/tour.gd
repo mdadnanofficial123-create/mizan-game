@@ -1,7 +1,7 @@
 extends SceneTree
 ## Looks for flicker and other faults all over the city: stands at many places, stops the world, and glides the camera a little.
 ## What jumps back and forth is flicker. tests/tour.py ranks the places and shows the worst ones close up.
-## godot --path godot_project --resolution 1280x720 --fixed-fps 60 -s tests/tour.gd    Env: SHOT_DIR, TAG, HOUR, PART and PARTS (shares the places out), STEP (metres between places, default 48), AT ("x,z,yaw;x,z,yaw": only these)
+## godot --path godot_project --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tests/tour.gd    Env: SHOT_DIR, TAG, HOUR, PART and PARTS (shares the places out), STEP (metres between places, default 48), AT ("x,z,yaw;x,z,yaw": only these)
 
 const REACH := 200.0
 const FRAMES := 8

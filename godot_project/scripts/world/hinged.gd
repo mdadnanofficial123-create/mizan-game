@@ -70,8 +70,11 @@ static func room(leaf: Node3D, step: float, own: Array[RID]) -> bool:
 		var push := way * (absf(step) * maxf(arm.length(), 0.3) + 0.012)
 		if body is CharacterBody3D:
 			var rest: KinematicCollision3D = body.move_and_collide(push)
-			if rest and rest.get_travel().length() < push.length() * 0.3:
-				free = false
+			if rest:  # Along the wall, if there is one behind them.
+				var along: KinematicCollision3D = body.move_and_collide(push.slide(rest.get_normal()).slide(Vector3.UP).normalized() * rest.get_remainder().length())
+				var gone := rest.get_travel().length() + (along.get_travel().length() if along else rest.get_remainder().length())
+				if gone < push.length() * 0.3:
+					free = false
 		elif body is RigidBody3D:
 			(body as RigidBody3D).sleeping = false
 			(body as RigidBody3D).apply_central_impulse(way * minf(body.mass, 30.0) * 0.35)
