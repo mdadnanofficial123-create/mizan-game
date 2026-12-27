@@ -1,16 +1,17 @@
 extends Control
-## Round map that turns with the camera: the same drawing as the big map, with shops, people, goals and the qibla. It shows more at speed.
+## Small map with rounded corners that turns with the camera: the same drawing as the big map, with shops, people, goals and the qibla. It shows more at speed.
 
 const Art := preload("res://scripts/ui/map_art.gd")
 const Style := preload("res://scripts/ui/style.gd")
-const R := 72.0
+const R := 72.0  # Half its height, the measure for how much is seen.
+const HALF := Vector2(95, 66)
 
 var world: Node3D
 var player: CharacterBody3D
 var people: Dictionary = {}
 var goals: Callable
 var reach := 30.0
-var disc := PackedVector2Array()
+var tile := StyleBoxFlat.new()
 var plate: Control  # A round window. The ground below it is drawn once and then only moved.
 var ground: Node2D
 var way: Node2D  # The line of the guide.
@@ -22,7 +23,7 @@ var ahead_of := 0.0  # At speed the arrow sits lower, so that more of the road a
 
 ## Where the arrow stands, from the middle of the disc.
 func foot() -> Vector2:
-	return Vector2(0, R * 0.42 * ahead_of)
+	return Vector2(0, HALF.y * 0.45 * ahead_of)
 
 ## Where they are drawn just now, not where the last step of the world left them.
 func spot() -> Vector2:
@@ -33,13 +34,14 @@ func spot() -> Vector2:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2.ONE * (R * 2 + 12)
-	for i in 40:
-		disc.append(Vector2.from_angle(TAU * i / 40.0) * R)
+	custom_minimum_size = HALF * 2.0 + Vector2(6, 8)
+	tile.bg_color = Color("dcdcb4")
+	tile.set_corner_radius_all(12)
+	tile.corner_detail = 6
 	plate = Control.new()
 	plate.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.draw.connect(func() -> void: plate.draw_colored_polygon(disc, Color("dcdcb4")))
+	plate.draw.connect(func() -> void: plate.draw_style_box(tile, Rect2(-HALF, HALF * 2.0)))
 	add_child(plate)
 	ground = Node2D.new()
 	ground.draw.connect(_draw_ground)
@@ -76,8 +78,25 @@ func _process(delta: float) -> void:
 		marks.queue_redraw()
 
 func _draw() -> void:
-	draw_circle(size / 2.0, R + 5.0, Color("0d1216", 0.28), true, -1.0, true)
-	draw_circle(size / 2.0, R + 3.0, Color("10161b", 0.85), true, -1.0, true)
+	var box := Rect2(size / 2.0 - HALF, HALF * 2.0)
+	Style.pane(self, box.grow(4.0), 0.26, 16)
+	Style.pane(self, box.grow(2.0), 0.85, 14, Color("10161b"))
+
+## Inside the map, this far from its edge?
+func _inside(at: Vector2, edge: float) -> bool:
+	return absf(at.x) < HALF.x - edge and absf(at.y) < HALF.y - edge
+
+## Where the line from the arrow to a far place leaves the map.
+func _to_rim(at: Vector2, edge: float) -> Vector2:
+	var from := foot()
+	var off := at - from
+	var room := HALF - Vector2.ONE * edge
+	var k := 1.0
+	if absf(off.x) > 0.01:
+		k = minf(k, (signf(off.x) * room.x - from.x) / off.x)
+	if absf(off.y) > 0.01:
+		k = minf(k, (signf(off.y) * room.y - from.y) / off.y)
+	return from + off * maxf(k, 0.0)
 
 ## Drawn once, then only moved and turned.
 func _draw_ground() -> void:
@@ -103,7 +122,7 @@ func _draw_marks() -> void:
 	for id: String in people:
 		var p: Vector3 = people[id].global_position
 		var at := base + (Vector2(p.x, p.z) - here).rotated(turn) * k
-		if at.length() < R - 3.0:
+		if _inside(at, 5.0):
 			marks.draw_circle(at, 3.6, Style.INK, true, -1.0, true)
 			marks.draw_circle(at, 2.4, Style.CREAM, true, -1.0, true)
 	for id: String in world.landmarks:
@@ -111,12 +130,11 @@ func _draw_marks() -> void:
 	for id: String in goals.call():
 		if world.places.has(id):
 			var p: Vector3 = world.places[id]["pos"]
-			var at := (base + (Vector2(p.x, p.z) - here).rotated(turn) * k).limit_length(R - 5.0)
+			var at := _to_rim(base + (Vector2(p.x, p.z) - here).rotated(turn) * k, 8.0)
 			marks.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Style.INK)
 			marks.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4.4), at + Vector2(3.6, 0), at + Vector2(0, 4.4), at + Vector2(-3.6, 0)]), Style.BRASS)
-	marks.draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 64, Color(1, 1, 1, 0.22), 1.2, true)
 	# The qibla is north. A small Kaaba marks it on the rim.
-	var q := Vector2(0, -1).rotated(turn) * (R + 1.0)
+	var q := _to_rim(base + Vector2(0, -400).rotated(turn), 1.0)
 	marks.draw_rect(Rect2(q - Vector2(5, 5), Vector2(10, 10)), Color("17181a"))
 	marks.draw_rect(Rect2(q - Vector2(5, 2.5), Vector2(10, 2)), Style.BRASS)
 	var face: float = guide.facing() if guide else player.model.global_rotation.y
@@ -126,7 +144,7 @@ func _draw_marks() -> void:
 	var cone := PackedVector2Array([base])
 	var tones := PackedColorArray([Color(0.29, 0.65, 0.94, 0.42)])
 	for i in 9:
-		cone.append((base + ahead.rotated((i - 4) * 0.13) * 34.0).limit_length(R - 1.0))
+		cone.append((base + ahead.rotated((i - 4) * 0.13) * 34.0))
 		tones.append(Color(0.29, 0.65, 0.94, 0.0))
 	marks.draw_polygon(cone, tones)
 	marks.draw_circle(base, 9.6, Color(0, 0, 0, 0.25), true, -1.0, true)
@@ -140,7 +158,7 @@ func _signs(here: Vector2, turn: float, k: float) -> void:
 	if not art.ready or not world.wide or player.indoors:
 		return
 	var fast := smoothstep(50.0, 75.0, reach)
-	for one: Array in art.near(here, reach * (1.0 + 0.42 * ahead_of)):
+	for one: Array in art.near(here, reach * 1.75):
 		if one[3]:
 			_sign(art, one[1], one[0] - here, turn, k, fast)
 	var known: Dictionary = GameState.city.get("known", {})
@@ -151,14 +169,14 @@ func _signs(here: Vector2, turn: float, k: float) -> void:
 
 func _sign(art: RefCounted, what: String, off: Vector2, turn: float, k: float, fast: float) -> void:
 	var at := foot() + off.rotated(turn) * k
-	var rim := R - at.length()
+	var rim := minf(HALF.x - absf(at.x), HALF.y - absf(at.y))
 	if rim < 5.0:
 		return
 	var big := lerpf(6.5, 7.0 if what in Art.VITAL else 4.4, fast)
 	art.sign_at(marks, what, at, big * lerpf(0.7, 1.0, clampf((rim - 5.0) / 8.0, 0.0, 1.0)))
 
 func _landmark(id: String, at: Vector2) -> void:
-	if at.length() > R - 8.0:
+	if not _inside(at, 9.0):
 		return
 	marks.draw_circle(at, 7.5, Color(Style.INK, 0.85), true, -1.0, true)
 	match id:

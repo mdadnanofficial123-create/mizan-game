@@ -36,4 +36,4 @@ func _draw() -> void:
 		var share: float = float(harm.dying.get("left", 0.0)) / harm.SAVED_IN if dying else float(harm.list[id]["hp"]) / 100.0
 		var clear := 1.0 if dying else clampf((FAR - n.global_position.distance_to(harm.game.player.global_position)) / 5.0, 0.0, 1.0)
 		if clear > 0.0:
-			Style.gauge(self, box, share, Color(Color("f0b152") if dying else Color("ee5f57"), clear))
+			Style.gauge(self, box, share, Color(Color("f0b152") if dying else Color("f0685f"), clear))

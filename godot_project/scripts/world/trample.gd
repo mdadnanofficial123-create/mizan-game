@@ -22,6 +22,7 @@ var last := {}  # Who: where the last mark was made.
 var broken: Array[Dictionary] = []
 var bits_wait := 0.0
 var marks := 0
+var bare := false  # On a road nothing lies flat, so no picture goes to the graphics card.
 
 func _ready() -> void:
 	picture = ImageTexture.create_from_image(image)
@@ -35,7 +36,9 @@ func _physics_process(delta: float) -> void:
 	if mode == "drive":
 		var c: CharacterBody3D = game.rides.car
 		if c.fall <= 0.0 and c.flood <= 0.0:
+			bare = c.under in ["asphalt", "paving"]
 			_vehicle(c, c.spec["model"], c.velocity, c)
+			bare = false
 	elif mode in ["", "bike"] and game.player.is_on_floor():
 		_foot(game.player, 0.62 if mode == "" else 0.8)
 	for c: Dictionary in game.world.traffic.cars:
@@ -43,7 +46,7 @@ func _physics_process(delta: float) -> void:
 			_vehicle(c["node"], c["kind"], c["node"].global_basis.z * float(c["v"]), null)
 	wait -= delta
 	if stale and wait <= 0.0:
-		wait = 0.05
+		wait = 0.1
 		stale = false
 		picture.update(image)
 	for i in range(broken.size() - 1, -1, -1):
@@ -88,6 +91,8 @@ func _vehicle(n: Node3D, kind: String, v: Vector3, mine: CharacterBody3D) -> voi
 
 ## Presses down whatever grows here. A light touch never lifts what was pressed hard just before.
 func press(at: Vector3, way: float, r: float, hard: float) -> void:
+	if bare:
+		return
 	var from := Vector2i(floori((at.x - r) * 4.0), floori((at.z - r) * 4.0))
 	var to := Vector2i(floori((at.x + r) * 4.0), floori((at.z + r) * 4.0))
 	for x in range(from.x, to.x + 1):

@@ -28,10 +28,10 @@ func _draw() -> void:
 	var wide := 320.0
 	var x := (size.x - wide) / 2.0
 	var y := 40.0
-	Style.pane(self, Rect2(x - 14, 12, wide + 28, 46), 0.5, 11)
+	Style.pane(self, Rect2(x - 14, 12, wide + 28, 46), 0.6, 13)
 	var who: String = fight.game.actions.name_of(fight.foe).get_slice(",", 0) + ("   sparring" if fight.sparring else "")
 	draw_string(font, Vector2(x, y - 9), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.CREAM)
-	Style.gauge(self, Rect2(x, y, wide, 8), shown, Color("ee5f57") if fight.opening <= 0.0 else Color("f0c04a"), trace)
+	Style.gauge(self, Rect2(x, y + 1, wide, 6), shown, Color("f0685f") if fight.opening <= 0.0 else Color("f0c04a"), trace)
 	# How much anger is left: one mark for each step.
 	for i in fight.most:
 		draw_circle(Vector2(x + wide - 5 - i * 13, y - 14), 4.0, Color("f0954a") if i < fight.heat else Color(1, 1, 1, 0.16), true, -1.0, true)

@@ -1,12 +1,12 @@
 extends RefCounted
 ## Shared look for every screen: dark madder panels, cream text, brass and tile accents.
 
-const INK := Color("24121a")
-const CREAM := Color("fbeed6")
-const SOFT := Color("e6d5bd")
-const BRASS := Color("e3ab4a")
+const INK := Color("10171d")
+const CREAM := Color("f3f1ea")
+const SOFT := Color("bcc6cc")
+const BRASS := Color("ecb552")
 const TILE := Color("45b5ab")
-const ROSE := Color("e8736a")
+const ROSE := Color("f0685f")
 
 static var _theme: Theme
 static var _panes := {}
@@ -32,7 +32,7 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Label", CREAM)
 	t.set_stylebox("panel", "PanelContainer", panel())
 	for c: String in ["Button", "OptionButton"]:
-		for st: Array in [["normal", Color("4b2531")], ["hover", Color("6a3543")], ["pressed", Color("8a4352")], ["disabled", Color("35202a")]]:
+		for st: Array in [["normal", Color("222d36")], ["hover", Color("31404c")], ["pressed", Color("3f5362")], ["disabled", Color("1a2229")]]:
 			t.set_stylebox(st[0], c, panel(1.0, 11, st[1]))
 		var ring := panel(0.0, 11)
 		ring.set_border_width_all(2)
@@ -42,10 +42,10 @@ static func theme() -> Theme:
 		t.set_color("font_hover_color", c, Color.WHITE)
 		t.set_color("font_focus_color", c, CREAM)
 		t.set_color("font_disabled_color", c, Color(SOFT, 0.45))
-	t.set_stylebox("normal", "LineEdit", panel(1.0, 11, Color("381c26")))
+	t.set_stylebox("normal", "LineEdit", panel(1.0, 11, Color("1b242c")))
 	t.set_color("font_color", "LineEdit", CREAM)
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		t.set_stylebox(st, "CheckBox", panel(1.0 if st == "hover" else 0.0, 6, Color("4b2531")))
+		t.set_stylebox(st, "CheckBox", panel(1.0 if st == "hover" else 0.0, 6, Color("222d36")))
 	t.set_icon("unchecked", "CheckBox", _box_icon(false))
 	t.set_icon("checked", "CheckBox", _box_icon(true))
 	t.set_color("font_color", "CheckBox", CREAM)
@@ -71,8 +71,8 @@ static func label(text: String, size := 17, color := CREAM, wrap := false) -> La
 
 ## Keeps light text readable over any scene without a box behind it.
 static func outline(l: Label) -> void:
-	l.add_theme_color_override("font_outline_color", Color(INK, 0.95))
-	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(INK, 0.6))
+	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_shadow_color", Color(INK, 0.6))
 	l.add_theme_constant_override("shadow_offset_y", 1)
 
@@ -85,6 +85,13 @@ static func pane(on: CanvasItem, box: Rect2, alpha := 0.5, round := 8, color := 
 		s.set_corner_radius_all(round)
 		_panes[key] = s
 	on.draw_style_box(_panes[key], box)
+
+## Puts a dark card behind a container, without a change to what is in it.
+static func card(c: Container, wide := 11.0, high := 8.0, alpha := 0.56, round := 11) -> void:
+	c.draw.connect(func() -> void:
+		if c.size.y > 4.0:
+			pane(c, Rect2(-wide, -high, c.size.x + wide * 2.0, c.size.y + high * 2.0), alpha, round))
+	c.resized.connect(c.queue_redraw)
 
 ## A rounded bar from 0 to 1. `trace` shows where it stood a moment ago.
 static func gauge(on: CanvasItem, box: Rect2, share: float, color: Color, trace := 0.0) -> void:
@@ -160,7 +167,7 @@ static func choice(b: Button) -> void:
 	b.add_theme_font_size_override("font_size", 14)
 	for st: Array in [["normal", INK, 0.34, 0], ["hover", CREAM, 0.12, 0], ["pressed", CREAM, 0.22, 3], ["focus", CREAM, 0.12, 3]]:
 		var s := panel(st[2], 7, st[1])
-		s.set_corner_radius_all(4)
+		s.set_corner_radius_all(8)
 		s.content_margin_left = 14
 		s.border_width_left = st[3]
 		s.border_color = BRASS

@@ -20,6 +20,7 @@ var deen_high: ProgressBar
 var barakah: ProgressBar
 var purse: Label
 var clock: Label
+var soon: Label
 var date: Label
 var dots: Control
 var map: Control
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_build_stats()
 	_build_map()
 	tasks = _column(Control.PRESET_TOP_RIGHT, Vector2(-20, 18), 255)
+	tasks.add_theme_constant_override("separation", 6)
 	_build_bottom()
 	city = CityMap.new()
 	add_child(city)
@@ -102,7 +104,8 @@ func _text(text: String, size: int, color := Style.CREAM, wrap := false) -> Labe
 	return l
 
 func _build_stats() -> void:
-	stats = _column(Control.PRESET_TOP_LEFT, Vector2(20, 16), 190)
+	stats = _column(Control.PRESET_TOP_LEFT, Vector2(27, 22), 190)
+	Style.card(stats)
 	stats.add_theme_constant_override("separation", 4)
 	var top := HBoxContainer.new()
 	who = _text("", 15)
@@ -145,10 +148,26 @@ func _build_map() -> void:
 	corner.add_child(guide_panel)
 	date = _text("", 12, Style.SOFT)
 	corner.add_child(date)
-	clock = _text("", 12)
-	corner.add_child(clock)
+	var strip := VBoxContainer.new()  # The time, the next prayer and the five marks on one card, as wide as the map.
+	strip.add_theme_constant_override("separation", 1)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	clock = _text("", 16)
+	clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(clock)
 	dots = PrayerDots.new()
-	corner.add_child(dots)
+	dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(dots)
+	strip.add_child(row)
+	soon = _text("", 11, Style.SOFT)
+	strip.add_child(soon)
+	var around := MarginContainer.new()
+	for side: Array in [["left", 13], ["right", 8], ["top", 5], ["bottom", 8]]:
+		around.add_theme_constant_override("margin_" + side[0], side[1])
+	around.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	around.draw.connect(func() -> void: Style.pane(around, Rect2(1, 0, around.size.x - 2, around.size.y - 3), 0.56, 11))
+	around.add_child(strip)
+	corner.add_child(around)
 	map = Minimap.new()
 	corner.add_child(map)
 	vitals = Vitals.new()
@@ -194,6 +213,9 @@ func _build_bottom() -> void:
 	meter_box.add_child(meter_text)
 	meter_box.add_child(meter_bar)
 	meter_box.hide()
+	meter_box.draw.connect(func() -> void:
+		if not meter_ring.visible:
+			Style.pane(meter_box, Rect2(Vector2(-12, -8), meter_box.size + Vector2(24, 18)), 0.56, 12))
 	add_child(meter_box)
 	meter_ring = Control.new()  # Drawn behind the number: speed on the outside, fuel on the inside.
 	meter_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,8 +258,13 @@ func _build_bottom() -> void:
 	bottom.add_child(banner)
 	toast_box = _text("", 14, Style.CREAM, true)
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
+	# Words over the picture stand free, without a box. A firmer edge keeps them readable.
+	for l: Label in [prompt_label, banner_ar, banner_tr, banner_en, toast_box]:
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.8))
 
 func _build_fade() -> void:
 	fade = ColorRect.new()
@@ -327,12 +354,20 @@ func refresh_tasks() -> void:
 		tasks.add_child(_right(_text("%d more    Tab" % (list.size() - SHORT_LIST), 11, Style.SOFT)))
 
 func _task(heading: String, hint: String, urgent: bool) -> void:
-	tasks.add_child(_right(_text(heading, 13, Style.BRASS if urgent else Style.CREAM, true)))
+	var in_it := VBoxContainer.new()
+	in_it.add_theme_constant_override("separation", 1)
+	in_it.add_child(_text(heading, 14, Style.BRASS if urgent else Style.CREAM, true))
 	if hint != "":
-		tasks.add_child(_right(_text(hint, 11, Style.SOFT, true)))
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 4
-	tasks.add_child(gap)
+		in_it.add_child(_text(hint, 12, Style.SOFT, true))
+	var box := PanelContainer.new()
+	var back := Style.panel(0.56, 8, Color("0d1216"))
+	back.content_margin_left = 14
+	back.content_margin_right = 12
+	box.add_theme_stylebox_override("panel", back)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.draw.connect(func() -> void: Style.pane(box, Rect2(5, 9, 3, box.size.y - 18), 1.0, 1, Style.BRASS if urgent else Style.TILE))
+	box.add_child(in_it)
+	tasks.add_child(box)
 
 func _right(l: Label) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -349,7 +384,9 @@ var slow := 0.0
 
 func _process(_delta: float) -> void:
 	var up := PrayerClock.upcoming()
-	clock.text = PrayerClock.clock_text() + ("" if up.is_empty() else "    %s %s" % [up["name"], PrayerClock.clock_text(up["start"])])
+	clock.text = PrayerClock.clock_text()
+	soon.text = "" if up.is_empty() else "%s at %s" % [up["name"], PrayerClock.clock_text(up["start"])]
+	soon.visible = soon.text != ""
 	slow -= _delta
 	if slow <= 0.0:
 		slow = 0.3
@@ -415,6 +452,7 @@ func meter(text: String, value: float) -> void:
 	meter_bar.value = value
 	var round_ := at > 0 and text.contains("Fuel")
 	meter_ring.visible = round_
+	meter_box.queue_redraw()
 	meter_bar.modulate.a = 0.0 if round_ else 1.0
 	var how := HORIZONTAL_ALIGNMENT_CENTER if round_ else HORIZONTAL_ALIGNMENT_RIGHT
 	meter_big.horizontal_alignment = how
@@ -455,6 +493,9 @@ func comment(text: String, seconds := 4.0) -> void:
 
 func show_toast(text: String, seconds := 4.0) -> void:
 	toast_box.text = Controls.words(text)
+	# As wide as its words, and only what is long goes on a second line.
+	var wide := toast_box.get_theme_font("font").get_string_size(toast_box.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 40.0
+	toast_box.custom_minimum_size.x = minf(wide, 560.0)
 	toast_box.visible = true
 	toast_box.modulate.a = 1.0
 	if toast_tween:

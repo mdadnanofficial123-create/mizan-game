@@ -32,6 +32,17 @@ func stage(c: CharacterBody3D) -> int:
 	var engine := float(c.state["engine"])
 	return 2 if dents > 78.0 or engine < 22.0 else (1 if dents > 48.0 or engine < 38.0 else 0)
 
+var reading := -1
+
+## Read ahead on another thread, or the first door or bumper would hold the picture still for a moment.
+func _enter_tree() -> void:
+	reading = WorkerThreadPool.add_task(func() -> void:
+		for kind: String in Panels.KINDS:
+			Car.parts(kind + "_parts"))
+
+func _exit_tree() -> void:
+	WorkerThreadPool.wait_for_task_completion(reading)
+
 func _process(delta: float) -> void:
 	if not GameState.explore:
 		return
@@ -314,7 +325,29 @@ func _apart(base: Node3D, made: Node3D, kind: String, dents: Array) -> bool:
 		_press(base, made, Vector3(m[0], m[1], m[2]), m[3])
 	return true
 
-func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, force: float) -> void:
+## The blast tears off all that is only bolted on, and throws it over the street. Two wheels go, so the shell lies askew.
+func _tear(base: Node3D, made: Node3D, kind: String, lost: Dictionary, dents: Array) -> void:
+	if not kind in Panels.KINDS or not _apart(base, made, kind, dents):
+		return
+	var black := Kit.mat(Color("1b1918"), 0.95)
+	var side := 1.0 if randf() < 0.5 else -1.0
+	var ids: Array = (made.get_meta("panels") as Dictionary).keys().filter(func(id: String) -> bool: return Panels.KILOS.has(Panels.sort(id)))
+	var all := Car.parts(kind)
+	var wheels: Array = all.keys().filter(func(id: String) -> bool: return id.begins_with("wheel") and (all[id][1] as Transform3D).origin.x * side > 0.0)
+	for id: String in ids + wheels.slice(0, 2):
+		var mi := Panels.take_off(made, id)
+		if mi == null:
+			continue
+		lost[id] = "off"
+		for one: Node in [mi] + mi.get_children():
+			if one is MeshInstance3D:
+				(one as MeshInstance3D).material_override = black
+		var b := _fling_part(mi, id, base.global_position, Vector3.ZERO, 20.0)
+		var out := ((b.global_position - base.global_position) * Vector3(1, 0, 1)).normalized()
+		b.linear_velocity = out * randf_range(4.0, 8.5) + Vector3(randf_range(-1.5, 1.5), randf_range(5.0, 8.5), randf_range(-1.5, 1.5))
+		b.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-5, 5), randf_range(-9, 9))
+
+func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, force: float) -> RigidBody3D:
 	var box: AABB = mi.mesh.get_aabb()
 	var place: Transform3D = mi.get_meta("place")
 	var b := RigidBody3D.new()
@@ -354,6 +387,7 @@ func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, forc
 	game.sound.play("tool", b.global_position, 2.0, randf_range(0.6, 0.85))
 	var sparks := _puff(b.global_position, Color("ffc56a"), 10, 0.4, 3.5, 0.025)
 	sparks.gravity = Vector3(0, -9, 0)
+	return b
 
 func marks(c: CharacterBody3D) -> void:
 	if c.state.is_empty():
@@ -702,6 +736,7 @@ func _burst_other(node: Node3D, o: Dictionary) -> void:
 		mesh.material_override = Kit.mat(Color("1b1918"), 0.95)
 	for l: Light3D in node.find_children("*", "Light3D", true, false):
 		l.visible = false
+	_tear(node, node, o["kind"], o["lost"], o["marks"])
 
 ## Nobody gets into a vehicle that burns or is burnt out.
 func lost(node: Node3D) -> bool:
@@ -792,6 +827,8 @@ func _burst(c: CharacterBody3D, k: Dictionary) -> void:
 		c.speed = 0.0
 		game.rides._stop_driving()
 	_push(c.global_position, 7.5, inside)
+	_tear(c.hull, Panels.model(c), c.spec["model"], c.state.get_or_add("lost", {}), c.state.get("marks", []))
+	_lame(c)
 	c.state["burnt"] = true
 	c.state["dents"] = 100.0
 	c.state["engine"] = 10.0

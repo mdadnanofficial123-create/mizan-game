@@ -11,11 +11,10 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 ## New from playing `27fc3f3` (user, 27 December 2026), in this order
 
 A. Done: speed and fuel in a ring, slimmer bars, a clearer minimap with the road ahead, markers that come in at the rim at any speed, and a new map with legend, keys, scale and compass.
-A2. HUD, second part (user, 27 December): "have a rectangular minimap instead of circle. You haven't revamped all elements of hud." Still in the old look:
-   clock and prayer dots, task list, purse and Barakah, talk and choice boxes, toasts, the E prompt, meters for air and planes, fight panel, phone. One look for all of them.
-B. Short stutters since batch 8 to 10 (about 18 to 31 in a test run).
-C. Rain: vehicles skid too much, "make it a bit less".
-D. A blast in a car throws its parts off (doors, bonnet, boot, bumpers, wheels).
+A2. Done: rectangular minimap, one look for clock, prayer marks, tasks, purse, buttons, sheets and meters. User, 27 December: NO box behind subtitles, messages and prompts, only plain text with an edge.
+B. Stutters: door and bumper models are now read ahead, and no plant picture is sent while on a road. See the speed test for what is left.
+C. Done: tyres hold better in the wet (asphalt 0.79 to 0.90, paving 0.76 to 0.87, grass 0.52 to 0.62). To be judged by the user.
+D. Done: a blast tears off doors, bonnet, boot, bumpers and two wheels, for your own and for other vehicles.
 E. Rolling over: not reached by driving in different ways. "Dont make it too heavy just to get the topple, give it a real driving feel."
 F. Police: being caught is still a cutscene with choices. Either off for now, or more real and not scripted. Goes with 13, real police.
 Later, as it takes time (user, 27 December): Noor Quarter, the older city, gets a new layout and design in the world and on the map, so that it matches the rest cleanly. Goes with the bigger world. Plan and map drawing first, for approval. Saved places, missions and rooms there must keep working.

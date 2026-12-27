@@ -237,6 +237,8 @@ All paths are inside `godot_project/`.
 
 ## Vehicles that break, and pressed plants
 
+A blast (`_tear` in `wreck.gd`) throws off every door, bonnet, boot, bumper and two wheels, scorched, as loose parts.
+
 - `assets/ready/vehicles/<kind>_parts.glb` holds the same vehicle cut into parts: `door_fl/fr/rl/rr`, `door_sr`, `bonnet`, `boot`, `bumper_f/r`, `engine`. One mesh is drawn until something opens or breaks (`panels.gd`).
 - A saved vehicle keeps `lost` (part: "hang" or "off") and `lame` (a wheel is gone). Both go when the garage straightens the body.
 - `rollover.gd`: a hard blow or a bend that is too fast makes a vehicle a real body until it rests. `trample.gd`: one picture of 64 m that all plants read.
