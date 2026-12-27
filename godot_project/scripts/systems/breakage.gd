@@ -30,7 +30,9 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const MOST := 80  # Loose pieces at one time. Nobody can use them, so they may go (user, 27 December 2026); out of sight first.
+const BITS := 60  # Small broken bits at one time: nobody can use them, so they may go, out of sight first.
+const MOST := 160  # Larger broken parts. They stay where they landed; only beyond this do some go that nobody sees.
+const LARGE := 0.35  # Metres, the longest side of a part that has to stay.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 
@@ -575,6 +577,7 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	var body := RigidBody3D.new()
 	body.mass = maxf(0.05 if exact else 0.4, kilos)
 	body.set_meta("of", of)
+	body.set_meta("large", box.size[box.size.max_axis_index()] >= LARGE)
 	body.collision_layer = PIECES
 	body.collision_mask = 1 | PIECES
 	body.continuous_cd = true
@@ -624,12 +627,16 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 
 ## What fell stays where it lies. Only when there is too much of it, pieces go that nobody sees.
 func make_room() -> void:
-	if pieces.size() <= MOST:
+	if pieces.size() <= BITS:
 		return
-	var kept: Array = pieces.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.is_queued_for_deletion())
-	pieces.assign(kept)
-	for old: Variant in game.city.footing.spare(kept, MOST):
-		pieces.erase(old)
+	var bits := []
+	var parts := []
+	for b: Variant in pieces:
+		if is_instance_valid(b) and not b.is_queued_for_deletion():
+			(parts if b.get_meta("large", false) else bits).append(b)
+	var go: Array = game.city.footing.spare(bits, BITS) + game.city.footing.spare(parts, MOST)
+	pieces.assign((bits + parts).filter(func(b: RigidBody3D) -> bool: return not b in go))
+	for old: RigidBody3D in go:
 		old.queue_free()
 
 # --- Glass -------------------------------------------------------------------

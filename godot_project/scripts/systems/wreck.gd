@@ -373,6 +373,7 @@ func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, forc
 	b.angular_damp = 0.7
 	b.physics_material_override = game.city.breakage.Ground.physics("steel")
 	b.set_meta("part", id)
+	b.set_meta("large", true)
 	var cs := CollisionShape3D.new()
 	if id.begins_with("wheel"):
 		var c := CylinderShape3D.new()
