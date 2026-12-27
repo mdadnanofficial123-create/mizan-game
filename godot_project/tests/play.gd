@@ -3320,6 +3320,10 @@ func nature() -> void:
 	await tap(KEY_SPACE)
 	key(KEY_W, false)
 	await wait(1.0)
+	for i in 300:  # Until they stand: the recorded climb takes a little longer than a second.
+		if not p.frozen:
+			break
+		await physics_frame
 	check(not p.swimming and p.global_position.y > -0.4, "Space climbs out onto the bank (%s)" % p.global_position)
 	# A low wall, then a ladder.
 	p.global_position = Vector3(-1.2, 0.1, -20)
