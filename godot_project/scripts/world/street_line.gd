@@ -230,18 +230,11 @@ static func _wear(w: Node3D, road: Dictionary, line: Line, span: Vector2) -> voi
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([road["id"], "wear"])
 	var s: float = road["start"] + rng.randf_range(3.0, 9.0)
-	var k := rng.randi() % 6
+	var k := rng.randi() % 12
 	var wide: bool = road["kind"] in ["motorway", "highway"]  # Better kept, and without covers.
 	while s < road["end"] - 3.0:
-		var what: String = ["crack_a", "manhole", "patch_a", "crack_c", "patch_b", "crack_b", "patch_c", "manhole", "crack_a"][k % 9]
-		var turn := rng.randf_range(-0.12, 0.12) + (PI / 2.0 if what in ["patch_c", "crack_a", "crack_c"] and k % 2 == 0 else 0.0)
-		if what == "manhole":
-			turn = rng.randf() * TAU
-		var off := rng.randf_range(-1.0, 1.0)
-		if _in(s, span) and not (wide and what == "manhole"):
-			var room: float = {"manhole": 1.3, "patch_b": 1.3, "patch_a": 1.8, "crack_b": 2.3}.get(what, 2.2 if absf(turn) > 1.0 else 3.5)
-			var at := line.at(s) + right(line.ahead(s)) * off * maxf(0.0, float(road["half"].call(s)) - room)
-			StreetKit.lay(w, what, Ground.facing(up3(at), up3(line.ahead(s)).rotated(Vector3.UP, turn)))
+		if _in(s, span) and not (wide and k % 12 in [1, 9]):  # No covers there.
+			StreetKit.worn(w, up3(line.at(s)), up3(line.ahead(s)), float(road["half"].call(s)) - 0.35, k, rng)
 		k += 1
 		s += rng.randf_range(6.0, 13.0) * (2.5 if wide else 1.0)
 	if road["walk"] > 2.2:

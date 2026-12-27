@@ -1,4 +1,5 @@
 // What all plants share: how they lean in the wind, step aside, and change from one level of detail to the next.
+#include "trample.gdshaderinc"
 global uniform vec3 wind;
 global uniform float wet;
 global uniform vec3 walker_at;
@@ -24,6 +25,9 @@ vec3 sway(vec3 world, vec3 root, float own) {
 		float near = (1.0 - smoothstep(0.15, 0.8, length(off))) * (1.0 - step(1.2, abs(walker_at.y - root.y)));
 		move += normalize(off + vec2(0.001)) * near * 0.5 * min(up, 1.2);
 		sink = near * 0.25 * min(up, 1.2);
+		vec3 down = pressed(root);
+		move = mix(move, down.xy * up * 0.92, down.z);
+		sink = mix(sink, up * 0.86, down.z);
 	}
 	return vec3(move.x, -sink, move.y) * calm;
 }

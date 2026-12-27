@@ -39,6 +39,17 @@ func struck(c: Dictionary, force: float) -> void:
 		c["dwell"] = 1.3
 		game.world.traffic.hooted.emit(c["node"].position)
 
+## After a crash that threw it out of its lane: on with the chase for who is angry, and back into the lane for all others.
+func go_home(c: Dictionary) -> void:
+	if c.get("mood", "") == "angry" and not c.has("ruined"):
+		c.erase("chase")
+		_let_loose(c)
+		if c.has("chase"):
+			return
+	c["chase"] = {"time": 14.0, "yaw": c["node"].rotation.y, "v": 0.0, "rams": 3, "cool": 0.0, "back": 0.0, "stuck": 0.0, "home": true, "lost": 0.0}
+	if not c in chasing:
+		chasing.append(c)
+
 ## This driver has had enough: the vehicle burns, and stays where it stands.
 func calm(c: Dictionary) -> void:
 	chasing.erase(c)
@@ -220,7 +231,7 @@ func _slam(c: Dictionary, car: CharacterBody3D, v: float) -> void:
 	car.shoved(way * minf(closing * 0.5 * share, 5.0), at)
 	car.take(closing * 0.45 * share, car.to_local(at))
 	var wreck: Node = game.city.wreck
-	wreck.crumple(car, car.to_local(at), minf(closing * 0.018 * share, 0.22))
+	wreck.crumple(car, car.hull.to_local(at), minf(closing * 0.018 * share, 0.22), closing * 0.45 * share)
 	wreck.dent(n, c, n.to_local(at), closing * 0.5)
 	wreck._glass(at, closing * 0.5)
 	game.city.body.shake(clampf(closing / 14.0, 0.2, 0.9))

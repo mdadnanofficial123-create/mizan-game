@@ -27,6 +27,9 @@ var speed_seen := 0.0
 var seat := {}  # The vehicle in the traffic that carries the player.
 var skip := false
 var marks := Marks.new()
+var trample := preload("res://scripts/world/trample.gd").new()
+const Panels := preload("res://scripts/world/panels.gd")
+var stepping := false  # Getting in or out.
 var leaving: Array[Dictionary] = []
 var mouse_rest := 0.0
 
@@ -35,6 +38,8 @@ func setup(g: Node3D) -> void:
 	player = g.player
 	traffic = g.world.traffic
 	add_child(marks)
+	trample.game = g
+	add_child(trample)
 	var fumes := Fumes.new()
 	fumes.name = "Fumes"
 	fumes.game = game
@@ -259,20 +264,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode in ["bus", "lift"]:
 		get_viewport().set_input_as_handled()
 		skip = true
-	elif mode == "drive" and absf(car.speed) < (4.0 if car.has_node("Burning") or car.flood > 0.0 else 1.5):
+	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling) and absf(car.speed) < (4.0 if car.has_node("Burning") or car.flood > 0.0 else 1.5):
 		get_viewport().set_input_as_handled()
-		_stop_driving()
+		get_out()
 
 # --- Car ---------------------------------------------------------------------
 
 func _car_prompt() -> String:
-	if game.busy or mode != "" or not car.visible:
+	if game.busy or mode != "" or not car.visible or stepping or is_instance_valid(car.tumbling):
 		return ""
+	if car.over:
+		return "Push it back onto its wheels"
 	return "Drive the %s" % str(car.spec.get("name", "car")).to_lower() if adult() else "Ask Father for a lift"
 
 func _use_car() -> void:
+	if car.over:
+		await game.city.rollover.set_up(car)
+		return
 	if adult():
-		_drive()
+		await get_in()
 		return
 	var father: Node3D = game.people["father"]
 	if not father.visible or father.global_position.distance_to(car.global_position) > 55.0:
@@ -321,6 +331,124 @@ func _get_out_near(to: Dictionary) -> void:
 	player.global_position = Streets.stop_place(to) + Vector3(0, 0.1, 0)
 	await game.hud.fade_to(0.0)
 
+## Which door the driver takes: [name, its side, how far it can open], or empty when none opens. The other one when the first is
+## bent shut or stands against a wall.
+func _door() -> Array:
+	var kind: String = car.spec["model"]
+	var first := Panels.drivers_door(kind)
+	if first == "":
+		return []
+	var lost: Dictionary = car.state.get("lost", {})
+	for id: String in [first, "door_fr" if first == "door_fl" else "door_fl"]:
+		if str(lost.get(id, "")) == "hang":
+			continue
+		var side := 1.0 if id == "door_fl" else -1.0
+		var rest: Transform3D = Panels.Car.parts(kind + "_parts")[id][1]
+		var hinge: Vector3 = car.to_global(rest.origin + Vector3(0, 0.9, 0))
+		var most := 1.0
+		for k: float in [1.0, 0.8, 0.6, 0.45]:
+			var tip: Vector3 = hinge + car.global_basis * (Vector3(0, 0, -1).rotated(Vector3.UP, -side * 1.12 * k) * 1.05)
+			var ray := PhysicsRayQueryParameters3D.create(hinge + car.global_basis.x * side * 0.12, tip, 1, [car.get_rid(), player.get_rid()])
+			most = k
+			if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+				break
+			most = 0.0
+		if most > 0.0:
+			return [id, side, most]
+	return []
+
+## Beside the driver's door, in the city.
+func _at_door(side: float) -> Vector3:
+	var hinge: Vector3 = Panels.Car.parts(car.spec["model"] + "_parts")["door_fl"][1].origin
+	return car.to_global(Vector3(side * (float(car.spec["wide"]) + 0.55), 0, hinge.z - 1.0))
+
+## To the door, hand on the handle, it swings open, in, and shut again. Vehicles without doors are simply mounted.
+func get_in() -> void:
+	if stepping or mode != "":
+		return
+	var door := _door()
+	var c := car
+	if door.is_empty() or c.flood > 0.2 or c.state.get("burnt", false) or not Panels.split(Panels.model(c), c.spec["model"]):
+		_drive()
+		return
+	stepping = true
+	player.set_frozen(true)
+	var side: float = door[1]
+	var to := _at_door(side)
+	to.y = player.global_position.y
+	# Round the front or the back when they stand on the other side.
+	var way: Array[Vector3] = []
+	var here := c.to_local(player.global_position)
+	if here.x * side < float(c.spec["wide"]) * 0.8:
+		var end := (float(c.spec["half"]) + 0.6) * (1.0 if here.z > 0.0 else -1.0)
+		if absf(here.z) < float(c.spec["half"]) + 0.3:
+			way.append(c.to_global(Vector3(signf(here.x) * (float(c.spec["wide"]) + 0.6), 0, end)))
+		way.append(c.to_global(Vector3(side * (float(c.spec["wide"]) + 0.6), 0, end)))
+	way.append(to)
+	player.get_node("CollisionShape3D").set_deferred("disabled", true)
+	for p in way:
+		p.y = player.global_position.y
+		var far := player.global_position.distance_to(p)
+		if far < 0.08:
+			continue
+		player.face(p)
+		player._play("walk")
+		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		t.tween_property(player, "global_position", p, far / 2.6)
+		await t.finished
+	player._play("idle")
+	var made := Panels.model(c)
+	var leaf := Panels.part(made, door[0])
+	player.face(c.to_global(Vector3(0, 0, c.to_local(to).z + 0.2)))
+	if leaf:
+		player.touch(leaf.to_global(Vector3(0.05 * side, 0.85, -0.85)), 0.25)
+		await get_tree().create_timer(0.28, false, true).timeout
+		game.sound.play("car_door_open", c.global_position)
+		await Panels.swing(made, door[0], door[2], 0.38).finished
+	var seat_at := c.to_global(Vector3(side * float(c.spec["wide"]) * 0.45, -0.1, c.to_local(to).z))
+	player.Postures.apply(player.model, "drive", 0.3)
+	var t2 := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	t2.tween_property(player, "global_position", seat_at, 0.34)
+	t2.parallel().tween_property(player.model, "rotation:y", c.rotation.y, 0.3)
+	await t2.finished
+	player.Postures.release(player.model)
+	stepping = false
+	if mode != "" or not is_instance_valid(c):
+		player.set_frozen(false)
+		return
+	car = c
+	_drive()
+	_shut(made, door[0])
+
+func _shut(made: Node3D, id: String) -> void:
+	if not is_instance_valid(made) or Panels.part(made, id) == null:
+		return
+	await Panels.swing(made, id, 0.0, 0.3).finished
+	if is_instance_valid(made) and not stepping:
+		Panels.join(made)
+
+## Out again: the door opens, and falls shut behind them.
+func get_out() -> void:
+	var c := car
+	var door := _door()
+	if door.is_empty() or c.over or c.flood > 0.0 or c.has_node("Burning") or not Panels.split(Panels.model(c), c.spec["model"]):
+		_stop_driving()
+		return
+	stepping = true
+	var made := Panels.model(c)
+	c.speed = 0.0
+	game.sound.play("car_door_open", c.global_position)
+	if Panels.part(made, door[0]):
+		await Panels.swing(made, door[0], door[2], 0.32).finished
+	stepping = false
+	if mode != "drive" or car != c:
+		_shut(made, door[0])
+		return
+	_stop_driving(door[1])
+	if mode == "":
+		await get_tree().create_timer(0.45, false, true).timeout
+	_shut(made, door[0])
+
 func _drive() -> void:
 	mode = "drive"
 	game.sound.play("car_door_open")
@@ -334,6 +462,8 @@ func _drive() -> void:
 		mode = ""
 		game.hud.show_toast("There is nothing left to drive. Call a tow truck on your phone.")
 		return
+	if car.over:
+		game.city.rollover.upright(car)
 	car.hull.rotation = Vector3.ZERO
 	car.driving = true
 	player.set_frozen(true)
@@ -373,8 +503,8 @@ func thrown_off(push: Vector3) -> void:
 	game.city.body.throw(push, 1.6)
 	game.city.body.hurt(push.length() * 2.2, "a fall from the motorbike")
 
-func _stop_driving() -> void:
-	for off: Vector3 in [Vector3(1.6, 0, 0.3), Vector3(-1.6, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:
+func _stop_driving(side := 1.0) -> void:
+	for off: Vector3 in [Vector3(1.6 * side, 0, 0.3), Vector3(-1.6 * side, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:
 		var at: Vector3 = car.global_position + car.basis * off + Vector3(0, 0.1, 0)
 		var q := PhysicsShapeQueryParameters3D.new()
 		var ball := SphereShape3D.new()
@@ -448,7 +578,7 @@ func _physics_process(delta: float) -> void:
 		if player.model.visible:
 			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
 		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, 5.8 + absf(car.speed) * 0.12, minf(1.0, delta * 2.0))
-		if absf(car.speed) > 1.0:
+		if absf(car.speed) > 1.0 and not is_instance_valid(car.tumbling):
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():
 		var far: float = c["node"].position.distance_to(player.global_position)

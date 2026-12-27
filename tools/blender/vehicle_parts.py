@@ -1,0 +1,114 @@
+"""Cuts the vehicles of vehicles.py into the parts that open and come off: doors, bonnet, boot, bumpers and mirrors.
+blender -b --factory-startup -P vehicle_parts.py -- <folder> [names]
+Writes <name>_parts.glb. A vehicle is drawn as one piece (<name>.glb) until something opens or breaks, so that the speed stays.
+Each part turns about its own origin: doors at the front edge, the bonnet at the windscreen, the boot at the rear window."""
+import bpy, bmesh, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vehicles as V
+
+# Boxes in metres of the game: x to the left side of the vehicle, y up, z to the front. (y0, y1, z0, z1)
+CUTS = {
+    "car": {"door_f": (.27, 1.42, -.17, .86), "door_r": (.27, 1.42, -1.00, -.17), "bonnet": (.70, 1.2, 1.20, 2.10, .74), "boot": (.80, 1.2, -2.34, -1.72, .70), "bumper_f": (.1, .60, 2.02, 3), "bumper_r": (.1, .60, -3, -2.02)},
+    "sport": {"door_f": (.25, 1.25, -.52, .60), "bonnet": (.60, 1.1, 1.06, 2.02, .72), "boot": (.75, 1.2, -2.24, -1.55, .68), "bumper_f": (.08, .52, 1.95, 3), "bumper_r": (.08, .52, -3, -1.95)},
+    "pickup": {"door_f": (.45, 1.78, .02, 1.17), "bonnet": (.95, 1.4, 1.42, 2.44, .76), "boot": (.62, 1.25, -2.8, -2.56, .74), "bumper_f": (.1, .72, 2.36, 3), "bumper_r": (.1, .62, -3, -2.42)},
+    "van": {"door_f": (.32, 1.80, .30, 1.42), "door_s": (.32, 1.80, -.92, .24), "bonnet": (.92, 1.4, 1.80, 2.36, .74), "boot": (.42, 1.86, -2.6, -2.36, .82), "bumper_f": (.1, .62, 2.12, 3), "bumper_r": (.1, .56, -3, -2.12)},
+    "truck": {"door_f": (.74, 2.32, 1.88, 2.74), "bumper_f": (.1, .74, 3.0, 4)},
+    "bus": {"bumper_f": (.1, .62, 4.2, 6), "bumper_r": (.1, .62, -6, -4.2)},
+}
+
+def cut(ob, planes):
+    """New edges along the planes, so that no part has a torn rim. Colours go on over the cut."""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for co, no, inside in planes:
+        fs = [f for f in bm.faces if inside(f.calc_center_median())]
+        geom = list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-4, plane_co=co, plane_no=no)
+    bm.to_mesh(ob.data); bm.free()
+
+def game(v): return v.x, v.z, -v.y
+
+def split(kind, obs):
+    pts = [game(v.co) for o in obs for v in o.data.vertices]
+    wide = {}  # How far out the skin reaches at each height, without the mirrors.
+    for x, y, z in pts:
+        k = int(y * 10); wide.setdefault(k, []).append(abs(x))
+    skin = lambda y: sorted(wide.get(int(y * 10), [1]))[int(len(wide.get(int(y * 10), [1])) * .97)]
+    boxes = []
+    for name, b in CUTS[kind].items():
+        if name.startswith("door"):
+            sides = (1, -1) if name != "door_s" else (-1,)
+            for s in sides: boxes.append((name + ("l" if s > 0 else "r"), s, b))
+        else: boxes.append((name, 0, b))
+    def belongs(p, n, name, s, b):
+        x, y, z = p
+        if not (b[0] <= y <= b[1] and b[2] <= z <= b[3]): return False
+        if s: return x * s > max(.45, skin(y) * .90)
+        if name in ("bonnet", "boot"):
+            if abs(x) > b[4]: return False
+            return n[1] > .35 or (name == "boot" and n[2] < -.25) or (kind == "van" and name == "bonnet" and n[2] > .2)
+        return True
+    for ob in obs:
+        planes = []
+        for name, s, b in boxes:
+            near = lambda c, s=s, b=b: (lambda x, y, z: (x * s > .45 if s else True) and b[0] - .7 < y < b[1] + .7 and b[2] - .7 < z < b[3] + .7)(*game(c))
+            for y in b[:2]: planes.append(((0, 0, y), (0, 0, 1), near))
+            for z in b[2:4]: planes.append(((0, -z, 0), (0, 1, 0), near))
+            if len(b) > 4:
+                for x in (b[4], -b[4]): planes.append(((x, 0, 0), (1, 0, 0), near))
+        cut(ob, planes)
+    out = []
+    # The mirrors are whatever stands out beyond the skin near the windscreen.
+    def part_of(c, n):
+        for name, s, b in boxes:
+            if belongs(c, n, name, s, b): return name
+        return "body"
+    for ob in obs:
+        glass = ob.name.endswith("_glass"); bm = bmesh.new(); bm.from_mesh(ob.data); groups = {}
+        for f in bm.faces:
+            x, y, z = game(f.calc_center_median()); n = game(f.normal)
+            groups.setdefault(part_of((x, y, z), n), []).append(f.index)
+        bm.free()
+        for name, faces in groups.items():
+            q = ob.copy(); q.data = ob.data.copy(); q.name = name + ("_glass" if glass else ""); bpy.context.collection.objects.link(q)
+            keep = set(faces); bm = bmesh.new(); bm.from_mesh(q.data); bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context="FACES"); bm.to_mesh(q.data); bm.free()
+            hinge = next(((s, b) for nm, s, b in boxes if nm == name), None)
+            if hinge:
+                s, b = hinge; me = q.data; xs = [abs(v.co.x) for v in me.vertices]
+                if s: at = (s * skin(b[0] + .4) * .985, 0, b[3])
+                elif name == "bonnet": at = (0, max(v.co.z for o in [q] for v in me.vertices), b[2])
+                elif name == "boot" and kind == "pickup": at = (0, b[0], sum(v.co.y for v in me.vertices) / -len(me.vertices))
+                elif name == "boot": at = (0, max(v.co.z for v in me.vertices), b[3])
+                else: at = (0, .4, (b[2] if b[3] > 2.9 and b[2] > 0 else b[3]))
+                if glass: at = PLACE.get(name, at)
+                PLACE.setdefault(name, at)
+                x, y, z = at
+                for v in me.vertices: v.co.x -= x; v.co.y += z; v.co.z -= y
+                q.location = (x, -z, y)
+            out.append(q)
+    if "bonnet" in CUTS[kind]:  # Something has to lie under it.
+        b = CUTS[kind]["bonnet"]; s = V.Shape() if hasattr(V, "Shape") else None
+        if s:
+            s.box((b[4] * 1.7, .22, (b[3] - b[2]) * .8), (0, b[0] - .16, (b[2] + b[3]) / 2), "plastic", .02); s.box((.5, .16, .42), (.05, b[0] - .02, (b[2] + b[3]) / 2), "steel", .03, tint=V.hexa("6d7072"))
+            s.box((.24, .17, .18), (-.45, b[0] - .03, b[2] + .22), "plastic", .01); s.tube([(.3, b[0] + .03, b[2] + .1), (.35, b[0] + .06, b[2] + .4), (.1, b[0] + .07, b[3] - .2)], .03, "plastic", 8)
+            out += V.finish(s, "engine", split=False)
+    return out
+
+PLACE = {}
+def make(name, folder):
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    PLACE.clear()
+    obs = V.finish(V.ALL[name]()[0], "body")
+    parts = split(name, obs)
+    for o in obs: bpy.data.objects.remove(o)
+    for o in parts: o.name = o.name.split(".")[0]
+    bpy.ops.export_scene.gltf(filepath=folder + "/" + name + "_parts.glb", export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_texcoords=False)
+    return {o.name: (len(o.data.polygons), tuple(round(v, 2) for v in o.location)) for o in parts}
+
+if __name__ == "__main__" and "--" in sys.argv:
+    a = sys.argv[sys.argv.index("--") + 1:]; V.reset()
+    log = open(os.path.join(os.environ.get("TEMP", "."), "parts_made.txt"), "w")
+    for n in (a[1:] or CUTS):
+        try: print("MADE", n, make(n, a[0]), file=log, flush=True)
+        except Exception: import traceback; print("FAILED", n, traceback.format_exc(), file=log, flush=True)
+    print("DONE", file=log, flush=True)

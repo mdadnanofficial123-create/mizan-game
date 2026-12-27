@@ -1,0 +1,233 @@
+extends Node
+## Vehicles that a blow or a bend has thrown off their wheels. For as long as it lasts they are real bodies with their own weight:
+## they slide, turn over, roll, hit others, and stay lying on a side or on the roof. Then the driver drives on, or climbs out.
+
+const Car := preload("res://scripts/world/car.gd")
+const Panels := preload("res://scripts/world/panels.gd")
+const MOST := 7
+const LONGEST := 9.0
+
+class Body extends RigidBody3D:
+	signal knocked(dv: float, at: Vector3, on: Object)
+	var before := Vector3.INF
+	func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
+		var v := s.linear_velocity
+		if before != Vector3.INF and s.get_contact_count() > 0:
+			var dv := (v - before - s.total_gravity * s.step).length()
+			if dv > 1.6:
+				knocked.emit.call_deferred(dv, s.get_contact_collider_position(0), s.get_contact_collider_object(0))
+		before = v
+
+var game: Node3D
+var loose: Array[Dictionary] = []
+var rng := RandomNumberGenerator.new()
+
+func start() -> void:
+	rng.randomize()
+
+func is_loose(n: Node3D) -> bool:
+	return loose.any(func(l: Dictionary) -> bool: return l["node"] == n)
+
+## Lets go of a vehicle with this speed and turn. `car` is its entry in traffic, empty for one that is parked.
+func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) -> void:
+	if is_loose(n) or loose.size() >= MOST or not n.is_inside_tree():
+		return
+	var mine := n as CharacterBody3D
+	var size: Vector3 = Car.SIZE[kind]
+	var b := Body.new()
+	b.top_level = true
+	b.mass = float(game.city.breakage.WEIGHT.get(kind, 1300.0))
+	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	b.center_of_mass = Vector3(0, size.y * 0.36, 0)
+	b.continuous_cd = true
+	b.contact_monitor = true
+	b.max_contacts_reported = 4
+	b.angular_damp = 0.45
+	b.linear_damp = 0.05
+	var rubs := PhysicsMaterial.new()
+	rubs.friction = 0.62
+	rubs.bounce = 0.06
+	b.physics_material_override = rubs
+	var blocks := [[Vector3(size.x, size.y - 0.1, size.z), Vector3(0, size.y / 2.0 + 0.05, 0)]]
+	if kind in ["car", "sport", "pickup"]:  # Low at both ends, with a cabin on top.
+		blocks = [[Vector3(size.x, size.y * 0.56, size.z), Vector3(0, size.y * 0.31 + 0.04, 0)], [Vector3(size.x * 0.8, size.y * 0.42, size.z * 0.42), Vector3(0, size.y * 0.79, size.z * (0.06 if kind == "pickup" else -0.06))]]
+	for one: Array in blocks:
+		var cs := CollisionShape3D.new()
+		cs.shape = BoxShape3D.new()
+		(cs.shape as BoxShape3D).size = one[0]
+		cs.position = one[1]
+		b.add_child(cs)
+	var place: Transform3D = mine.hull.global_transform if mine else n.global_transform
+	var off := []
+	if mine:
+		mine.shape.set_deferred("disabled", true)
+		mine.tumbling = b
+	else:
+		for k in n.get_children():
+			if k is CollisionObject3D:
+				off.append([k, k.collision_layer])
+				k.collision_layer = 0
+	n.add_child(b)
+	b.global_transform = place.orthonormalized().translated(Vector3(0, 0.03, 0))
+	b.reset_physics_interpolation()
+	b.linear_velocity = v
+	b.angular_velocity = w
+	var l := {"node": n, "kind": kind, "car": car, "body": b, "time": 0.0, "still": 0.0, "off": off, "tilt": 0.0}
+	loose.append(l)
+	b.knocked.connect(_knocked.bind(l))
+	if not car.is_empty():
+		game.city.nerve.chasing.erase(car)
+		car["chase"] = {"loose": true, "time": 14.0, "yaw": n.rotation.y, "v": 0.0, "rams": 3, "cool": 0.0, "back": 0.0, "stuck": 0.0, "home": true, "lost": 0.0}
+
+func _physics_process(delta: float) -> void:
+	for i in range(loose.size() - 1, -1, -1):
+		var l := loose[i]
+		if not is_instance_valid(l["node"]) or not is_instance_valid(l["body"]):
+			loose.remove_at(i)
+			continue
+		if l.has("rests"):
+			l["rests"] -= delta
+			if l["rests"] <= 0.0:
+				loose.remove_at(i)
+				_drives_on(l)
+			continue
+		var b: Body = l["body"]
+		_follow(l)
+		l["time"] += delta
+		l["tilt"] = maxf(l["tilt"], b.global_basis.y.angle_to(Vector3.UP))
+		var calm := b.linear_velocity.length() < 0.35 and b.angular_velocity.length() < 0.35
+		l["still"] = l["still"] + delta if calm else 0.0
+		if l["still"] > 0.45 or l["time"] > LONGEST or b.global_position.y < -7.0:
+			_rest(l)
+
+## The vehicle goes where the body goes.
+func _follow(l: Dictionary) -> void:
+	var b: Body = l["body"]
+	var t := b.global_transform
+	var n: Node3D = l["node"]
+	var ahead := t.basis.z * Vector3(1, 0, 1)
+	if n is CharacterBody3D:
+		n.global_position = t.origin
+		if ahead.length() > 0.3:
+			n.rotation = Vector3(0, atan2(ahead.x, ahead.z), 0)
+		n.hull.transform = n.global_transform.affine_inverse() * t
+		n.speed = b.linear_velocity.length()
+		n.last_speed = n.speed
+		n.slip = 0.0
+		_wheels_with(n)
+	else:
+		n.global_transform = t
+		if not (l["car"] as Dictionary).is_empty():
+			var up := t.basis.y.y > 0.85
+			l["car"]["v"] = b.linear_velocity.dot(t.basis.z)
+			l["car"]["rub"] = clampf(b.linear_velocity.length() / 5.0, 0.0, 1.0) if up else 0.0
+
+func _wheels_with(c: CharacterBody3D) -> void:
+	var wheels := Panels.model(c).get_node_or_null("Wheels")
+	if wheels:
+		wheels.rest = Transform3D.IDENTITY
+
+func _knocked(dv: float, at: Vector3, on: Object, l: Dictionary) -> void:
+	if not is_instance_valid(l["node"]) or l.has("rests"):
+		return
+	var n: Node3D = l["node"]
+	var wreck: Node = game.city.wreck
+	var other: Dictionary = wreck._traffic_car(on as Node) if on is Node else {}
+	if not other.is_empty() and not other.has("chase") and other["node"] != n and dv > 1.8:  # One pushes the next.
+		var way: Vector3 = (other["node"].global_position - n.global_position) * Vector3(1, 0, 1)
+		var push: Vector3 = way.normalized() * dv * 0.8
+		wreck.dent(other["node"], other, other["node"].to_local(at), dv * 1.2)
+		let_go(other["node"], other["kind"], other, other["node"].global_basis.z * float(other["v"]) + push, Vector3.ZERO)
+		game.sound.play("crash", at, -3.0, randf_range(0.9, 1.1))
+		return
+	if dv < 2.6 or l["time"] - float(l.get("last", -1.0)) < 0.22:
+		return
+	l["last"] = l["time"]
+	game.sound.play("crash" if dv > 4.0 else "thud", at, clampf(dv - 6.0, -8.0, 2.0), randf_range(0.8, 1.05))
+	if n is CharacterBody3D:
+		n.take(dv * 0.8, n.hull.to_local(at))
+		wreck.crumple(n, n.hull.to_local(at), minf(dv * 0.024, 0.28), dv * 0.9)
+		wreck._glass(at, dv)
+		if game.rides.mode == "drive" and game.rides.car == n:
+			game.city.body.shake(clampf(dv / 10.0, 0.2, 1.0))
+			if dv > 4.0:
+				game.city.body.hurt((dv - 3.0) * 2.2, "the crash")
+	else:
+		wreck.dent(n, l["car"], n.to_local(at), dv * 0.8, l["kind"])
+
+func _rest(l: Dictionary) -> void:
+	var n: Node3D = l["node"]
+	var b: Body = l["body"]
+	var t := b.global_transform
+	var up := t.basis.y.y
+	for k: Array in l["off"]:
+		k[0].collision_layer = k[1]
+	b.collision_layer = 0
+	b.freeze = true
+	if n is CharacterBody3D:
+		loose.erase(l)
+		b.queue_free()
+		n.tumbling = null
+		n.shape.set_deferred("disabled", not n.visible)
+		n.speed = 0.0
+		n.last_speed = 0.0
+		n.spin = 0.0
+		if up > 0.8:
+			n.hull.transform = Transform3D.IDENTITY
+			n.jolt(-0.6)
+			return
+		n.over = true
+		n.shape.transform = n.hull.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + (n.shape.shape as BoxShape3D).size.y / 2.0, 0))
+		if game.rides.mode == "drive" and game.rides.car == n:
+			game.hud.show_toast("It lies on its %s. Press E to climb out." % ("roof" if up < -0.5 else "side"), 6.0)
+		return
+	if up > 0.8:
+		n.global_transform = Transform3D(Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)), t.origin)
+	l["up"] = up > 0.8
+	l["rests"] = rng.randf_range(1.2, 2.8)
+	if not (l["car"] as Dictionary).is_empty():
+		l["car"]["v"] = 0.0
+		l["car"]["rub"] = 0.0
+
+## Whoever can still drive goes back to the lane. A wreck stays, and its driver climbs out.
+func _drives_on(l: Dictionary) -> void:
+	var c: Dictionary = l["car"]
+	(l["body"] as Node).queue_free()
+	if c.is_empty() or c.has("wreck") or not c in game.world.traffic.cars:
+		return
+	if l["up"] and not c.has("lame"):
+		c["chase"].erase("loose")
+		game.city.nerve.go_home(c)
+		return
+	c["wreck"] = true
+	c["ruined"] = true
+	c["dwell"] = 1e9
+	c["v"] = 0.0
+	game.city.wreck.climb_out(l["node"], c, false)
+
+## The player puts a vehicle back on its wheels. A heavy one needs the tow truck.
+func set_up(c: CharacterBody3D) -> void:
+	var p: CharacterBody3D = game.player
+	if float(game.city.breakage.WEIGHT.get(c.spec["model"], 1300.0)) > 2600.0:
+		game.hud.show_toast("Nobody lifts this. The tow truck can: call it on your phone.", 5.0)
+		return
+	p.set_frozen(true)
+	p.face(c.global_position)
+	p.act("interact")
+	game.sound.play("tool", c.global_position)
+	var from: Transform3D = c.hull.transform
+	var side := signf(from.basis.get_euler().z + 0.001)
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	t.tween_method(func(k: float) -> void:
+		c.hull.transform = from.interpolate_with(Transform3D.IDENTITY, k)
+		c.hull.position.y += sin(k * PI) * 0.25
+		c.hull.position.x -= sin(k * PI) * 0.2 * side, 0.0, 1.0, 1.3)
+	await t.finished
+	upright(c)
+	game.sound.play("thud", c.global_position, 3.0, 0.7)
+	p.set_frozen(false)
+
+func upright(c: CharacterBody3D) -> void:
+	c.over = false
+	c.hull.transform = Transform3D.IDENTITY
+	c.shape.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + (c.shape.shape as BoxShape3D).size.y / 2.0, 0))

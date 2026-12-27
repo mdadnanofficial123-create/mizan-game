@@ -28,6 +28,10 @@ const PLAIN := {"fruit_orange": "e08a1e", "fruit_red": "b5342a", "fruit_date": "
 static var _files := {}
 static var _looks := {}
 static var _boxes := {}
+## What a vehicle breaks: where high plants grow, by the metre, and the bushes, by squares of 4 m. See trample.gd.
+static var grown := {}
+static var bushes := {}
+const BREAKS := ["wheat", "maize", "sunflower", "cabbage", "tulip", "lavender", "marigold", "petunia", "rose", "drygrass", "tallgrass", "fern"]
 
 # --- Putting them into the world ---------------------------------------------
 
@@ -46,7 +50,11 @@ static func bush(parent: Node, pos: Vector3, size: Vector3, kind := "bush") -> N
 	if size.y < 0.25 and kind == "bush":
 		choice = ["petunia", "marigold", "petunia"]
 	kind = choice[luck / 7 % choice.size()]
-	return fit(parent, pos - Vector3(0, size.y, 0), kind, luck % int(KINDS[kind]), Vector3(maxf(size.x, size.z), size.y, maxf(size.x, size.z)) * 2.16, pos.x * 3.7 + pos.z)
+	var n := fit(parent, pos - Vector3(0, size.y, 0), kind, luck % int(KINDS[kind]), Vector3(maxf(size.x, size.z), size.y, maxf(size.x, size.z)) * 2.16, pos.x * 3.7 + pos.z)
+	Kit.take()
+	(bushes.get_or_add(Vector2i(floori(pos.x / 4.0), floori(pos.z / 4.0)), []) as Array).append({"node": n, "wide": maxf(size.x, size.z) * 2.0, "high": size.y * 2.0})
+	Kit.lock.unlock()
+	return n
 
 ## A plant of exactly this width, height and depth.
 static func fit(parent: Node, pos: Vector3, kind: String, form: int, room: Vector3, yaw := 0.0) -> Node3D:
@@ -88,6 +96,11 @@ static func _safe_stand(parent: Node, pos: Vector3, kind: String, form: int, tur
 ## Many of one kind at once, for beds, rows and undergrowth. Drawn in patches of `patch` metres.
 static func many(parent: Node, kind: String, places: Array[Transform3D], patch := 14.0) -> void:
 	var piles := {}
+	if BREAKS.has(kind):
+		Kit.take()
+		for t in places:
+			grown[Vector2i(floori(t.origin.x), floori(t.origin.z))] = kind
+		Kit.lock.unlock()
 	for t in places:
 		var form := absi(hash(Vector2i((Vector2(t.origin.x, t.origin.z) * 20.0).round()))) % int(KINDS[kind])
 		(piles.get_or_add(Vector3i(floori(t.origin.x / patch), form, floori(t.origin.z / patch)), []) as Array).append(t)

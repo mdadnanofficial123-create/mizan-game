@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Grass blades: they lean with the wind and step aside for whoever walks through.
+#include "trample.gdshaderinc"
 global uniform vec3 wind;
 global uniform float wet;
 global uniform vec3 walker_at;
@@ -31,7 +32,10 @@ void vertex() {
 	float near = 1.0 - smoothstep(0.1, 0.65, length(off));
 	near *= 1.0 - step(1.2, abs(walker_at.y - root.y));
 	move += normalize(off + vec2(0.001)) * near * 0.26 * high;
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(move.x, -near * 0.15 * high, move.y, 0.0)).xyz;
+	vec3 down = pressed(root);
+	float up = max((MODEL_MATRIX * vec4(VERTEX, 1.0)).y - root.y, 0.0);
+	move = mix(move, down.xy * up * 0.95, down.z);
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(move.x, -mix(near * 0.15 * high, up * 0.84, down.z), move.y, 0.0)).xyz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	vec2 h = (root.xz - hills_at.xy) / hills_at.zw;
 	float ground = 0.02;

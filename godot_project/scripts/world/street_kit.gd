@@ -8,7 +8,7 @@ const NEAR := 38.0  # As far as the details go.
 const TILE := 48.0
 const TILE_FAR := 120.0
 ## How far each kind is drawn, and whether it makes a shadow. Whatever is not listed: 190 m with a shadow.
-const REACH := {"names": 110.0, "bus_flag": 130.0, "plate": 120.0, "sign": 130.0, "bollard": 90.0, "guard": 150.0}
+const REACH := {"names": 110.0, "bus_flag": 130.0, "plate": 120.0, "sign": 130.0, "bollard": 90.0, "guard": 150.0, "crack": 75.0}
 const FLAT := ["kerb", "gully", "manhole", "cover", "channel", "mark", "patch", "crack", "tactile", "pit"]  # Lies on the ground: no shadow.
 
 static var _files := {}
@@ -23,6 +23,8 @@ static func parts(id: String) -> Dictionary:
 	return it
 
 static func _safe_parts(id: String) -> Dictionary:
+	if id.begins_with("crack") and not _files.has(id):
+		_files[id] = {"split": [_sheet(id), _sheet(id)]}
 	if not _files.has(id):
 		var out := {}
 		var file := (load("res://assets/ready/streets/%s.glb" % id) as PackedScene).instantiate()
@@ -36,6 +38,19 @@ static func _safe_parts(id: String) -> Dictionary:
 		_files[id] = out
 	return _files[id]
 
+## Cracks are pictures on a flat sheet, 6 m along the road and 1.5 m wide. The outer edge of crack_d is on the right.
+static func _sheet(id: String) -> ArrayMesh:
+	var strip := maxi(0, ["crack_a", "crack_b", "crack_c", "crack_d"].find(id))
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.75, 0, -3), Vector3(0.75, 0, -3), Vector3(0.75, 0, 3), Vector3(-0.75, 0, 3)])
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, strip / 4.0), Vector2(0, (strip + 1) / 4.0), Vector2(1, (strip + 1) / 4.0), Vector2(1, strip / 4.0)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
 ## `lod` 1 shows only what is close, 2 only what is not, 0 everything.
 static func coat(part: String, lod := 0) -> Material:
 	Kit.take()
@@ -47,11 +62,14 @@ static func _safe_coat(part: String, lod := 0) -> Material:
 	if part == "glow":
 		return Kit.night_mat("street_lamp", Color("e6e2d6"), Color("ffdca4"), 2.5)
 	var marks := part.begins_with("mark")
-	var key := "%s%d" % ["mark" if marks else "", lod]
+	var key := "%s%d" % ["mark" if marks else ("split" if part == "split" else ""), lod]
 	if not _coats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/street_mark.gdshader" if marks else "res://assets/shaders/street.gdshader")
-		m.set_shader_parameter("skins", Kit.skins())
+		m.shader = load("res://assets/shaders/%s.gdshader" % ("crack" if part == "split" else ("street_mark" if marks else "street")))
+		if part == "split":
+			m.set_shader_parameter("cracks", load("res://assets/textures/cracks.png"))
+		else:
+			m.set_shader_parameter("skins", Kit.skins())
 		m.set_shader_parameter("patches", Kit._noise(0.012))
 		m.set_shader_parameter("part", lod)
 		m.set_shader_parameter("reach", NEAR)
@@ -127,6 +145,33 @@ static func _listed(id: String) -> String:
 		if id.begins_with(key):
 			return "flat"
 	return id
+
+## One place where the road is worn: a cover, a tar patch with a seam beside it, or cracks. `half` is how far it is from the
+## middle of the road to the gutter, `d` the way along it, `k` counts on. Nothing may run over the gutter.
+static func worn(w: Node3D, at: Vector3, d: Vector3, half: float, k: int, rng: RandomNumberGenerator) -> void:
+	var side := Vector3.UP.cross(d)
+	var hand := 1.0 if rng.randf() < 0.5 else -1.0
+	var put := func(what: String, off: float, turn: float, long := 1.0) -> void:
+		var way := d.rotated(Vector3.UP, turn)
+		lay(w, what, Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way) * Basis.from_scale(Vector3(lerpf(1.0, long, 0.5), 1, long)), at + side * off))
+	match ["split", "manhole", "patch_a", "wheels", "edge", "patch_b", "sealed", "across", "patch_c", "manhole", "edge", "split"][k % 12]:
+		"split":  # Along the middle, where two layers of asphalt meet.
+			put.call("crack_a", rng.randf_range(-0.5, 0.5), rng.randf_range(-0.1, 0.1) + (PI if rng.randf() < 0.5 else 0.0), rng.randf_range(0.8, 1.25))
+		"across":
+			put.call("crack_a" if rng.randf() < 0.6 else "crack_c", 0.0, PI / 2.0 * hand + rng.randf_range(-0.15, 0.15), clampf(half / 3.4, 0.4, 1.0))
+		"wheels":  # Crocodile skin, where the wheels run.
+			put.call("crack_b", clampf(half * 0.7, 0.2, maxf(half - 0.9, 0.2)) * hand, PI if rng.randf() < 0.5 else 0.0, rng.randf_range(0.6, 1.0))
+		"sealed":
+			put.call("crack_c", hand * minf(rng.randf_range(0.0, 1.4), maxf(half - 1.2, 0.0)), rng.randf_range(-0.1, 0.1), rng.randf_range(0.8, 1.2))
+		"edge":  # It crumbles towards the gutter.
+			put.call("crack_d", (half - 0.72) * hand, 0.0 if hand > 0.0 else PI, rng.randf_range(0.7, 1.0))
+		"manhole":
+			put.call("manhole", rng.randf_range(-1.0, 1.0) * maxf(half - 1.3, 0.0), rng.randf() * TAU)
+		var patch:
+			var off := rng.randf_range(-1.0, 1.0) * maxf(half - 1.8, 0.0)
+			put.call(patch, off, rng.randf_range(-0.05, 0.05) + (PI / 2.0 if patch == "patch_c" and k % 2 == 0 else 0.0))
+			if half > 2.2:  # Beside an old repair the road opens first.
+				put.call("crack_a", clampf(off + hand * 0.95, 0.8 - half, half - 0.8), rng.randf_range(-0.06, 0.06), 0.62)
 
 static func draw(w: Node3D) -> void:
 	for pass_: Array in [[TILE, 1], [TILE_FAR, 2], [TILE, 3]]:  # Close, far, and the shadows close by.

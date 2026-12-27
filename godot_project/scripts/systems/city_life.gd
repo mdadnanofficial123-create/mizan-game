@@ -5,7 +5,7 @@ extends Node
 const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
-const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "water": "water", "gusts": "gusts", "breakage": "breakage"}
+const PARTS := {"needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "water": "water", "gusts": "gusts", "breakage": "breakage", "rollover": "rollover"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -34,6 +34,7 @@ var promises: Node
 var phone: Node
 var repairs: Node
 var garage: Node
+var rollover: Node
 var law: Node
 var atlas: Node
 var folk: Node
@@ -134,6 +135,7 @@ func morning() -> void:
 	pilot.morning()
 	theft.morning()
 	breakage.morning()
+	game.rides.trample.morning()
 	if GameState.day % 7 == 0:
 		GameState.city["screen"] = 0.0
 	if GameState.day > 0:

@@ -115,6 +115,7 @@ func _ready() -> void:
 			s.used.connect(func(_s: Area3D) -> void: player.use_ladder(l))
 			add_child(s)
 	world.traffic.watch_out = _road_users
+	world.traffic.hulks = func() -> Array: return city.wreck.solid() if GameState.explore and city and city.get("wreck") else []
 	world.traffic.hooted.connect(func(at: Vector3) -> void: sound.play("horn", at + Vector3(0, 1, 0), 4.0))
 	Loading.step(0.56, "Waking your family")
 	_people()

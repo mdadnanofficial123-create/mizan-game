@@ -99,20 +99,13 @@ static func wear(w: Node3D, a: Vector2i, b: Vector2i) -> void:
 		return
 	var from := Roads.at(a)
 	var d := Roads.heading(a, b)
-	var side := Roads.right_of(d)
 	var length := from.distance_to(Roads.at(b))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([a, b, "wear"])
 	var s := rng.randf_range(9.0, 15.0)
-	var k := rng.randi() % 6
+	var k := rng.randi() % 12
 	while s < length - 9.0:
-		var lane := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.9, 2.2)
-		var what: String = ["crack_a", "manhole", "patch_a", "crack_c", "patch_b", "crack_b", "patch_c", "manhole", "crack_a"][k % 9]
-		var turn := rng.randf_range(-0.12, 0.12) + (PI / 2.0 if what in ["patch_c", "crack_a", "crack_c"] and k % 2 == 0 else 0.0)
-		# Nothing may run over the gutter: what lies across the road stays near its middle.
-		var most: float = {"manhole": 2.2, "patch_b": 2.2, "patch_a": 1.7, "crack_b": 1.2}.get(what, 1.3 if absf(turn) > 1.0 else 0.0)
-		var at := from + d * s + side * clampf(lane, -most, most)
-		StreetKit.lay(w, what, facing(at, d.rotated(Vector3.UP, turn if what != "manhole" else rng.randf() * TAU)))
+		StreetKit.worn(w, from + d * s + Vector3(0, facing(from, d).origin.y - from.y, 0), d, Roads.HALF - 0.35, k, rng)
 		k += 1
 		s += rng.randf_range(6.0, 13.0)
 

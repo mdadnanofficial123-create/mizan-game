@@ -8,6 +8,7 @@ const GUSTS := preload("res://scripts/world/gusts.gd")
 const SMALL := 0.25  # Sparks, splinters and drops below this size stay simple.
 const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
+const Panels := preload("res://scripts/world/panels.gd")
 const BURN := 13.0
 
 var game: Node3D
@@ -65,13 +66,16 @@ func _meet(c: CharacterBody3D) -> void:
 	known[c] = {"stage": 0, "burning": 0.0, "smoke": null, "fire": null, "light": null}
 	c.crashed.connect(_crashed.bind(c))
 	c.dressed.connect(func() -> void: marks(c))
+	c.goes_over.connect(func(side: float) -> void: over(c, side))
 	marks(c)
 
 func _crashed(force: float, c: CharacterBody3D) -> void:
-	crumple(c, c.to_local(c.hit_at), minf(force * 0.028, 0.34))
+	_hit_other(c, force)
+	if c.knocked != null:
+		force = c.felt
+	crumple(c, c.hull.to_local(c.hit_at), minf(force * 0.028, 0.34), force)
 	_glass(c.hit_at, force)
 	game.city.body.shake(clampf(force / 14.0, 0.2, 1.0))
-	_hit_other(c, force)
 	if force > 7.0:
 		game.city.body.hurt((force - 6.0) * 2.6 + maxf(0.0, force - 14.0) * 3.4, "the crash")
 	if c.state.is_empty():
@@ -91,14 +95,18 @@ func _traffic_car(body: Node) -> Dictionary:
 
 # --- The vehicle on the other side -------------------------------------------
 
-## The blow goes both ways. The lighter vehicle takes more of it.
+## The blow goes both ways, by weight, by speed and by where it lands. What is hit hard is thrown out of its lane.
 func _hit_other(c: CharacterBody3D, force: float) -> void:
 	if not is_instance_valid(c.hit_on):
 		return
+	var weights: Dictionary = game.city.breakage.WEIGHT
 	if c.hit_on is CharacterBody3D and c.hit_on in game.rides.fleet and c.hit_on != c:
 		var mine: CharacterBody3D = c.hit_on
-		mine.take(force * 0.8, mine.to_local(c.hit_at))
-		crumple(mine, mine.to_local(c.hit_at), minf(force * 0.028, 0.34))
+		var both := _exchange(c, mine, mine.spec["model"], Vector3.ZERO)
+		mine.take(both[2], mine.to_local(c.hit_at))
+		crumple(mine, mine.hull.to_local(c.hit_at), minf(float(both[2]) * 0.028, 0.34), both[2])
+		if (both[0] as Vector3).length() > 1.5 and not mine.two_wheels() and not mine.over:
+			game.city.rollover.let_go(mine, mine.spec["model"], {}, both[0], both[1])
 		return
 	var car := _traffic_car(c.hit_on)
 	var node: Node3D = car.get("node")
@@ -110,30 +118,96 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 				kind = w["kind"]
 	if node == null:
 		return
-	var weights: Dictionary = game.city.breakage.WEIGHT
+	var rolls: Vector3 = node.global_basis.z * float(car.get("v", 0.0)) if not car.is_empty() else Vector3.ZERO
+	var got := _exchange(c, node, kind, rolls)
 	var share := clampf(sqrt(float(weights.get(c.spec["model"], 1300.0)) / float(weights.get(kind, 1300.0))), 0.35, 1.5)
-	var o := dent(node, car, node.to_local(c.hit_at), force * share, kind)
-	# It is shoved the way the blow went, and turned when it was hit off its middle.
-	var way := (node.global_position - c.global_position) * Vector3(1, 0, 1)
-	way = way.normalized() * minf(force * 0.07, 0.9) * share
-	var turn := clampf((c.hit_at - node.global_position).cross(way).y * 0.12, -0.22, 0.22)
-	if car.is_empty():
-		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-		t.tween_property(node, "global_position", node.global_position + way, 0.35)
-		t.parallel().tween_property(node, "rotation:y", node.rotation.y + turn, 0.35)
-	else:
-		o["push"] = ((o["push"] as Vector3) + way).limit_length(1.6)
-		o["twist"] = clampf(float(o["twist"]) + turn, -0.4, 0.4)
+	var o := dent(node, car, node.to_local(c.hit_at), maxf(force * share, got[2]), kind)
+	if not car.is_empty():
 		car["shove"] = 1.0 if force > 4.0 else 0.0  # Shoved over the road on wheels that do not turn.
-		car["v"] = 0.0
 		game.city.nerve.struck(car, force)
+	if ((got[0] as Vector3) - rolls).length() > 2.4 and not o.has("burning") and not car.get("rider", false) and not (car.get("bus", false) and force < 12.0):
+		game.city.rollover.let_go(node, kind, car, got[0], got[1])
+	else:
+		# A light one only moves it a little.
+		var way := (node.global_position - c.global_position) * Vector3(1, 0, 1)
+		way = way.normalized() * minf(force * 0.07, 0.9) * share
+		var turn := clampf((c.hit_at - node.global_position).cross(way).y * 0.12, -0.22, 0.22)
+		if car.is_empty():
+			var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			t.tween_property(node, "global_position", node.global_position + way, 0.35)
+			t.parallel().tween_property(node, "rotation:y", node.rotation.y + turn, 0.35)
+		else:
+			o["push"] = ((o["push"] as Vector3) + way).limit_length(1.6)
+			o["twist"] = clampf(float(o["twist"]) + turn, -0.4, 0.4)
+			car["v"] = 0.0
 	if force > 6.0:
 		game.city.law.offence("crash")
+
+## Two vehicles meet: gives how the other one goes on [speed, turn, how hard it was], and leaves the same for `c` in `knocked`.
+func _exchange(c: CharacterBody3D, other: Node3D, kind: String, rolls: Vector3) -> Array:
+	var weights: Dictionary = game.city.breakage.WEIGHT
+	var kinds := [c.spec["model"], kind]
+	var flat := Basis(Vector3.UP, c.rotation.y)
+	var v: Vector3 = flat * Vector3(-c.slip, 0, c.speed)
+	var n: Vector3 = (c.hit_way * Vector3(1, 0, 1)).normalized()
+	if n.length() < 0.5:
+		n = ((c.global_position - other.global_position) * Vector3(1, 0, 1)).normalized()
+	var m := []
+	var turns := []  # How hard each is to turn.
+	for k: String in kinds:
+		var size: Vector3 = Car.SIZE.get(k, Vector3(1.8, 1.4, 4.4))
+		m.append(float(weights.get(k, 1300.0)))
+		turns.append(m[-1] * (size.x * size.x + size.z * size.z) / 12.0)
+	var arms := [(c.hit_at - c.global_position) * Vector3(1, 0, 1), (c.hit_at - other.global_position) * Vector3(1, 0, 1)]
+	var closing := maxf(0.0, -(v - rolls).dot(n))
+	var gives := 1.0 / float(m[0]) + 1.0 / float(m[1])
+	for i in 2:
+		gives += pow((arms[i] as Vector3).cross(n).y, 2.0) / float(turns[i])
+	var blow := n * 1.12 * closing / gives
+	var along := (v - rolls) - n * (v - rolls).dot(n)  # Sheets that scrape along each other pull a little.
+	blow -= along.limit_length(blow.length() * 0.25 / maxf(float(m[0]), 1.0)) * float(m[0])
+	var mine := blow / float(m[0])
+	var theirs := -blow / float(m[1])
+	c.knocked = [v + mine, (arms[0] as Vector3).cross(blow).y / float(turns[0])]
+	c.felt = maxf(mine.length() * 1.55, 0.1)
+	if c.TIPS.has(c.spec["model"]):
+		c.tip_v += mine.dot(flat.x) * -0.09
+	var spun := Vector3(0, clampf((arms[1] as Vector3).cross(-blow).y / float(turns[1]), -4.0, 4.0), 0)
+	# A blow into the side of a high one lifts it as well.
+	var high: float = (Car.SIZE.get(kind, Vector3.ONE * 1.4) as Vector3).y
+	var aside := theirs.dot(other.global_basis.x.normalized())
+	spun += Vector3.UP.cross(other.global_basis.x.normalized() * aside) * 0.34 * clampf(high - 0.7, 0.4, 1.4)
+	return [rolls + theirs + Vector3(0, minf(theirs.length() * 0.06, 0.8), 0), spun, theirs.length() * 1.55]
+
+## Too fast in a bend, or hit from the side: it goes over.
+func over(c: CharacterBody3D, side: float) -> void:
+	if c.tumbling or c.over:
+		return
+	var flat := Basis(Vector3.UP, c.rotation.y)
+	var v: Vector3 = flat * Vector3(-c.slip, 0, c.speed)
+	game.city.rollover.let_go(c, c.spec["model"], {}, v, flat.z * side * maxf(absf(c.tip_v), 1.5) + Vector3(0, c.spin, 0))
+	c.tip = 0.0
+	c.tip_v = 0.0
+	game.sound.play("skid", c.global_position)
+
+## Everything on the road that does not move by itself: traffic goes round it or stops.
+func solid() -> Array:
+	var out := []
+	for c: CharacterBody3D in game.rides.fleet:
+		if c.visible and not (game.rides.mode == "drive" and game.rides.car == c):
+			out.append([c, float(c.spec["half"]), float(c.spec["wide"])])
+	for l: Dictionary in game.city.rollover.loose:
+		if is_instance_valid(l["node"]) and not l["node"] is CharacterBody3D:
+			out.append([l["node"], Car.SIZE[l["kind"]].z / 2.0, Car.SIZE[l["kind"]].x / 2.0])
+	for node: Variant in others:
+		if is_instance_valid(node) and (others[node]["car"].has("wreck") or others[node]["car"].is_empty()) and not game.city.rollover.is_loose(node):
+			out.append([node, float(others[node]["half"]), 1.0])
+	return out
 
 ## A blow against a vehicle that is not the player's. Gives what is known of it.
 func dent(node: Node3D, car: Dictionary, at: Vector3, force: float, kind := "") -> Dictionary:
 	if not others.has(node):
-		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind if kind != "" else car["kind"]].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0}
+		others[node] = {"dents": 0.0, "marks": [], "half": Car.SIZE[kind if kind != "" else car["kind"]].z / 2.0, "car": car, "push": Vector3.ZERO, "twist": 0.0, "smoke": null, "stage": 0, "lost": {}, "kind": kind if kind != "" else car["kind"]}
 	var o: Dictionary = others[node]
 	o["dents"] = minf(100.0, float(o["dents"]) + minf(force * 4.0, 34.0))
 	if float(o["dents"]) >= 92.0 and not o.has("burning") and not o.has("burnt") and not car.get("rider", false):
@@ -143,6 +217,9 @@ func dent(node: Node3D, car: Dictionary, at: Vector3, force: float, kind := "") 
 	if (o["marks"] as Array).size() > 14:
 		(o["marks"] as Array).pop_front()
 	_press(node, node, at, deep)
+	_shed(node, node, o["kind"], at, force, o["lost"], o["marks"], node.global_basis.z * float(car.get("v", 0.0)))
+	if (o["lost"] as Dictionary).values().has("off") and not car.is_empty() and (o["lost"] as Dictionary).keys().any(func(k: String) -> bool: return k.begins_with("wheel") and o["lost"][k] == "off"):
+		car["lame"] = true
 	if float(o["dents"]) > 78.0 and not car.is_empty():
 		car["ruined"] = true  # It still rolls, but only just.
 	return o
@@ -192,14 +269,91 @@ func inherit(node: Node3D, state: Dictionary) -> void:
 	if others.has(node):
 		state["dents"] = others[node]["dents"]
 		state["marks"] = (others[node]["marks"] as Array).duplicate(true)
+		state["lost"] = (others[node]["lost"] as Dictionary).duplicate(true)
 
 ## Pushes the metal in around a point. The marks stay until the garage straightens them.
-func crumple(c: CharacterBody3D, at: Vector3, deep: float) -> void:
+func crumple(c: CharacterBody3D, at: Vector3, deep: float, force := 0.0) -> void:
 	var list: Array = c.state.get_or_add("marks", []) if not c.state.is_empty() else []
 	list.append([at.x, at.y, at.z, deep])
 	if list.size() > 14:
 		list.pop_front()
-	_press(c, c.hull, at, deep)
+	_press(c.hull, c.hull, at, deep)
+	if force > 0.0 and not c.state.is_empty():
+		_shed(c.hull, Panels.model(c), c.spec["model"], at, force, c.state.get_or_add("lost", {}), list, c.velocity)
+		_lame(c)
+
+func _lame(c: CharacterBody3D) -> void:
+	c.state["lame"] = 0.0
+	for id: String in c.state.get("lost", {}):
+		if id.begins_with("wheel") and str(c.state["lost"][id]) == "off":
+			c.state["lame"] = signf((Car.parts(c.spec["model"])[id][1] as Transform3D).origin.x)
+
+## Bumpers, doors, bonnet and wheels hang or come off, and lie on the road from then on.
+func _shed(base: Node3D, made: Node3D, kind: String, at: Vector3, force: float, lost: Dictionary, dents: Array, v: Vector3) -> void:
+	if not kind in Panels.KINDS or force < 3.0:
+		return
+	for r: Array in Panels.struck(made, kind, at, force, lost):
+		if not _apart(base, made, kind, dents):
+			return
+		if r[1] == "hang":
+			Panels.hang(made, r[0])
+			game.sound.play("tool", base.to_global(at), -2.0, 0.8)
+			continue
+		var mi := Panels.take_off(made, r[0])
+		if mi:
+			_fling_part(mi, r[0], base.global_position, v, force)
+
+## Takes the vehicle apart into its panels, with the dents it has.
+func _apart(base: Node3D, made: Node3D, kind: String, dents: Array) -> bool:
+	if made.has_meta("panels"):
+		return true
+	if not Panels.split(made, kind):
+		return false
+	made.set_meta("bent", true)
+	for m: Array in dents:
+		_press(base, made, Vector3(m[0], m[1], m[2]), m[3])
+	return true
+
+func _fling_part(mi: MeshInstance3D, id: String, from: Vector3, v: Vector3, force: float) -> void:
+	var box: AABB = mi.mesh.get_aabb()
+	var place: Transform3D = mi.get_meta("place")
+	var b := RigidBody3D.new()
+	b.mass = Panels.KILOS[Panels.sort(id)]
+	b.set_meta("of", "steel")
+	b.collision_layer = game.city.breakage.PIECES
+	b.collision_mask = 1 | game.city.breakage.PIECES
+	b.continuous_cd = true
+	b.angular_damp = 0.7
+	b.physics_material_override = game.city.breakage.Ground.physics("steel")
+	b.set_meta("part", id)
+	var cs := CollisionShape3D.new()
+	if id.begins_with("wheel"):
+		var c := CylinderShape3D.new()
+		c.radius = box.size.y / 2.0
+		c.height = box.size.x
+		cs.shape = c
+		cs.rotation.z = PI / 2.0
+	else:
+		cs.shape = BoxShape3D.new()
+		(cs.shape as BoxShape3D).size = (box.size * 0.92).max(Vector3.ONE * 0.07)
+	b.add_child(cs)
+	b.add_child(mi)
+	mi.position = -box.get_center()
+	mi.basis = Basis.IDENTITY
+	Kit.fade_far(mi, 150.0, 20.0)
+	game.world.add_child(b)
+	b.global_transform = place.orthonormalized() * Transform3D(Basis.IDENTITY, box.get_center())
+	b.reset_physics_interpolation()
+	var out := (b.global_position - from) * Vector3(1, 0, 1)
+	b.linear_velocity = v * 0.6 + out.normalized() * (1.0 + force * 0.16) + Vector3(0, 1.0 + force * 0.09, 0)
+	b.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-2, 2), randf_range(-3, 3)) * clampf(force / 10.0, 0.4, 1.6)
+	var all: Array[RigidBody3D] = game.city.breakage.pieces
+	all.append(b)
+	while all.size() > game.city.breakage.MOST:
+		all.pop_front().queue_free()
+	game.sound.play("tool", b.global_position, 2.0, randf_range(0.6, 0.85))
+	var sparks := _puff(b.global_position, Color("ffc56a"), 10, 0.4, 3.5, 0.025)
+	sparks.gravity = Vector3(0, -9, 0)
 
 func marks(c: CharacterBody3D) -> void:
 	if c.state.is_empty():
@@ -207,8 +361,20 @@ func marks(c: CharacterBody3D) -> void:
 	if float(c.state["dents"]) < 1.0:
 		c.state.erase("marks")
 		c.state.erase("burnt")
+		c.state.erase("lost")
+		c.state.erase("lame")
 	for m: Array in c.state.get("marks", []):
-		_press(c, c.hull, Vector3(m[0], m[1], m[2]), m[3])
+		_press(c.hull, c.hull, Vector3(m[0], m[1], m[2]), m[3])
+	var made := Panels.model(c)
+	for id: String in c.state.get("lost", {}):
+		if id != "worn" and _apart(c.hull, made, c.spec["model"], c.state.get("marks", [])):
+			if str(c.state["lost"][id]) == "hang":
+				Panels.hang(made, id)
+			else:
+				var gone := Panels.take_off(made, id)
+				if gone:
+					gone.free()
+	_lame(c)
 	if c.state.get("burnt", false):
 		for mesh: MeshInstance3D in c.hull.find_children("*", "MeshInstance3D", true, false):
 			mesh.material_override = Kit.mat(Color("1b1918"), 0.95)
@@ -220,7 +386,7 @@ func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
 		var back := into.affine_inverse()
 		if mesh.mesh == null or (into * mesh.mesh.get_aabb().get_center()).distance_to(at) > mesh.mesh.get_aabb().size.length() + 1.3:
 			continue
-		if mesh.has_meta("wheel") or mesh.name == "driver":
+		if mesh.has_meta("wheel") or mesh.name == "driver" or (not mesh.visible and mesh.name in ["body", "body_glass"]):
 			continue
 		var out := ArrayMesh.new()
 		var moved := false
@@ -389,7 +555,14 @@ func _fireball(at: Vector3, reach: float) -> void:
 func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
 	if s == 0:
 		return null
+	if c is CharacterBody3D:
+		c = c.hull
 	var nose := Vector3(0, 0.95, half * 0.68)
+	var over_engine: PackedVector3Array = _skin(c, half)["top"]  # It rises from the dented bonnet, wherever that is now.
+	if over_engine.size() > 4:
+		nose = Vector3.ZERO
+		for p in over_engine:
+			nose += p / over_engine.size()
 	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.5), Color(0.13, 0.125, 0.12, 0.95), Color(0.045, 0.042, 0.04, 1.0)][s - 1], [10, 18, 26][s - 1], [0.7, 1.15, 1.8][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
 	smoke.position = nose
 	if s < 3:
@@ -399,15 +572,15 @@ func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
 
 func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	for part: String in ["smoke", "fire", "light"]:
-		if k[part] != null and is_instance_valid(k[part]):
-			k[part].queue_free()
+		for one: Variant in (k[part] if k[part] is Array else [k[part]]):
+			if one != null and is_instance_valid(one):
+				one.queue_free()
 		k[part] = null
 	if s == 0:
 		return
-	var nose := Vector3(0, 0.95, float(c.spec["half"]) * 0.68)
 	k["smoke"] = _smoke(c, s, float(c.spec["half"]))
 	if s == 3:
-		var fire := _fire_on(c, nose)
+		var fire := _fire_on(c, float(c.spec["half"]))
 		k["fire"] = fire[0]
 		k["light"] = fire[1]
 	elif s == 1 and game.rides.car == c and game.rides.mode == "drive":
@@ -415,23 +588,76 @@ func _show(c: CharacterBody3D, k: Dictionary, s: int) -> void:
 	elif s == 2 and game.rides.car == c and game.rides.mode == "drive":
 		game.hud.show_toast("Black smoke. One more knock and it will burn.", 4.0)
 
-func _fire_on(on: Node3D, nose: Vector3) -> Array:
-	var fire := flames(1.5, 7, Vector3(0.6, 0.02, 0.5))
-	fire.position = nose - Vector3(0, 0.12, 0)
-	on.add_child(fire)
+## Fire comes out of the metal itself: from the engine and the gaps round the bonnet, later through the windows. The flames stand on
+## the dented sheets as they are now, and go where the vehicle goes, also when it lies on its roof.
+func _fire_on(n: Node3D, half: float) -> Array:
+	var on: Node3D = n.hull if n is CharacterBody3D else n
+	var skin := _skin(on, half)
+	var out := []
+	# [where, how high the flames are, how many, how long until they are there]
+	for f: Array in [["top", 0.95, 7, 0.0], ["gaps", 0.5, 9, 0.0], ["windows", 1.0, 6, BURN * 0.45], ["low", 0.6, 5, BURN * 0.25]]:
+		var points: PackedVector3Array = skin[f[0]]
+		if points.is_empty():
+			continue
+		var fire := flames(f[1], f[2], Vector3.ONE * 0.05)
+		fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		fire.emission_points = points
+		if f[3] > 0.0:
+			fire.preprocess = 0.0
+			fire.emitting = false
+			get_tree().create_timer(f[3], false).timeout.connect(func() -> void:
+				if is_instance_valid(fire):
+					fire.emitting = true)
+		on.add_child(fire)
+		out.append(fire)
 	var l := OmniLight3D.new()
 	l.light_color = Color("ff8a2a")
 	l.omni_range = 9.0
-	l.position = nose + Vector3(0, 0.8, 0)
+	l.position = Vector3(0, 1.75, half * 0.68)
 	l.set_script(FLICKER)
 	on.add_child(l)
-	return [fire, l]
+	return [out, l]
+
+## Places on the sheets where fire comes out: on top of the engine, along the gaps, low at the front, and in the windows.
+func _skin(on: Node3D, half: float) -> Dictionary:
+	var out := {"top": PackedVector3Array(), "gaps": PackedVector3Array(), "windows": PackedVector3Array(), "low": PackedVector3Array()}
+	var back := on.global_transform.affine_inverse()
+	var high := {}  # The highest sheet over each hand's breadth of the front.
+	var cabin := -INF
+	for mesh: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.is_visible_in_tree() and not mesh.name.contains("glass") or mesh.mesh == null or mesh.has_meta("wheel") or mesh.name in ["driver", "Under"]:
+			continue
+		var into := back * mesh.global_transform
+		var glass := mesh.name.contains("glass")
+		if glass and mesh.name == "body_glass" and not mesh.visible and mesh.get_parent().has_meta("panels"):
+			continue
+		for s in mesh.mesh.get_surface_count():
+			var v: PackedVector3Array = mesh.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for i in range(0, v.size(), 2):
+				var p := into * v[i]
+				if glass:
+					cabin = maxf(cabin, p.y)
+					if out["windows"].size() < 400 and p.z < half * 0.6:
+						out["windows"].append(p * Vector3(0.93, 1, 0.97))
+				elif p.z > half * 0.42:
+					var key := Vector2i(floori(p.x / 0.12), floori(p.z / 0.12))
+					if not high.has(key) or high[key].y < p.y:
+						high[key] = p
+					if p.z > half * 0.9 and p.y > 0.3 and p.y < 0.75 and out["low"].size() < 200:
+						out["low"].append(p)
+	for key: Vector2i in high:
+		var p: Vector3 = high[key]
+		if absf(p.x) < 0.62 and p.z < half * 0.86:
+			out["top"].append(p - Vector3(0, 0.05, 0))
+		elif p.y > 0.45:
+			out["gaps"].append(p - Vector3(0, 0.03, 0))
+	return out
 
 # Every vehicle goes the same way: dents, grey smoke from 48, black smoke from 78, flames from 92, and then the tank.
 # Whoever sits in a vehicle in traffic stops, gets out and runs before it goes.
 func _catch_fire(node: Node3D, o: Dictionary) -> void:
 	o["burning"] = BURN
-	o["flames"] = _fire_on(node, Vector3(0, 0.95, float(o["half"]) * 0.68))
+	o["flames"] = _fire_on(node, float(o["half"]))
 	game.sound.play("crash", node.global_position)
 	var car: Dictionary = o["car"]
 	if car.is_empty():
@@ -441,20 +667,35 @@ func _catch_fire(node: Node3D, o: Dictionary) -> void:
 	car["wreck"] = true
 	car["v"] = 0.0
 	car["dwell"] = 1e9
+	climb_out(node, car, true)
+
+## The driver, and in a bus some others, get out by the door. From a fire they run.
+func climb_out(node: Node3D, car: Dictionary, runs: bool) -> void:
+	if car.has("empty") or car.get("rider", false):
+		return
+	car["empty"] = true
+	var who := node.get_node_or_null("driver")
+	if who:
+		who.visible = false
+	var door := Panels.drivers_door(car["kind"])
+	var side: Vector3 = node.global_basis.x.normalized() * (-1.0 if door == "door_fr" else 1.0)
+	if door != "" and node.global_basis.y.y > 0.8 and _apart(node, node, car["kind"], others.get(node, {}).get("marks", [])) and Panels.part(node, door):
+		Panels.swing(node, door, 0.85, 0.3)
 	for i in (3 if car["bus"] else 1):
 		var n: Node3D = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
 		if n == null:
 			return
-		var side: Vector3 = node.global_basis.x.normalized()
-		n.global_position = node.global_position + side * (float(car["wide"]) + 0.6) - node.global_basis.z * 1.1 * i
+		side = (side * Vector3(1, 0, 1)).normalized() if absf(side.y) < 0.7 else node.global_basis.y.normalized() * -1.0
+		n.global_position = node.global_position + side * (float(car["wide"]) + 0.75) - node.global_basis.z * 1.1 * i
 		n.global_position.y = game.player.global_position.y if game.rides.mode == "" else 0.02
 		n.reset_physics_interpolation()
-		game.city.nerve.run(n, false, node.global_position)
+		if runs:
+			game.city.nerve.run(n, false, node.global_position)
 
 func _burst_other(node: Node3D, o: Dictionary) -> void:
 	o.erase("burning")
 	o["burnt"] = true
-	for part: Node in o["flames"]:
+	for part: Node in o["flames"][0] + [o["flames"][1]]:
 		part.queue_free()
 	o.erase("flames")
 	blast(node.global_position + Vector3(0, 0.9, 0), 7.5)
@@ -573,6 +814,7 @@ func tow() -> bool:
 	out.y = 0.0
 	c.global_position = door + out.normalized() * 3.4 + out.normalized().cross(Vector3.UP) * 3.0 * (i + 1)
 	c.global_position.y = 0.02
+	game.city.rollover.upright(c)
 	c.reset_physics_interpolation()
 	game.city.garage.left(c)
 	game.hud.show_toast("The truck was already in the neighbourhood. It stands at the garage.", 5.0)

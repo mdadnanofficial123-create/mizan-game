@@ -26,6 +26,8 @@ signal hooted(at: Vector3)
 var cars: Array[Dictionary] = []
 var junctions := {}
 ## Positions the cars must stop for: [position, radius]. Filled each tick by whoever runs the scene.
+var in_way: Array = []
+var hulks := Callable()  # Wrecks and vehicles left on the road, as [node, half length, half width]. They are solid.
 var watch_out := Callable()
 var rng := RandomNumberGenerator.new()
 var engine: AudioStream
@@ -283,6 +285,11 @@ func _physics_process(delta: float) -> void:
 	for c in cars:
 		if c.has("chase"):
 			people = people + [[c["node"].position, 1.6, true]]
+	in_way = hulks.call() if hulks.is_valid() else []
+	for h: Array in in_way:  # Two rings, one for each end.
+		var way: Vector3 = h[0].global_basis.z * Vector3(1, 0, 1)
+		for k: float in [-0.5, 0.5]:
+			people = people + [[h[0].global_position + way * float(h[1]) * k, float(h[2]) + 0.15, true, h[0]]]
 	for i in cars.size():
 		var c := cars[i]
 		if c.has("chase"):
@@ -303,12 +310,14 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	_think(c, delta, length, people)
 	var wary: float = 2.5 if c.get("mood", "") == "wary" else 0.0
 	for o: Array in people:
+		if o.size() > 3 and (o[3] == node or (not (c["passing"] as Dictionary).is_empty() and c["passing"].get("hulk") == o[3])):
+			continue
 		var to: Vector3 = o[0] - node.position
 		var f := to.dot(ahead)
 		if f > 0.0 and f < 22.0 and absf(to.dot(node.basis.x)) < c["wide"] + 0.35 + o[1]:
 			if not (c["passing"] as Dictionary).is_empty() and c["passing"].get("player", false) and o[1] > 2.0:
 				continue
-			var gap: float = f - c["half"] - o[1] - 1.4 - (wary + 2.4 if o[1] > 2.0 else 0.0)  # Room to pull out round a vehicle that stands there.
+			var gap: float = f - c["half"] - o[1] - 1.4 - (wary + 2.4 if o[1] > 2.0 or o.size() > 3 else 0.0)  # Room to pull out round a vehicle that stands there.
 			if gap < free:
 				free = gap
 				someone = o.size() < 3  # Nobody hoots at a barrier.
@@ -502,6 +511,18 @@ func _think(c: Dictionary, delta: float, length: float, people: Array) -> void:
 			of = {}
 			half = float(fast.spec["half"])
 			at = func() -> float: return (fast.global_position - node.global_position).dot(node.basis.z) if is_instance_valid(fast) else -99.0
+	var hulk: Node3D = null
+	for h: Array in in_way:
+		var o: Node3D = h[0]
+		var to := o.global_position - node.global_position
+		var f := to.dot(node.basis.z)
+		if o != node and f > 0.0 and f < ahead and absf(to.dot(node.basis.x)) < c["wide"] + float(h[2]) + 0.5:
+			ahead = f
+			pace = 0.0
+			of = {}
+			half = float(h[1])
+			hulk = o
+			at = func() -> float: return (o.global_position - node.global_position).dot(node.basis.z) if is_instance_valid(o) else -99.0
 	if ahead > 16.0 + half or pace > SPEED * 0.72:
 		return
 	var stands := pace < 0.5
@@ -526,12 +547,17 @@ func _think(c: Dictionary, delta: float, length: float, people: Array) -> void:
 			return
 	var way := node.basis.z
 	var over := -Roads.right_of(way) * _between(c)
-	for o: Array in people:  # Nobody on foot and no angry driver on that side.
+	for o: Array in people:  # Nobody on foot, no other wreck and no angry driver on that side.
+		if o.size() > 3 and (o[3] == hulk or o[3] == node):
+			var out: float = (o[0] - node.position - over).dot(node.basis.x)
+			if o[3] == hulk and absf(out) < c["wide"] + o[1] + 0.1:
+				return  # It lies across both lanes.
+			continue
 		var to: Vector3 = o[0] - node.position
 		if to.dot(way) > -4.0 and to.dot(way) < clear * 0.7 and absf((to - over).dot(node.basis.x)) < c["wide"] + 1.2 + o[1] * 0.5:
 			return
 	c["patience"] = 0.0
-	c["passing"] = {"at": at, "of": of if not of.is_empty() else null, "player": of.is_empty(), "slow": stands}
+	c["passing"] = {"at": at, "of": of if not of.is_empty() else null, "player": of.is_empty() and hulk == null, "hulk": hulk, "slow": stands}
 	c["side_goal"] = -_between(c)
 
 ## Moves over inside the lane or out of it, never sideways on the spot.
