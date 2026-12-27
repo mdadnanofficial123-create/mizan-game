@@ -3,7 +3,7 @@
 #   light: one bot, one picture run, one import or one Blender build. Up to SLOTS side by side, in order of arrival, only while memory allows.
 #   alone: speed measurements. Waits until nothing else runs, and keeps others out.
 # A job whose process has gone frees its place by itself; nothing has to be removed by hand.
-D=C:/Users/minis/AppData/Local/Temp/claude/mizan_queue; OLD=C:/Users/minis/AppData/Local/Temp/claude/mizan_heavy.lock
+D="$(cygpath -m "$LOCALAPPDATA")/Temp/claude/mizan_queue"; OLD="${D%queue}heavy.lock"
 SLOTS=5; EACH=1300; KEEP=1200   # Places; MB a job grows to; MB that always stay free.
 KIND=$1; shift
 case $KIND in light) ;; alone) KIND=solo;; *) echo "first word must be light or alone"; exit 2;; esac

@@ -11,7 +11,7 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 ## ORDER FROM 28 DECEMBER 2026 (this one counts; the older lists below keep the details)
 
 The user: "Half built stuffs should be completed tested and pushed. Then assets and collisions and after that we sorted all the remaining work in order of quickest and highest ROI items".
-What the user reports from playing comes before the next item. The order inside each stage was proposed by Claude and waits for the user's yes.
+What the user reports from playing comes before the next item. The user said yes on 28 December 2026: stages 1 to 3 are worked on together, small separate jobs side by side, then one full test over all.
 
 **Stage 1. The held batch (`mechanics-fixes`):** 1 rename one `fridge_case`, solid shapes of wardrobe and fridge into `solids.json`. 2 umbrellas and sticks. 3 wardrobe, fridge, room doors, also with somebody in the way.
 4 haze, motion blur, grain, bloom: pictures on and off by day, night, fog and indoors, flicker and speed test; the user then decides what is on at first. 5 broken pieces. 6 test scripts work from the project, not from a temporary folder. 7 full test, push, note.

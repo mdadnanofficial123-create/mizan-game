@@ -27,7 +27,7 @@ The user judges it against big commercial games and wants AAA quality step by st
 | Godot | `C:\Users\minis\Downloads\Godot_v4.7.2-stable_win64.exe\` (a folder), in it `Godot_v4.7.2-stable_win64_console.exe` |
 | Blender | started by `%LOCALAPPDATA%\Microsoft\WindowsApps\blender-launcher.exe`, always in the background with `-b --factory-startup`. Never touch the user's open Blender |
 | Recordings of movement (raw, NOT in git, must never be) | `C:\MyVibeGame\third_party\motion` (Mixamo, CMU, Quaternius) |
-| Scripts for testing and pushing | `tools/run` (copies). The ones in use stand in the temporary folder `C:\Users\minis\AppData\Local\Temp\claude\s\037170259108\scratchpad`, which may be emptied |
+| Scripts for testing and pushing | `tools/run`, usable from every working copy (28 December 2026); logs in `<copy>/.run` |
 
 The branches of the working copies exist only on this computer. GitHub has `main` and the tags.
 
@@ -110,12 +110,12 @@ Commands are for Git Bash. `G=/c/Users/minis/Downloads/Godot_v4.7.2-stable_win64
 2. Script check: `"$G" --headless --path godot_project -s tests/check.gd`. It must say `CHECK 0 scripts cannot be loaded`.
 3. One bot: `PLAN=smash LEAN_MESHES=1 "$G" --headless --fixed-fps 60 --path godot_project -s tests/play.gd`. It ends with `RESULT smash: 0 failures`. Some at once: `few.sh <bot> <bot>` from `godot_project`; 4 to 7 at a time, about 1 to 2 GB each.
    A new bot is a function in `tests/play.gd` and one line of its own `"name": await name()` in its list; `bots.sh` finds it there. For the open city its name also has to stand in the two lists above it in `_initialize` (normal speed, `start_exploring`); without that it runs in the story at 16 times the speed and proves nothing.
-4. Full test and push: commit in `mechanics-fixes`, `git -C .../final-set merge --ff-only <commit>`, then in `final-set` `bash ship2.sh <commit>` (add `nospeed` to leave out the speed comparison). About 12 minutes: import, all bots on a copy, roads, map, street line, leaving, island stress, speed
+4. Full test and push: commit in `mechanics-fixes`, `git -C .../final-set merge --ff-only <commit>`, then `bash tools/run/ship2.sh <commit>` (add `nospeed` to leave out the speed comparison). About 12 minutes: import, all bots on a copy, roads, map, street line, leaving, island stress, speed
    against the user's copy. It pushes to `main` only when everything is clean and at most 20 % slower, then updates `C:\MyVibeGame` if that is clean and the game is closed.
 5. Small change: `quick.sh <commit> <bots>`.
 6. Speed by hand, only while the user is not playing: `mizan_run.sh alone bash ab.sh /c/MyVibeGame <working copy>`.
 
-All jobs go through `mizan_run.sh light|alone <command>`, a queue that keeps memory free. If the temporary folder is gone, take the scripts from `tools/run` and set `S=`, `Q=` and `O=` at their top anew.
+All jobs go through `mizan_run.sh light|alone <command>`, a queue that keeps memory free. The scripts stand in `tools/run` and find their paths by themselves (`env.sh`).
 Stop only processes you started, by their number; the user's editor is a Godot process too.
 With every step the project files are brought up to date in the same commit (rules in `CLAUDE.md`). Commits end with a co-author line of the model.
 

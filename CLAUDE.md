@@ -27,6 +27,9 @@ Write what is not tested or not finished as plainly as what is.
   repeats or cannot break anything; go step by step where something could break. Give a short overview of all tasks and
   their stage at regular intervals. (User, 27 December 2026; before that it was 3 to 4.)
 
+- Small tasks that do not touch the same files run side by side, each in a working copy of its own; one place joins them, and one full test covers all of it together. Look at pictures and film strips of
+  what was built and judge them, not only the bots. Code is modular and used again; tokens are spent sparingly. A stable version goes to GitHub and into the user's own copy. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of

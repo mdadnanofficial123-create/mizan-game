@@ -1,4 +1,15 @@
 # Test and push scripts
 
-Copies of the scripts that were used up to 27 December 2026. How to use them: `HANDOVER.md`, section 6. The paths at the top of each (`S`, `Q`, `G`, `W`, `O`) are those of the user's computer;
-`S` is a temporary folder for logs that also has to hold these scripts. `pictures/` holds small Godot scripts that set up a scene and save a picture (`-s <file>`, with a window).
+They work from any working copy: `env.sh` finds the paths, and each copy keeps its logs in its own `.run` folder (not in git), so several copies can test side by side.
+All jobs share one queue (`mizan_run.sh`), which keeps memory free.
+
+| Script | Does |
+|---|---|
+| `few.sh <bot> <bot>` | Script check and these bots. Start it in `godot_project` |
+| `bots.sh` | All bots on a copy (`ONLY="a b"` for some) |
+| `ship2.sh <commit> [nospeed or nopush]` | The full test of what stands in `final-set`, then the push to GitHub and into the user's own copy |
+| `quick.sh <commit> <bots>` | Small changes, up to 120 lines |
+| `ab.sh <folder> <folder>` | Speed of two versions, through `mizan_run.sh alone` |
+| `bl.sh <name>` | A Blender script of `tools/blender` that writes to `gear` |
+
+`pictures/` holds small Godot scripts that set up a scene and save a picture (`-s <file>`, with a window).
