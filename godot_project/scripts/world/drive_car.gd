@@ -11,7 +11,9 @@ const Trail := preload("res://scripts/world/trail.gd")
 const GEARS := {"car": 5, "sport": 6, "pickup": 5, "van": 5, "truck": 6, "tuktuk": 4, "motorbike": 5, "scooter": 1, "quad": 3}
 const Panels := preload("res://scripts/world/panels.gd")
 ## High and narrow ones tip over: how hard a bend they stand, in metres a second each second. The others slide first.
-const TIPS := {"truck": 8.4, "bus": 7.8, "van": 9.3, "pickup": 10.4, "tuktuk": 7.6, "quad": 8.4}
+## The push to the side, in m/s2, that lifts the inner wheels. A car holds more than its tyres do: it never falls over in a
+## bend alone, only when it slides into a kerb or soft ground, stands across a slope or is hit hard from the side.
+const TIPS := {"truck": 6.6, "bus": 6.3, "van": 8.0, "pickup": 9.3, "tuktuk": 6.8, "quad": 8.4, "car": 12.5, "sport": 14.5}
 const FALLS := 0.52  # As far as it can lean before it goes over.
 const SOFT := {"sport": 0.55, "pickup": 1.15, "van": 1.25, "truck": 1.3, "tuktuk": 1.2, "quad": 0.9}  # How far the springs give way.
 const ROUGH := {"pickup": 0.55, "quad": 0.35, "truck": 0.75, "motorbike": 0.8, "sport": 1.35}  # How much bad ground bothers it.
@@ -81,6 +83,8 @@ var tumbling: RigidBody3D  # While it is thrown about, see rollover.gd.
 var over := false  # It lies on its side or roof.
 var tip := 0.0  # Two wheels in the air: how far, and how fast it goes.
 var tip_v := 0.0
+var came_over := ""  # The ground a moment ago.
+var wheel := 0.0  # Where the steering stands, -1 to 1. It takes a moment to turn, longer when it is fast.
 
 func _init() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -272,7 +276,9 @@ func _physics_process(delta: float) -> void:
 		speed = signf(speed) * minf(absf(speed), sqrt(14.0 * maxf(left - float(spec["half"]) - 8.2, 0.0)))
 	_mind_people()
 	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
-	var turn: float = steer * clampf(speed / 5.0, -1.0, 1.0) * lerpf(1.5, 0.7, clampf(absf(speed) / 18.0, 0.0, 1.0)) * float(spec["steer"]) * (1.25 if hand_brake else 1.0)
+	var home := absf(steer) < absf(wheel) or steer * wheel < 0.0  # Going back to the middle is quicker.
+	wheel = move_toward(wheel, steer, delta * (8.0 if home else lerpf(6.5, 3.4, clampf(absf(speed) / 18.0, 0.0, 1.0))))
+	var turn: float = wheel * clampf(speed / 5.0, -1.0, 1.0) * lerpf(1.5, 0.7, clampf(absf(speed) / 18.0, 0.0, 1.0)) * float(spec["steer"]) * (1.25 if hand_brake else 1.0)
 	# Steering that took a blow pulls to one side.
 	turn += float(state.get("pulls", 1.0)) * clampf(0.7 - wear("steering"), 0.0, 0.6) * 0.14 * clampf(speed / 8.0, -1.0, 1.0)
 	turn += lame * 0.16 * clampf(speed / 4.0, -1.0, 1.0)
@@ -374,14 +380,17 @@ func _tip(delta: float, aside: float) -> void:
 		tip = 0.0
 		tip_v = 0.0
 		return
-	var side := signf(tip) if absf(tip) > 0.01 else signf(aside)
+	var side := signf(tip) if absf(tip) > 0.01 else (signf(tip_v) if absf(tip_v) > 0.3 else signf(aside))
+	if absf(slip) > 5.0 and under in ["grass", "sand", "mud", "gravel"]:  # Sliding sideways the tyres dig in.
+		aside += slip * 0.9
+	aside += sin(slope.y) * 9.8
 	var lifts := aside * side - most * (1.0 - absf(tip) / (FALLS * 1.3))
-	if absf(tip) <= 0.01 and lifts <= 0.0:
+	if absf(tip) <= 0.01 and lifts <= 0.0 and tip_v * side < 0.3:
 		tip = 0.0
 		tip_v = 0.0
 		return
-	tip_v += lifts * 0.5 * side * delta
-	tip += tip_v * delta
+	tip_v += lifts * 0.36 * side * delta
+	tip = clampf(tip + tip_v * delta, -1.5, 1.5)
 	if tip * side <= 0.0:
 		if absf(tip_v) > 0.25:  # The wheels come down again.
 			sway.z -= minf(absf(tip_v) * 1.6, 1.6)
@@ -400,7 +409,7 @@ func shoved(way: Vector3, at: Vector3) -> void:
 	spin = clampf(spin + arm.cross(way).y * 0.16, -1.1, 1.1)
 	jolt(signf(way.dot(basis.x)) * way.length() * 0.12)
 	if TIPS.has(spec["model"]):  # A blow into the side lifts a high one.
-		tip_v += way.dot(basis.x) * -0.09
+		tip_v += way.dot(basis.x) * (-0.16 if spec["model"] in ["car", "sport"] else -0.09)
 
 ## Left standing: the springs come to rest.
 func _settle() -> void:
@@ -410,6 +419,7 @@ func _settle() -> void:
 	lean = Vector3.ZERO
 	sway = Vector3.ZERO
 	pull = 0.0
+	wheel = 0.0
 	spin = 0.0
 	hull.rotation = Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y)
 	hull.position = Vector3.ZERO
@@ -489,6 +499,13 @@ func _ground(delta: float) -> void:
 	if ys.size() == 4:
 		across = atan2((ys[0] + ys[1] - ys[2] - ys[3]) / 2.0, float(spec["wide"]) * 1.6)
 		ys = [(ys[0] + ys[2]) / 2.0, (ys[1] + ys[3]) / 2.0]
+	# The kerb at the edge of the road, under wheels that slide sideways: they stop, the body does not.
+	var kerb := came_over == "asphalt" and under != "asphalt"
+	came_over = under
+	if kerb and absf(slip) > 4.5 and TIPS.has(spec["model"]) and absf(tip) < 0.01:
+		tip_v = signf(slip) * minf(absf(slip) * 0.28, 3.0)
+		slip *= 0.5
+		landed.emit(5.0)
 	var y: float = (ys[0] + ys[1]) / 2.0
 	if y < global_position.y - 0.3:
 		fall += delta * 9.8
@@ -515,14 +532,14 @@ func _spring(delta: float, turn: float) -> void:
 	if two_wheels():
 		slope.y = lerpf(slope.y, clampf(turn * speed * -0.035, -0.5, 0.5), minf(1.0, delta * 6.0))
 	var soft := float(SOFT.get(spec["model"], 1.0))
-	var goal := Vector3(-pull * 0.0032, 0.0 if two_wheels() else turn * speed * 0.0058, 0.0) * soft
+	var goal := Vector3(-pull * 0.0032, 0.0 if two_wheels() else turn * speed * 0.0082, 0.0) * soft
 	var bumps: float = float(Ground.surface(under)["bumps"]) * clampf(absf(speed) / 9.0, 0.0, 1.2)
 	sway += Vector3(randfn(0.0, 1.0) * 1.2, randfn(0.0, 1.0) * 1.6, randfn(0.0, 1.0) * 3.0) * bumps
 	# In small steps, so that the springs stay calm when the picture stutters.
 	for i in 2:
 		sway += ((goal - lean) * 95.0 - sway * 11.0) * delta * 0.5
 		lean += sway * delta * 0.5
-	lean = lean.clamp(Vector3(-0.09, -0.12, -0.10), Vector3(0.09, 0.12, 0.08))
+	lean = lean.clamp(Vector3(-0.09, -0.14, -0.10), Vector3(0.09, 0.14, 0.08))
 	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y)
 	hull.position.y = lean.z + sin(absf(tip)) * float(spec["wide"]) * 0.85
 	hull.rotation.z += tip

@@ -479,7 +479,8 @@ func _drive() -> void:
 	player.yaw = car.rotation.y + PI
 	player.pitch = -0.3
 	player.spring_arm.spring_length = float(car.spec["half"]) + 3.4
-	game.hud.show_place(str(car.spec["badge"]), str(car.spec["name"]))
+	if car.spec.has("badge"):
+		game.hud.show_place(car.spec["badge"], car.spec["name"])
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
 		game.hud.comment("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)

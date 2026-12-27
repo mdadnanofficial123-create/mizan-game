@@ -3,6 +3,8 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Batch 11 (27 December 2026): real feel in bends and rolling over, people who talk with each other, things that break into different pieces
+  each time, more lines for people, your people on the map, headlights that stay on the road. Next: more breakable things, then police.
   Done 27 December 2026: batch 8, 9, 10 (plants, cracks, crashes, loose parts, doors). Gaps are listed in TASK_QUEUE.md. Then the look of the HUD and the map. Then the rest of the HUD with a rectangular minimap, better grip in rain, and blasts that throw parts off. Then a quieter HUD (coins, Deen, Barakah and missions only when they change), vehicle names and a nearer camera. User: focus on depth of the game now. Next: E (feel in bends, rolling over), F (better writing, people who talk with gestures), breakable parts for everything, then police.
 Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
 Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.

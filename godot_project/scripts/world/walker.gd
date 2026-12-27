@@ -47,7 +47,7 @@ func go(points: Array) -> void:
 		rest_pose = ""
 
 func play(clip: String) -> void:
-	Look.talk(model, clip == "talk")
+	Look.talk(model, clip.begins_with("talk"))
 	if anim.current_animation != clip:
 		anim.play(clip, 0.25)
 

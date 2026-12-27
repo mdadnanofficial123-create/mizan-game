@@ -10,6 +10,8 @@ const GLASS := Style.INK  # Panels.
 const TEXT := Style.CREAM
 const DIM := Color("b39c93")
 const BLUE := Color("4aa7f0")
+const FRIEND := Color("3f8f5b")
+const SORE := Color("b8483e")  # Somebody you have wronged, or who does not trust you.
 const MOST := 4.0  # Dots for a metre when closest.
 const RULER := [2000, 1000, 500, 200, 100, 50, 20]
 
@@ -18,6 +20,8 @@ signal clicked(at: Variant)
 var world: Node3D
 var player: CharacterBody3D
 var goals: Callable
+var people := {}  # Family and neighbours, from the game.
+var pointed := []  # What lies under the pointer: [distance, name]. Written last and in one box, so that no names cover each other.
 var guide: Node
 var freed := false
 var zoom := 0.95
@@ -178,6 +182,7 @@ func _draw_over() -> void:
 	if world == null or player == null:
 		return
 	boxes.clear()
+	pointed.clear()
 	var k := scale_now()
 	var o := middle()
 	var art := Art.of(world)
@@ -224,13 +229,75 @@ func _draw_over() -> void:
 	over.draw_circle(here + Vector2(0, 1.5), 12.5, Color(0, 0, 0, 0.25), true, -1.0, true)
 	over.draw_circle(here, 11.5, Color.WHITE, true, -1.0, true)
 	over.draw_colored_polygon(PackedVector2Array([here + ahead * 8.6, here - ahead * 6.2 + ahead.orthogonal() * 6.0, here - ahead * 3.0, here - ahead * 6.2 - ahead.orthogonal() * 6.0]), Color("2478c8"))
+	var all := yours()
+	var stand: Array[Vector2] = []
+	for p: Array in all:
+		stand.append(o + p[1] * k)
+	for turn in 12:  # People who stand together move apart a little, so that everybody can be seen.
+		for i in stand.size():
+			for j in i:
+				var gap := stand[i] - stand[j]
+				if gap.length() < 19.0:
+					var off := (gap.normalized() if gap.length() > 0.1 else Vector2.from_angle(i * 2.4)) * (19.0 - gap.length()) * 0.5
+					stand[i] += off
+					stand[j] -= off
+	for i in all.size():
+		if paper().grow(-10.0).has_point(stand[i]):
+			_face(stand[i], all[i], 9.0)
+			_point(stand[i], all[i][0])
 	_foot(k)
+	_names()
 	if world.wide and art.ready:
 		_side(art)
 
+## Everybody you share something with: [name, place, colour]. The family first, then friends, then those you have wronged.
+func yours() -> Array:
+	var out := []
+	for id: String in people:
+		var n: Node3D = people[id]
+		var t := GameState.trust(id)
+		if is_instance_valid(n) and n.visible and (id != "worker" or absf(t) >= 2.0):
+			out.append([str(n.data["name"]), Vector2(n.global_position.x, n.global_position.z), Style.BRASS if t > -8.0 else SORE, 200.0 + t])
+	var crowd: Node = player.get_parent().get("crowd")
+	for n: Node3D in crowd.strangers if crowd else []:
+		if is_instance_valid(n) and n.visible and n.has_meta("who"):
+			var t := GameState.trust(str(n.get_meta("key", "")))
+			if t >= 2.0 or t <= -4.0:
+				out.append([str(n.get_meta("who")).get_slice(",", 0), Vector2(n.global_position.x, n.global_position.z), FRIEND if t > 0.0 else SORE, t])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3])
+	return out
+
+## A person: a disc with the first letter of the name.
+func _face(at: Vector2, p: Array, r: float) -> void:
+	over.draw_circle(at, r, Color.WHITE, true, -1.0, true)
+	over.draw_circle(at, r - 1.6, p[2], true, -1.0, true)
+	over.draw_string(get_theme_default_font(), at + Vector2(-r, r * 0.42), str(p[0]).left(1), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.25), Style.INK if p[2] == Style.BRASS else Color.WHITE)
+
+func _point(at: Vector2, text: String) -> void:
+	var d := at.distance_to(get_local_mouse_position())
+	if d < 12.0:
+		pointed.append([d, text])
+
+## The names under the pointer, one below the other in one box, the closest first.
+func _names() -> void:
+	if pointed.is_empty():
+		return
+	pointed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var rows := []
+	for p: Array in pointed:
+		if not p[1] in rows and rows.size() < 5:
+			rows.append(p[1])
+	var font := get_theme_default_font()
+	var wide := 0.0
+	for t: String in rows:
+		wide = maxf(wide, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	var box := Rect2(get_local_mouse_position() + Vector2(14, -14 - rows.size() * 18.0), Vector2(wide + 20, rows.size() * 18.0 + 8))
+	box.position = box.position.clamp(paper().position + Vector2(4, 4), paper().end - box.size - Vector2(4, 4))
+	Style.pane(over, box, 0.94, 8, GLASS)
+	for i in rows.size():
+		over.draw_string(font, box.position + Vector2(10, 17 + i * 18.0), rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TEXT if i == 0 else DIM)
+
 func _island(art: RefCounted, k: float, o: Vector2) -> void:
-	var small := get_theme_default_font()
-	var mouse := get_local_mouse_position()
 	# Signs of the landmarks and stations. The names keep clear of them.
 	var marks := []
 	for m: Dictionary in art.layout["landmarks"]:
@@ -281,8 +348,7 @@ func _island(art: RefCounted, k: float, o: Vector2) -> void:
 				over.draw_circle(at, 2.1, Color(art.data["signs"][one[1]][2], 1.0 if one[3] else 0.6))
 			else:
 				art.sign_at(over, one[1], at, 7.5 if k < 2.0 else 10.0, 1.0 if one[3] else 0.6)
-				if at.distance_to(mouse) < 12.0:
-					_write(small, one[2] + (", you cannot go in yet" if one[3] else ", not open yet"), at + Vector2(0, -18), 13, Art.INK, true)
+				_point(at, one[2] + (", you cannot go in yet" if one[3] else ", not open yet"))
 	var known: Dictionary = GameState.city.get("known", {})
 	for id: String in world.venues:
 		var v: Dictionary = world.venues[id]
@@ -291,8 +357,7 @@ func _island(art: RefCounted, k: float, o: Vector2) -> void:
 			continue
 		if known.has(id):
 			art.sign_at(over, Art.SIGN_OF.get(v["kind"], "grocer"), at, 6.5 if k < 0.9 else (8.0 if k < 2.0 else 11.0))
-			if at.distance_to(mouse) < 12.0:
-				_write(small, v["name"], at + Vector2(0, -18), 14, Art.INK, true)
+			_point(at, v["name"])
 		else:  # A place you have not found yet.
 			over.draw_circle(at, 4.2, Color("fbf4e4"), true, -1.0, true)
 			over.draw_circle(at, 3.2, Color("a99f90"), true, -1.0, true)
@@ -376,7 +441,9 @@ func _side(art: RefCounted) -> void:
 	# Everything fits whatever the height of the window: the rows move closer.
 	var list: Array = art.data["signs"].keys().filter(func(id: String) -> bool: return str(art.data["signs"][id][3])[0] == str(art.data["signs"][id][3])[0].to_upper())
 	var rows := (list.size() + 1) / 2
-	var step := clampf((size.y - 66.0 - 4 * 34.0) / (rows + 4 + 2 + 3 + 0.5), 14.0, 25.0)
+	var known := yours()
+	var shown := known.slice(0, 10)
+	var step := clampf((size.y - 66.0 - 5 * 32.0 - 14.0) / (rows + 4 + 2 + 3 + (shown.size() + 1) / 2 + 0.5), 13.0, 25.0)
 	var y := [62.0]
 	var head := func(text: String) -> void:
 		over.draw_string(font, Vector2(20, y[0] + 8), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, DIM)
@@ -414,6 +481,9 @@ func _side(art: RefCounted) -> void:
 		over.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(5.6, 0), at + Vector2(0, 7), at + Vector2(-5.6, 0)]), Style.BRASS)]])
 	var field := func(tone: Color) -> Callable:
 		return func(at: Vector2) -> void: Style.pane(over, Rect2(at + Vector2(0, -6), Vector2(21, 12)), 1.0, 4, tone)
+	if shown.size() > 0:
+		head.call("Your people" if known.size() <= shown.size() else "Your people, %d of %d" % [shown.size(), known.size()])
+		pairs.call(shown.map(func(p: Array) -> Array: return [p[0], func(at: Vector2) -> void: _face(at + Vector2(10, 0), p, minf(8.0, step * 0.46))]))
 	head.call("Land")
 	pairs.call([["Forest", field.call(Color("8fae7c"))], ["Fields", field.call(Color("cbd59b"))], ["Desert", field.call(Color("ead09c"))], ["Marsh", field.call(Color("a9c4a4"))], ["Not open yet", field.call(Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5))]])
 	over.draw_string(font, Vector2(20, size.y - 10), "* not built yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, DIM)

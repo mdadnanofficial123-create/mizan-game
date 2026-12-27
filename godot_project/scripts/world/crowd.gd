@@ -376,7 +376,7 @@ func _find_stranger() -> void:
 	var far := 1.7
 	for n: Node3D in around(player.global_position):
 		var d := n.global_position.distance_to(player.global_position)
-		if d < far and n.has_meta("type") and not n.busy and n.crossing == null:
+		if d < far and n.has_meta("type") and (not n.busy or n.has_meta("chatting")) and n.crossing == null:
 			best = n
 			far = d
 	nearby = best
@@ -388,6 +388,7 @@ func greet(game: Node3D) -> void:
 		return
 	if await game.fight.sorry(n):
 		return
+	game.city.banter.stop_for(n)
 	n.busy = true
 	var pose: String = n.rest_pose
 	Look.talk(n.model, true)
@@ -396,7 +397,9 @@ func greet(game: Node3D) -> void:
 		n.rotation.y = atan2(to.x, to.z)
 		n.play("talk")
 		n.anim.speed_scale = 1.0
-	await game.popup.ask(n.get_meta("who"), "\"Wa alaykumu s-salam. " + line_for(n) + "\"", ["Say goodbye"])
+	await game.city.banter.with_you(n, "Wa alaykumu s-salam. " + line_for(n))
+	if not is_instance_valid(n):
+		return
 	n.busy = false
 	Look.talk(n.model, false)
 	if pose == "" and n.route.is_empty():

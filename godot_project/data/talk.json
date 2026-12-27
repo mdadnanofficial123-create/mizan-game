@@ -1,0 +1,66 @@
+{
+ "note": "What people of the street say to each other (chats: lines in turn, A begins) and to you (topics). Kinds: man, woman, elder, child, any. No Quran or hadith here: such words need a person of knowledge first.",
+ "chats": [
+  {"who": "man", "lines": ["You painted your door.", "My wife painted my door.", "It looks good.", "I'll tell her you said I did it."]},
+  {"who": "man", "lines": ["How is the knee?", "It tells me when it will rain.", "And will it?", "The knee says Thursday."]},
+  {"who": "man", "lines": ["They want to raise the rent again.", "Yours too? I thought it was only our stairs.", "Then let's go together. One man is a complaint. Five are a meeting.", "I'll knock on the doors tonight."]},
+  {"who": "man", "lines": ["I still owe you for the paint.", "Which paint?", "Two summers ago. Don't pretend.", "I am not pretending, I am forgetting. Leave me to it."]},
+  {"who": "man", "lines": ["My son drove on his own today.", "And the car?", "The car is fine. I aged ten years.", "Mine starts next spring. Pray for the lamp posts."]},
+  {"who": "man", "lines": ["You weren't at the shop yesterday.", "My father was in the clinic.", "Why did you not call me?", "Because you would have come, and you have work.", "Next time, call."]},
+  {"who": "woman", "lines": ["Did your sister get the post?", "She starts on Sunday.", "Alhamdulillah! And you kept it to yourself?", "She made me swear. You heard nothing."]},
+  {"who": "woman", "lines": ["The new baker puts too much salt in it.", "He is twenty, and alone, and up at three every night.", "Then I'll tell him kindly.", "Tell him with a compliment first."]},
+  {"who": "woman", "lines": ["I have your dish. I have had it since the iftar.", "Keep it. It comes back fuller every time.", "That is the plan."]},
+  {"who": "woman", "lines": ["Is she sleeping yet, the little one?", "She sleeps. It is only that she does it at noon.", "Bring her to me on Friday, and lie down for two hours.", "You mean it?", "I had four. I mean it."]},
+  {"who": "woman", "lines": ["They closed the clinic an hour early again.", "I wrote to them. Twice.", "And?", "They thanked me for my interest."]},
+  {"who": "any", "lines": ["Did you hear the crash last night?", "I heard it. Nobody hurt, alhamdulillah.", "They drive as if the road were theirs.", "And we cross it as if it were ours."]},
+  {"who": "any", "lines": ["Is the number two running?", "It runs. Whether it arrives is another question.", "Then I walk.", "Wait, I'll walk with you as far as the bridge."]},
+  {"who": "any", "lines": ["We quarrelled about nothing, he and I.", "Then make up about nothing.", "He should come first.", "Someone should. You have legs."]},
+  {"who": "any", "lines": ["The old man on the third floor hasn't opened his shutters.", "Since when?", "Since yesterday.", "Come. We knock now, and talk later."]},
+  {"who": "elder", "lines": ["This was all orchards, you know.", "You tell me every week.", "And every week there is one tree fewer.", "Then we plant one. Saturday, before it gets hot."]},
+  {"who": "elder", "lines": ["I forget names now. Faces stay.", "And mine?", "Yours I have been trying to forget for forty years."]},
+  {"who": "child", "lines": ["You said you could whistle.", "I can. My tooth fell out.", "Show me the gap!", "One coin."]},
+  {"who": "child", "lines": ["My grandfather has seen a whale.", "Where?", "In a book, but a big one.", "That doesn't count!"]}
+ ],
+ "rain": [
+  {"who": "any", "lines": ["Washing on the line. Of course.", "Mine too.", "The gardens needed it.", "My shirts did not."]},
+  {"who": "any", "lines": ["Stand under here, there is room.", "It will pass in five minutes.", "You said that ten minutes ago."]}
+ ],
+ "night": [
+  {"who": "any", "lines": ["Still up?", "The baby. And you?", "The accounts.", "Then we both have something that cries at night."]},
+  {"who": "any", "lines": ["Listen how quiet it is.", "It was like this every night, before the ring line.", "I would not give the ring line back.", "No. But listen."]}
+ ],
+ "topics": {
+  "day": {
+   "ask": "How is your day?",
+   "man": ["Long. The boss found a mistake, and it was his. That makes it longer.", "Good. I fixed a tap this morning and I have been proud of it ever since.", "To be honest? Tired. But you asked, and most people don't wait for the answer."],
+   "woman": ["Three jobs before noon, and only one of them is paid. But everybody ate.", "Better now. I got off one stop early, just to walk by myself.", "My mother called to say nothing at all. It was the best call of the week."],
+   "elder": ["I woke up. At my age you start counting from there, and thank Allah.", "Slow. I used to hate slow. Now I look at things.", "My friend and I played chess over the phone. He cheats. I can hear it."],
+   "child": ["I got a nine! Out of ten, not out of a hundred.", "Boring. Then there was a cat. Then it was good.", "We had to be quiet for a whole hour and I nearly burst."],
+   "worker": ["Hot. But when I turn a valve, four hundred kitchens have water. Not many can say that.", "My back says one thing and my wages say another. The back is louder."],
+   "student": ["I read the same page six times. It is a very good page by now.", "I passed. I haven't told anyone yet. You are the first!"],
+   "trader": ["Slow until ten, and then everybody at once, as if they had agreed on it.", "I sold a crate to a man who counted every tomato. He was right. One was missing."]
+  },
+  "street": {
+   "ask": "What is new around here?",
+   "man": ["Somebody has been leaving bread at the widow's door. Nobody saw who. Don't ask me, I promised.", "The lamp on the corner is out again. Mind the step there after dark.", "They argue about the parking every evening at six. Better than the television."],
+   "woman": ["The girl on the second floor got into the university. The whole stairwell cried.", "Two families don't greet each other any more. Over a flower pot. A flower pot!", "The market moves the good fruit to the back when it gets late. Ask for it."],
+   "elder": ["New? The bakery changed its sign. That was in the spring. I am still not used to it.", "The young man from the garage carries my shopping up now. He thinks I don't know his name."],
+   "child": ["There is a dog behind the workshop and it knows ME.", "Someone wrote on the wall. It wasn't me. It was spelled wrong."],
+   "worker": ["We dig up this road again in the autumn. You didn't hear it from me.", "The pipe under the square is older than my grandfather. If you see water there, call."],
+   "student": ["The library stays open until nine now. Half of us only come because it is warm.", "They are looking for people to help the small ones with reading. I went once. Now I go every week."],
+   "trader": ["Prices go up at the harbour first. Wait three days and you see it here.", "Somebody is selling watches from a coat. Don't. They stop on the second day."]
+  },
+  "help": {
+   "ask": "Can I do anything for you?",
+   "man": ["No, no. But that you asked... I'll carry that home with me.", "Look in on the old man by the masjid when you pass. He won't ask by himself."],
+   "woman": ["Hold the door for the next one with a pram. That is all I ever want from people.", "I manage. But if you make dua, put my son in it. He is far away."],
+   "elder": ["Sit with me one minute some day. Not today, you are in a hurry. I can see it in your shoes.", "Read me the small print on this. ... Ah. As I thought. Thank you, my child."],
+   "child": ["Can you reach my ball? No? You are not so tall either.", "Tell my mum I was good. I was, mostly."],
+   "worker": ["Slow down at the barriers. We stand behind them, and we have children.", "A glass of water, if you pass by again. Nobody thinks of it."],
+   "student": ["Ask me what a mitochondrion does. ... See, I know it! Thank you.", "Just wish me luck. No, better: make dua."],
+   "trader": ["Tell people about the honest scale, not about the cheap price. The price changes.", "Watch the stall for as long as it takes me to drink this? ... Done. You are a treasure."]
+  }
+ },
+ "known": ["You again! Good.", "I was hoping you would come by.", "There you are. I told my family about you."],
+ "bye": ["Go with Allah.", "Until the next time, in sha Allah.", "Greet your family from me.", "Mind the traffic."]
+}

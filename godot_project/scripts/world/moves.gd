@@ -27,7 +27,7 @@ const WALK_PITCH := [[0.0, -20.0], [0.07, -6.0], [0.12, 0.0], [0.34, 0.0], [0.42
 const RUN_HIP := [[0.0, 32.0], [0.1, 26.0], [0.2, 11.0], [0.3, -4.0], [0.38, -9.0], [0.5, 8.0], [0.6, 28.0], [0.7, 45.0], [0.8, 50.0], [0.9, 42.0]]
 const RUN_KNEE := [[0.0, 16.0], [0.1, 34.0], [0.16, 38.0], [0.25, 28.0], [0.35, 17.0], [0.45, 42.0], [0.55, 80.0], [0.65, 98.0], [0.75, 86.0], [0.85, 48.0], [0.93, 22.0]]
 const RUN_PITCH := [[0.0, -9.0], [0.05, 0.0], [0.18, 0.0], [0.28, 24.0], [0.38, 56.0], [0.5, 74.0], [0.6, 62.0], [0.75, 34.0], [0.9, 2.0]]
-const LOOPS := ["idle", "blocking", "crouched", "talk", "carry", "guard", "hold", "warm_up"]
+const LOOPS := ["idle", "blocking", "crouched", "talk", "talk_open", "talk_count", "listen", "carry", "guard", "hold", "warm_up"]
 
 static var _libraries := {}
 
@@ -432,6 +432,12 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	hold_low["arm_r"]["curl"] = 0.9
 	var say := func(x: float, y: float, turn: float, m: float) -> Dictionary:
 		return {"head": Vector3(-3 + turn * 0.2, turn, 0), "spine": Vector3(1, turn * 0.4, 0), "arm_r" if m < 0.0 else "arm_l": {"from": "chest", "to": Vector3(m * x, y, 0.145), "elbow": Vector3(m * 0.8, -1, -0.3), "hand": Vector3(m * 0.25, 0.25, 1), "palm": Vector3(-m * 0.45, 0.9, 0), "curl": 0.2}}
+	var both := func(x: float, y: float, turn: float) -> Dictionary:
+		var d: Dictionary = say.call(x, y, turn, -1.0)
+		d["arm_l"] = say.call(x * 0.9, y - 0.01, turn, 1.0)["arm_l"]
+		return d
+	var hears := func(nod: float, turn: float) -> Dictionary:
+		return {"head": Vector3(nod, turn, turn * 0.6), "spine": Vector3(2 + nod * 0.15, turn * 0.3, 0)}
 	var heart := {"head": Vector3(12, 0, 0), "spine": Vector3(5, 0, 0), "arm_r": {"from": "chest", "to": Vector3(-0.055, 0.030, 0.122), "elbow": Vector3(-1, -0.7, 0), "hand": Vector3(1, 0.25, -0.12), "palm": Vector3(0, 0, -1), "curl": 0.1}}
 	var wave := func(x: float) -> Dictionary:
 		return {"head": Vector3(-3, -6, 0), "arm_r": {"to": Vector3(-0.17 + x * 0.03, 0.955, 0.06), "elbow": Vector3(-1, -0.6, 0), "hand": Vector3(x * 0.4, 1, 0), "palm": Vector3(0, 0, 1), "curl": 0.05}}
@@ -509,6 +515,9 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 	var out := {
 		"idle": [[0.0, breathe.call(0.0)], [1.6, breathe.call(1.0)], [3.6, breathe.call(0.35)], [5.0, breathe.call(0.0)]],
 		"talk": [[0.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))], [0.7, st.call(say.call(0.11, -0.01, -5.0, -1.0))], [1.4, st.call(say.call(0.06, -0.035, 0.0, -1.0))], [2.2, st.call(say.call(0.10, 0.015, 6.0, -1.0))], [3.0, st.call(say.call(0.075, -0.045, 4.0, -1.0))]],
+		"talk_open": [[0.0, st.call(both.call(0.10, -0.06, -4.0))], [0.5, st.call(both.call(0.17, -0.01, 3.0))], [1.1, st.call(both.call(0.13, -0.05, 6.0))], [1.7, st.call(both.call(0.20, 0.02, -2.0))], [2.5, st.call(both.call(0.10, -0.06, -4.0))]],
+		"talk_count": [[0.0, st.call(say.call(0.08, -0.05, -4.0, 1.0))], [0.45, st.call(say.call(0.10, -0.02, 2.0, 1.0))], [0.9, st.call(say.call(0.08, -0.06, 5.0, 1.0))], [1.35, st.call(say.call(0.11, -0.02, 0.0, 1.0))], [2.1, st.call(both.call(0.12, -0.03, 3.0))], [2.9, st.call(say.call(0.08, -0.05, -4.0, 1.0))]],
+		"listen": [[0.0, st.call(hears.call(0.0, 3.0))], [0.8, st.call(hears.call(0.0, -2.0))], [1.1, st.call(hears.call(9.0, -2.0))], [1.4, st.call(hears.call(1.0, 0.0))], [1.7, st.call(hears.call(8.0, 1.0))], [2.0, st.call(hears.call(0.0, 2.0))], [3.6, st.call(hears.call(0.0, 3.0))]],
 		"carry": [[0.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}], [1.5, {"spine": Vector3(-5, 0, 0), "dip": Vector3(0, -0.004, 0), "arm": _carry()}], [3.0, {"spine": Vector3(-3, 0, 0), "arm": _carry()}]],
 		"mantle": [[0.0, stand], [0.16, {"dip": Vector3(0, -0.05, 0), "pelvis": Vector3(12, 0, 0), "head": Vector3(-14, 0, 0), "arm": {"from": "chest", "to": Vector3(0.10, 0.09, 0.20), "elbow": Vector3(0.7, -1, 0), "hand": Vector3(0, 0.25, 1), "palm": Vector3(0, -1, 0.3), "curl": 0.35}}],
 			[0.40, {"pelvis": Vector3(24, 0, 4), "spine": Vector3(16, 0, 0), "head": Vector3(-26, 0, 0), "arm": {"from": "chest", "to": Vector3(0.12, -0.13, 0.17), "elbow": Vector3(1, 0.2, -0.6), "hand": Vector3(-0.2, -0.1, 1), "palm": Vector3(0, -1, 0), "curl": 0.1}, "leg_l": {"thigh": Vector3(0.05, -1, 0.12), "shin": Vector3(0, -1, -0.35), "foot": Vector3(0, -0.8, 0.6)}, "leg_r": {"thigh": Vector3(-0.35, -0.35, 0.85), "shin": Vector3(0, -1, -0.4), "foot": Vector3(-0.1, -0.3, 1)}}],

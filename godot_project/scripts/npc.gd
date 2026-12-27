@@ -13,8 +13,6 @@ func setup(npc_id: String, info: Dictionary) -> void:
 	data = info
 	name = npc_id.capitalize()
 	dress(data["model"], data)
-	var tag := Kit.label(self, data["name"], Vector3(0, 1.6 if data["model"] == "child" else 2.08, 0), 40)
-	tag.name = "Tag"
 	pace = {"elder": 0.95, "child": 1.5}.get(data["model"], 1.35)
 	_stand(data)
 

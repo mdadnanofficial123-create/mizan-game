@@ -20,12 +20,26 @@ A4. Done (user, 27 December): no border round the minimap, no box behind time, d
 B. Stutters: door and bumper models are now read ahead, and no plant picture is sent while on a road. See the speed test for what is left.
 C. Done: in rain the car slides a good third less far, the nose follows the wheel better, and tyres hold a touch more (asphalt 0.79 to 0.81). Much more grip was tried and refused by the tests: rain then made no difference at all. To be judged by the user.
 D. Done: a blast tears off doors, bonnet, boot, bumpers and two wheels, for your own and for other vehicles.
-E. Rolling over: not reached by driving in different ways. "Dont make it too heavy just to get the topple, give it a real driving feel."
-F. Words and talk (user, 27 December): go through all dialogue and choices and make the writing better, the text stays on the screen; people who talk with each other move their mouths and hands. Religious texts stay as they are until a person of knowledge has read them. Never change an `id`.
+E. Done: the steering takes a moment, bodies lean more, high vehicles lift their inner wheels in a hard bend, and a car goes over only when it slides sideways into a kerb or soft ground, or is rammed from the side. Feel not yet judged by the user.
+F. Done: people who meet stop and talk with mouth and hands, a stranger can be asked up to three things, and family and passers-by have more to say (`data/talk.json`, `crowd.json`, `family.json`). The 45 encounters were read through and left as they are. Religious texts untouched. Not gone through line by line: `places.json`, `actions.json`, `life_stages.json`.
+G. Done (user, 27 December): no names above heads. What people say stands small at the bottom as "Name: words".
+H. Done (user, 27 December): everybody you share something with is on the M map and in its legend (family gold, friends green, wronged red). Names under the pointer stand in one box, so they cannot cover each other.
+I. Done (user, 27 December): headlights never go under the road. The light is laid on what the picture shows there, instead of on a flat sheet.
+J. Breaking (user, 27 December): "it means breaking in multiple parts and it should depend on how they are collided, so each time the break might happen a bit differently". RULE for everything breakable: several real pieces, cut where it was hit; force, place and direction decide how many and where they fly. Done for fences, rails, boards, lamps, signs, benches, the bin and market stalls (`scripts/world/shards.gd`). Next: bus shelter frame, crates, saplings and trees, then buildings, rooms, vehicles.
 After the breakable parts (user, 27 December: "Move realistic police to later after breakable parts"): Police: being caught is still a cutscene with choices. Either off for now, or more real and not scripted. Goes with 13, real police.
 
 Later, as it takes time (user, 27 December): Noor Quarter, the older city, gets a new layout and design in the world and on the map, so that it matches the rest cleanly. Goes with the bigger world. Plan and map drawing first, for approval. Saved places, missions and rooms there must keep working.
 
+## Realistic movement and physics (user, 27 December 2026): moved up, comes next after batch 11
+
+The user's words: the animations "are not even proper like the person is doing some action/animation and he is facing in some other direction these are really bad and no where near realistic"; walking, sprinting, idle, jump, opening and leaving a vehicle, dragging people out "and all other available animations"; "We have to do something and it should be close to real world." Order:
+1. Facing: whoever does something first turns to it and stands at the right distance (doors, people, things, vehicles). For every action, with a test.
+2. Recorded movements in place of the made ones: idle, walk, run, sprint, start, stop, turn, diagonal, jump, land; then vehicle door, getting in and out, dragging somebody out. (90 CMU files are allowed. Anything else: show the find and its licence first.)
+3. Climbing at several heights: step over, vault (waist), climb (up to the head), jump and pull up (above the head), each with its own movement; fences as well as walls.
+4. Ragdoll: falls, being hit by a vehicle, blows, blasts; and getting up again from where one lies.
+5. Falling and parachute: one falls out of a plane or from a height with real air drag; a key opens the parachute; it steers and lands; without it the fall hurts as in reality.
+6. Flying with real lift, stall, weight and wind; the same check for boats, two-wheelers, trains, heavy vehicles.
+7. Collisions: blows, weapons and vehicles touch exactly where the picture shows it. "accurate to perfection"
 Then breakable parts for everything (below), 11 ragdoll, 12 and on.
 
 ## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)

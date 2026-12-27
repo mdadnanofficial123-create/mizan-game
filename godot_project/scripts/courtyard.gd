@@ -534,7 +534,6 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 			n.transform = n.home
 			n.visible = n.get_meta("shown")
 			n.busy = false
-			n.get_node("Tag").visible = true
 	crowd.rows_done()
 	player.yaw = old[0]
 	player.pitch = old[1]
@@ -583,7 +582,6 @@ func _line_up(id: String) -> Array:
 		Look.shoes(n.model, false)
 		n.global_position = origin + seats[who]
 		n.rotation.y = PI
-		n.get_node("Tag").visible = false
 		rows.append(n)
 	rows.append_array(crowd.stand_in_rows())
 	return rows

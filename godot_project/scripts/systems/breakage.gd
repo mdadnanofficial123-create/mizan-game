@@ -5,6 +5,7 @@ extends Node
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Ground := preload("res://scripts/world/ground.gd")
+const Shards := preload("res://scripts/world/shards.gd")
 ## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
 ## apart where it was hit, "splinters" is every beam for itself, "shatters" is glass. sound: name, loudness, pitch.
 const KINDS := {
@@ -17,6 +18,9 @@ const KINDS := {
 	"wood": {"of": "wood", "hold": 6000.0, "mass": 40.0, "how": "splinters", "sound": [["chop", 5.0, 0.7], ["thud", 3.0, 1.1]]},
 	"board": {"of": "wood", "hold": 1500.0, "mass": 12.0, "how": "halves", "sound": [["chop", 4.0, 0.9], ["thud", 2.0, 1.2]]},
 	"pane": {"of": "glass", "hold": 35.0, "mass": 6.0, "how": "shatters", "sound": [["bottle", 9.0, 1.3], ["tool", 2.0, 1.7]]},
+	"bench": {"of": "wood", "hold": 7000.0, "mass": 45.0, "how": "cracks", "sound": [["chop", 6.0, 0.75], ["tool", 3.0, 0.7]]},
+	"bin": {"of": "steel", "hollow": true, "hold": 3000.0, "mass": 16.0, "how": "cracks", "sound": [["tool", 6.0, 0.65], ["crash", -4.0, 1.4]]},
+	"stall": {"of": "wood", "hold": 5000.0, "mass": 70.0, "how": "cracks", "sound": [["chop", 6.0, 0.7], ["thud", 4.0, 0.9]]},
 	"arm": {"of": "wood", "hold": 3000.0, "mass": 25.0, "how": "halves", "sound": [["chop", 4.0, 0.8], ["tool", 0.0, 1.0]]},
 }
 ## Kilos on the road, with whoever sits inside.
@@ -25,7 +29,7 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const MOST := 36  # Loose pieces at one time.
+const MOST := 54  # Loose pieces at one time.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 
@@ -233,9 +237,9 @@ func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float
 	if kind["how"] == "shatters":
 		_shatter(f, state, from, way, speed)
 		return
-	var parts := _wreckage(f, from, at)
-	for list: Array in parts:
-		_loose(list, float(kind["mass"]) / parts.size(), from, way, speed, state)
+	_wreckage(f, from, at, way, speed, state)
+	if kind["of"] == "wood":
+		game.rides.trample.bits(at, ["8a6748", "b98d5c", "6b5138"], clampi(int(speed * 3.0), 10, 40), way * speed)
 	if kind.has("stump"):
 		var stump := Kit.put(game.world, Kit.lathe([Vector2(kind["stump"], 0), Vector2(kind["stump"] * 0.95, 0.09), Vector2(kind["stump"] * 0.5, 0.13), Vector2(0, 0.06)], 10), Kit.mat(Color("5a5f64"), 0.5), Vector3.ZERO)
 		stump.global_position = from.origin
@@ -248,48 +252,83 @@ func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float
 		hurt[f["bears"]] = {"broken": false, "taken": 0.0, "at": time, "pieces": [], "stand": null}
 		_break(f["bears"], arm, hurt[f["bears"]], way, speed * 0.5, arm["node"].global_position)
 
-## The thing built once more and sorted into pieces: a list for every body, of [mesh, its place]. Boards with writing go along.
-func _wreckage(f: Dictionary, from: Transform3D, at: Vector3) -> Array:
+## The thing built once more and cut into pieces: a list for every body, of [mesh, its place]. How many there are depends on how
+## hard it was hit, and where they part on the place and the direction of the blow. Boards with writing go along.
+## The cutting runs beside the game and takes a frame or two. Until then the thing stands there as it was.
+func _wreckage(f: Dictionary, from: Transform3D, at: Vector3, way: Vector3, speed: float, state: Dictionary) -> void:
 	var made := Node3D.new()
 	add_child(made)
 	f["make"].call(made)
 	made.global_transform = from
 	var how: String = KINDS[f["kind"]]["how"]
-	var size: Vector3 = f["size"]
-	var axis := Vector3.RIGHT if size.x > size.z else Vector3.BACK
-	var half := maxf(size.x, size.z) / 2.0
-	var middle: float = f["middle"].dot(axis)
-	# Never quite at the end, so that both halves are worth looking at.
-	var cut := clampf((from.affine_inverse() * at).dot(axis), middle - half * 0.6, middle + half * 0.6)
-	var out := [[]] if how == "whole" else ([[], []] if how == "halves" else [])
+	var many := clampi(int(speed / 4.5) + randi() % 2, 1, 4)
+	if how == "whole":  # A pole comes down in one piece. Only a very hard blow snaps it.
+		many = 1 if speed > 12.0 and randf() < (speed - 10.0) / 10.0 else 0
+	elif how == "halves":
+		many = clampi(int(speed / 7.0) + randi() % 2, 1, 3)
+	var box := AABB(Vector3(f["middle"]) - Vector3(f["size"]) / 2.0, f["size"])
+	var back := from.affine_inverse()
+	var planes: Array[Plane] = Shards.cracks(box, back * at + (Vector3(0, randf_range(0.2, 1.4), 0) if how == "whole" else Vector3.ZERO), (back.basis * way).normalized(), many)
+	var hollow: bool = KINDS[f["kind"]].get("hollow", false)
+	var inside: Material = null if hollow else Kit.mat(Color("c9a878") if KINDS[f["kind"]]["of"] == "wood" else Color("9a9ea2"), 0.8)
+	var out := {}
+	var work := []  # [mesh node, its place, its surfaces, the planes as it sees them]
 	for m: Node in made.find_children("*", "GeometryInstance3D", true, false):
 		var place := (m as Node3D).global_transform
-		m.get_parent().remove_child(m)
-		m.owner = null
-		if how == "whole":
-			out[0].append([m, place])
+		var to_mesh := place.affine_inverse() * from
+		var own := (m as GeometryInstance3D).get_aabb()
+		var mine: Array[Plane] = []
+		var crossed := false
+		var side := 0
+		for k in planes.size():
+			var pl: Plane = to_mesh * planes[k]
+			mine.append(pl)
+			crossed = crossed or own.intersects_plane(pl)
+			side |= (1 << k) if pl.distance_to(own.get_center()) > 0.0 else 0
+		if not crossed or not m is MeshInstance3D or (m as MeshInstance3D).mesh == null:
+			(out.get_or_add(side, []) as Array).append([m, place])
 			continue
-		var box: AABB = (from.affine_inverse() * place) * (m as GeometryInstance3D).get_aabb()
-		var a := box.position.dot(axis)
-		var b := box.end.dot(axis)
-		if b - a < 0.4 or cut < a + 0.1 or cut > b - 0.1:
-			if how == "splinters":
-				out.append([[m, place]])
-			else:
-				out[0 if (a + b) / 2.0 < cut else 1].append([m, place])
-			continue
-		for side in 2:
-			var piece: Node3D = m if side == 0 else m.duplicate()
-			var ends := Vector2(a, cut - 0.02) if side == 0 else Vector2(cut + 0.02, b)
-			var share := (ends.y - ends.x) / (b - a)
-			var squeeze := Transform3D(Basis.from_scale(Vector3.ONE + axis * (share - 1.0)), axis * ((ends.x + ends.y) / 2.0 - (a + b) / 2.0 * share))
-			var there := from * squeeze * from.affine_inverse() * place
-			if how == "splinters":
-				out.append([[piece, there]])
-			else:
-				out[side].append([piece, there])
+		work.append([m, place, Shards.read((m as MeshInstance3D).mesh), mine])
+	if work.size() > 0:
+		var done := []
+		done.resize(work.size())
+		var task := WorkerThreadPool.add_group_task(func(k: int) -> void: done[k] = Shards.cut(work[k][2], work[k][3], inside), work.size())
+		while not WorkerThreadPool.is_group_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_group_task_completion(task)
+		if not is_instance_valid(made):
+			return
+		for k in work.size():
+			var m: MeshInstance3D = work[k][0]
+			for id: int in done[k]:
+				var piece := MeshInstance3D.new()
+				piece.mesh = Shards.build(done[k][id])
+				piece.visibility_range_begin = m.visibility_range_begin
+				piece.visibility_range_end = m.visibility_range_end
+				if m.material_override:  # Only the outside wears it. The faces of the cut keep the colour of the raw material.
+					for q in piece.mesh.get_surface_count():
+						if piece.mesh.surface_get_material(q) != inside:
+							piece.mesh.surface_set_material(q, m.material_override)
+				if hollow:  # Thin metal: one looks into it.
+					for q in piece.mesh.get_surface_count():
+						var skin := piece.mesh.surface_get_material(q)
+						if skin is BaseMaterial3D:
+							skin = skin.duplicate()
+							skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+							piece.mesh.surface_set_material(q, skin)
+				(out.get_or_add(id, []) as Array).append([piece, work[k][1]])
+	var stays: bool = is_same(hurt.get(state["i"]), state)  # Mended or gone meanwhile?
+	for list: Array in out.values():
+		for e: Array in list:
+			var m: Node = e[0]
+			if m.get_parent():
+				m.get_parent().remove_child(m)
+				m.owner = null
+			if not stays:
+				m.free()
+		if stays:
+			_loose(list, float(KINDS[f["kind"]]["mass"]) / out.size(), from, way, speed, state)
 	made.queue_free()
-	return out.filter(func(l: Array) -> bool: return l.size() > 0)
 
 ## One body of wreckage. `list` holds meshes and where they are now.
 func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: float, state: Dictionary) -> void:
@@ -337,7 +376,9 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	pieces.append(body)
 	state["pieces"].append(body)
 	while pieces.size() > MOST:
-		pieces.pop_front().queue_free()
+		var old: Variant = pieces.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
 
 # --- Glass -------------------------------------------------------------------
 

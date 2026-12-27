@@ -11,7 +11,7 @@
     "lines": [
       "Say Bismillah before you eat, and Alhamdulillah after.",
       "Your grandfather lights up when you greet him first.",
-      "When you hear the adhan, leave what is in your hands."
+      "When you hear the adhan, leave what is in your hands.", "There is soup on the stove. Sit down first, then tell me about your day.", "You walk like your father when something is on your mind.", "If you pass the market, bring lemons. If you forget, bring yourself.", "I heard you laughing in the street. It did me good."
     ],
     "day": [
       {"from": 9.5, "pos": [59.6, 0, 10.4], "yaw": 10, "way": [[59.6, 5]]},
@@ -34,7 +34,7 @@
     "lines": [
       "Stand straight in the row, shoulder to shoulder.",
       "Do not hurry your sujud. Let every limb be still.",
-      "Honest scales weigh more than gold, my dear."
+      "Honest scales weigh more than gold, my dear.", "If you break something, say so before they find it. It is easier for everyone.", "I drove a bus for one summer. I still brake when I am a passenger.", "Money comes and goes. Be careful who you become while you wait for it.", "Come and find me after Asr. I want to hear how you are, properly."
     ],
     "day": [
       {"from": 7.2, "pos": [67, 0, 20.3], "yaw": 180, "way": [[63.5, 20.4], [63.5, 15.5], [61.8, 14.4], [61.8, 5]]},
@@ -59,7 +59,7 @@
     "lines": [
       "I was your age when this whole street was fields.",
       "A good word is charity. It costs nothing and it lasts.",
-      "Fajr is hard for the young and sweet for the old."
+      "Fajr is hard for the young and sweet for the old.", "That bench and I are the same age. The bench has been repainted.", "Your grandmother planted that tree. I water it, and we talk.", "I have forgotten many names, but never who came to visit.", "Sit a while. Nothing on this street happens so fast that we would miss it."
     ],
     "day": [
       {"from": 11.5, "pos": [16.6, 0, -9.0], "yaw": 200, "way": [[16.6, -5]]},
@@ -81,7 +81,7 @@
     "trim": "#e9b44c",
     "pants": "#6b5a45",
     "kufi": "#f4efe4",
-    "lines": ["Race you to the swings!", "A cat followed me all the way home yesterday.", "My father comes home before Eid, inshaAllah."],
+    "lines": ["Race you to the swings!", "A cat followed me all the way home yesterday.", "My father comes home before Eid, inshaAllah.", "I can count to a hundred in two languages. The second one has gaps.", "Do you think fish know that it is raining?", "I am saving for a bicycle. I have four coins and a button.", "If I stand on the wall, I am taller than you. Look!"],
     "day": [
       {"from": 7.8, "pos": [-56, 0, -11.5], "yaw": 0, "way": [[-56, -5]]},
       {"from": 12.8, "base": true},
@@ -101,7 +101,7 @@
     "top": "#4b5866",
     "trim": "#e6e04a",
     "pants": "#3d4654",
-    "lines": ["Mind the edge there, it is deep.", "Three children, and all of them want new shoes.", "Assalamu alaykum, little neighbour."],
+    "lines": ["Mind the edge there, it is deep.", "Three children, and all of them want new shoes.", "Assalamu alaykum, little neighbour.", "We dig it up, we close it, and next month somebody else opens it again.", "My feet know every stone of this road by name.", "Water break. Do you want some? It is only warm, not bad."],
     "day": [
       {"from": 0.0, "pos": [44.5, 0, 28], "yaw": 0, "away": true, "way": [[44.5, 27]]},
       {"from": 6.6, "base": true},

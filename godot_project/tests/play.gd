@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -186,6 +186,8 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"crashes": await crashes()
+		"rolls": await rolls()
+		"banter": await banter()
 		"tempers": await tempers()
 		"glass": await glass()
 		"acoustics": await acoustics()
@@ -2255,6 +2257,7 @@ func waters() -> void:
 		var i: int = range(all.size()).filter(func(k: int) -> bool: return all[k]["kind"] == kind)[0]
 		b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
 		b._break(i, all[i], b.hurt[i], Vector3.RIGHT, 1.0, all[i]["node"].global_position)
+		await wait(0.3)
 		var bit: RigidBody3D = b.hurt[i]["pieces"][0]
 		drop.call(bit, Vector3(10, 0.2, 120))
 		await wait(4.0)
@@ -3054,7 +3057,8 @@ func strangers() -> void:
 	check(g.player.focus == c.greeter, "a stranger can be greeted")
 	await tap(KEY_E)
 	await process_frame
-	check(popup.visible and popup.count == 1, "the stranger answers")
+	check(popup.visible and popup.count == 4, "the stranger answers, and can be asked more")
+	popup.choose(3)
 	await settle()
 	# After the adhan.
 	g.player.global_position = Vector3(3, 0.1, 5)
@@ -4766,6 +4770,102 @@ func island() -> void:
 	check(p.global_position.y > -0.3, "one can stand there before its tile is ready")
 
 ## Plants under the wheels, parts that come off, a van that turns over, and the door of a car.
+## Bends: a car keeps its wheels on the road, a truck does not, and a slide into a kerb throws a car over.
+func rolls() -> void:
+	var g := current_scene
+	g.city.director.gap = 1e9
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	var car: CharacterBody3D = g.rides.car
+	g.rides._drive()
+	var most := func(kind: String, v: float, secs: float) -> float:
+		car.spec = g.city.garage.kinds[kind]
+		car.global_position = Vector3(0, 0.02, 200)
+		car.rotation.y = PI
+		car.reset_physics_interpolation()
+		car.speed = v
+		car.slip = 0.0
+		car.tip = 0.0
+		car.tip_v = 0.0
+		var high := 0.0
+		key(KEY_A, true)
+		for i in int(secs * 60.0):
+			await physics_frame
+			high = maxf(high, absf(car.tip))
+			car.speed = maxf(car.speed, v * 0.9) if not is_instance_valid(car.tumbling) else 0.0
+		key(KEY_A, false)
+		return high
+	var was: Dictionary = car.spec
+	var own: float = await most.call("family", 15.0, 1.4)
+	check(own < 0.02, "a car keeps its wheels down in a hard bend (%.2f)" % own)
+	var high: float = await most.call("truck", 13.5, 0.8)
+	check(high > 0.03 and high < 0.5, "a truck lifts its inner wheels in the same bend (%.2f)" % high)
+	car.spec = was
+	car.tip = 0.0
+	car.tip_v = 0.0
+	car.speed = 0.0
+	await wait(0.5)
+	check(absf(car.wheel) < 0.01, "the steering goes back to the middle")
+	# It slides sideways into the kerb of a street.
+	var over := false
+	for slide: float in [9.0, -9.0]:
+		car.global_position = Vector3(0, 0.02, 200)
+		car.rotation.y = PI
+		car.reset_physics_interpolation()
+		car.speed = 14.0
+		for i in 90:
+			car.slip = slide if i < 60 and absf(car.tip) < 0.01 and absf(car.tip_v) < 0.3 else car.slip
+			await physics_frame
+			if is_instance_valid(car.tumbling) or absf(car.tip) > 0.1:
+				over = true
+				break
+		if over:
+			break
+	check(over, "a slide into the kerb lifts a car off its wheels")
+	await wait(1.0)
+
+## Two people stop, take turns and part again. A stranger answers what you ask.
+func banter() -> void:
+	var g := await quiet()
+	g.city.director.gap = 1e9
+	clock.hour = 10.0
+	var b: Node = g.city.banter
+	var men: Array = g.crowd.strangers.filter(func(n: Node3D) -> bool: return b.sort_of(n) in ["man", "worker"] and not n.has_meta("post") and not n.has_meta("scene") and not n in g.crowd.jamaah)
+	var one: Node3D = men[0]
+	var two: Node3D = men[1]
+	b.wait = 1e9
+	for c: Dictionary in b.chats.duplicate():
+		b._end(c)
+	for n: Node3D in [one, two]:
+		n.visible = true
+		n.settle_down()
+		n.route = []
+		n.global_position = Vector3(5.6, 0.05, 60) + Vector3(0, 0, 1.4 if n == two else 0.0)
+	g.player.global_position = Vector3(8.4, 0.05, 60.6)
+	b.begin(one, two)
+	check(b.chats.size() == 1 and one.busy and two.busy, "two who meet stop and talk")
+	await wait(1.6)
+	var tag: Label = g.hud.heard_text
+	check(g.hud.heard.visible and tag.text != "" and g.hud.heard_name.text.length() > 1 and one.anim.current_animation in b.HANDS and two.anim.current_animation == "listen", "one speaks with the hands, the other listens, and it can be read")
+	check(one.model.get_node("Face").talking and not two.model.get_node("Face").talking, "only the one who speaks moves the mouth")
+	for i in 40:
+		if b.chats.is_empty():
+			break
+		await wait(1.0)
+	check(b.chats.is_empty() and not one.busy and not two.busy, "then each goes on")
+	var done := [false]
+	var ask := func() -> void:
+		await b.with_you(one, "Peace.")
+		done[0] = true
+	ask.call()
+	await wait(0.3)
+	popup.choose(0)
+	await wait(0.4)
+	check(popup.visible and not done[0], "a question gets an answer")
+	popup.choose(2)
+	await wait(0.4)
+	check(done[0], "and one can say goodbye at any time")
+
 func crashes() -> void:
 	var g := current_scene
 	g.city.director.gap = 1e9

@@ -11,7 +11,7 @@ const SIZE := {"car": Vector3(1.8, 1.46, 4.64), "sport": Vector3(1.86, 1.25, 4.5
 static var _files := {}
 static var _pipes := {}
 static var _beam: ShaderMaterial
-static var _pool: PlaneMesh
+static var _pool: BoxMesh
 static var _paints := {}
 static var _glass: StandardMaterial3D
 
@@ -74,19 +74,19 @@ static func _safe_set_night(amount: float) -> void:
 	if _beam:
 		_beam.set_shader_parameter("night", amount)
 
-## The light of the lamps on the road ahead. A sheet over the ground, so that a street full of traffic stays cheap.
+## The light of the lamps on whatever lies ahead, see headlight.gdshader. No real lamps, so that a street full of traffic stays cheap.
 static func _light(car: Node3D, kind: String) -> void:
 	if _beam == null:
 		_beam = ShaderMaterial.new()
 		_beam.shader = load("res://assets/shaders/headlight.gdshader")
 		_beam.set_shader_parameter("night", Kit.night)
-		_pool = PlaneMesh.new()
-		_pool.size = Vector2(11.0, 13.0)
+		_pool = BoxMesh.new()
+		_pool.size = Vector3(11.0, 6.0, 13.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "beam"
 	mi.mesh = _pool
 	mi.material_override = _beam
-	mi.position = Vector3(0, 0.07, float(SIZE[kind].z) / 2.0 + 6.4)
+	mi.position = Vector3(0, 0, float(SIZE[kind].z) / 2.0 + 6.4)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("wheel", true)  # A crash does not bend it.
 	Kit.fade_far(mi, 90.0, 15.0)

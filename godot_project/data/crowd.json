@@ -47,7 +47,7 @@
         "Park on the left side and Ustadh Harun will tell you off.",
         "My brother is back from Umrah tomorrow. We are all cleaning the house.",
         "If you find a wallet, hand it in at the masjid. Someone always comes for it.",
-        "They promised to finish that road before Ramadan."
+        "They promised to finish that road before Ramadan.", "I came out for bread an hour ago. I have met everyone except the baker.", "My neighbour's rooster has no idea what time it is.", "I am learning to cook. My family is learning patience.", "They are painting the bus stop. Do not lean on it, ask my jacket."
       ]
     },
     "thobe": {
@@ -67,7 +67,7 @@
         "The first row is worth waking up for.",
         "I say salam to forty people on this street. Forty answers. What a trade.",
         "Visit the sick when you can. The clinic is just up the road.",
-        "A smile to your brother is charity. You have already given today."
+        "A smile to your brother is charity. You have already given today.", "I left my telephone at home today. The street has become much louder, and much nicer.", "The old man by the pond has no family here. Say a word to him when you pass.", "My son asked me why the moon follows us. I am still working on the answer.", "I am on my way to say sorry to someone. It is a long street today."
       ]
     },
     "worker": {
@@ -86,7 +86,7 @@
         "vest": "#e8762c",
         "wear": ["shirt", "tee", "overalls"]
       },
-      "lines": ["Water pipes under the whole street. You would not believe how old they are.", "Careful near the barriers.", "My shift ends at Asr, alhamdulillah."]
+      "lines": ["Water pipes under the whole street. You would not believe how old they are.", "Careful near the barriers.", "My shift ends at Asr, alhamdulillah.", "If the road is smooth, nobody thanks you. That is how you know it is good work.", "I found a spoon down there from my grandfather's time. My wife says it is only a spoon.", "That lamp has been broken twice this month. By the same car, I think.", "Sun on the asphalt, that is two summers in one."]
     },
     "student": {
       "model": "young_adult",
@@ -110,7 +110,7 @@
         "Exam week. Make dua for me.",
         "The library is quiet after Dhuhr.",
         "I left my charger on the bus again.",
-        "We play football by the pond after Asr. You should watch."
+        "We play football by the pond after Asr. You should watch.", "Four of us share one book. We each know a quarter of it very well.", "I study better on the bus. Nobody there expects me to tidy up.", "My teacher says I ask too many questions. I asked how many is too many."
       ]
     },
     "woman": {
@@ -128,7 +128,7 @@
         "Tell your mother I have her dish. The one from the iftar.",
         "Lemons are cheap at the market today.",
         "My daughter finished Juz Amma last night, ma sha Allah.",
-        "Your grandfather taught me to read, you know."
+        "Your grandfather taught me to read, you know.", "I am carrying this for my neighbour, and she is carrying mine. We got the bags mixed up.", "The clinic called. Everything is fine, alhamdulillah. I have been smiling at strangers ever since.", "My husband says he can fix the tap. We have bought a bucket.", "Somebody left flowers on our step, with no name. I suspect the whole street."
       ]
     },
     "sister": {
@@ -144,7 +144,7 @@
         "glasses": [true, false],
         "face": ["a", "b", "c", "d", "e", "f"]
       },
-      "lines": ["I am studying to be a pharmacist, in sha Allah.", "The number two bus is late again.", "There is a book sale at the library this week."]
+      "lines": ["I am studying to be a pharmacist, in sha Allah.", "The number two bus is late again.", "There is a book sale at the library this week.", "I have my first day at the pharmacy on Sunday. I have ironed everything twice.", "My little brother wants to be a train. Not a driver. A train.", "I walk home the long way when the light is like this."]
     },
     "elder": {
       "model": "elder",
@@ -163,7 +163,7 @@
       "lines": [
         "Walk with me a little. No? Then walk well.",
         "I have prayed in that masjid since it had a tin roof.",
-        "Youth is a guest. Feed it well while it stays."
+        "Youth is a guest. Feed it well while it stays.", "I taught half of this street to write. The other half writes better.", "I used to be in a hurry. I cannot remember what for.", "They ask me what has changed. The shoes, I say. The feet are the same.", "A former pupil fixed my roof and would not take a coin. I once gave that boy a four."
       ]
     },
     "grandmother": {
@@ -180,7 +180,7 @@
       "lines": [
         "Eat something. You are too thin.",
         "Seven grandchildren, and not one of them calls on a Tuesday.",
-        "Hold on to your prayer and it will hold on to you."
+        "Hold on to your prayer and it will hold on to you.", "My knees say rain. The radio says sun. Take an umbrella.", "I knitted a scarf for each of them. In this heat they wear them, for me.", "You have a kind face. Who are your people?", "I do not need the bench, I only like who sits on it."
       ]
     },
     "boy": {
@@ -197,14 +197,14 @@
         "wear": ["tee", "shirt", "striped", "polo", "sweater"],
         "hairstyle": ["short", "side", "curly"]
       },
-      "lines": ["Have you seen my ball? It is green.", "I can hold my breath for a whole traffic light.", "My cat had four kittens!"]
+      "lines": ["Have you seen my ball? It is green.", "I can hold my breath for a whole traffic light.", "My cat had four kittens!", "I am not lost. I am looking at things.", "If you spin around ten times, the masjid moves. Try it.", "My brother says there is a tunnel under the river. He says many things."]
     },
     "girl": {
       "model": "child",
       "title": "from Garden Street",
       "pace": 1.5,
       "look": {"female": true, "top": ["#b5476a", "#5b8fb0", "#c98a2e", "#6b7f4a"], "scarf": ["#f2e3cf", "#e3b7c4", "#cfe0e6"], "face": ["a", "b", "c", "d", "e", "f"]},
-      "lines": ["I know all the bus stops. Test me.", "We are growing tomatoes on the balcony.", "Look, I lost a tooth!"]
+      "lines": ["I know all the bus stops. Test me.", "We are growing tomatoes on the balcony.", "Look, I lost a tooth!", "I am going to build bridges. Real ones. This one is chalk.", "That bird has been on that wire since this morning. I call him Uncle.", "We are playing shop. You owe me eleven leaves."]
     },
     "trader": {
       "model": "adult",
@@ -226,7 +226,7 @@
         "Weigh it yourself if you like. My scale has nothing to hide.",
         "The bruised ones are half price. I will not pretend they are fresh.",
         "Best dates in the city. Ask anyone. Ask my rival over there.",
-        "Come back after Asr, prices come down."
+        "Come back after Asr, prices come down.", "These came in this morning. I carried them myself, ask my back.", "My father stood on this very stone. He was better at it, and louder.", "Taste first, then talk about money.", "A lady paid me twice yesterday. I am still looking for her."
       ]
     },
     "shopkeeper": {
@@ -246,7 +246,7 @@
       "lines": [
         "Take your time. Everything has its price written on it.",
         "If the change is wrong, tell me. In either direction.",
-        "I close for each prayer. The milk can wait."
+        "I close for each prayer. The milk can wait.", "The bell on that door is older than I am. It has only been wrong once.", "Somebody wrote his debt in my book himself, last night. I had forgotten it.", "If I do not have it, I know who does. Even if I do not like him."
       ]
     }
   },

@@ -36,6 +36,9 @@ var banner: VBoxContainer
 var banner_ar: Label
 var banner_tr: Label
 var banner_en: Label
+var heard: HBoxContainer  # What people say to each other: who, and the words.
+var heard_name: Label
+var heard_text: Label
 var shade: TextureRect
 var fade: ColorRect
 var card_title: Label
@@ -305,13 +308,22 @@ func _build_bottom() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.add_child(l)
 	bottom.add_child(banner)
+	heard = HBoxContainer.new()
+	heard.alignment = BoxContainer.ALIGNMENT_CENTER
+	heard.add_theme_constant_override("separation", 5)
+	heard.hide()
+	heard_name = _text("", 12, Style.BRASS)
+	heard_text = _text("", 12, Style.CREAM)
+	for l: Label in [heard_name, heard_text]:
+		heard.add_child(l)
+	bottom.add_child(heard)
 	toast_box = _text("", 13, Style.CREAM, true)
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	toast_box.hide()
 	bottom.add_child(toast_box)
 	# Words over the picture stand free, without a box. A firmer edge keeps them readable.
-	for l: Label in [prompt_label, banner_ar, banner_tr, banner_en, toast_box]:
+	for l: Label in [prompt_label, banner_ar, banner_tr, banner_en, toast_box, heard_name, heard_text]:
 		l.add_theme_constant_override("outline_size", 5)
 		l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.8))
 
@@ -369,6 +381,7 @@ func setup_map(world: Node3D, player: CharacterBody3D, people: Dictionary, goals
 	vitals.game = player.get_parent()
 	city.player = player
 	city.goals = goals
+	city.people = people
 
 func show_guide(g: Node) -> void:
 	map.guide = g
@@ -651,6 +664,13 @@ func show_lines(ar: String, tr_text: String, en: String, small := false) -> void
 	banner_en.text = Controls.words(en)
 	banner_en.visible = en != ""
 	banner.visible = true
+
+## People nearby talk with each other: "Idris: Has the bread come?" Fades with the distance, and gives way to anything meant for you.
+func overhear(who: String, text: String, near: float) -> void:
+	heard.visible = near > 0.02 and not banner.visible
+	heard.modulate.a = near
+	heard_name.text = who + ":"
+	heard_text.text = text
 
 func hide_lines() -> void:
 	adhan_run += 1

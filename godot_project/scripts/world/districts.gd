@@ -216,14 +216,12 @@ static func _small_houses(w: Node3D) -> void:
 		w._bench(Vector3(x, 0, 21.2), PI)
 
 static func _stall(w: Node3D, c: Vector3, yaw: float, cloth: Color, goods: Array) -> void:
-	var n := Node3D.new()
-	n.position = c
-	n.rotation.y = yaw
-	w.add_child(n)
+	w.frail("stall", Transform3D(Basis(Vector3.UP, yaw), c), Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0), _build_stall.bind(cloth, goods))
+
+static func _build_stall(n: Node3D, cloth: Color, goods: Array) -> void:
 	var wood := Kit.mat(Color("8a6748"))
 	Kit.box(n, Vector3(3.2, 0.1, 1.2), Vector3(0, 0.9, 0), wood)
 	Kit.box(n, Vector3(3.1, 0.8, 0.06), Vector3(0, 0.45, 0.55), Kit.mat(cloth))
-	Kit.block(n, Vector3(3.2, 1.0, 1.2), Vector3(0, 0.5, 0))
 	for x: float in [-1.55, 1.55]:
 		for z: float in [-0.6, 0.6]:
 			Kit.limb(n, Vector3(x, 0, z), Vector3(x, 2.3 if z > 0.0 else 2.6, z), 0.035, 0.035, wood, 5)

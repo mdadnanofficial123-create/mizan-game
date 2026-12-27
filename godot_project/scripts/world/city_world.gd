@@ -421,11 +421,7 @@ func _tree(pos: Vector3, h := 3.4, kind := "") -> void:
 	trees.append(Vector3(pos.x, h, pos.z))
 
 func _bench(pos: Vector3, yaw: float) -> void:
-	var b := Bench.instantiate() as Node3D
-	b.position = pos
-	b.rotation.y = yaw
-	add_child(b)
-	Kit.block(b, Vector3(1.8, 0.85, 0.6), Vector3(0, 0.42, 0))
+	frail("bench", Transform3D(Basis(Vector3.UP, yaw), pos), Vector3(1.8, 0.85, 0.6), Vector3(0, 0.42, 0), func(n: Node3D) -> void: n.add_child(Bench.instantiate()))
 	for x: float in [-0.4, 0.35]:
 		seats.append({"pos": pos + Vector3(x, 0, 0.15).rotated(Vector3.UP, yaw), "yaw": yaw, "high": 0.45})
 
@@ -483,10 +479,7 @@ func _park(c: Vector3) -> void:
 	Kit.put(self, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.26, 0.1), Vector2(0.2, 0.08), Vector2(0, 0.06)], 12), Kit.mat(Color("5b8fb0")), Vector3(-28.4, 0.03, 12.6))
 	for i in 3:
 		Flora.bush(self, Vector3(-30.2 + i * 0.9, 0.5, 11.0), Vector3(0.7, 0.55, 0.6))
-	var bin := Bin.instantiate() as Node3D
-	bin.position = Vector3(-7.4, 0, 13.4)
-	add_child(bin)
-	Kit.block(bin, Vector3(0.5, 0.85, 0.5), Vector3(0, 0.42, 0))
+	frail("bin", Transform3D(Basis.IDENTITY, Vector3(-7.4, 0, 13.4)), Vector3(0.5, 0.85, 0.5), Vector3(0, 0.42, 0), func(n: Node3D) -> void: n.add_child(Bin.instantiate()))
 	_place("bench", Vector3(-9.2, 0, 9.0), 1.6)
 	_place("bin", Vector3(-7.4, 0, 13.4), 1.7, 1.5)
 	_place("cat_bowl", Vector3(-28.4, 0, 12.6), 1.7, 1.2)
