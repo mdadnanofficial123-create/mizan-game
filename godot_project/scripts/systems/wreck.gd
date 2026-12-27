@@ -49,6 +49,9 @@ func _process(delta: float) -> void:
 		return
 	_mind_others(delta)
 	var fire_at := Vector3(0, -60, 0)
+	for c: Variant in known.keys():
+		if not is_instance_valid(c):
+			known.erase(c)
 	for c: CharacterBody3D in game.rides.fleet:
 		if not known.has(c):
 			_meet(c)
@@ -220,7 +223,7 @@ func solid() -> Array:
 	for l: Dictionary in game.city.rollover.loose:
 		if is_instance_valid(l["node"]) and not l["node"] is CharacterBody3D:
 			out.append([l["node"], Car.SIZE[l["kind"]].z / 2.0, Car.SIZE[l["kind"]].x / 2.0])
-	for node: Variant in others:
+	for node: Variant in others.keys():
 		if is_instance_valid(node) and (others[node]["car"].has("wreck") or others[node]["car"].is_empty()) and not game.city.rollover.is_loose(node):
 			out.append([node, float(others[node]["half"]), 1.0])
 	return out
@@ -806,7 +809,8 @@ func ignite(c: CharacterBody3D) -> void:
 	game.hud.show_toast("Fire under the bonnet! Stop, press E and get away. There is an extinguisher in the boot.", 6.0)
 
 func _burning_near() -> CharacterBody3D:
-	for c: Variant in known:
+	# Through keys(): two vehicles that are gone count as the same key, and a loop over the table itself would never end.
+	for c: Variant in known.keys():
 		if is_instance_valid(c) and known[c]["burning"] > 0.0 and game.rides.mode != "drive" and c.global_position.distance_to(game.player.global_position) < 6.0:
 			return c
 	return null
