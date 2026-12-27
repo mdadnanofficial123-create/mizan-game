@@ -10,7 +10,7 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 ## Order by quickest win and highest return (asked for by the user on 27 December 2026, shown to them; they may still change it)
 
-1 goods and loose things: finish, push. 2 new short stutters (90 against 95 pictures a second in `86225ca`). 3 diagonal running. 4 push, pull, phone, reading from Mixamo.
+1 goods and loose things: finish, push. 2 short stutters: the goods cost nothing (87 against 87, 27 stutters against 33), the older ones are still there. 3 diagonal running: built. 4 push and pull from Mixamo: built; phone and reading open.
 5 loose things in homes and offices. 6 bus and truck in and out. 7 fog, light motion blur, grain (needs a yes). 8 collision of people by body part, vehicles by panel.
 9 fighting moves, combos, grabs, slams. 10 blood and bruises. 11 smarter people. 12 story outline for approval. 13 real people in cars. 14 every door, gate and lid.
 15 Blender batches 2 to 8. 16 the 125 small collision mismatches. 17 surface relief. 18 clothes, last dialogue files. 19 police, court, prison. 20 animals, horse.

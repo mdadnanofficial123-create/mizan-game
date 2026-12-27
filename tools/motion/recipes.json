@@ -45,6 +45,8 @@
 		"ladder_top": {"curl": 0.95, "file": "mixamo/ladder_top.glb", "kind": "once", "time": "own", "ends": "own", "from": 0.0, "to": 3.3, "speed": 1.35, "travel": "climb", "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"crouch_up": {"file": "mixamo/crouch_to_stand.glb", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 0.35, "to": 2.1, "speed": 1.6, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"wall_up": {"file": "mixamo/wall_sprint_climb.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "climb", "along": true, "top": 2.78, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
-		"vault_two": {"file": "mixamo/vault_two_hands.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "hips", "along": true, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"}
+		"vault_two": {"file": "mixamo/vault_two_hands.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "hips", "along": true, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"push_walk": {"file": "mixamo/pushing.glb", "kind": "gait", "whole": true, "stretch": 1.15, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"pull_walk": {"file": "mixamo/pulling.glb", "kind": "gait", "whole": true, "stretch": 2.2, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"}
 	}
 }

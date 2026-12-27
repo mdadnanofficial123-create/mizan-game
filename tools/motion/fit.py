@@ -327,6 +327,22 @@ def gait(b):
     return c, {"trip": float(np.linalg.norm(trip)), "seconds": (j - i) / fps, "seam": float(seam)}
 
 
+def whole(b):
+    """A recording that is one round of steps already, as those of Mixamo are, whichever way the person leans or walks. Whoever walks
+    backwards in it comes out walking ahead, and the game plays it the other way round."""
+    settle(b, "mean")
+    if b["hips"][-1][2] < b["hips"][0][2]:
+        b = {k: v[::-1].copy() if isinstance(v, np.ndarray) and len(v) == frames(b) else v for k, v in b.items()}
+    n = frames(b)
+    t = np.linspace(0, 1, n)
+    trip = (b["hips"][-1] - b["hips"][0]) * np.array([1, 0, 1])
+    for k in ("hips", "stand.L", "stand.R"):
+        b[k] = b[k] - np.outer(t, trip)
+    close(b, {q: t for q in SIDES})
+    shift(b, np.array([b["hips"][:, 0].mean(), 0, b["hips"][:, 2].mean()]))
+    return b, {"trip": float(abs(trip[2])), "seconds": (n - 1) / b["fps"], "seam": 0.0}
+
+
 def loop(b, least, most, still):
     """A stretch whose end looks like its beginning, faded into it."""
     fps = b["fps"]
@@ -516,12 +532,13 @@ def clip(m, r, tpose):
     facts = {}
     slid = feet(b, r)
     if kind == "gait":
-        b, facts = gait(b)
+        b, facts = whole(b) if r.get("whole") else gait(b)
         # Whoever goes faster takes longer steps too, so a slower run can stand in for a fast one.
         long = r.get("stretch", 1.0)
         facts["trip"] *= long
         for s in SIDES:
-            b["stand." + s] = b["stand." + s] * [1, 1, long]
+            mid = b["stand." + s][:, 2].mean() if r.get("whole") else 0.0  # Whoever leans has the feet behind, and they stay there.
+            b["stand." + s] = (b["stand." + s] - [0, 0, mid]) * [1, 1, long] + [0, 0, mid]
     elif kind == "loop":
         b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0), 0.0 if r.get("planted") is False else r.get("still", 0.08))
         settle(b, "mean")

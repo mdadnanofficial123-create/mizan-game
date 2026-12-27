@@ -17,6 +17,8 @@ const GAITS := {
 	"run": {"speed": 5.4, "time": 0.64, "ground": 0.26, "wide": 1.08, "arms": 1.2, "run": true},
 	"carry_walk": {"speed": 1.30, "time": 1.04, "ground": 0.62, "wide": 0.94, "arms": 0.0},
 	"guard_walk": {"speed": 1.25, "time": 0.84, "ground": 0.66, "wide": 0.55, "arms": 0.2},
+	"push_walk": {"speed": 0.44, "time": 2.70, "ground": 0.70, "wide": 0.70, "arms": 0.0},
+	"pull_walk": {"speed": 0.41, "time": 1.13, "ground": 0.70, "wide": 0.45, "arms": 0.0},
 	"sneak": {"speed": 1.10, "time": 1.10, "ground": 0.63, "wide": 0.85, "arms": 0.4, "low": true},
 }
 const LADDER := ["stroll", "walk", "brisk", "jog", "run"]

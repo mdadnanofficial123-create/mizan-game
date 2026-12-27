@@ -1,7 +1,7 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 43 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
+**State:** 45 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
 The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
@@ -44,6 +44,7 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `fps` | Pictures a second, where the file is wrong about it (subject 143 of CMU says 120 and is 60) |
 | `stretch` | Longer steps for a gait, 1.2 is a fifth more. For a run slower than ours |
 | `mirror` | Swap left and right |
+| `whole` | For a gait: the recording is one full round of steps already (pushing, pulling), taken as it is, whichever way the person leans |
 | `least`, `most` | Length of a loop in seconds |
 | `planted` | `false` lets the feet move in a loop. Usually only a stretch is taken in which both feet stay (`still`: how far they may stray, 0.08 of a leg) |
 | `face` | `first`, `last` or `mean`: when the person faces forward |

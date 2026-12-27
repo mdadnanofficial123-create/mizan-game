@@ -98,7 +98,12 @@ func take(b: RigidBody3D) -> void:
 	game.city.arms.put_away()
 	held = b
 	p.carrying = true
+	p.hauled = b
 	aside = (b.global_position - p.global_position) * Vector3(1, 0, 1)
+	var side := _touch(p, aside.normalized(), 0.0)
+	if side != Vector3.INF:  # As far as the arms reach.
+		var gap := ((side - p.global_position) * Vector3(1, 0, 1)).length()
+		aside = aside.normalized() * (aside.length() + clampf(p.tall * 0.36, 0.4, 0.66) - gap)
 	b.sleeping = false
 	b.can_sleep = false
 	b.angular_damp = 4.0
@@ -106,6 +111,9 @@ func take(b: RigidBody3D) -> void:
 
 func let_go() -> void:
 	game.player.carrying = false
+	game.player.hauled = null
+	game.player.alive.grips = {}
+	game.player.alive.grip = 0.0
 	if is_instance_valid(held):
 		held.can_sleep = true
 		held.angular_damp = 0.8 if held.of == "rubber" else 0.1
@@ -137,9 +145,26 @@ func _physics_process(delta: float) -> void:
 				near = b
 	spot.global_position = near.global_position if near else Vector3(0, -60, 0)
 
+## Where a hand meets the side of the thing, so far to the left or right.
+func _touch(p: CharacterBody3D, ahead: Vector3, left: float) -> Vector3:
+	var top: float = held.global_position.y + held.tall * 0.5 - p.global_position.y
+	var high := clampf(minf(top - 0.09, p.tall * 0.66), 0.25, 1.3)
+	var from: Vector3 = p.global_position + Vector3(0, high, 0) + ahead.cross(Vector3.UP) * -left - ahead * 0.1
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ahead * 2.0, 0xFFFFFFFF, [p.get_rid()]))
+	return hit["position"] - ahead * 0.02 if not hit.is_empty() and hit["collider"] == held else Vector3.INF
+
+func _hands(p: CharacterBody3D, ahead: Vector3) -> void:
+	var on := {}
+	for side: String in [".L", ".R"]:
+		var at := _touch(p, ahead, 0.17 if side == ".L" else -0.17)
+		if at != Vector3.INF:
+			on[side] = at
+	p.alive.grips = on
+	p.alive.grip = 1.0 if on.size() > 0 else 0.0
+
 func _drag(p: CharacterBody3D) -> void:
 	var strong := strength()
-	var top: float = p.walk_speed * clampf(1.0 - need(held) / strong * 0.75, 0.15, 0.85)
+	var top: float = p.walk_speed * clampf(1.0 - need(held) / strong * 0.75, 0.15, 0.62)
 	var flat := Vector2(p.velocity.x, p.velocity.z).limit_length(top)
 	p.velocity.x = flat.x
 	p.velocity.z = flat.y
@@ -155,5 +180,4 @@ func _drag(p: CharacterBody3D) -> void:
 	# The eyes stay on the thing, also when walking backwards.
 	var to: Vector3 = held.global_position - p.global_position
 	p.model.rotation.y = lerp_angle(p.model.rotation.y, atan2(to.x, to.z), 0.4)
-	if moving and p.anim and flat.dot(Vector2(to.x, to.z).normalized()) < -0.1:
-		p.anim.speed_scale = -absf(p.anim.speed_scale)
+	_hands(p, (to * Vector3(1, 0, 1)).normalized())

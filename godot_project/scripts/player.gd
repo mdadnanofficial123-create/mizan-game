@@ -30,6 +30,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 
 var model: Node3D
 var tall := 1.3
+var hauled: Node3D  # The heavy thing that is pushed or pulled just now.
 var carrying := false
 var seat := {}  # The bench or chair the player is sitting on.
 var crouched := false
@@ -374,6 +375,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if blocking:
 		_play("blocking")
+	elif is_instance_valid(hauled):  # Leaning into it, or hanging back on it. Whoever stands still keeps the hold.
+		var ahead := Vector3(flat.x, 0, flat.y).dot(model.global_basis.z)
+		var id := "pull_walk" if ahead < -0.08 else "push_walk"
+		if flat.length() > 0.08:
+			Moves.stride(anim, id, clampf(flat.length() / Moves.natural_speed(tall, id), 0.4, 2.2) * (-1.0 if ahead < -0.08 else 1.0))
+		elif not anim.current_animation in ["push_walk", "pull_walk"]:
+			Moves.stride(anim, "push_walk", 1.0)
+		elif anim.speed_scale != 0.0 and (anim.current_animation == "pull_walk" or anim.current_animation_position > 0.3):
+			anim.speed_scale = 0.0
 	elif flat.length() > 0.35 and facing_foe:
 		var ahead := Vector3(flat.x, 0, flat.y).dot(model.global_basis.z)
 		Moves.stride(anim, "guard_walk", flat.length() / Moves.natural_speed(tall, "guard_walk") * (1.0 if ahead > -0.2 else -1.0))
