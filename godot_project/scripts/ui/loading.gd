@@ -41,7 +41,7 @@ func _begin(heading: String) -> void:
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color("1b2831"))
+	g.gradient.set_color(0, Color("3a1f2b"))
 	g.gradient.set_color(1, Color("150b10"))
 	g.fill = GradientTexture2D.FILL_RADIAL
 	g.fill_from = Vector2(0.5, 0.42)

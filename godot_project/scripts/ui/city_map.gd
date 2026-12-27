@@ -6,9 +6,9 @@ const Style := preload("res://scripts/ui/style.gd")
 const Art := preload("res://scripts/ui/map_art.gd")
 const Railway := preload("res://scripts/world/railway.gd")
 const SIDE := 262.0  # The legend.
-const GLASS := Color("10171d")  # Panels.
-const TEXT := Color("eef2f4")
-const DIM := Color("93a1ab")
+const GLASS := Style.INK  # Panels.
+const TEXT := Style.CREAM
+const DIM := Color("b39c93")
 const BLUE := Color("4aa7f0")
 const MOST := 4.0  # Dots for a metre when closest.
 const RULER := [2000, 1000, 500, 200, 100, 50, 20]
@@ -370,7 +370,7 @@ func _side(art: RefCounted) -> void:
 		over.draw_string(font, knob.position + Vector2(0, 21), "Legend", HORIZONTAL_ALIGNMENT_CENTER, knob.size.x, 13, TEXT)
 		return
 	over.draw_rect(Rect2(0, 0, SIDE, size.y), GLASS)
-	Style.pane(over, knob, 1.0, 15, Color("24303a"))
+	Style.pane(over, knob, 1.0, 15, Color("4b2531"))
 	over.draw_polyline(PackedVector2Array([knob.get_center() + Vector2(2.5, -5), knob.get_center() + Vector2(-2.5, 0), knob.get_center() + Vector2(2.5, 5)]), TEXT, 1.8, true)
 	over.draw_string(font, Vector2(20, 34), "Jazirat al-Mizan", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, TEXT)
 	# Everything fits whatever the height of the window: the rows move closer.

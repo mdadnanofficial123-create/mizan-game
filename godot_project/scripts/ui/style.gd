@@ -1,12 +1,12 @@
 extends RefCounted
 ## Shared look for every screen: dark madder panels, cream text, brass and tile accents.
 
-const INK := Color("10171d")
-const CREAM := Color("f3f1ea")
-const SOFT := Color("bcc6cc")
-const BRASS := Color("ecb552")
+const INK := Color("24121a")
+const CREAM := Color("fbeed6")
+const SOFT := Color("e6d5bd")
+const BRASS := Color("e3ab4a")
 const TILE := Color("45b5ab")
-const ROSE := Color("f0685f")
+const ROSE := Color("e8736a")
 
 static var _theme: Theme
 static var _panes := {}
@@ -43,7 +43,7 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Label", CREAM)
 	t.set_stylebox("panel", "PanelContainer", panel())
 	for c: String in ["Button", "OptionButton"]:
-		for st: Array in [["normal", Color("222d36")], ["hover", Color("31404c")], ["pressed", Color("3f5362")], ["disabled", Color("1a2229")]]:
+		for st: Array in [["normal", Color("4b2531")], ["hover", Color("6a3543")], ["pressed", Color("8a4352")], ["disabled", Color("35202a")]]:
 			t.set_stylebox(st[0], c, panel(1.0, 11, st[1]))
 		var ring := panel(0.0, 11)
 		ring.set_border_width_all(2)
@@ -53,10 +53,10 @@ static func theme() -> Theme:
 		t.set_color("font_hover_color", c, Color.WHITE)
 		t.set_color("font_focus_color", c, CREAM)
 		t.set_color("font_disabled_color", c, Color(SOFT, 0.45))
-	t.set_stylebox("normal", "LineEdit", panel(1.0, 11, Color("1b242c")))
+	t.set_stylebox("normal", "LineEdit", panel(1.0, 11, Color("381c26")))
 	t.set_color("font_color", "LineEdit", CREAM)
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		t.set_stylebox(st, "CheckBox", panel(1.0 if st == "hover" else 0.0, 6, Color("222d36")))
+		t.set_stylebox(st, "CheckBox", panel(1.0 if st == "hover" else 0.0, 6, Color("4b2531")))
 	t.set_icon("unchecked", "CheckBox", _box_icon(false))
 	t.set_icon("checked", "CheckBox", _box_icon(true))
 	t.set_color("font_color", "CheckBox", CREAM)

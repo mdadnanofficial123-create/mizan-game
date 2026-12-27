@@ -6,7 +6,7 @@ const Style := preload("res://scripts/ui/style.gd")
 const WIDE := 190.0
 const ROWS := [["health", Color("f0685f")], ["stamina", Color("7fd6a0")]]
 const HIGH := 27.0
-const PAD := 10.0
+const PAD := 0.0
 
 var game: Node3D
 var shown := {}
@@ -35,7 +35,6 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	Style.pane(self, Rect2(1, 0, size.x - 2, HIGH + 10), 0.56, 11)
 	for i in ROWS.size():
 		var id: String = ROWS[i][0]
 		var tone: Color = ROWS[i][1]
@@ -47,11 +46,11 @@ func _draw() -> void:
 			tone = tone.lerp(Color.WHITE, 0.3 + 0.3 * sin(time * 6.0))
 		var y := 7.0 + i * 13.0
 		_icon(id, Vector2(6 + PAD, y + 4), tone)
-		Style.gauge(self, Rect2(18 + PAD, y + 1, WIDE - 34, 5), v / 100.0, tone, trace / 100.0 if i == 0 else 0.0)
+		Style.gauge(self, Rect2(18 + PAD, y + 1, WIDE - 18, 5), v / 100.0, tone, trace / 100.0 if i == 0 else 0.0)
 		if spent:
-			draw_rect(Rect2(18 + PAD + (WIDE - 34) * 0.2, y - 1, 1.5, 9), Style.CREAM)
+			draw_rect(Rect2(18 + PAD + (WIDE - 18) * 0.2, y - 1, 1.5, 9), Style.CREAM)
 		if i == 1 and game.city.needs.rested() > 0.0:  # Well rested: a gold edge above the bar, as long as it lasts.
-			draw_rect(Rect2(18 + PAD, y + 8.5, (WIDE - 34) * minf(1.0, game.city.needs.rested() / 8.0), 1.5), Style.BRASS)
+			draw_rect(Rect2(18 + PAD, y + 8.5, (WIDE - 18) * minf(1.0, game.city.needs.rested() / 8.0), 1.5), Style.BRASS)
 
 func _icon(id: String, at: Vector2, tone: Color) -> void:
 	match id:

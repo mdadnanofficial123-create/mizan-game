@@ -77,11 +77,6 @@ func _process(delta: float) -> void:
 			way.queue_redraw()
 		marks.queue_redraw()
 
-func _draw() -> void:
-	var box := Rect2(size / 2.0 - HALF, HALF * 2.0)
-	Style.pane(self, box.grow(4.0), 0.26, 16)
-	Style.pane(self, box.grow(2.0), 0.85, 14, Color("10161b"))
-
 ## Inside the map, this far from its edge?
 func _inside(at: Vector2, edge: float) -> bool:
 	return absf(at.x) < HALF.x - edge and absf(at.y) < HALF.y - edge

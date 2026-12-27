@@ -244,12 +244,16 @@ func _journal_today() -> Array:
 	return rows
 
 func _journal_deeds() -> Array:
-	var rows := [{"text": "Good, by Allah's leave", "kind": "head"}, {"text": "To put right", "kind": "head", "page": 1}]
+	var deen: float = HonorManager.honor_score
+	var rows := [{"text": "Where you stand", "kind": "head"},
+		{"text": "Deen %+d" % int(deen), "kind": "gauge", "share": (deen + 100.0) / 200.0, "color": "2f8a80"},
+		{"text": "Barakah %d" % int(GameState.barakah), "kind": "gauge", "share": GameState.barakah / 100.0, "color": "c9922e"},
+		{"text": "Good, by Allah's leave", "kind": "head"}, {"text": "To put right", "kind": "head", "page": 1}]
 	var many := [0, 0]
 	for i in range(GameState.ledger.size() - 1, -1, -1):
 		var e: Dictionary = GameState.ledger[i]
 		var side := 0 if e["good"] else 1
-		if many[side] < 14:
+		if many[side] < (11 if side == 0 else 14):
 			many[side] += 1
 			rows.append({"text": e["label"], "note": "Put right" if e.get("repaired", false) else "", "page": side, "kind": "good" if side == 0 else "slip"})
 	if many[0] == 0:

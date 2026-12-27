@@ -21,6 +21,7 @@ var barakah: ProgressBar
 var purse: Label
 var clock: Label
 var soon: Label
+var half_day: Label
 var date: Label
 var dots: Control
 var map: Control
@@ -191,28 +192,28 @@ func _build_map() -> void:
 	corner.add_theme_constant_override("separation", 4)
 	guide_panel = GuidePanel.new()
 	corner.add_child(guide_panel)
-	date = _text("", 12, Style.SOFT)
-	corner.add_child(date)
-	var strip := VBoxContainer.new()  # The time, the next prayer and the five marks on one card, as wide as the map.
-	strip.add_theme_constant_override("separation", 1)
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The time stands large, the date and the next prayer beside it, and the five prayers in a line below. No box behind them.
 	var row := HBoxContainer.new()
-	clock = _text("", 16)
-	clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock = _text("", 30)
+	clock.add_theme_font_override("font", Style.plain(600))
 	row.add_child(clock)
+	half_day = _text("", 12, Style.SOFT)
+	half_day.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(half_day)
+	var beside := VBoxContainer.new()
+	beside.add_theme_constant_override("separation", -1)
+	beside.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	date = _text("", 12, Style.SOFT)
+	soon = _text("", 13, Style.BRASS)
+	beside.add_child(date)
+	beside.add_child(soon)
+	row.add_child(beside)
+	corner.add_child(row)
 	dots = PrayerDots.new()
-	dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dots)
-	strip.add_child(row)
-	soon = _text("", 11, Style.SOFT)
-	strip.add_child(soon)
-	var around := MarginContainer.new()
-	for side: Array in [["left", 13], ["right", 8], ["top", 5], ["bottom", 8]]:
-		around.add_theme_constant_override("margin_" + side[0], side[1])
-	around.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	around.draw.connect(func() -> void: Style.pane(around, Rect2(1, 0, around.size.x - 2, around.size.y - 3), 0.56, 11))
-	around.add_child(strip)
-	corner.add_child(around)
+	corner.add_child(dots)
 	map = Minimap.new()
 	corner.add_child(map)
 	vitals = Vitals.new()
@@ -473,8 +474,10 @@ var slow := 0.0
 
 func _process(_delta: float) -> void:
 	var up := PrayerClock.upcoming()
-	clock.text = PrayerClock.clock_text()
-	soon.text = "" if up.is_empty() else "%s at %s" % [up["name"], PrayerClock.clock_text(up["start"])]
+	var told := PrayerClock.clock_text()
+	clock.text = told.get_slice(" ", 0)
+	half_day.text = told.get_slice(" ", 1)
+	soon.text = "" if up.is_empty() else "%s  %s" % [up["name"], PrayerClock.clock_text(up["start"])]
 	soon.visible = soon.text != ""
 	slow -= _delta
 	if slow <= 0.0:
@@ -521,7 +524,7 @@ func _process(_delta: float) -> void:
 func _show_date() -> void:
 	var g: Node = missions.game if missions != null and is_instance_valid(missions.game) else null
 	date.text = "" if g == null else (g.city.date_text() if GameState.explore and g.city else "Age %d" % GameState.age())
-	date.visible = date.text != "" and (show_all or not GameState.explore)
+	date.visible = date.text != ""
 
 ## Short words for what the body says, like a heavy bag. Nothing is shown while all is well.
 func _show_signs() -> void:
