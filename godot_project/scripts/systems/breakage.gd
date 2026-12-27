@@ -563,6 +563,13 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 	body.physics_material_override = Ground.physics(of)
 	var stand := Transform3D(from.basis.orthonormalized(), box.get_center())
 	body.transform = stand
+	var largest: Array = []
+	var most := -1.0
+	for e: Array in list:
+		var size := ((e[1] as Transform3D) * (e[0] as GeometryInstance3D).get_aabb()).size.length()
+		if e[0] is MeshInstance3D and size > most:
+			most = size
+			largest = e
 	for e: Array in list:
 		var m: GeometryInstance3D = e[0]
 		body.add_child(m)
@@ -573,7 +580,7 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 				m.material_override = Kit.mat(Color("8f8d86"), 0.4)  # The light is out.
 			var own: AABB = m.get_aabb()
 			var real: Vector3 = own.size * m.transform.basis.get_scale()
-			if real[real.max_axis_index()] < 0.25 and not exact:
+			if real[real.max_axis_index()] < 0.25 and not exact and not is_same(e, largest):  # But never a body without any shape: it would fall through the ground.
 				continue
 			var cs := CollisionShape3D.new()
 			if exact:
@@ -585,6 +592,12 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 			(cs.shape as BoxShape3D).size = real.max(Vector3.ONE * 0.06)
 			cs.transform = Transform3D(m.transform.basis.orthonormalized(), m.transform * own.get_center())
 			body.add_child(cs)
+	if body.find_children("*", "CollisionShape3D", false, false).is_empty():  # Many of a kind drawn as one.
+		var whole := CollisionShape3D.new()
+		whole.shape = BoxShape3D.new()
+		(whole.shape as BoxShape3D).size = box.size.max(Vector3.ONE * 0.06)
+		whole.transform = stand.affine_inverse() * Transform3D(Basis.IDENTITY, box.get_center())
+		body.add_child(whole)
 	game.world.add_child(body)
 	body.reset_physics_interpolation()
 	# The bumper takes the foot along, and the rest of it comes after: a pole falls back over the vehicle, a low fence flies ahead.

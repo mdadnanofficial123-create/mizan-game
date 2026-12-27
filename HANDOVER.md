@@ -50,6 +50,7 @@ That is mended in the commit that brought this file. If `git log origin/main` sh
   Tests `smash_car, smash_truck, smash_motorbike, smash_tuktuk, smash_sport, smash_bus`, `smash`, `tempers` guard all this.
 
 - **Things that fall:** `scripts/systems/footing.gd` looks back on the way of every awake thing; what passed a floor or wall between two steps is set down on the side it came from (at most three times in 4 seconds, or wedged things tremble).
+  A broken piece made only of small parts had no solid shape at all and fell through the ground (`_loose` in `breakage.gd`): now every piece has one, checked by the bot `breaks`.
   What fell stays until the morning; beyond 160 goods or 140 broken pieces some go that are far away or out of sight. Bot `resting`.
 - **Cloth, leaves, grass:** the shaders took time times strength of the wind, so everything jumped with every change of the wind, worse the longer one played. They now follow `wind_way`, the strength added up (`nature.gd`). **Rule: never multiply TIME by something that changes.**
 
