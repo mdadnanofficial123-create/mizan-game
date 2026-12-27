@@ -8,6 +8,16 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## First after the reset: breakable parts for everything, not only vehicles (user, 27 December 2026)
+
+"I think after the reset we should work these on other stuffs too and not only limit it to vehicles." Comes before 11 ragdoll.
+Same way as the vehicles: parts cut in Blender, one mesh until something breaks, pieces lie on the ground, mended later (`panels.gd`, `breakage.gd`).
+
+1. Street: benches, bins, bus shelters, market stalls, crates, letter boxes. Saplings snap; a grown tree stops a car and drops leaves.
+2. Buildings: doors, shutters, awnings, fences and gates.
+3. Indoors: chairs, tables, shelves, pots and dishes, television.
+4. Other vehicles: motorbikes, scooter, tuk-tuk, quad, bicycle, boats, planes, trains. Sliding doors of vans, buses and trains.
+
 ## Batch 8, 9, 10: done (27 December 2026)
 
 - 9: cracks from a drawn picture (`tools/textures/cracks.py`, `crack.gdshader`, `street_kit.gd` `worn`).
