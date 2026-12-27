@@ -37,6 +37,7 @@ static func put(parent: Node, item: String, pos: Vector3, yaw: float, width: flo
 	if item in Joinery.MADE:
 		var s := bounds.size * Vector3(k, tall, k)
 		model.free()
+		holder.set_meta("size", s)
 		parent.add_child(holder)
 		if item.to_lower().contains("plant"):  # Leaves have their own versions for near and far.
 			Joinery.make(holder, item, s, tint)

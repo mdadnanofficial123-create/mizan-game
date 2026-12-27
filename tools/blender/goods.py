@@ -36,6 +36,7 @@ def outline(points, most=56):
         for d in (Vector(q) for q in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))): v = max(on, key=lambda q: q.dot(d)); pick[v.to_tuple(5)] = v
         on = list(pick.values())
     return [[round(x, 4) for x in v] for v in on]
+FINE = {}  # Goods that one looks at closely where they stand: about how many triangles the copy on the shelf keeps.
 def groups(name, parts):
     """Which parts belong to one apple, one egg, one shoe."""
     out = {}
@@ -54,6 +55,7 @@ def settle(name):
         if ob["thing"] == name: ob.data.transform(Matrix.Translation((d[0], -d[2], d[1])))
     seen = {ob.name.split("-")[1]: [Vector((v.co.x, v.co.z, -v.co.y)) for v in ob.data.vertices] for ob in things.made if ob["thing"] == name}
     things.more[name] = {"skin": outline([v for l in seen.values() for v in l])}
+    if name in FINE: things.more[name]["fine"] = FINE[name]
     if name in SPLIT: things.more[name]["groups"] = [{"parts": g, "skin": outline([v for p in g for v in seen[p]])} for g in groups(name, list(seen))]
 class P:
     """with P("lid", "steel") as p: ...  opens a part of the thing that is being made and closes it. `fill` is what is inside, in kilos."""
@@ -1021,5 +1023,193 @@ def toothbrush():
 def mortar():
     with P("mortar", "stone", None, 0, .6) as p: p.lathe(pots([(.001, 0), (.042, 0), (.046, .006), (.044, .016), (.062, .050), (.066, .088)], .010), WHITE, OWN, 32)
     with P("pestle", "stone", None, 0, .7) as p: p.bar([(.012, .020, .004), (.030, .060, .010), (.055, .118, .018), (.062, .134, .020)], [.0150, .0100, .0090, .0130], tone(WHITE), OWN, 14)
+
+# --- Homes and offices: what stands about there -------------------------------------------------------------------------------------
+SPLIT += ["fruit_bowl", "broken_pot"]
+FINE.update(painted_hills=1500, painted_sea=1500, painted_flowers=1800, painted_stars=1500, table_lamp=1500, desk_lamp=1300, monitor=1200, microwave=1300, toaster=1000, flower_vase=1100, fruit_bowl=1200, telephone=1100, keyboard=900)
+def standing_book(w, h, d, bands):
+    """Stands as on a shelf, the round back to +Z."""
+    with P("pages", "card", None, w * h * d * 380, .8) as p: p.box((w - .006, h - .008, d - .008), (0, h / 2, -.002), CREAM, 0, 0)
+    with P("cover", "card", None) as p:
+        for s in (-1, 1): p.box((.0024, h, d), (s * (w / 2 - .0012), h / 2, 0), WHITE, OWN, 0)
+        r = w / 2; arc = [(-r, d / 2), (-r * .62, d / 2 + .0045), (0, d / 2 + .0065), (r * .62, d / 2 + .0045), (r, d / 2)]; old = set(p.bm.faces)
+        a, b = [[p.bm.verts.new((x, y, z)) for x, z in arc] for y in (0, h)]; m = [[p.bm.verts.new((x * .9, y, d / 2 - .003)) for x in (-r, r)] for y in (0, h)]
+        for i in range(4): p.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+        p.bm.faces.new((m[0][0], a[0], b[0], m[1][0])); p.bm.faces.new((a[4], m[0][1], m[1][1], b[4])); p.bm.faces.new((m[0][1], m[0][0], m[1][0], m[1][1])); p.bm.faces.new([m[0][0], m[0][1]] + a[::-1]); p.bm.faces.new([m[1][1], m[1][0]] + b); p._own(set(p.bm.faces) - old, WHITE, OWN)
+    with P("gilding", "steel", .0001) as p:
+        for y, k in bands: p.sweep([(-k / 2, 0), (-k / 2, .0008), (k / 2, .0008), (k / 2, 0)], [(x * .96, h * y, z) for x, z in arc], BRASS, BARE, up=Vector((0, 0, 1)))
+@good("7c2f3d", "33506e", "3f5d4c", "c9a86a", "5a3a28", "e6dcc0", "b5552e", "2c2c30")
+def novel(): standing_book(.026, .195, .130, ((.80, .012),))
+@good("5a3a28", "7c2f3d", "33506e", "3f5d4c", "2c2c30")
+def thick_book(): standing_book(.046, .245, .165, ((.16, .006), (.72, .024), (.86, .006)))
+@good("2f7d6b", "e6dcc0", "33608c", "b5653f")
+def fruit_bowl():
+    with P("bowl", "ceramic") as p: p.lathe(pots([(.001, .010), (.050, .010), (.054, 0), (.062, .003), (.060, .012), (.105, .034), (.138, .072)], .0050), WHITE, OWN, 40)
+    with P("bands", "ceramic", .0003) as p: p.lathe([(.1225, .053), (.1231, .053), (.1300, .062), (.1294, .062)], CREAM, 0, 40, closed=True)
+    apple_ = lambda c: fruit(.036, .066, 0, hexa(c), top=.10, foot=.06, fat=-.18); orange_ = lambda c: fruit(.036, .068, 0, hexa(c), LEAFY, .002, top=.03)
+    for i, (f, x, y, z) in enumerate(((apple_("c8322b"), -.050, .021, .030), (orange_("e8862a"), .034, .021, .048), (apple_("7fae3a"), .054, .021, -.030), (orange_("eda640"), -.026, .021, -.052), (apple_("d2562f"), .004, .071, .002))):
+        with P("f%d" % (i + 1), "fruit", None, 0, .6) as p: f(p, Matrix.Translation((x, y, z)) @ rx(.12), i)
+@good("efe8da", "3f6f8c", "b5653f", "6f9a83")
+def flower_vase():
+    with P("vase", "ceramic") as p: p.lathe(pots([(.001, .002), (.022, .002), (.025, 0), (.038, .032), (.041, .058), (.032, .086), (.019, .106), (.025, .130)], .0032), WHITE, OWN, 32); p.ring((0, .106, 0), .0195, .0022, tone(WHITE, .7, .75), OWN, None, 28, 6)
+    heads = [(cos(i * 2.4) * .062 * math.sqrt((i + .3) / 9), .215 + .040 * (1 - i / 9) + .010 * (i % 3), sin(i * 2.4) * .062 * math.sqrt((i + .3) / 9)) for i in range(9)]
+    with P("stems", "fruit", None, 0, .7) as p:
+        for x, y, z in heads: p.bar([(x * .12, .030, z * .12), (x * .24, .130, z * .24), (x, y, z)], .0014, tone(LEAFY), 0, 5)
+        for i in range(6): a = i * 1.05 + .4; p.bar([(cos(a) * .016, .128, sin(a) * .016), (cos(a) * .044, .165, sin(a) * .044), (cos(a) * .066, .172, sin(a) * .066)], [.0015, .0065, .0005], tone(LEAFY), 0, 5)
+    with P("heads", "fruit", None, 0, .8) as p:
+        for i, (x, y, z) in enumerate(heads):
+            c = (hexa("d9668a"), hexa("f2ead8"), hexa("e3b23c"))[i % 3]
+            for ring, n, r, up in ((0, 7, .019, .001), (1, 5, .011, .006)):
+                for k in range(n): a = tau * k / n + ring; p.bar([(x, y + up * .5, z), (x + cos(a) * r * .55, y + up + .004, z + sin(a) * r * .55), (x + cos(a) * r, y + up, z + sin(a) * r)], [.0015, .0050, .0012], tone(c), 0, 4)
+            pebble(p, (x, y + .006, z), .0045, hexa("b5752e"), 0, (1, .7, 1), 3, 7)
+@good("3f6f7a", "b5653f", "e6dcc0", "5a3a28")
+def table_lamp():
+    with P("foot", "ceramic") as p: p.lathe([(.001, 0), (.052, 0), (.055, .005), (.050, .012), (.026, .020), (.030, .034), (.056, .082), (.058, .112), (.036, .152), (.016, .170), (.014, .182), (.001, .182)], WHITE, OWN, 36)
+    with P("rings", "steel", .001) as p: p.ring((0, .1755, 0), .0165, .0030, BRASS, BARE, None, 28, 7); p.ring((0, .0165, 0), .0310, .0024, BRASS, BARE, None, 28, 6); p.bar([(0, .180, 0), (0, .232, 0)], .0055, BRASS, BARE, 10); [p.bar([(0, .226, 0), (cos(a) * .068, .352, sin(a) * .068)], .0014, BRASS, BARE, 5) for a in (0, tau / 3, tau * 2 / 3)]
+    with P("bulb", "glass", .001) as p: p.lathe([(.011, .232), (.013, .246), (.026, .270), (.029, .288), (.021, .306), (.001, .314)], hexa("fff3d0"), 0, 18)
+    with P("shade", "cloth", .0008) as p: p.lathe([(.120, .200), (.0790, .372), (.0778, .372), (.1188, .200)], hexa("fff0cf"), CLOTH, 40, closed=True); [p.ring((0, y, 0), r, .0022, hexa("c9a05a"), 0, None, 40, 6) for y, r in ((.201, .1197), (.371, .0786))]
+@good("2c2c30", "c23b2e", "e9e6dc", "2f5f4a")
+def desk_lamp():
+    with P("foot", "steel", .004) as p: p.lathe([(.001, 0), (.074, 0), (.078, .006), (.074, .014), (.020, .020), (.001, .020)], WHITE, OWN, 36)
+    with P("arms", "steel", .0015) as p:
+        for x in (-.007, .007): p.bar([(x, .018, 0), (x, .205, -.072)], .0040, STEEL, BARE, 8); p.bar([(x, .205, -.072), (x, .372, .038)], .0036, STEEL, BARE, 8)
+        for q in ((0, .022, -.001), (0, .205, -.072), (0, .372, .038)): p.lathe([(.001, -.013), (.0105, -.013), (.0105, .013), (.001, .013)], BLACK, 0, 16, q, Z90)
+    with P("head", "steel", .0010) as p: p.lathe([(.018, .052), (.020, .046), (.026, .020), (.062, -.040), (.0610, -.040), (.0250, .018), (.0170, .045)], WHITE, OWN, 32, (0, .372, .052), rx(-.55), closed=True); p.lathe([(.001, .050), (.0185, .050), (.0175, .060), (.001, .064)], WHITE, OWN, 24, (0, .372, .052), rx(-.55))
+    with P("bulb", "glass", .001) as p: p.lathe([(.010, .030), (.012, .012), (.022, -.012), (.020, -.026), (.001, -.034)], hexa("fff3d0"), 0, 16, (0, .372, .052), rx(-.55))
+def picture(draw):
+    """0.95 x 0.65 m in a moulded frame, behind glass. It hangs with its back to -Z."""
+    W, H = .95, .65
+    with P("frame", "wood") as p:
+        p.sweep([(.024, -.015), (.024, .004), (.017, .012), (.006, .015), (-.006, .009), (-.016, .010), (-.022, .003), (-.022, -.006), (-.010, -.006), (-.010, -.015)], [(-W / 2, 0, 0), (-W / 2, H, 0), (W / 2, H, 0), (W / 2, 0, 0)], WHITE, WOOD + OWN, closed=True)
+    with P("back", "card", .003) as p: p.box((W - .005, H - .005, .003), (0, H / 2, -.0125), KRAFT, 0, 0)
+    with P("sheet", "card", .0004) as p:
+        z = [-.0100]; many = []; draw(lambda *a: many.append(1)); step = .0125 / len(many)  # However many layers of paint, all lie between back and glass.
+        def sheet(poly, c):
+            z[0] += step; old = set(p.bm.faces); area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+            p.bm.faces.new([p.bm.verts.new((x * (W - .04), (y + .5) * (H - .04) + .02, z[0])) for x, y in (poly if area > 0 else poly[::-1])]); p._own(set(p.bm.faces) - old, hexa(c), 0)
+        draw(sheet)
+    with P("glass", "glass", .0015) as p: p.box((W - .030, H - .030, .0015), (0, H / 2, .0045), GLASS, 0, 0)
+WHOLE = [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]
+def ridge(base, tall, k, n=30): return [(.5, -.5), (-.5, -.5)] + [(i / n - .5, base + tall * (sin((i / n - .5) * 7 + k) * .5 + sin((i / n - .5) * 17 + k * 2) * .18 + .03 * sin((i / n - .5) * 41 + k))) for i in range(n + 1)]
+def blot(x, y, rx_, ry_, n=16, wave=0, k=0): return [(x + cos(tau * i / n) * rx_ * (1 + wave * sin(tau * i / n * 4 + k)), y + sin(tau * i / n) * ry_ * (1 + wave * sin(tau * i / n * 4 + k))) for i in range(n)]
+FRAMES = ("6f4d34", "a57a52", "2c2826", "8a3f2c")
+@good(*FRAMES)
+def painted_hills():
+    def draw(s):
+        s(WHOLE, "a9cfe0"); s([(-.5, -.1), (.5, -.1), (.5, .24), (-.5, .14)], "e6d3b0"); s(blot(.24, .27, .045, .062), "f6e7bf"); s(blot(-.22, .34, .13, .024), "e9f1f2"); s(blot(-.13, .31, .10, .018), "f3f6f4")
+        for r, c in (((.10, .22, 1.0), "8fabbc"), ((.02, .20, 2.2), "7f9d9c"), ((-.08, .16, 3.2), "6f8f6a"), ((-.24, .12, 5.1), "4f7340"), ((-.38, .07, .4), "3f5f33")): s(ridge(*r), c)
+        for i in range(6): x = -.40 + i * .155; y = -.30 + .03 * (i % 2); [s([(x - .030 + k * .006, y + k * .055), (x + .030 - k * .006, y + k * .055), (x, y + .10 + k * .060)], ("2c4a2a", "33522f", "3d6037")[k]) for k in range(3)]
+        s([(.16, -.30), (.27, -.30), (.27, -.22), (.16, -.22)], "efe2c8"); s([(.145, -.22), (.285, -.22), (.215, -.155)], "a8553a"); s([(.20, -.30), (.225, -.30), (.225, -.25), (.20, -.25)], "5a3a28")
+    picture(draw)
+@good(*FRAMES)
+def painted_sea():
+    def draw(s):
+        s(WHOLE, "f0c9a0"); s([(-.5, .10), (.5, .10), (.5, .26), (-.5, .22)], "f6dcb6"); s(blot(-.26, .10, .055, .080), "fbeecb"); s([(-.5, -.5), (.5, -.5), (.5, .06), (-.5, .06)], "5b97a8"); s([(-.5, -.5), (.5, -.5), (.5, -.10), (-.5, -.08)], "3f7f97"); s([(-.5, -.5), (.5, -.5), (.5, -.32), (-.5, -.26)], "2f6a84")
+        for i in range(9): y = .03 - i * .057; x = -.44 + (i * 37 % 60) / 100; s([(x, y), (x + .13, y - .006), (x + .27, y + .002), (x + .13, y + .008)], "a9d3d9" if i % 2 else "d9ecec")
+        for i in range(4): s([(-.30 + .02 * i, .035 - i * .026), (-.22 - .02 * i, .035 - i * .026), (-.23 - .02 * i, .025 - i * .026), (-.29 + .02 * i, .025 - i * .026)], "fbeecb")
+        s([(.03, -.03), (.29, -.03), (.24, -.11), (.08, -.11)], "6f4d34"); s([(.03, -.03), (.29, -.03), (.283, -.045), (.04, -.045)], "c9a05a"); s([(.156, -.03), (.163, -.03), (.163, .34), (.156, .34)], "4a3526"); s([(.17, .0), (.29, .01), (.17, .32)], "f6f0e2"); s([(.15, .02), (.07, .02), (.15, .26)], "e6d8bd")
+    picture(draw)
+@good(*FRAMES)
+def painted_flowers():
+    def draw(s):
+        s(WHOLE, "e6dcc6"); s([(-.5, -.5), (.5, -.5), (.5, -.33), (-.5, -.33)], "b98f62"); q = [(cos(i * 2.4) * .25 * math.sqrt((i + 1) / 12), .13 + sin(i * 2.4) * .29 * math.sqrt((i + 1) / 12)) for i in range(12)]
+        for x, y in q: s([(-.006, -.2), (.006, -.2), (x + .005, y), (x - .005, y)], "5d8344")
+        for i in range(9): a = i * .7 + .2; x, y = cos(a) * .17, .02 + sin(a) * .16; s([(x, y), (x + cos(a + .5) * .05, y + sin(a + .5) * .07), (x + cos(a) * .10, y + sin(a) * .13), (x + cos(a - .5) * .05, y + sin(a - .5) * .07)], ("4f7340", "6f9450")[i % 2])
+        for i, (x, y) in enumerate(q): c = (("c2506a", "a83c56"), ("e0a23a", "c4842a"), ("f7f2e4", "e0d6bc"), ("7a6aa8", "5f5090"))[i % 4]; s(blot(x, y, .060, .088, 20, .16, i), c[0]); s(blot(x, y, .034, .050, 16, .16, i + 2), c[1]); s(blot(x, y, .013, .019, 8), "f0c84a")
+        s([(-.10, -.12), (-.13, -.18), (-.155, -.30), (-.13, -.38), (-.08, -.42), (.08, -.42), (.13, -.38), (.155, -.30), (.13, -.18), (.10, -.12)], "3f6f8c"); s([(-.149, -.27), (.149, -.27), (.153, -.31), (-.153, -.31)], "e6dcc6")
+    picture(draw)
+@good(*FRAMES)
+def painted_stars():
+    def draw(s):
+        s(WHOLE, "1f4a5a"); star8 = lambda x, y, r, k: [(x + cos(tau * e / 16) * r * (1 if e % 2 == 0 else k) * .68, y + sin(tau * e / 16) * r * (1 if e % 2 == 0 else k)) for e in range(16)]
+        for i in range(3):
+            for k in range(2):
+                x, y = (i - 1) / 3, k / 2 - .25
+                for r, q, c in ((.235, .765, "d9b65a"), (.215, .765, "173a48"), (.195, .765, "2f7d6b"), (.130, .72, "efe6cf"), (.085, .72, "b5552e"), (.035, .8, "efe6cf")): s(star8(x, y, r, q), c)
+        for i in range(4):
+            for k in range(3): x, y = (i - 1.5) / 3, (k - 1) / 2; r = .062; s([p for p in [(max(-.5, min(.5, x + a * r * .68)), max(-.5, min(.5, y + b * r))) for a, b in ((1, 0), (0, 1), (-1, 0), (0, -1))]], "d9b65a")
+    picture(draw)
+@good("b8423a", "e6dcc0", "3f6f7a", "c9ccce")
+def toaster():
+    with P("case", "steel", .0012, .35) as p: p.box((.290, .165, .160), (0, .098, 0), WHITE, OWN, .030, None, 4); p.box((.270, .010, .140), (0, .013, 0), BLACK, 0, .003, None, 1)
+    with P("trim", "steel", .0008) as p: p.box((.220, .0040, .100), (0, .1810, 0), STEEL, BARE, .0015, None, 1); [p.box((.190, .0014, .026), (0, .1835, z), BLACK, 0, 0) for z in (-.026, .026)]; [p.bar([(-.090 + i * .030, .1845, z - .012), (-.090 + i * .030, .1845, z + .012)], .0010, STEEL, BARE, 5) for i in range(7) for z in (-.026, .026)]
+    with P("knobs", "plastic") as p: p.box((.018, .014, .040), (.1530, .125, 0), BLACK, 0, .004, None, 2); p.box((.003, .085, .008), (.1455, .105, 0), BLACK, 0, 0); p.lathe([(.001, 0), (.015, 0), (.0135, .012), (.001, .013)], BLACK, 0, 20, (.090, .055, .0795), X90); [p.lathe([(.001, 0), (.011, 0), (.010, .009), (.001, .009)], BLACK, 0, 12, (x, 0, z)) for x in (-.11, .11) for z in (-.055, .055)]
+@good("d9dcdc", "2c2c30", "b8423a")
+def microwave():
+    with P("case", "steel", .0009, 5.2) as p: p.box((.480, .270, .340), (0, .150, -.012), WHITE, OWN, .008, None, 2); [p.box((.0010, .004, .120), (.2405, .100 + i * .012, -.03), BLACK, 0, 0) for i in range(9)]; [p.lathe([(.001, 0), (.016, 0), (.014, .016), (.001, .016)], BLACK, 0, 12, (x, 0, z)) for x in (-.20, .20) for z in (-.14, .12)]
+    with P("door", "plastic", .004) as p: p.box((.355, .258, .022), (-.058, .150, .169), BLACK, 0, .006, None, 2); p.box((.010, .180, .012), (.094, .150, .196), STEEL, BARE, .004, None, 2); [p.box((.008, .010, .016), (.094, y, .184), STEEL, BARE, 0) for y in (.075, .225)]
+    with P("window", "glass", .003) as p: p.box((.260, .165, .0020), (-.078, .150, .1812), hexa("20282c"), 0, 0)
+    with P("panel", "plastic", .003) as p: p.box((.110, .258, .014), (.180, .150, .165), WHITE, OWN, .003, None, 1); p.box((.084, .030, .0014), (.180, .245, .1726), hexa("16302a"), 0, 0); [p.box((.006, .016, .0006), (.160 + i * .013, .245, .1736), hexa("7fe0b0"), 0, 0) for i in range(4)]; [p.box((.021, .015, .0030), (.153 + (i % 3) * .027, .212 - (i // 3) * .021, .1730), hexa("8d9499"), 0, .001, None, 1) for i in range(12)]; p.lathe([(.001, 0), (.020, 0), (.018, .014), (.001, .015)], STEEL, BARE, 24, (.180, .068, .1720), X90)
+@good("e6dcc0", "b5552e", "d0a24a", "6f8f4a", "3f6f8c")
+def kitchen_jar():
+    with P("jar", "ceramic") as p: p.lathe(pots([(.001, 0), (.044, 0), (.048, .005), (.048, .118), (.044, .126)], .0040), WHITE, OWN, 32); p.ring((0, .104, 0), .0482, .0014, tone(WHITE, .7, .75), OWN, None, 32, 5)
+    with P("lid", "wood") as p: p.lathe([(.001, .118), (.0390, .118), (.0390, .127), (.050, .127), (.051, .132), (.050, .139), (.012, .141), (.008, .147), (.013, .154), (.010, .161), (.001, .163)], PINE, WOOD, 28)
+    with P("label", "card", .0002) as p: q = [(sin(a) * .0485, cos(a) * .0485) for a in [(i / 8 - .5) * 1.1 for i in range(9)]]; old = set(p.bm.faces); v = [[p.bm.verts.new((x, y, z)) for x, z in q] for y in (.040, .078)]; [p.bm.faces.new((v[0][i], v[0][i + 1], v[1][i + 1], v[1][i])) for i in range(8)]; p._own(set(p.bm.faces) - old, PAPER, 0)
+@good("2c2c30", "e9e6dc")
+def monitor():
+    with P("stand", "steel", .003) as p: p.box((.230, .012, .170), (0, .006, -.010), WHITE, OWN, .005, None, 2); p.bar([(0, .010, -.045), (0, .180, -.050), (0, .260, -.030)], [.022, .017, .016], WHITE, OWN, 14)
+    with P("case", "plastic", .0035, 1.6) as p: p.box((.560, .335, .024), (0, .305, .008), WHITE, OWN, .007, None, 2); p.box((.300, .190, .030), (0, .290, -.016), WHITE, OWN, .012, None, 2); [p.box((.180, .0030, .001), (0, .330 + i * .010, -.0312), BLACK, 0, 0) for i in range(4)]
+    with P("screen", "glass", .0020) as p: p.box((.532, .300, .0014), (0, .312, .0210), hexa("10161a"), 0, 0)
+    with P("picture", "card", .0002) as p:
+        p.box((.528, .296, .0004), (0, .312, .0222), hexa("6fa3bd"), 0, 0)
+        for i, (x, y, w, h, c) in enumerate(((0, .449, .528, .022, "33506e"), (-.135, .365, .200, .120, "f1f4f2"), (.125, .405, .220, .040, "dfe8ea"), (.125, .350, .220, .040, "dfe8ea"), (.085, .300, .140, .030, "c8d8dc"), (-.135, .255, .200, .070, "f0c36a"), (.150, .235, .170, .055, "8fbf9a"))): p.box((w, h, .0004), (x, y, .0228), hexa(c), 0, 0)
+        for i in range(6): p.box((.160 - (i % 3) * .030, .005, .0004), (-.140 - (i % 3) * .012, .405 - i * .015, .0234), hexa("5b6a72"), 0, 0)
+@good("2c2c30", "e9e6dc")
+def keyboard():
+    with P("case", "plastic", .0030, .25) as p: p.box((.430, .014, .145), (0, .008, 0), WHITE, OWN, .004, rx(.045), 1)
+    with P("keys", "plastic", .0014) as p:
+        for j in range(5):
+            for i in range(14): p.box((.0235, .008, .021), (-.189 + i * .0291, .0185 - (j - 2) * .0012, -.054 + j * .0268), tone(hexa("596068"), .95, 1.05), 0, 0, rx(.045)) if not (j == 4 and 3 < i < 9) else None
+        p.box((.138, .008, .021), (-.189 + 6 * .0291, .0185 - .0024, .0532), hexa("596068"), 0, 0, rx(.045))
+@good("2c2c30", "e9e6dc")
+def computer_mouse():
+    with P("case", "plastic", .0020, .06) as p:
+        p.lathe([(.001, 0), (.030, 0), (.033, .008), (.029, .022), (.016, .032), (.001, .034)], WHITE, OWN, 28); [setattr(v.co, "z", v.co.z * 1.65) for v in p.bm.verts]
+    with P("wheel", "rubber") as p: p.lathe([(.001, -.003), (.007, -.003), (.007, .003), (.001, .003)], BLACK, 0, 14, (0, .0275, -.022), Z90)
+@good("fbfaf4", "f4ecc8")
+def papers():
+    with P("sheets", "card", None, 0, .8) as p: [p.box((.210, .0050, .297), (rnd.uniform(-.004, .004), .0025 + i * .0050, rnd.uniform(-.005, .005)), tone(WHITE, .93, 1), OWN, 0, ry(rnd.uniform(-.05, .05))) for i in range(5)]
+    with P("print", "card", .0002) as p: [p.box((.150 - .035 * (i % 4 == 3), .0003, .0035), (-.012 * (i % 4 == 3), .0252, -.105 + i * .0115), hexa("5b6066"), 0, 0) for i in range(16)]
+@good("c9a05a", "33608c", "8a3230", "2f7d6b")
+def folder():
+    with P("sheets", "card", None, 0, .8) as p: p.box((.212, .016, .295), (.002, .0105, 0), CREAM, 0, 0)
+    with P("cover", "card", None) as p: [p.box((.235, .0022, .315), (0, y, 0), WHITE, OWN, 0) for y in (.0012, .0200)]; p.box((.0024, .0205, .315), (-.1172, .0105, 0), WHITE, OWN, 0); p.box((.090, .0004, .040), (0, .0214, -.090), PAPER, 0, 0)
+    with P("clip", "steel") as p: p.box((.030, .0245, .012), (.0, .0110, .1545), STEEL, BARE, .002, None, 1)
+@good("2c2c30", "c23b2e", "33608c")
+def stapler():
+    with P("base", "steel", .002) as p: p.box((.040, .007, .150), (0, .0035, 0), BLACK, 0, .002, None, 1); p.box((.022, .016, .040), (0, .015, -.050), BLACK, 0, .003, None, 1)
+    with P("arm", "steel", .0018) as p: p.box((.032, .022, .148), (0, .036, .002), WHITE, OWN, .007, rx(.10), 3); p.box((.018, .010, .130), (0, .0225, .006), STEEL, BARE, .001, rx(.10), 1)
+@good("2c2c30", "b5403f", "e6dcc0")
+def telephone():
+    with P("case", "plastic", .0030, .35) as p: p.box((.190, .036, .200), (0, .022, 0), WHITE, OWN, .010, None, 3); p.box((.182, .030, .080), (0, .046, -.050), WHITE, OWN, .010, rx(.12), 3)
+    with P("keys", "plastic", .0015) as p: p.box((.070, .0020, .024), (0, .0410, .020), hexa("9fb8a8"), 0, 0); [p.box((.017, .005, .0115), (-.024 + (i % 3) * .024, .0425, .044 + (i // 3) * .0145), CREAM, 0, .0012, None, 1) for i in range(12)]
+    with P("handset", "plastic", .0030, .05) as p: p.bar([(-.095, .078, -.050), (-.070, .092, -.050), (0, .097, -.050), (.070, .092, -.050), (.095, .078, -.050)], [.015, .0135, .0125, .0135, .015], WHITE, OWN, 14); [p.lathe([(.001, 0), (.026, 0), (.027, .010), (.022, .022), (.001, .024)], WHITE, OWN, 24, (x, .060, -.050)) for x in (-.088, .088)]
+    with P("cord", "rubber", None) as p: p.bar([(-.095 - .008 * sin(i * .1) + cos(i * 1.6) * .0055, .014 + sin(i * 1.6) * .0055 + .030 * max(0, 1 - i / 14), -.045 + i * .0016) for i in range(64)], .0017, BLACK, 0, 5)
+@good("c9a24a", "c9ccce")
+def desk_bell():
+    with P("foot", "wood") as p: p.lathe([(.001, 0), (.046, 0), (.046, .008), (.040, .012), (.001, .012)], hexa("4a3224"), WOOD, 30)
+    with P("bell", "steel", .0016) as p: p.lathe([(.0400, .014), (.0385, .022), (.030, .038), (.012, .046), (.0110, .0445), (.0285, .0365), (.0370, .0215), (.0385, .014)], WHITE, BARE + OWN, 32, closed=True)
+    with P("button", "steel", None) as p: p.bar([(0, .012, 0), (0, .054, 0)], .0030, STEEL, BARE, 9); p.lathe([(.001, .053), (.008, .053), (.0085, .057), (.005, .060), (.001, .061)], WHITE, BARE + OWN, 18)
+@good("2f5f8c", "b5653f", "e6dcc0")
+def broken_pot():
+    """A clay pot after its fall: the foot and curved pieces of its side, painted outside, bare clay inside."""
+    clay = hexa("b5764f")
+    for i in range(9):
+        with P("s%d" % (i + 1), "ceramic", .0060) as p:
+            a0 = rnd.uniform(0, tau); wide = rnd.uniform(.5, .95); high = rnd.uniform(.055, .115); r = .125; n = 6; old = set(p.bm.faces); g = []
+            for side in (0, 1):
+                rows = []
+                for j in range(3): rows.append([p.bm.verts.new((sin((q / n - .5) * wide * (1 - .25 * abs(j - 1))) * (r - side * .006), cos((q / n - .5) * wide) * (r - side * .006) - r * cos(wide / 2) + .006, (j / 2 - .5) * high * (1 + .22 * sin(q * 2.1 + i + j)))) for q in range(n + 1)])
+                g.append(rows)
+            for j in range(2):
+                for q in range(n): p.bm.faces.new((g[0][j][q], g[0][j + 1][q], g[0][j + 1][q + 1], g[0][j][q + 1]))
+            p._own(set(p.bm.faces) - old, WHITE, OWN); mid = set(p.bm.faces)
+            for j in range(2):
+                for q in range(n): p.bm.faces.new((g[1][j][q], g[1][j][q + 1], g[1][j + 1][q + 1], g[1][j + 1][q]))
+            rim = [(0, q) for q in range(n + 1)] + [(j, n) for j in (1, 2)] + [(2, q) for q in range(n - 1, -1, -1)] + [(1, 0)]
+            for (j, q), (k, t) in zip(rim, rim[1:] + rim[:1]): p.bm.faces.new((g[0][j][q], g[0][k][t], g[1][k][t], g[1][j][q]))
+            p._own(set(p.bm.faces) - mid, clay, 0); d = .10 + .27 * (i / 9); m = Matrix.Translation((cos(i * 2.4) * d, 0, sin(i * 2.4) * d * .7)) @ ry(a0)
+            low = min(v.co.y for v in p.bm.verts); [setattr(v, "co", m @ (v.co - Vector((0, low, 0)))) for v in p.bm.verts]
+    with P("foot", "ceramic") as p: p.lathe([(.001, 0), (.075, 0), (.092, .024), (.086, .022), (.070, .008), (.001, .008)], WHITE, OWN, 26, shape=lambda t, y: 1 + (.10 * sin(t * 5 + 1) if y > .015 else 0))
 
 if __name__ == "__main__" and "--" in sys.argv: things.run(ALL)

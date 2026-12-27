@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "resting", "belongings", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -226,6 +226,7 @@ func _initialize() -> void:
 		"brawl": await brawl()
 		"lift": await lifts()
 		"stock": await stocks()
+		"homely": await homely()
 		"resting": await resting()
 		"belongings": await belongings()
 		"guide": await guide()
@@ -1319,6 +1320,122 @@ func stocks() -> void:
 	st.morning()
 	await wait(0.2)
 	check(row.all(func(n: Node) -> bool: return n.get_meta("gone", []).is_empty()) and st.out.is_empty(), "in the morning everything stands in its place")
+
+## Loose things in homes and offices: they are there, they stand on something, they belong to somebody, and walls keep them.
+func homely() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var st: Node = g.city.stock
+	var l: Node = g.city.lift
+	g.city.director.gap = 1e9
+	var shelf_mesh: Callable = load("res://scripts/world/interiors.gd").shelf_mesh
+	var own := Rect2(-25, -20, 18, 11)
+	var offices: Array = g.world.venues.values().filter(func(v: Dictionary) -> bool: return v["kind"] in ["office", "station"]).map(func(v: Dictionary) -> String: return v["id"])
+	var sums := {"own": 0, "homes": {}, "offices": {}}
+	var floating := []
+	var tried := 0
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	for n: MultiMeshInstance3D in get_nodes_in_group("stock"):
+		var s: Dictionary = n.get_meta("stock")
+		var here := Vector2(n.global_position.x, n.global_position.z)
+		if s["shop"] == "" and own.has_point(here) and n.is_visible_in_tree():
+			sums["own"] += s["places"].size()
+		elif s["shop"].begins_with("home:"):
+			sums["homes"][s["shop"]] = int(sums["homes"].get(s["shop"], 0)) + s["places"].size()
+		elif s["shop"] in offices and s["id"] in ["monitor", "keyboard", "telephone", "papers", "desk_bell"]:
+			sums["offices"][s["shop"]] = int(sums["offices"].get(s["shop"], 0)) + 1
+		else:
+			continue
+		if s["id"].begins_with("painted") or s["id"] == "cushion":
+			continue
+		for t: Transform3D in [s["places"][0], s["places"][-1]]:
+			tried += 1
+			var box: AABB = (n.global_transform * t) * (shelf_mesh.call(s["id"])[1] as AABB)
+			var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(foot + Vector3(0, 0.06, 0), foot - Vector3(0, 0.3, 0), 1))
+			if hit.is_empty() or absf(hit["position"].y - foot.y) > 0.03:
+				floating.append("%s in %s: %s" % [s["id"], s["shop"], "nothing" if hit.is_empty() else "%.1f cm" % ((foot.y - hit["position"].y) * 100.0)])
+	check(sums["own"] > 60, "%d loose things in the own home" % sums["own"])
+	check(sums["homes"].size() >= 14 and sums["homes"].values().all(func(k: int) -> bool: return k >= 12), "%d homes with loose things, %s at least" % [sums["homes"].size(), sums["homes"].values().min()])
+	check(sums["offices"].size() >= 2, "things on the desks of %d offices" % sums["offices"].size())
+	var kinds := {}
+	for f: String in floating:
+		kinds[f] = int(kinds.get(f, 0)) + 1
+	check(floating.is_empty(), "all of them stand on something (%d looked at, %d do not) %s" % [tried, floating.size(), kinds])
+	# In the own home everything may be taken.
+	await calm_down()
+	var bowl: MultiMeshInstance3D = _nearest_good("fruit_bowl", Vector3(-17.2, 0.5, -12.1))
+	p.global_position = Vector3(bowl.global_position.x, 0.1, bowl.global_position.z + 0.75)
+	p.model.rotation.y = PI
+	await wait(0.8)
+	check(p.focus_prompt.begins_with("Take the fruit bowl"), "the bowl on the table offers itself (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(2.2)
+	check(l.held != null and not "not" in p.focus_prompt, "taken at home, and it is one's own (%s)" % p.focus_prompt)
+	await calm_down()
+	if l.held:
+		l._release()
+	# The stove is still the stove.
+	for id: String in ["stove", "desk", "radio"]:
+		check(await reach(g.world.props[id], Vector3(0, 0.05, 0)), "%s is offered before what lies beside it (%s)" % [id, p.focus_prompt])
+	# Not through the wall, not through the glass.
+	p.global_position = Vector3(-25.65, 0.1, -15.0)
+	p.model.rotation.y = PI / 2.0
+	await wait(0.8)
+	check(st.reachable().is_empty(), "nothing is taken through the wall of the house")
+	check(st.jolt(Vector3(-24.7, 1.0, -15.0), 0.6, Vector3(3, 0, 0), 5, true) == 0, "and no blow goes through it")
+	p.global_position = Vector3(9.25, 0.1, 9.23)
+	p.model.rotation.y = -PI / 2.0
+	await wait(0.8)
+	var cold: MultiMeshInstance3D = _nearest_good("cola", Vector3(8.5, 0.4, 9.23))
+	check(cold.global_position.distance_to(Vector3(8.5, 0.4, 9.23)) < 0.5 and st.reachable().is_empty(), "the pane keeps the drinks (%s)" % p.focus_prompt)
+	# In the home of others it is theft.
+	var id_ := ""
+	for q: String in g.world.homes:
+		if g.city.homes.host(q) != null and id_ == "":
+			id_ = q
+	g.city.homes.guest = id_
+	var pot: MultiMeshInstance3D
+	for n: MultiMeshInstance3D in get_nodes_in_group("stock"):
+		if n.get_meta("stock")["shop"] == "home:" + id_ and n.get_meta("stock")["id"] == "mint_tea":
+			pot = n
+	p.global_position = Vector3(pot.global_position.x, 0.1, pot.global_position.z) + (g.world.homes[id_]["host"] - pot.global_position).slide(Vector3.UP).normalized() * 0.75
+	p.model.rotation.y = atan2(pot.global_position.x - p.global_position.x, pot.global_position.z - p.global_position.z)
+	await wait(0.8)
+	var who: String = g.actions.id_of(g.city.homes.host(id_))
+	var trust: float = gs.trust(who)
+	check(p.focus_prompt.begins_with("Take the"), "a thing in another home (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(2.2)
+	check(l.held != null and "not yours" in p.focus_prompt, "the hint says whose it is (%s)" % p.focus_prompt)
+	var deeds: int = gs.ledger.size()
+	await _press("bag")
+	await wait(1.2)
+	check(gs.ledger.size() > deeds and gs.trust(who) < trust, "putting it into the bag is theft (trust %.0f to %.0f)" % [trust, gs.trust(who)])
+	await calm_down()
+	# A picture falls, a lamp breaks.
+	var art: MultiMeshInstance3D = _nearest_good("painted_hills", Vector3(-18.1, 1.9, -14.4))
+	p.global_position = Vector3(-17.0, 0.1, -11.0)
+	await wait(0.4)
+	var b: RigidBody3D = st.wake(art, 0)[0]
+	var high := b.global_position.y
+	var pieces: int = g.city.breakage.pieces.size()
+	await wait(1.6)
+	check(not is_instance_valid(b) or b.global_position.y < high - 0.3, "a picture that comes loose falls")
+	var lamp: RigidBody3D = st.wake(_nearest_good("table_lamp", Vector3(-15.85, 0.5, -14.1)), 0)[0]
+	st.smash(lamp, lamp.global_position, Vector3(0, 0, 1), 5.0)
+	await wait(0.5)
+	check(g.city.breakage.pieces.size() > pieces + 2, "a lamp breaks into its parts (%d)" % (g.city.breakage.pieces.size() - pieces))
+	st.morning()
+	await wait(0.2)
+	check(st.out.is_empty() and not 0 in art.get_meta("gone", []), "in the morning the picture hangs again")
+
+func _nearest_good(id: String, at: Vector3) -> MultiMeshInstance3D:
+	var best: MultiMeshInstance3D
+	for n: MultiMeshInstance3D in get_nodes_in_group("stock"):
+		if n.get_meta("stock")["id"] == id and (best == null or n.global_position.distance_to(at) < best.global_position.distance_to(at)):
+			best = n
+	return best
 
 func _press(action: String) -> void:
 	for down: bool in [true, false]:

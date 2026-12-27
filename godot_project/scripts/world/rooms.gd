@@ -10,6 +10,7 @@ const H := 3.4
 static var shops: Dictionary = GameState.load_json("res://data/shops.json")
 static var shelves: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shelves.json"))  # What stands beside the things for sale.
 static var selling := []  # What the shop being built has for sale.
+static var plain := []  # What stands on its shelves: the same, or what such a place has lying about.
 
 ## `info`: {id, name, kind, color, sign, floors, high (whole height, instead of floors), plain (no sign or canopy), keeper (type), who, hours, sells}
 ## How much of a building people come into: width and depth. The rest lies behind a wall, as a store that is always shut.
@@ -42,7 +43,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		w.clad.append([at.call(-hw - 0.125, -hd - 0.125), at.call(hw + 0.125, -hd - 0.125), turn * Vector3(0, 0, -1), H, stone])
 		for s: float in [-1.0, 1.0]:
 			w.clad.append([at.call(s * (hw + 0.125), -hd - 0.125), at.call(s * (hw + 0.125), hd + 0.125), turn * Vector3(s, 0, 0), H, stone])
-	w._flat(size, c, Color(info.get("floor", "bfa98a")), 0.03)
+	Joinery.ground(w, size, c, Color(info.get("floor", "bfa98a")))
 	# Tiles where things get wet or dirty, carpet where people sit on the ground, and boards everywhere else.
 	var under := 13 if info["kind"] in ["ward", "butcher", "barber", "flowers", "cafe", "food", "grocer", "pharmacy"] else (8 if info["kind"] in ["madrasa", "masjid"] else (2 if info["kind"] in ["station", "gym", "depot", "works"] else 4))
 	w.get_child(-1).set_meta("skin", under)
@@ -132,15 +133,16 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		var lamp: String = ["shade", "lantern", "crown"][luck % 3]
 		var hang := Joinery.stamp(n, "lamp %s" % lamp, Vector3(0, H, 0), 0.0, func(q: Node3D) -> void: Joinery.pendant(q, 0.34, lamp))
 		hang.scale = Vector3(1.5, 1.0, 1.5) if hw > 4.5 else Vector3.ONE
-	for x: float in [] if info["kind"] in ["tailor", "butcher", "gym", "station", "ward"] else [-hw * 0.72, hw * 0.72]:
-		var kind: String = ["hills", "pattern", "sea", "flowers"][(luck + (1 if x > 0.0 else 0)) % 4]
-		Joinery.stamp(n, "picture %s" % kind, Vector3(x, 1.95, -hd + 0.135), 0.0, func(q: Node3D) -> void: Joinery.picture(q, Vector2(0.95, 0.65), kind))
 	var back := -hd + 2.0  # Where the counter stands, near the back wall.
 	selling = info.get("sells", shops.get(info["id"], {}).get("sells", [])).duplicate()
 	Kit.shop = info["id"]
 	for id: String in shelves["also"].get(info["id"], []):
 		if not id in selling:
 			selling.append(id)
+	plain = selling if selling.size() > 0 else shelves["plain"].get(info["kind"], shelves["plain"]["shop"])
+	for x: float in [] if info["kind"] in ["tailor", "butcher", "gym", "station", "ward"] else [-hw * 0.72, hw * 0.72]:
+		if x < 0.0 or not Interiors.cold(selling, info["kind"], hw):
+			Interiors.hang(n, ["hills", "stars", "sea", "flowers"][(luck + (1 if x > 0.0 else 0)) % 4], Vector3(x, 1.95, -hd + 0.125), 0.0, 1.0, luck)
 	if info["kind"] in Interiors.KINDS:
 		Interiors.furnish(w, n, info, hw, hd, back, tone)
 	else:
@@ -160,7 +162,7 @@ static func venue(w: Node3D, id: String, name_text: String, at: Vector3, door: V
 	w.venues[id] = {"id": id, "name": name_text, "at": at, "door": door, "hours": info.get("hours", [0, 24]), "who": info.get("who", ""), "kind": info.get("kind", "")}
 
 static func _counter(n: Node3D, z: float, wide: float, tone: Color, bare := false) -> void:
-	var q := Joinery.stamp(n, "counter %s %s %s" % [snappedf(wide, 0.01), tone, bare], Vector3(0, 0.03, z), 0.0, func(d: Node3D) -> void: Joinery.counter(d, wide, tone, bare))
+	Interiors._counter(n, z, wide, tone, 0.0, bare)
 
 static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 	var w := n.get_parent()
@@ -178,42 +180,32 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 		Joinery.stamp(n, "chair %s %s" % [wood, cloth], q + Vector3(0, 0.03, 0), atan2(way.x, way.z), func(d: Node3D) -> void: Joinery.chair(d, Vector3(0.43, 0.92, 0.42), wood.darkened(0.1), cloth))
 		if w and "seats" in w:
 			w.seats.append({"pos": n.transform * (q + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + atan2(way.x, way.z), "high": 0.46})
-	Joinery.stamp(n, "table vase %d" % look, p + Vector3(0.12, 0.77, 0.1), 0.0, func(q: Node3D) -> void: Joinery.vase(q, Vector3.ZERO, 0.13, [Color("efe8da"), Color("3f6f8c"), Color("b5653f"), Color("6f9a83")][look]))
+	Interiors.single(n, "flower_vase", Transform3D(Basis(), p + Vector3(0.12, 0.77, 0.1)), 24.0, look)
 
-static func _shelves(n: Node3D, p: Vector3, long: float, yaw: float, tones: Array, books := false) -> void:
-	if not books and selling.size() > 0:
-		Interiors.shelf(n, p, long, yaw, selling, int(absf(p.x) * 3.0 + p.x))
+## Shelves along a wall: with what is sold here, or with books.
+static func _shelves(n: Node3D, p: Vector3, long: float, yaw: float, books := false) -> void:
+	if not books:
+		Interiors.shelf(n, p, long, yaw, plain, int(absf(p.x) * 3.0 + p.x))
 		return
-	var form := int(absf(p.x * 3.0 + p.z)) % 4
-	var s := Joinery.stamp(n, "shelves %s %s %s %d" % [snappedf(long, 0.01), books, tones[0], form], p, yaw, func(q: Node3D) -> void:
-		var luck := RandomNumberGenerator.new()
-		luck.seed = form * 77 + tones.size()
-		if books:
-			for k in form:  # Another order of books in every case.
-				q.add_child(Node3D.new())
-			Joinery.bookcase(q, Vector3(long, 2.15, 0.36), Color("7a5638"), tones)
-			return
-		Joinery.rack(q, long, Color("8a6748"))
-		for y in 4:
-			Joinery.jars(q, -long / 2.0 + 0.06, long / 2.0 - 0.04, 0.122 + y * 0.52, luck, tones))
+	var s := Vector3(long, 2.15, 0.36)
+	var c := Joinery.stamp(n, "shelves %s" % snappedf(long, 0.01), p, yaw, func(q: Node3D) -> void: Joinery.bookcase(q, s, Color("7a5638")))
+	Interiors.library(c, s, absi(hash(p.snapped(Vector3.ONE * 0.1))) % 1000)
 
 static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back: float, tone: Color) -> void:
-	var mix := [Color("c2453c"), Color("3d86b3"), Color("6f9a45"), Color("d9a441"), Color("8a5a80"), Color("e9e4d6")]
-	var brown := [Color("5a3a28"), Color("7c2f3d"), Color("3f5d4c"), Color("33506e"), Color("a8743f")]
 	match kind:
 		"shop":
 			_counter(n, back, minf(hw * 1.2, 4.0), tone)
-			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0, [tone, tone.lightened(0.35), Color("d9a441"), Color("e9e4d6")])
+			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0)
 			for s: float in [-1.0, 1.0]:
-				_shelves(n, Vector3(s * (hw - 0.4), 0, 0.3), hd * 1.3, -s * PI / 2.0, mix)
+				_shelves(n, Vector3(s * (hw - 0.4), 0, 0.3), hd * 1.3, -s * PI / 2.0)
 		"books":
 			_counter(n, back, minf(hw, 3.0), tone)
 			for s: float in [-1.0, 1.0]:
-				_shelves(n, Vector3(s * (hw - 0.4), 0, 0), hd * 1.6, -s * PI / 2.0, brown, true)
+				_shelves(n, Vector3(s * (hw - 0.4), 0, 0), hd * 1.6, -s * PI / 2.0, true)
 			if hw > 6.0:
 				for x: float in [-hw * 0.5, hw * 0.5]:
 					for z: float in [-1.9, 0.5]:
-						_shelves(n, Vector3(x, 0, z), 4.0, 0.0, brown, true)
+						_shelves(n, Vector3(x, 0, z), 4.0, 0.0, true)
 				_table(n, Vector3(0, 0, hd * 0.35), 4)
 				for x: float in [-hw * 0.5, hw * 0.5]:
 					var z := hd * 0.62
@@ -225,7 +217,7 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 						w.seats.append({"pos": n.transform * c, "yaw": n.rotation.y + way, "high": 0.46})
 		"cafe":
 			_counter(n, back, minf(hw * 1.1, 4.0), tone, true)
-			_shelves(n, Vector3(0, 0, -hd + 0.4), minf(hw * 1.2, 4.0), 0.0, [Color("efe8da"), Color("6b3f22"), Color("c98a2e")])
+			_shelves(n, Vector3(0, 0, -hd + 0.4), minf(hw * 1.2, 4.0), 0.0)
 		"office":
 			_counter(n, back, minf(hw * 1.3, 6.0), tone)
 			for x: float in [-hw * 0.6, hw * 0.6]:
@@ -242,7 +234,7 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 		"garage":
 			_counter(n, back, 3.0, tone)
 			for s: float in [-1.0, 1.0]:
-				_shelves(n, Vector3(s * (hw - 0.4), 0, -hd * 0.3), hd * 0.9, -s * PI / 2.0, [Color("3b4046"), Color("c2453c"), Color("8d9499"), Color("e6c33a")])
+				_shelves(n, Vector3(s * (hw - 0.4), 0, -hd * 0.3), hd * 0.9, -s * PI / 2.0)
 			Kit.block(n, Vector3(0.62, 0.8, 0.62), Vector3(hw - 1.4, 0.4, hd - 1.2))
 			for i in 4:
 				Kit.put(n, Kit.lathe([Vector2(0.18, 0), Vector2(0.33, 0.0), Vector2(0.33, 0.2), Vector2(0.18, 0.2)], 14), Kit.mat(Color("22252a")), Vector3(hw - 1.4, i * 0.2, hd - 1.2))
@@ -261,4 +253,4 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 					for k in 3:
 						Kit.box(n, Vector3(1.3, 1.1, 1.3), Vector3(s * (hw - 1.3), 0.55 + (k % 2) * 1.1, z + (k / 2) * 1.4), Kit.mat([Color("b08d5e"), Color("a17d58"), Color("c0a070")][k]), true)
 			_counter(n, back, 3.0, tone)
-			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0, [tone.lerp(Color("c98a2e"), 0.5), tone, Color("b08d5e")])
+			_shelves(n, Vector3(0, 0, -hd + 0.36), minf(hw * 1.1, 4.6), 0.0)

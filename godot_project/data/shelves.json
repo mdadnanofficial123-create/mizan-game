@@ -451,5 +451,55 @@
   "crisps",
   "date_box",
   "milk"
- ]
+ ],
+ "plain": {
+  "garage": [
+   "paint",
+   "toolbox",
+   "spanner",
+   "tape",
+   "screws",
+   "rope",
+   "screwdriver",
+   "jerrycan",
+   "padlock",
+   "hammer",
+   "bucket",
+   "tyre_kit"
+  ],
+  "store": [
+   "bean_sack",
+   "toolbox",
+   "date_box",
+   "rope",
+   "detergent",
+   "paint",
+   "tape",
+   "bucket"
+  ],
+  "cafe": [
+   "mug",
+   "coffee",
+   "tea",
+   "glasses",
+   "plates",
+   "teapot",
+   "sugar",
+   "honey"
+  ],
+  "shop": [
+   "tea",
+   "coffee",
+   "rice",
+   "lentils",
+   "honey",
+   "sugar",
+   "soap",
+   "candles",
+   "jam",
+   "pasta",
+   "oil",
+   "salt"
+  ]
+ }
 }
