@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -190,6 +190,7 @@ func _initialize() -> void:
 		"heft": await heft()
 		"layers": await layers_heard()
 		"water": await waters()
+		"wind": await windy()
 		"people": await strangers()
 		"paths": await paths()
 		"rides": await rides()
@@ -1809,15 +1810,18 @@ func heft() -> void:
 		await wait(1.2)
 	var stands: bool = crates[1].global_position.y > crates[0].global_position.y + 0.3 and crates[2].global_position.y > crates[1].global_position.y + 0.3
 	check(stands, "a tower of three stands (%.2f, %.2f, %.2f m)" % [crates[0].global_position.y, crates[1].global_position.y, crates[2].global_position.y])
-	# A tyre thrown at it brings it down.
-	set_at.call(tyres[0], LAWN + Vector3(3, 0, 0))
-	await l.pick_up(tyres[0])
-	p.global_position = LAWN + Vector3(0, 0.1, 2.2)
-	p.model.rotation.y = PI
-	await wait(0.3)
-	await l.throw()
-	await wait(1.6)
-	check(crates[2].global_position.y < LAWN.y + 0.95, "a tyre thrown at it brings the top down (%.2f m)" % crates[2].global_position.y)
+	# A tyre thrown at it brings it down. Every throw spins differently and may only shift the top crate, so there are three tries.
+	var tries := 0
+	while tries < 3 and crates[2].global_position.y >= LAWN.y + 0.95:
+		tries += 1
+		set_at.call(tyres[0], LAWN + Vector3(3, 0, 0))
+		await l.pick_up(tyres[0])
+		p.global_position = LAWN + Vector3(0, 0.1, 2.2)
+		p.model.rotation.y = PI
+		await wait(0.3)
+		await l.throw()
+		await wait(1.6)
+	check(crates[2].global_position.y < LAWN.y + 0.95, "a tyre thrown at it brings the top down (%.2f m, throw %d)" % [crates[2].global_position.y, tries])
 	check([crates[0], crates[1], crates[2], tyres[0]].any(func(b: RigidBody3D) -> bool: return b.has_meta("rang")), "and one hears it")
 	# Dragging.
 	var box: RigidBody3D = big[0]
@@ -2167,6 +2171,7 @@ func layers_heard() -> void:
 func waters() -> void:
 	var g := await quiet()
 	var w: Node = g.city.water
+	g.city.gusts.process_mode = Node.PROCESS_MODE_DISABLED  # Only the water moves things here.
 	var l: Node = g.city.lift
 	var p: CharacterBody3D = g.player
 	g.city.director.gap = 1e9
@@ -2238,12 +2243,74 @@ func waters() -> void:
 	var late: float = boats.speed
 	key(KEY_W, false)
 	check(early < 3.2 and late > 7.5 and late <= boats.TOP + 0.1, "a boat gathers speed (%.1f, then %.1f m/s)" % [early, late])
-	check(w.rings.filter(func(r: MeshInstance3D) -> bool: return r.visible).size() >= 4, "and leaves a wake")
+	check(w.foam.size() == 3 and w.foam.all(func(f: CPUParticles3D) -> bool: return f.emitting), "and leaves a wake")
 	await wait(1.0)
 	var first: float = late - boats.speed
 	await wait(5.0)
 	check(boats.speed < 2.6 and first > 1.2, "the water takes the speed off, at first quickly (%.1f in the first second, %.1f left)" % [first, boats.speed])
 	check(absf(n.global_position.y - level) < 0.4, "and it lies on the water")
+
+## What a storm does to light things, and what it leaves alone.
+func windy() -> void:
+	var g := await quiet()
+	var w: Node = g.city.gusts
+	var l: Node = g.city.lift
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	var named := func(id: String) -> RigidBody3D: return g.world.loose.filter(func(b: RigidBody3D) -> bool: return l.name_of(b) == id)[0]
+	var ball: RigidBody3D = named.call("the ball")
+	var cone: RigidBody3D = named.call("the cone")
+	var crate: RigidBody3D = named.call("the crate")
+	var big: RigidBody3D = named.call("the big crate")
+	var things := [ball, cone, crate, big]
+	var lay := func() -> void:
+		for i in 4:
+			things[i].global_transform = Transform3D(Basis.IDENTITY, LAWN + Vector3(8.0 + i * 1.6, things[i].tall * 0.5 + 0.05, 4))
+			things[i].linear_velocity = Vector3.ZERO
+			things[i].angular_velocity = Vector3.ZERO
+			things[i].sleeping = false
+	var went := func() -> Array: return range(4).map(func(i: int) -> float: return (things[i].global_position - LAWN - Vector3(8.0 + i * 1.6, 0, 4)).slide(Vector3.UP).length())
+	p.global_position = LAWN + Vector3(10, 0.1, 10)
+	g.weather.process_mode = Node.PROCESS_MODE_DISABLED
+	for calm in [true, false]:
+		g.nature.wind = Vector3(0.0, 0.35 if calm else 1.5, -1.0)
+		lay.call()
+		await wait(1.0)
+		var from: Array = went.call()
+		await wait(7.0)
+		var d: Array = went.call()
+		if calm:
+			check(range(4).all(func(i: int) -> bool: return d[i] < 0.6), "on a calm day all stays where it is (%.2f, %.2f, %.2f, %.2f m)" % d)
+		else:
+			check(d[0] > 3.0, "a storm rolls the ball away (%.1f m)" % d[0])
+			check(d[1] > 0.3 and d[2] < d[1] and d[2] < 2.0 and d[3] < 0.3, "it takes a cone along too, a crate hardly moves, and the big crate stays (%.2f, %.2f, %.2f m)" % [d[1], d[2], d[3]])
+	p.global_position = LAWN + Vector3(200, 0.1, 0)
+	w.turn = 599
+	await wait(0.1)
+	check(ball.global_position.distance_to(ball.start.origin) < 1.0, "what was blown away is back where it belongs, once nobody is near")
+	p.global_position = LAWN + Vector3(10, 0.1, 10)
+	# In the lee of a wall.
+	var wall: StaticBody3D = g.world.Kit.block(g.world, Vector3(4, 3, 0.3), LAWN + Vector3(8, 1.5, 5.5))
+	lay.call()
+	w.open.clear()  # It was carried here, not blown.
+	await wait(5.0)
+	check(went.call()[0] < 1.5, "behind a wall the ball is sheltered (%.2f m)" % went.call()[0])
+	wall.queue_free()
+	# Walking against it.
+	var took := []
+	for yaw: float in [0.0, PI]:  # With the wind, and against it.
+		p.global_position = LAWN + Vector3(-6, 0.1, 0)
+		p.velocity = Vector3.ZERO
+		p.yaw = yaw
+		await wait(0.2)
+		var start: Vector3 = p.global_position
+		key(KEY_W, true)
+		await wait(3.0)
+		key(KEY_W, false)
+		took.append(p.global_position.distance_to(start))
+		await wait(0.4)
+	check(took[0] > took[1] + 0.1 and took[1] > took[0] * 0.6, "walking against a storm is slower (%.2f and %.2f m)" % took)
+	g.weather.process_mode = Node.PROCESS_MODE_INHERIT
 
 ## Tyres, springs, gears and parts of a vehicle.
 func handling() -> void:

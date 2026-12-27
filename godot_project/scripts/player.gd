@@ -14,6 +14,7 @@ const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Controls := preload("res://scripts/controls.gd")
 const Moves := preload("res://scripts/world/moves.gd")
+const Recorded := preload("res://scripts/world/recorded.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
 @export var walk_speed := 2.15
@@ -449,6 +450,7 @@ func sit(s: Dictionary) -> void:
 	_set_focus(null, "")
 	var place := Postures.seated(s.get("pose", "bench"), s["high"], tall) if s.has("high") else [Postures.pose(s.get("pose", "bench")), 0.0]
 	var lift: float = place[1]
+	var slow := Recorded.seconds(model, "sit_down", 0.42)
 	# Turn with the back to the seat, a step back, and only then down.
 	var front: Vector3 = s["pos"] + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * (0.34 if s.has("high") else 0.0)
 	front.y = global_position.y
@@ -459,8 +461,8 @@ func sit(s: Dictionary) -> void:
 		Moves.stride(anim, "walk", 1.3)
 	t.tween_callback(func() -> void:
 		if is_same(seat, s):
-			Postures.take(model, place[0], 0.42))
-	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), 0.36)
+			Postures.take(model, place[0], slow, "sit_down"))
+	t.tween_property(self, "global_position", s["pos"] + Vector3(0, lift, 0), slow - 0.06)
 	focus_prompt = "Get up"
 	focus_changed.emit(null)
 
@@ -472,9 +474,15 @@ func stand_up() -> void:
 	focus_prompt = ""
 	focus_changed.emit(null)
 	if s.has("high") and global_position.distance_to(s["pos"]) < 1.5:
-		rising = 0.36
+		rising = Recorded.seconds(model, "stand_up", 0.36)
 		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
-		t.tween_property(self, "global_position", s["pos"] + Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * 0.62 + Vector3(0, 0.03, 0), 0.34)
+		t.tween_property(self, "global_position", s["pos"] + Vector3(sin(s["yaw"]), 0.0, cos(s["yaw"])) * 0.62 + Vector3(0, 0.03, 0), rising - 0.02)
+		if Recorded.way(model, "stand_up"):
+			Postures.take(model, Postures.pose("at_ease"), rising - 0.02, "stand_up")
+			t.tween_callback(func() -> void:
+				if seat.is_empty() and not anim.is_playing():
+					Postures.release(model))
+			return
 	Postures.release(model)
 	_play("idle")
 

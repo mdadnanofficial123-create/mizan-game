@@ -26,10 +26,18 @@ func _initialize() -> void:
 	var gs := root.get_node("GameState")
 	gs.save_path = "user://test_map.json"
 	gs.new_life({"gender": "boy"})
-	gs.start_exploring("boy")
+	if not OS.has_environment("STORY"):
+		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await create_timer(5.0).timeout
 	var g := current_scene
+	if OS.has_environment("STORY"):  # The neighbourhood of the story has a small map that lies still.
+		g.hud.city.show()
+		await create_timer(0.5).timeout
+		check(not g.world.wide and g.hud.city.drawn != "", "the story has its map")
+		await snap("story")
+		quit(1 if fails else 0)
+		return
 	g.city.director.gap = 1e9
 	var p: CharacterBody3D = g.player
 	var m: Control = g.hud.city
