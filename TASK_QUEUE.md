@@ -4,8 +4,9 @@ Since 27 December 2026 tasks run one after another, to save tokens. Nothing here
 Whoever starts a task reads its entry first, and the user's words count more than the notes under them.
 After each task: all bots, a speed test, pictures or a short film looked at, push, short note to the user.
 
-Running: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). Its step 4 needs the user's approval. **It is the main priority** (the user,
-27 December). Every district in detailed Blender models and fast at the same time, see "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
+Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). **The bigger world is the main priority** (the user).
+Its step 4 (rooms, shops and people in Crescent Heights) is next and needs the user's approval. Every district in detailed Blender models and fast at the same time, see
+"Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
 
@@ -70,6 +71,13 @@ Only the 90 approved CMU recordings are there. If they do not hold what is neede
 From the same words of the user: "these can be built properly in their respective blender asset".
 
 - Vehicles: bumpers, doors, bonnet, boot, mirrors, wheels, lamps and glass as separate named parts with hinges or pivots, an inside behind each door, and dented forms of the large panels.
+- Doors that open and close, while the parts are being made:
+
+  > also on my previous instruction of breakable parts of assets like vehicle parts and other while you are making try to make the door animation too, door open and close when entering
+
+  Getting in and out: walk to the right door, hand on the handle, door swings open on its hinge, sit in, pull it shut; the same the other way round, with sound. Sliding doors for vans, buses and trains, a hatch or canopy
+  for aircraft. Passers-by and passengers use them too. A door opened against a wall or a car stops there; one that is dented jams or hangs, a torn off one is simply missing. The hand and body movement belongs with the
+  movement task. Look at the doors of houses and shops at the same time, so that all doors behave alike.
 - Other things: benches, bins, stalls, crates, shelters, signs and fences in pieces that break where the real thing would; bushes and saplings with a stump and loose branches.
 - One naming rule for all, so that the physics finds the parts by itself. Joined into one mesh until something breaks, so that the speed stays.
 
