@@ -34,6 +34,22 @@ static func fling(person: Node3D, push: Vector3, lie := 2.0, thud := Callable())
 	person.add_child(t)
 	return t
 
+## The fall somebody is in, or null.
+static func of(person: Node3D) -> Node:
+	for c in person.get_children():
+		if c.get_script() == load("res://scripts/world/tumble.gd") and not c.is_queued_for_deletion():
+			return c
+	return null
+
+## Lets somebody who lies there get up now, and waits for it. False when they are not in a fall.
+static func lift(person: Node3D) -> bool:
+	var t := of(person)
+	if t == null:
+		return false
+	t.rest = 0.0
+	await t.up
+	return true
+
 func _ready() -> void:
 	var facing: Vector3 = model.global_basis.z
 	forward = Vector3(v.x, 0, v.z).normalized().dot(facing) > 0.2

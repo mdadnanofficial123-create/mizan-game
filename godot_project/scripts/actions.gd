@@ -2,6 +2,7 @@ extends Node
 ## What the player can do with other people and alone: the action wheel (Q), and helping someone who fell.
 ## Data in data/actions.json. Good deeds here count once a day for each person.
 
+const Tumble := preload("res://scripts/world/tumble.gd")
 const Wheel := preload("res://scripts/ui/wheel.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -320,8 +321,7 @@ func _together(id: String, n: Node3D) -> void:
 		"help":
 			p.act("help")
 			await wait(0.6)
-			n.anim.play("rise", 0.1)
-			await wait(1.2)
+			await rise(n)
 			n.remove_meta("down")
 			if n == fallen:
 				_stand_again()
@@ -342,8 +342,9 @@ func _process(delta: float) -> void:
 		if lying <= 0.0 and not game.busy:
 			var n := fallen
 			_stand_again()
-			n.anim.play("rise", 0.1)
-			await wait(1.2)
+			await rise(n)
+			if n.has_meta("dying") or n.has_meta("dead") or fallen == n:
+				return
 			n.remove_meta("down")
 			n.busy = false
 			if n.route.is_empty():
@@ -365,7 +366,14 @@ func trip(n: Node3D) -> void:
 	knock_down(n, 30.0)
 	game.hud.show_toast("%s has tripped, over there." % name_of(n), 5.0)
 
-func knock_down(n: Node3D, seconds: float) -> void:
+## Up again, from wherever and however they lie.
+func rise(n: Node3D) -> void:
+	if not await Tumble.lift(n):
+		n.anim.play("rise", 0.1)
+		await wait(1.2)
+
+## Off their feet: the body falls loose, the way it was pushed. `bone` is the part that was hit, `blow` how fast it is thrown back.
+func knock_down(n: Node3D, seconds: float, push := Vector3.ZERO, bone := "chest", blow := Vector3.ZERO) -> void:
 	if n.has_meta("dying") or n.has_meta("dead"):
 		return
 	if fallen and fallen != n:
@@ -375,7 +383,12 @@ func knock_down(n: Node3D, seconds: float) -> void:
 	n.busy = true
 	n.set_meta("down", true)
 	n.anim.speed_scale = 1.0
-	n.anim.play("fall", 0.1)
+	if Tumble.of(n) == null:
+		if push == Vector3.ZERO:  # Tripped over their own feet.
+			push = n.global_basis.z * 1.5 + Vector3(0, 0.3, 0)
+		var t := Tumble.fling(n, push, -1.0, func(f: float) -> void: game.sound.play("thud", n.global_position, clampf(f - 7.0, -8.0, 0.0)))
+		if t.loose and blow != Vector3.ZERO:
+			t.loose.strike(bone, blow)
 	fallen = n
 	lying = seconds
 

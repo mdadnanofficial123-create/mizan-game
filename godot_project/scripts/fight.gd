@@ -3,6 +3,7 @@ extends Node
 ## Defending yourself or someone weaker is no sin while it is needed. Calming down and walking away always work.
 ## Children only push. Nobody bleeds, nobody dies, and nobody can hit a child.
 
+const Tumble := preload("res://scripts/world/tumble.gd")
 const Options := preload("res://scripts/options.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -164,6 +165,9 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 		return
 	if n.has_meta("down"):
 		_contact(at, 0.3)
+		var lies := Tumble.of(n)
+		if lies and lies.loose and not lies.loose.frozen:  # The body gives way under it.
+			lies.loose.strike("chest", (n.global_position - p.global_position).slide(Vector3.UP).normalized() * 1.6)
 		_wrong(n, kind)
 		_damage(n, clip, kind)
 		return
@@ -198,13 +202,38 @@ func _landed(n: Node3D, kind: String, reel := "hurt", clip := "") -> void:
 			heat -= 1
 		if GameState.explore:
 			GameState.practise("defence", 0.5)
+		if heat > 0 and not sparring and chain >= CHAIN.size() and clip in ["hook", "front_kick"] and randf() < 0.45:  # A whole combination, and off their feet.
+			_floored(n, clip, 0.8)
 		if heat <= 0:
 			if not sparring:
-				game.actions.knock_down(n, 12.0)
+				_floored(n, clip, 12.0)
 			_end("struck")
 	else:
 		worn += 1
 		_tire()
+
+const HARD := {"front_kick": ["hips", 2.6, 3.0], "hook": ["head", 1.7, 4.5], "jab": ["head", 1.3, 3.0], "strike": ["head", 1.6, 3.8]}  # Where, how fast the body goes, how fast the part.
+
+## Knocked down: they fall away from the blow, and the part that was hit goes first.
+func _floored(n: Node3D, clip: String, seconds: float) -> void:
+	var how: Array = HARD.get(clip, ["chest", 2.0, 2.5])
+	var way: Vector3 = (n.global_position - game.player.global_position).slide(Vector3.UP).normalized()
+	var push: Vector3 = way * float(how[1]) + Vector3(0, 0.5, 0)
+	var blow: Vector3 = way * float(how[2]) + way.cross(Vector3.UP) * float(how[2]) * (0.5 if clip == "hook" else 0.0)
+	if seconds > 5.0:
+		game.actions.knock_down(n, seconds, push, how[0], blow)
+		return
+	if Tumble.of(n):
+		return
+	n.set_meta("down", true)
+	n.anim.speed_scale = 1.0
+	var t := Tumble.fling(n, push, seconds, func(f: float) -> void: game.sound.play("thud", n.global_position, clampf(f - 7.0, -8.0, 0.0)))
+	if t.loose:
+		t.loose.strike(how[0], blow)
+	t.up.connect(func() -> void:
+		if not n.has_meta("dying") and not n.has_meta("dead"):
+			n.remove_meta("down")
+			n.play("guard" if n == foe else "idle"))
 
 ## What a blow does to the body. A push only bruises.
 func _damage(n: Node3D, clip: String, kind: String) -> bool:
@@ -501,12 +530,11 @@ func tumble(end := "") -> void:
 	var p: CharacterBody3D = game.player
 	p.down = true
 	p.set_frozen(true)
-	p.act("fall")
+	var from: Vector3 = foe.global_position if foe else p.global_position - p.model.global_basis.z
 	if end != "":
 		_end(end)
-	await game.actions.wait(2.2)
-	p.act("rise")
-	await game.actions.wait(1.1)
+	var t := Tumble.fling(p, (p.global_position - from).slide(Vector3.UP).normalized() * 2.0 + Vector3(0, 0.8, 0), 1.0, func(f: float) -> void: game.sound.play("thud", null, clampf(f - 7.0, -8.0, 0.0)))
+	await t.up
 	p.down = false
 	p.set_frozen(false)
 

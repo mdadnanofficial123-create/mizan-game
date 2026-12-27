@@ -2,6 +2,7 @@ extends Node
 ## Friendly wrestling on the sand ring and a race around the pitch, both in the big park.
 ## Rules are said first, hands are shaken before and after, and nobody is hurt.
 
+const Tumble := preload("res://scripts/world/tumble.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Style := preload("res://scripts/ui/style.gd")
@@ -140,24 +141,19 @@ func wrestle() -> void:
 	game.hud.meter("", 0.0)
 	game.hud.hide_lines()
 	var lost: bool = balance < 0.0
-	if lost:
-		p.act("fall")
-		n.play("idle")
-	else:
-		p._play("idle")
-		n.anim.play("fall", 0.1)
+	var one: Node3D = p if lost else n
+	(n if lost else p).call("play" if lost else "_play", "idle")
+	Tumble.fling(one, (one.global_position - (n if lost else p).global_position).slide(Vector3.UP).normalized() * 1.8 + Vector3(0, 0.9, 0), -1.0, func(f: float) -> void: game.sound.play("thud", one.global_position, clampf(f - 7.0, -8.0, 0.0)))
 	await game.actions.wait(1.0)
 	var pick: int = 0
 	if lost:
 		pick = await game.popup.ask("You are down", "%s holds out a hand to you." % who, ["Take the hand", "Walk off angry"])
 		n.anim.play("help", 0.1)
-		p.act("rise")
 	else:
 		pick = await game.popup.ask("%s is down" % who, "A clean throw.", ["Shake hands", "Boast about it"])
 		if pick == 0:
 			p.act("help")
-		n.anim.play("rise", 0.1)
-	await game.actions.wait(1.3)
+	await Tumble.lift(one)
 	if pick == 0:
 		await _shake(n)
 		GameState.change_trust(game.actions.id_of(n), 2.0)

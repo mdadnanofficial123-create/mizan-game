@@ -15,6 +15,11 @@ const PARTS := {
 const LIMITS := {"chest": [-25, 50, 25, 25], "head": [-45, 40, 32, 40], "upper_arm": [-55, 150, 80, 50], "forearm": [-2, 140, 4, 30],
 	"thigh": [-20, 110, 38, 25], "shin": [-2, 135, 4, 8]}
 
+## A person who falls is not a sack: the muscles hold on, the legs stay nearly straight, the arms come forward and the chin goes
+## down. That fades while they fall. How far each joint wants to fold, in degrees, and how fast it can fold at most, in rad/s.
+const BRACE := {"chest": 14.0, "head": 20.0, "upper_arm": 42.0, "forearm": 50.0, "thigh": 20.0, "shin": 16.0}
+const FASTEST := {"chest": 5.0, "head": 7.0, "upper_arm": 11.0, "forearm": 12.0, "thigh": 5.5, "shin": 5.0}
+
 static var count := 0
 
 var sk: Skeleton3D
@@ -24,7 +29,9 @@ var order: Array[int] = []
 var still := 0.0
 var frozen := false
 var hits: Array = []  # [how hard], since they were last asked for.
+var age := 0.0
 var _speeds := {}
+var _holds := {}  # Bone: how it lies to the part it hangs from when it is braced.
 
 static func room() -> bool:
 	return count < MOST
@@ -87,6 +94,8 @@ func setup(skeleton: Skeleton3D, push: Vector3, own: Array[RID]) -> void:
 		var j := Generic6DOFJoint3D.new()
 		add_child(j)
 		j.global_transform = world * Transform3D(Basis(fold, a, fold.cross(a)), r.origin)
+		var on: Basis = (bodies[p[0]] as RigidBody3D).global_basis.inverse()
+		_holds[bone] = (Basis((on * world.basis.orthonormalized() * fold).normalized(), deg_to_rad(float(BRACE[bone.get_slice(".", 0)]))) * on * (bodies[bone] as RigidBody3D).global_basis).get_rotation_quaternion()
 		var most: Array = LIMITS[bone.get_slice(".", 0)]
 		for axis: String in ["x", "y", "z"]:
 			var low: float = [most[0], -most[3], -most[2]][["x", "y", "z"].find(axis)]
@@ -133,6 +142,8 @@ func along() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if frozen:
 		return
+	age += delta
+	_muscles(delta)
 	var fast := 0.0
 	for bone: String in bodies:
 		var b: RigidBody3D = bodies[bone]
@@ -148,6 +159,26 @@ func _physics_process(delta: float) -> void:
 		_speeds[bone] = v
 		fast = maxf(fast, v.length())
 	still = still + delta if fast < 0.35 else 0.0
+
+func _muscles(delta: float) -> void:
+	var tone := lerpf(1.0, 0.0, smoothstep(0.25, 1.5, age))
+	for bone: String in _holds:
+		var a: RigidBody3D = bodies[PARTS[bone][0]]
+		var b: RigidBody3D = bodies[bone]
+		var turning := b.angular_velocity - a.angular_velocity
+		var want := turning
+		if tone > 0.0:
+			var q := (a.global_basis.get_rotation_quaternion() * (_holds[bone] as Quaternion)) * b.global_basis.get_rotation_quaternion().inverse()
+			if q.w < 0.0:
+				q = -q
+			var angle := q.get_angle()
+			var pull := q.get_axis() * angle * 7.0 if angle > 0.01 else Vector3.ZERO
+			want = turning.lerp(pull, 1.0 - exp(-delta * 26.0 * tone))
+		want = want.lerp(Vector3.ZERO, 1.0 - exp(-delta * 1.5)).limit_length(FASTEST[bone.get_slice(".", 0)])
+		var by := want - turning
+		var share := a.mass / (a.mass + b.mass)
+		b.angular_velocity += by * share
+		a.angular_velocity -= by * (1.0 - share)
 
 ## Nobody needs to be worked out who lies still for good.
 func freeze() -> void:

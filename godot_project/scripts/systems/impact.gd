@@ -113,6 +113,11 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 	var push := way * speed * (0.45 if bike else 0.72) + Vector3(0, 1.4 + minf(speed * (0.10 if bike else 0.24), 4.2), 0) + way.cross(Vector3.UP) * -signf(side) * minf(speed * 0.12, 1.5)
 	var hard := speed > (99.0 if bike else 4.0)
 	var fall := Tumble.fling(n, push, -1.0 if hard else 2.4, func(f: float) -> void: game.sound.play("thud", n.global_position, clampf(f - 7.0, -8.0, 2.0)))
+	if fall.loose and not bike:  # The bumper takes the legs away, and the body goes over the bonnet.
+		for leg: String in ["shin.L", "shin.R", "thigh.L", "thigh.R"]:
+			fall.loose.strike(leg, way * speed * 0.45)
+		fall.loose.strike("chest", way * speed * -0.22)
+		fall.loose.strike("head", way * speed * -0.30)
 	if not hard:
 		fall.up.connect(func() -> void:
 			n.remove_meta("down")
