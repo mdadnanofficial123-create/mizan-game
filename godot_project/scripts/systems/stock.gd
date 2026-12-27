@@ -8,8 +8,9 @@ const Things := preload("res://scripts/world/things.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
+const Tumble := preload("res://scripts/systems/tumble.gd")
 const NEAR := 14.0
-const MOST := 160  # Goods out of their places at one time. What fell stays where it lies; only beyond this do some go that nobody sees.
+const MOST := 90  # Goods out of their places at one time. What fell stays where it lies; only beyond this do some go that nobody sees.
 const BAG := 0.5  # Metres. What is longer does not go into a bag.
 const SOFT := {"steel": 0.55, "plastic": 0.35, "card": 0.9, "fruit": 0.35, "bread": 0.8, "meat": 0.3, "leather": 0.4}  # How deep a blow goes in.
 const BURSTS := {"eggs": 2.4, "watermelon": 5.0, "melon": 5.5, "pumpkin": 6.0, "tomato": 8.5, "figs": 8.0}  # Metres a second that it does not survive.
@@ -25,6 +26,9 @@ var broken := []  # Loose things of the street that lie in pieces until the morn
 var spills: Array = []
 var time := 0.0
 var look := 0.0
+var bent_at := 0.0  # When something was dented last: one blow at a time.
+var made_ := 0  # Bodies made in this step.
+static var _data := {}  # Mesh: its surfaces. Reading them back from the graphics card is slow.
 var told := {}  # Shop: the day on which its keeper saw it.
 var before := Vector3.ZERO  # How the player moved before this step.
 
@@ -35,6 +39,7 @@ func _physics_process(delta: float) -> void:
 	if not GameState.explore:
 		return
 	time += delta
+	made_ = 0
 	look -= delta
 	var p: CharacterBody3D = game.player
 	if look < 0.0:
@@ -56,8 +61,10 @@ func _physics_process(delta: float) -> void:
 		if ran > 0.4:  # What stands on the ground is in the way of the feet.
 			jolt(p.global_position + Vector3(before.x, 0, before.z) * 0.12 + Vector3(0, 0.12, 0), 0.42, Vector3.ZERO, 3, true)
 	before = p.velocity
+	if game.rides.mode == "drive" and absf(game.rides.car.speed) > 1.5:
+		_driven(game.rides.car)
 	for b: Variant in game.world.loose + game.city.breakage.pieces:  # Whatever flies takes along what it meets.
-		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 2.5 and b.global_position.distance_squared_to(p.global_position) < 120.0:
+		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 4.0 and b.global_position.distance_squared_to(p.global_position) < 120.0:
 			var size: float = b.get("tall") if b.get("tall") != null else 0.3
 			jolt(b.global_position + b.linear_velocity * delta * 2.0, size * 0.55, Vector3.ZERO, 2)
 	for n: Node in get_tree().get_nodes_in_group("limp"):  # And so does a body that falls.
@@ -94,11 +101,11 @@ func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := fals
 	var many := 0
 	var shop := ""
 	for n: Variant in rows:
-		if not is_instance_valid(n) or many >= most:
+		if not is_instance_valid(n) or many >= most or not n.is_visible_in_tree():  # The goods of a stall that is broken are no longer there.
 			continue
 		var s: Dictionary = n.get_meta("stock")
 		var here: Vector3 = n.global_transform.affine_inverse() * at
-		var box: AABB = Interiors.shelf_mesh(s["id"])[1]
+		var box: AABB = Tumble.box_of(s)
 		if not s["box"].grow(reach).has_point(here):
 			continue
 		for i in s["places"].size():
@@ -112,12 +119,44 @@ func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := fals
 			if (here - here.clamp(middle - half, middle + half)).length() < reach:
 				many += 1
 				shop = s["shop"]
+				if not _worth(s["id"]):
+					game.city.tumble.throw(n, i, push * randf_range(0.6, 1.2) + Vector3(randf_range(-0.3, 0.3), push.length() * 0.15 + 0.2, randf_range(-0.3, 0.3)))
+					continue
 				for b: RigidBody3D in wake(n, i):
 					b.linear_velocity = push * randf_range(0.6, 1.2) + Vector3(randf_range(-0.2, 0.2), push.length() * 0.12, randf_range(-0.2, 0.2))
 					b.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-1, 1), randf_range(-2, 2)) * minf(push.length(), 2.0)
 	if many > 0 and by_player and push != Vector3.ZERO:
 		_seen(shop)
 	return many
+
+## A body of its own, or does it only tumble? What breaks or is heavy always gets one, a small thing while few others move.
+func _worth(id: String) -> bool:
+	var busy: int = game.city.footing.awake + made_
+	if Things.has(id) and (Things.kilos(id) > 2.0 or Things.brittle(id) > 0.25 or HARD.has(id) or BURSTS.has(id) and Things.groups(id).is_empty()):
+		return busy < game.city.footing.BITS
+	return busy < game.city.footing.GOODS and made_ < 6
+
+## The bumper and the wheels send off what lies on the road.
+func _driven(c: CharacterBody3D) -> void:
+	var v: Vector3 = c.basis.z * c.speed
+	var back: Transform3D = c.global_transform.affine_inverse()
+	var half := Vector2(float(c.spec["wide"]) * 0.55, float(c.spec["half"]) + 0.2)
+	for n: Variant in game.city.tumble.moved:
+		if not is_instance_valid(n) or not n.is_visible_in_tree() or n.global_position.distance_squared_to(c.global_position) > 400.0:
+			continue
+		var s: Dictionary = n.get_meta("stock")
+		var to_car: Transform3D = back * n.global_transform
+		if not (to_car * (s["box"] as AABB)).intersects(AABB(Vector3(-half.x, -0.3, -half.y), Vector3(half.x * 2.0, 1.2, half.y * 2.0))):
+			continue
+		var kicked := 0
+		for i in s["places"].size():
+			var at: Vector3 = to_car * (s["places"][i] as Transform3D).origin
+			if absf(at.x) < half.x and absf(at.z) < half.y and at.y < 0.7 and at.z * signf(c.speed) > half.y * 0.4 and not _gone(n, i):
+				var side: Vector3 = c.basis.x * signf(at.x) * randf_range(0.4, 1.6)
+				game.city.tumble.throw(n, i, v * randf_range(0.5, 1.0) + side + Vector3(0, randf_range(0.3, 1.4), 0))
+				kicked += 1
+				if kicked > 7:
+					break
 
 func _gone(n: Node3D, i: int) -> bool:
 	return i in (n.get_meta("gone", []) as Array)
@@ -133,7 +172,7 @@ func wake(n: MultiMeshInstance3D, i: int, together := false) -> Array:
 		n.set_meta("gone", [])
 	n.get_meta("gone").append(i)
 	var made := []
-	var sets: Array = [] if together else Things.groups(id) if Things.has(id) else []
+	var sets: Array = [s["group"]] if s.has("group") else [] if together else Things.groups(id) if Things.has(id) else []
 	for g: Dictionary in sets if sets.size() > 0 else [{}]:
 		var b := Loose.good(game.world, id, place, tone, g)
 		b.set_meta("good", id)
@@ -141,6 +180,7 @@ func wake(n: MultiMeshInstance3D, i: int, together := false) -> Array:
 		b.set_meta("whole", g.is_empty())
 		game.city.heft.listen(b)
 		made.append(b)
+		made_ += 1
 		out.append([n, i, b, time])
 	return made
 
@@ -174,6 +214,7 @@ func morning() -> void:
 		if is_instance_valid(o[2]) and o[2] == game.city.lift.held:
 			continue
 		_put_back(o[0], o[1])
+	game.city.tumble.morning()
 	out = out.filter(func(o: Array) -> bool: return is_instance_valid(o[2]) and o[2] == game.city.lift.held)
 	for s: Variant in spills:
 		if is_instance_valid(s):
@@ -282,7 +323,7 @@ func dent(b: RigidBody3D, at: Vector3, way: Vector3, change: float) -> void:
 	for c: Node in b.get_children():
 		if c is MeshInstance3D:
 			seen = c
-	if seen == null or seen.mesh == null:
+	if seen == null or seen.mesh == null or time - bent_at < 0.12 or b.global_position.distance_squared_to(game.player.global_position) > 144.0:
 		return
 	var box := seen.mesh.get_aabb()
 	var back := seen.global_transform.affine_inverse()
@@ -297,13 +338,19 @@ func dent(b: RigidBody3D, at: Vector3, way: Vector3, change: float) -> void:
 	var layers := []
 	var stuff := []
 	var corners := 0
-	for i in seen.mesh.get_surface_count():
-		layers.append(seen.mesh.surface_get_arrays(i))
+	var known: Array = b.get_meta("layers") if b.has_meta("layers") else _data.get(seen.mesh, [])
+	if known.is_empty():
+		for i in seen.mesh.get_surface_count():
+			known.append(seen.mesh.surface_get_arrays(i))
+		_data[seen.mesh] = known
+	for i in known.size():
+		layers.append((known[i] as Array).duplicate())
 		stuff.append(seen.mesh.surface_get_material(i))
 		corners += (layers[i][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	if corners > 9000:
 		return
 	b.set_meta("bending", true)
+	bent_at = time
 	WorkerThreadPool.add_task(_bend.bind(b, layers, stuff, spot, dir, wide, deep * soft))
 	b.set_meta("dents", int(b.get_meta("dents", 0)) + 1)
 	var cs: CollisionShape3D = b.get_child(0)
@@ -352,6 +399,7 @@ func _bent(b: Variant, layers: Array, stuff: Array) -> void:
 	for c: Node in b.get_children():
 		if c is MeshInstance3D:
 			c.mesh = fresh
+	b.set_meta("layers", layers)
 
 ## A flat side has corners only at its rim. Round the blow it gets more of them, so that it can bend: every long edge near the
 ## place is halved, for both triangles that share it, so no gap opens.
@@ -428,7 +476,7 @@ func reachable() -> Array:
 		var s: Dictionary = n.get_meta("stock")
 		if not (s["box"] as AABB).grow(1.15).has_point(n.global_transform.affine_inverse() * from):
 			continue
-		var mid: Vector3 = Interiors.shelf_mesh(s["id"])[1].get_center()
+		var mid: Vector3 = Tumble.box_of(s).get_center()
 		for i in s["places"].size():
 			if _gone(n, i):
 				continue
@@ -441,7 +489,7 @@ func reachable() -> Array:
 				score = far
 				best = [n, i]
 	if best.size() > 0:  # Not through a window or a wall. The shelf that it stands on may be in between.
-		var to: Vector3 = best[0].global_transform * ((best[0].get_meta("stock")["places"][best[1]] as Transform3D) * Interiors.shelf_mesh(best[0].get_meta("stock")["id"])[1].get_center())
+		var to: Vector3 = best[0].global_transform * ((best[0].get_meta("stock")["places"][best[1]] as Transform3D) * Tumble.box_of(best[0].get_meta("stock")).get_center())
 		var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 0.3, 0), to, 1, [p.get_rid()]))
 		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(to) > 0.5:
 			return []

@@ -19,10 +19,53 @@ static func read(mesh: Mesh) -> Array:
 			ids = PackedInt32Array(range(v.size()))
 		out.append([v, a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array(), a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array(),
 			a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray(), ids, mesh.surface_get_material(i)])
-	if _kept.size() > 60:
+	if _kept.size() > 220:
 		_kept.clear()
 	_kept[mesh] = out
 	return out
+
+static var _ways := PackedVector3Array()
+
+static func _prepare() -> void:
+	if _ways.is_empty():
+		var all := PackedVector3Array()
+		for x in [-1.0, 0.0, 1.0]:
+			for y in [-1.0, 0.0, 1.0]:
+				for z in [-1.0, 0.0, 1.0]:
+					if x != 0.0 or y != 0.0 or z != 0.0:
+						all.append(Vector3(x, y, z).normalized())
+		_ways = all
+
+## The outermost points of many, one for each of 26 directions: a solid shape that is nearly as exact and much quicker.
+static func corners(points: PackedVector3Array) -> PackedVector3Array:
+	_prepare()
+	if points.size() <= 26:
+		return points
+	var box := AABB(points[0], Vector3.ZERO)
+	for p in points:
+		box = box.expand(p)
+	var mid := box.get_center()
+	var even := Vector3.ONE / box.size.max(Vector3.ONE * 0.001)  # A long board has eight corners in these directions as well.
+	var out := PackedVector3Array()
+	for w in _ways:
+		var best := -INF
+		var far := Vector3.ZERO
+		var way := w * even
+		for p in points:
+			var d := way.dot(p - mid)
+			if d > best:
+				best = d
+				far = p
+		if not far in out:
+			out.append(far)
+	return out
+
+## The same for one piece that cut() gives.
+static func corners_of(list: Array) -> PackedVector3Array:
+	var all := PackedVector3Array()
+	for l: Array in list:
+		all.append_array(l[0][0])
+	return corners(all)
 
 ## Planes for a box that is hit at `at` from the direction `way`. The first goes through the place of the blow, the others near it.
 ## They stand across the longest side, each askew in its own way.

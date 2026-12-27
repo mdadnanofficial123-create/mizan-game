@@ -5,6 +5,9 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Afloat := preload("res://scripts/world/afloat.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Shards := preload("res://scripts/world/shards.gd")
+
+static var _solid := {}  # What it is and its size: [solid shape round the middle, its box]
 
 signal dipped(force: float)
 
@@ -85,8 +88,12 @@ static func good(w: Node3D, id: String, at: Transform3D, own: Color, group := {}
 	var turn := at.basis.orthonormalized()
 	var names: Array = group.get("parts", [])
 	var seen: MeshInstance3D
+	var key := "%s %s %.3f" % [id, names, size]
+	var known: Array = _solid.get(key, [])
 	var shape: ConvexPolygonShape3D
-	if Things.has(id):
+	if not known.is_empty():
+		seen = Things.whole(id, own, size, [], [], names)
+	elif Things.has(id):
 		seen = Things.whole(id, own, size, [], [], names)
 		shape = Things.hull_of(group, size) if not group.is_empty() else ConvexPolygonShape3D.new()
 		if group.is_empty():
@@ -98,14 +105,22 @@ static func good(w: Node3D, id: String, at: Transform3D, own: Color, group := {}
 		model.free()
 		shape = ConvexPolygonShape3D.new()
 		shape.points = Transform3D(seen.transform.basis, seen.position) * (seen.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points
-	var points := shape.points
-	var box := AABB(points[0], Vector3.ZERO)
-	for q in points:
-		box = box.expand(q)
+	if known.is_empty():
+		var points := shape.points
+		var box := AABB(points[0], Vector3.ZERO)
+		for q in points:
+			box = box.expand(q)
+		if box.size[box.size.max_axis_index()] < 0.4:  # Small goods come by the dozen: their outermost corners are enough.
+			points = Shards.corners(points)
+		for i in points.size():
+			points[i] -= box.get_center()
+		shape.points = points
+		known = [shape, box]
+		if Things.has(id):
+			_solid[key] = known
+	shape = known[0]  # All of a kind share it. A dent makes one of its own.
+	var box: AABB = known[1]
 	var mid := box.get_center()
-	for i in points.size():
-		points[i] -= mid
-	shape.points = points
 	var kilos := 0.45
 	if Things.has(id):
 		kilos = Things.kilos(id, size) if names.is_empty() else Things.kilos_of(id, names, size)

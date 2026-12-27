@@ -3,10 +3,17 @@ extends Node
 ## looked back on, and it is set down on the side it came from. When there are too many things, those go first that nobody sees.
 
 
+## The physics budget (user, 28 December 2026: smooth play before the number of things). Loose goods, wreckage and what people drop share it.
+const GOODS := 30  # As long as fewer bodies move than this, small goods get a body of their own; otherwise they only tumble (tumble.gd).
+const BITS := 70  # Beyond this small splinters are not made at all.
+const REST := 18  # Steps after which something that hardly moves lies still.
+
 var game: Node3D
 var last := {}  # Number of the body: where its middle was.
 var often := {}  # Number of the body: how many times lately. What is wedged in somewhere would tremble otherwise.
 var calm := 0.0
+var awake := 0  # Bodies that move just now: the budget of everything that makes some.
+var calm_ := {}  # Number of the body: [steps in which it hardly moved, steps since it woke]
 var saved := 0  # How many would have been lost, for the tests.
 
 func _physics_process(delta: float) -> void:
@@ -17,8 +24,15 @@ func _physics_process(delta: float) -> void:
 		calm = 4.0
 		often.clear()
 	var now := {}
+	var rests := {}
+	awake = 0
+	var held: Variant = game.city.lift.held
+	var pulled: Variant = game.city.heft.held
 	for b: Variant in game.world.loose + game.city.breakage.pieces:
-		if not is_instance_valid(b) or not b.is_inside_tree() or b.freeze or b.sleeping or b.collision_mask & 1 == 0:
+		if not is_instance_valid(b) or not b.is_inside_tree() or b.freeze or b.sleeping:
+			continue
+		awake += 1
+		if b.collision_mask & 1 == 0:
 			continue
 		var id: int = b.get_instance_id()
 		var here: Vector3 = b.global_position
@@ -35,7 +49,19 @@ func _physics_process(delta: float) -> void:
 				often[id] = int(often.get(id, 0)) + 1
 				saved += 1
 		now[id] = here
+		if b == held or b == pulled or b.get("wet") == true:
+			continue
+		var c: Array = calm_.get(id, [0, 0])
+		c[1] += 1
+		var late: bool = c[1] > 240  # A heap of boards could tremble for ever: after four seconds less is enough.
+		var slow: bool = b.linear_velocity.length_squared() < (0.2 if late else 0.03) and b.angular_velocity.length_squared() < (6.0 if late else 0.6)
+		c[0] = c[0] + 1 if slow else 0
+		if c[0] > REST:
+			b.sleeping = true
+		else:
+			rests[id] = c
 	last = now
+	calm_ = rests
 
 ## How far the body reaches towards a floor or wall.
 func _half(b: RigidBody3D, n: Vector3) -> float:

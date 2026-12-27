@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 const Shards := preload("res://scripts/world/shards.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Drape := preload("res://scripts/world/drape.gd")
 ## of: its material in data/materials.json. hold: the energy it takes to break it, in joules. mass: of all its pieces. how: "whole" falls in one piece, "halves" tears
 ## apart where it was hit, "splinters" is every beam for itself, "parts" comes apart where it was put together, each part as its material does, "shatters" is glass. sound: name, loudness, pitch.
 const KINDS := {
@@ -30,8 +31,9 @@ const SLOW := 2.5  # Metres a second. Below this nothing gives way.
 const FRAIL := 1 << 19  # An extra layer of everything that can break, so that looking for it costs next to nothing.
 const PIECES := 1 << 5  # Wreckage lies on the ground and is thrown about by vehicles, but never holds one up.
 const EDGE := 1 << 20  # A broken shop window: things fly through, but the player does not climb through.
-const BITS := 60  # Small broken bits at one time: nobody can use them, so they may go, out of sight first.
-const MOST := 160  # Larger broken parts. They stay where they landed; only beyond this do some go that nobody sees.
+const BITS := 45  # Small broken bits at one time: nobody can use them, so they may go, out of sight first.
+const MOST := 120  # Larger broken parts. They stay where they landed; only beyond this do some go that nobody sees.
+const CLOTHS := 24  # Pieces of torn cloth. They lie as plain folds and cost next to nothing.
 const LARGE := 0.35  # Metres, the longest side of a part that has to stay.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
@@ -42,8 +44,12 @@ var pieces: Array[RigidBody3D] = []
 var time := 0.0
 var look := 0.0
 var probe := BoxShape3D.new()
+var ahead_ := []  # Meshes of what breaks often. Their corners are read while nothing happens, a little in each picture.
 
 func start() -> void:
+	for id: String in Things.table():
+		if id == "stall" or id.begins_with("tray"):
+			ahead_.append_array(Things.parts(id).values())
 	for i in game.world.frails.size():
 		if game.world.frails[i].is_empty():  # Went with a tile of the island.
 			continue
@@ -51,6 +57,14 @@ func start() -> void:
 		body.collision_layer |= FRAIL
 		body.set_meta("frail_id", i)
 	game.player.collision_mask |= EDGE
+
+func _process(_delta: float) -> void:
+	if ahead_.is_empty():
+		set_process(false)
+		return
+	var mesh: Mesh = ahead_.pop_back()
+	piece_shape(mesh)
+	Shards.read(mesh)
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
@@ -306,7 +320,8 @@ func _wreckage(f: Dictionary, from: Transform3D, at: Vector3, way: Vector3, spee
 	if work.size() > 0:
 		var done := []
 		done.resize(work.size())
-		var task := WorkerThreadPool.add_group_task(func(k: int) -> void: done[k] = Shards.cut(work[k][2], work[k][3], inside), work.size())
+		Shards._prepare()
+		var task := WorkerThreadPool.add_group_task(func(k: int) -> void: done[k] = _cut(work[k][2], work[k][3], inside), work.size())
 		while not WorkerThreadPool.is_group_task_completed(task):
 			await get_tree().process_frame
 		WorkerThreadPool.wait_for_group_task_completion(task)
@@ -316,7 +331,8 @@ func _wreckage(f: Dictionary, from: Transform3D, at: Vector3, way: Vector3, spee
 			var m: MeshInstance3D = work[k][0]
 			for id: int in done[k]:
 				var piece := MeshInstance3D.new()
-				piece.mesh = Shards.build(done[k][id])
+				piece.mesh = Shards.build(done[k][id][0])
+				piece.mesh.set_meta("corners", done[k][id][1])
 				piece.visibility_range_begin = m.visibility_range_begin
 				piece.visibility_range_end = m.visibility_range_end
 				if m.material_override:  # Only the outside wears it. The faces of the cut keep the colour of the raw material.
@@ -368,18 +384,21 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 	var raw := Kit.mat(Color("c9a878"), 0.8)
 	var done := []
 	done.resize(work.size())
+	Shards._prepare()
 	var task := WorkerThreadPool.add_group_task(func(k: int) -> void:
 		if not (work[k][3] as Array).is_empty():
-			done[k] = Shards.cut(work[k][2], work[k][3], raw if work[k][5] == "wood" else null), work.size())
+			done[k] = _cut(work[k][2], work[k][3], raw if work[k][5] == "wood" else null), work.size())
 	while not WorkerThreadPool.is_group_task_completed(task):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	if not is_instance_valid(made):
 		return
 	if not state.has("i") or is_same(hurt.get(state["i"]), state):
+		var began := Time.get_ticks_usec()
 		for k in work.size():
-			if k % 8 == 7:  # A few in every frame, so that nothing stutters. The others stand there until it is their turn.
-				await get_tree().physics_frame
+			if Time.get_ticks_usec() - began > 2500:  # A few in every frame, so that nothing stutters. The others stand there until it is their turn.
+				await get_tree().process_frame
+				began = Time.get_ticks_usec()
 				if not is_instance_valid(made) or state.has("i") and not is_same(hurt.get(state["i"]), state):
 					break
 			var m: MeshInstance3D = work[k][0]
@@ -398,7 +417,10 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 			if done[k] == null:
 				list.append([m.mesh, kilos])
 			else:
-				var meshes: Array = done[k].values().map(func(l: Array) -> ArrayMesh: return Shards.build(l))
+				var meshes: Array = done[k].values().map(func(l: Array) -> ArrayMesh:
+					var x := Shards.build(l[0])
+					x.set_meta("corners", l[1])
+					return x)
 				var all := 0.0
 				for x: Mesh in meshes:
 					all += _bulk(x)
@@ -420,6 +442,13 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 	if is_instance_valid(made):
 		made.queue_free()
 
+## The pieces and the corners of their solid shapes, on a second thread.
+static func _cut(surfaces: Array, planes: Array[Plane], inside: Material) -> Dictionary:
+	var out := Shards.cut(surfaces, planes, inside)
+	for id: int in out:
+		out[id] = [out[id], Shards.corners_of(out[id])]
+	return out
+
 ## A little smaller all round: parts that were nailed together touch, and would push each other away as they come loose.
 static func _slim(shape: ConvexPolygonShape3D) -> ConvexPolygonShape3D:
 	var points := shape.points
@@ -439,45 +468,17 @@ static func _bulk(m: Mesh) -> float:
 	var s := m.get_aabb().size
 	return maxf(s.x, 0.01) * maxf(s.y, 0.01) * maxf(s.z, 0.01)
 
-var cloths: Array[SoftBody3D] = []
+var cloths: Array[Node3D] = []  # See drape.gd.
 
-## Cloth that nothing holds any more: a net of points that falls, folds over what lies there and stays.
+## Cloth that nothing holds any more falls and lies there in its folds.
 func _drape(mesh: Mesh, place: Transform3D, kilos: float, push: Vector3, state: Dictionary) -> void:
-	if mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
-		var st := SurfaceTool.new()
-		st.create_from(mesh, 0)
-		st.index()
-		mesh = st.commit()
-	var c := SoftBody3D.new()
-	c.mesh = mesh
-	c.material_override = _cloth_look()
-	c.collision_layer = 0
-	c.collision_mask = 1 | PIECES
-	c.total_mass = maxf(0.3, kilos)
-	c.linear_stiffness = 0.6
-	c.damping_coefficient = 0.06
-	c.drag_coefficient = 0.4
-	c.simulation_precision = 6
-	c.transform = place
-	game.world.add_child(c)
-	c.apply_central_impulse(push * c.total_mass)
+	cloths.assign(cloths.filter(func(c: Variant) -> bool: return is_instance_valid(c) and not c.is_queued_for_deletion()))
+	var c: Node3D = Drape.fall(game.world, mesh, place, kilos, push, 1 | PIECES)
 	cloths.append(c)
 	state["pieces"].append(c)
-	while cloths.size() > 6:
-		var old: Variant = cloths.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
-
-static var _cloth: StandardMaterial3D
-
-static func _cloth_look() -> StandardMaterial3D:
-	if _cloth == null:
-		_cloth = StandardMaterial3D.new()  # The corners wander, so a texture that hangs on their place would swim.
-		_cloth.vertex_color_use_as_albedo = true
-		_cloth.vertex_color_is_srgb = true
-		_cloth.roughness = 0.95
-		_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _cloth
+	for old: Node3D in game.city.footing.spare(cloths, CLOTHS):
+		cloths.erase(old)
+		old.queue_free()
 
 ## What was in it lies on the ground: a pool of tea, a pile of rice.
 func _spill(m: MeshInstance3D, place: Transform3D, kilos: float) -> void:
@@ -510,46 +511,17 @@ func _spill(m: MeshInstance3D, place: Transform3D, kilos: float) -> void:
 		if is_instance_valid(old):
 			old.queue_free()
 
-## A heap is spilled: a dozen roll away, the rest is under the boards.
+## A heap is spilled: its fruit rolls away and lies there until the stall is mended. See tumble.gd.
 func _roll(heap: MeshInstance3D, place: Transform3D, way: Vector3, speed: float, state: Dictionary) -> void:
-	var own := heap.get_aabb()
-	var tone: Color = heap.get_meta("own", Color.WHITE)
-	for i in 12:
-		var b := RigidBody3D.new()
-		var cs := CollisionShape3D.new()
-		cs.shape = SphereShape3D.new()
-		(cs.shape as SphereShape3D).radius = 0.045
-		b.add_child(cs)
-		var id: String = heap.get_meta("goods", "fruit")
-		if Things.has(id) and id != "fruit":
-			var sets := Things.groups(id)
-			var g: Dictionary = sets[i % sets.size()] if sets.size() > 0 else {}
-			cs.shape = Things.hull_of(g) if not g.is_empty() else Things.hull(id)
-			b.add_child(Things.whole(id, tone, 1.0, [], [], g.get("parts", [])))
-			b.mass = Things.kilos_of(id, g["parts"]) if not g.is_empty() else Things.kilos(id)
-		else:
-			b.add_child(Things.whole("fruit", tone))
-			b.mass = Things.kilos("fruit")
-		b.set_meta("of", "fruit")
-		b.set_meta("shard", true)
-		b.physics_material_override = Ground.physics("fruit")
-		b.collision_layer = PIECES
-		b.collision_mask = 1 | PIECES
-		b.angular_damp = 1.2
-		b.linear_damp = 0.15
-		b.position = place * (own.position + own.size * Vector3(randf(), 0.9 + randf() * 0.6, randf()))
-		game.world.add_child(b)
-		b.linear_velocity = way * speed * randf_range(0.3, 0.9) + Vector3(randf_range(-1.4, 1.4), randf_range(0.8, 2.6), randf_range(-1.4, 1.4))
-		b.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
-		pieces.append(b)
-		state["pieces"].append(b)
+	state["pieces"].append(game.city.tumble.scatter(heap.get_meta("goods", "fruit"), place, heap.get_aabb(), 22, heap.get_meta("own", Color.WHITE), way, speed, "market"))
 
 ## The solid shape of a broken piece: tight round what is seen of it, sizes and turns already worked in.
 static func piece_shape(mesh: Mesh, by := Transform3D.IDENTITY) -> ConvexPolygonShape3D:
-	var s := mesh.create_convex_shape(true, false)
 	var points := PackedVector3Array()
-	if s:
-		points = by * s.points
+	if not mesh.has_meta("corners"):  # Worked out once for every mesh.
+		var hull := mesh.create_convex_shape(true, false)
+		mesh.set_meta("corners", Shards.corners(hull.points) if hull else points)
+	points = by * (mesh.get_meta("corners") as PackedVector3Array)
 	var box := AABB(points[0], Vector3.ZERO) if points.size() > 0 else AABB()
 	for p in points:
 		box = box.expand(p)
@@ -559,7 +531,7 @@ static func piece_shape(mesh: Mesh, by := Transform3D.IDENTITY) -> ConvexPolygon
 		points.clear()
 		for i in 8:
 			points.append(box.get_endpoint(i))
-	s = ConvexPolygonShape3D.new()
+	var s := ConvexPolygonShape3D.new()
 	s.points = points
 	return _slim(s)
 
@@ -574,13 +546,18 @@ func _loose(list: Array, kilos: float, from: Transform3D, way: Vector3, speed: f
 		var b: AABB = (e[1] as Transform3D) * (e[0] as GeometryInstance3D).get_aabb()
 		box = b if first else box.merge(b)
 		first = false
+	if exact and game.city.footing.awake > game.city.footing.BITS and box.size[box.size.max_axis_index()] < LARGE:
+		for e: Array in list:  # So much is falling already that nobody misses a splinter.
+			if (e[0] as Node).get_parent() == null:
+				e[0].free()
+		return
 	var body := RigidBody3D.new()
 	body.mass = maxf(0.05 if exact else 0.4, kilos)
 	body.set_meta("of", of)
 	body.set_meta("large", box.size[box.size.max_axis_index()] >= LARGE)
 	body.collision_layer = PIECES
 	body.collision_mask = 1 | PIECES
-	body.continuous_cd = true
+	body.continuous_cd = body.get_meta("large")
 	body.angular_damp = 0.6
 	body.physics_material_override = Ground.physics(of)
 	var stand := Transform3D(from.basis.orthonormalized(), box.get_center())
