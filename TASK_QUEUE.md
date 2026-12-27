@@ -22,7 +22,7 @@ Step 4 of the bigger world is half built as well, but large: stage 4.
 
 **Decision of the user, 28 December 2026, for stage 3:** any two things in the game meet as they would in the real world, by their exact solid shape. Whatever is not made in Blender is modelled there first and
 gets its solid shape from that model afterwards, so that a new design never leaves an old shape behind. So no work goes into shapes of things that code still draws, except where one falls through or gets stuck.
-Order: Blender batches 2 to 8 (`BLENDER_LIST.md`), the exact shape with each, then the 125 mismatches that are left, then everything against everything.
+Order: first the exact shapes of everything that already comes from Blender (user, 28 December 2026: now), then Blender batches 2 to 8 (`BLENDER_LIST.md`), the exact shape with each, then the 125 mismatches that are left, then everything against everything.
 
 **Stage 3. Assets and collisions:** 1 the 125 small mismatches. 2 what code still makes solid as plain boxes. 3 every door, gate and lid. 4 people by body part, vehicles by panel. 5 Blender batches 1 (rest) to 8, breaking by material with each. 6 everything against everything (table at the end).
 
