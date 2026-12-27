@@ -128,7 +128,7 @@ def icon(im, x, y, r, what, family):
     im.paste(t, (int(x - t.width / 2), int(y - t.height / 2)), t)
 
 # --- The land ----------------------------------------------------------------
-def draw(view, scale, near=False):
+def draw(view, scale, near=False, land_only=False):
     """The part `view` (x0, z0, x1, z1) with `scale` dots for a metre. Drawn twice as large and made smaller, which gives soft edges."""
     rng = random.Random(5)
     k = scale * 2
@@ -329,6 +329,9 @@ def draw(view, scale, near=False):
             tx, tz = f["terminal"]
             d.rectangle(pt((tx - 130, tz + 20)) + pt((tx + 130, tz + 85)), fill=C("b9babb"))
             d.rectangle(pt((tx - 100, tz - 20)) + pt((tx + 100, tz + 18)), fill=C("7f93a6"))
+
+    if land_only:  # The game draws roads, houses and names itself.
+        return im.resize((int((view[2] - view[0]) * scale), int((view[3] - view[1]) * scale)), Image.LANCZOS)
 
     # Roads: first all the edges, then all the fillings, the great ones on top.
     paint = {"track": ("b08e5e", None), "alley": ("c4a678", "f4e3c0"), "street": ("b3a68f", "fdf8ea"), "avenue": ("a08a62", "fbe3a0"), "highway": ("a9763a", "f7c667"), "motorway": ("9c5a2c", "f0a04b")}
@@ -565,6 +568,33 @@ def main_map():
     out.save(os.path.join(DOCS, "bigger_world_map.png"), optimize=True)
     print("map", out.size)
 
+def for_game():
+    """What scripts/ui/map_art.gd needs: the painted land, once for all and once finer where one can walk now, and the signs."""
+    home = os.path.normpath(os.path.join(HERE, "..", "..", "godot_project"))
+    out = os.path.join(home, "assets", "ready", "map")
+    os.makedirs(out, exist_ok=True)
+    near_view = [-480, -760, 480, 440]
+    draw(L["frame"], 0.4, land_only=True).save(os.path.join(out, "land.webp"), quality=86)
+    draw(near_view, 2.0, near=True, land_only=True).save(os.path.join(out, "land_near.webp"), quality=86)
+    signs = {u: USES[u] for u in USES}
+    for m in L["landmarks"]:
+        signs.setdefault(m["icon"], (SIGHTS[m["icon"]], m["icon"]))
+    signs["train"], signs["plane"] = ("city", "Station"), ("city", "Airport")
+    size, cols = 72, 8
+    sheet = Image.new("RGBA", (size * cols, size * math.ceil(len(signs) / cols)), (0, 0, 0, 0))
+    places = {}
+    for i, (what, (family, text)) in enumerate(signs.items()):
+        icon(sheet, (i % cols + 0.5) * size, (i // cols + 0.5) * size, 27, what, family)
+        places[what] = [i % cols, i // cols, "%02x%02x%02x" % FAMILY[family], text]
+    sheet.save(os.path.join(out, "signs.webp"), lossless=True)
+    flat = lambda line: [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in line]
+    data = {"about": "Made by tools/world/draw_map.py for scripts/ui/map_art.gd.", "land": L["frame"], "near": near_view, "sign_size": size, "signs": places,
+        "shores": [flat(coast(L))] + [flat(smooth(i["outline"], True)) for i in L["islands"]],
+        "rails": [flat(smooth(r_["points"], False, 7.0)) for r_ in L["rails"] if not r_.get("present")], "ferries": [flat(smooth(f["points"], False, 26.0)) for f in L["ferries"]]}
+    with open(os.path.join(home, "data", "world", "map.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
+    print("for the game", len(signs), "signs")
+
 def near_map():
     view, scale = (-520, -820, 780, 80), 1.6
     im = draw(view, scale, True)
@@ -601,7 +631,9 @@ def near_map():
     print("near", im.size)
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["main", "near"]
+    which = sys.argv[1:] or ["main", "near", "game"]
+    if "game" in which:
+        for_game()
     if "near" in which:
         near_map()
     if "main" in which:  # It shows a piece of the other one.

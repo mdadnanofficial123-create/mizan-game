@@ -353,7 +353,12 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 			for o: Dictionary in on_lane.get([c["b"], c["next"]], []):
 				stop = stop or o["s"] - o["half"] < c["half"] * 2.0 + 2.5
 			for o: Dictionary in turning:
-				stop = stop or (not is_same(o, c) and o["next"] == c["next"] and o["a"] != c["a"])
+				stop = stop or (not is_same(o, c) and o["a"] != c["a"] and (j["lit"] or o["next"] == c["next"]))  # Who comes from another road leaves the junction first.
+			for m: Vector2i in j["ways"]:  # And who has crossed the line there, but does not turn yet.
+				if m != c["a"] and not stop:
+					var end := Roads.length(m, c["b"]) + 0.4
+					for o: Dictionary in on_lane.get([m, c["b"]], []):
+						stop = stop or (o["s"] + o["half"] >= end and (j["lit"] or o["next"] == c["next"]))
 		if stop:
 			free = minf(free, length - front - 0.5)
 	return free

@@ -1,7 +1,7 @@
 extends Control
-## Round map that turns with the camera: roads, buildings, rooms, people, goals and the qibla.
+## Round map that turns with the camera: the same drawing as the big map, with shops, people, goals and the qibla. It shows more at speed.
 
-const Roads := preload("res://scripts/world/roads.gd")
+const Art := preload("res://scripts/ui/map_art.gd")
 const Style := preload("res://scripts/ui/style.gd")
 const R := 72.0
 
@@ -17,7 +17,7 @@ var way: Node2D  # The line of the guide.
 var guide: Node
 var flying := false
 var marks: Control
-var drawn_at := Vector2.INF
+var drawn := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -27,7 +27,7 @@ func _ready() -> void:
 	plate = Control.new()
 	plate.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.draw.connect(func() -> void: plate.draw_colored_polygon(disc, Color(0.42, 0.41, 0.39, 0.8)))
+	plate.draw.connect(func() -> void: plate.draw_colored_polygon(disc, Color("dcdcb4")))
 	add_child(plate)
 	ground = Node2D.new()
 	ground.draw.connect(_draw_ground)
@@ -45,11 +45,13 @@ func _process(delta: float) -> void:
 		var how: String = player.get_parent().rides.mode if player.get_parent().rides else ""
 		if (how in ["fly", "pilot", "chute"]) != flying:
 			flying = not flying
-			drawn_at = Vector2.INF
-		reach = lerpf(reach, 11.0 if player.indoors else (90.0 if flying else (30.0 if how in ["", "bike"] else 44.0)), minf(1.0, delta * 5.0))
+		var speed := absf(player.get_parent().rides.car.speed) if how == "drive" else 9.0
+		reach = lerpf(reach, 11.0 if player.indoors else (130.0 if flying else (34.0 if how in ["", "bike"] else 44.0 + 2.6 * speed)), minf(1.0, delta * 2.5))
 		var here := Vector2(player.global_position.x, player.global_position.z)
-		if here.distance_to(drawn_at) > 12.0:
-			drawn_at = here
+		var art := Art.of(world)
+		var state := "%s %d" % [art.ready, art.shapes]
+		if state != drawn:
+			drawn = state
 			ground.queue_redraw()
 		plate.position = size / 2.0
 		marks.position = size / 2.0
@@ -63,20 +65,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	draw_circle(size / 2.0, R + 3.0, Color(Style.INK, 0.75), true, -1.0, true)
 
-## Everything within reach of the map, in metres.
+## Drawn once, then only moved and turned.
 func _draw_ground() -> void:
-	if drawn_at == Vector2.INF:
-		return
-	for s: Dictionary in world.map_shapes:
-		var box := Rect2(s["at"] - s["size"] / 2.0, s["size"])
-		if box.grow(110.0 if flying else 64.0).has_point(drawn_at):
-			ground.draw_rect(box, s["color"])
-
-	if world.wide and drawn_at.y < Roads.OPEN.end.y + 110.0:  # The island has no shapes for the map yet, only its roads.
-		for e: Array in Roads.net().near(drawn_at, 130.0):
-			var road := Roads.net().way(e[0], e[1])
-			if maxi(e[0].y, e[1].y) >= Roads.Graph.ISLAND:
-				ground.draw_polyline(road.line, Color("6a6d71"), road.half * 2.0)
+	Art.of(world).draw_on(ground, true)
 
 func _draw_way() -> void:
 	if guide == null or not guide.on:
@@ -93,11 +84,13 @@ func _draw_marks() -> void:
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	var k := R / reach
 	var turn: float = player.yaw
+	_signs(here, turn, k)
 	for id: String in people:
 		var p: Vector3 = people[id].global_position
 		var at := (Vector2(p.x, p.z) - here).rotated(turn) * k
 		if at.length() < R - 3.0:
-			marks.draw_circle(at, 2.6, Style.CREAM, true, -1.0, true)
+			marks.draw_circle(at, 3.6, Style.INK, true, -1.0, true)
+			marks.draw_circle(at, 2.4, Style.CREAM, true, -1.0, true)
 	for id: String in world.landmarks:
 		_landmark(id, (world.landmarks[id] - here).rotated(turn) * k)
 	for id: String in goals.call():
@@ -114,7 +107,26 @@ func _draw_marks() -> void:
 	var face: float = guide.facing() if guide else player.model.global_rotation.y
 	var ahead := Vector2(sin(face), cos(face)).rotated(turn)
 	var side := ahead.orthogonal()
+	marks.draw_circle(Vector2.ZERO, 10.5, Color(Style.INK, 0.85), true, -1.0, true)
 	marks.draw_colored_polygon(PackedVector2Array([ahead * 9.0, -ahead * 6.0 + side * 6.0, -ahead * 3.0, -ahead * 6.0 - side * 6.0]), Color.WHITE)
+
+## Shops and services stay upright while the map turns. At speed only what one looks for from a car.
+func _signs(here: Vector2, turn: float, k: float) -> void:
+	var art := Art.of(world)
+	if not art.ready or not world.wide or player.indoors:
+		return
+	var fast := reach > 60.0
+	for one: Array in art.near(here, reach * 0.9):
+		if one[3] and (not fast or one[1] in Art.VITAL):
+			art.sign_at(marks, one[1], (one[0] - here).rotated(turn) * k, 6.5)
+	var known: Dictionary = GameState.city.get("known", {})
+	for id: String in known:
+		if world.venues.has(id):
+			var v: Dictionary = world.venues[id]
+			var at := Vector2(v["door"].x, v["door"].z) - here
+			var what: String = Art.SIGN_OF.get(v["kind"], "grocer")
+			if at.length() < reach * 0.9 and (not fast or what in Art.VITAL):
+				art.sign_at(marks, what, at.rotated(turn) * k, 6.5)
 
 func _landmark(id: String, at: Vector2) -> void:
 	if at.length() > R - 8.0:

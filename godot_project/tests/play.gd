@@ -4269,6 +4269,7 @@ func island() -> void:
 	var most := 0
 	for to: Vector3 in [Vector3(100, 0.1, -420), Vector3(20, 0.1, -560), Vector3(-200, 0.1, -470), Vector3(-330, 0.1, -330)]:
 		p.global_position = to
+		await wait(0.3)
 		t = Time.get_ticks_msec()
 		while not isle.ready_here() and Time.get_ticks_msec() - t < 30000:
 			await wait(0.2)
@@ -4291,8 +4292,8 @@ func island() -> void:
 	p.global_position = Vector3(96, 0.1, -205)
 	await wait(1.5)
 	check(g.city.trains.shut().size() >= 2, "traffic hears that the crossing is shut")
-	# Home again: nothing of the island may stay behind.
-	p.global_position = Vector3(1, 0.1, 6)
+	# South of home, more than 270 m away: nothing of the island may stay behind.
+	p.global_position = Vector3(1, 0.1, 62)
 	await wait(6.0)
 	var left: int = g.world.frails.slice(frails).filter(func(f_: Dictionary) -> bool: return not f_.is_empty()).size()
 	check(isle.here.is_empty() and left == 0 and g.world.parked_cars.size() == parked, "all of it is let go (%d tiles, %d things, %d cars)" % [isle.here.size(), left, g.world.parked_cars.size() - parked])
