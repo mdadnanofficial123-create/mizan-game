@@ -234,7 +234,9 @@ static func _wear(w: Node3D, road: Dictionary, line: Line, span: Vector2) -> voi
 	var wide: bool = road["kind"] in ["motorway", "highway"]  # Better kept, and without covers.
 	while s < road["end"] - 3.0:
 		if _in(s, span) and not (wide and k % 12 in [1, 9]):  # No covers there.
-			StreetKit.worn(w, up3(line.at(s)), up3(line.ahead(s)), float(road["half"].call(s)) - 0.35, k, rng)
+			var own := RandomNumberGenerator.new()  # The same in every stretch, whatever was left out before.
+			own.seed = hash([road["id"], "worn", k])
+			StreetKit.worn(w, up3(line.at(s)), up3(line.ahead(s)), float(road["half"].call(s)) - 0.35, k, own)
 		k += 1
 		s += rng.randf_range(6.0, 13.0) * (2.5 if wide else 1.0)
 	if road["walk"] > 2.2:
