@@ -191,6 +191,7 @@ func cars() -> void:
 	await create_timer(1.0).timeout
 	await watch("cars before", 1.5)
 	for k in 4:
+		car.hit_at = car.to_global(Vector3([0.6, -0.6, 0.8, -0.8][k], 0.6, [2.0, 2.0, -2.0, 0.0][k]))
 		car.take(14.0, Vector3([0.6, -0.6, 0.8, -0.8][k], 0.6, [2.0, 2.0, -2.0, 0.0][k]))
 		car.crashed.emit(14.0)
 		await watch("crash %d" % (k + 1), 1.0)

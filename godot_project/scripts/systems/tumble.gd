@@ -13,6 +13,9 @@ var game: Node3D
 var flying: Array[Dictionary] = []
 var moved := {}  # Drawings with something out of its place.
 var turn := 0
+var task := -1
+var ready_ := {}
+var leaving := false
 static var _single := {}  # Goods: one of them alone, [mesh, box]
 
 ## Where one of them is, seen in the world, and the box of one of them.
@@ -20,16 +23,17 @@ static func box_of(s: Dictionary) -> AABB:
 	return s["one"] if s.has("one") else Interiors.shelf_mesh(s["id"])[1]
 
 ## What the stalls sell is prepared beside the game, and the look of torn cloth is drawn once where nobody sees it.
+func _ready() -> void:
+	set_process(false)
+
 func start() -> void:
 	var ids := {}
 	for f: Dictionary in game.world.frails:
 		if not f.is_empty() and f["kind"] == "stall":
 			for id: Variant in f["apart"].get_bound_arguments()[1]:
 				ids[id] = true
-	WorkerThreadPool.add_task(func() -> void:
-		for id: String in ids:
-			var made := _make(id if Things.has(id) else "fruit")
-			_keep.call_deferred(id, made))
+	task = WorkerThreadPool.add_task(_prepare.bind(ids.keys()))
+	set_process(true)
 	var patch := MeshInstance3D.new()
 	patch.mesh = QuadMesh.new()
 	patch.mesh.size = Vector2.ONE * 0.01
@@ -38,8 +42,25 @@ func start() -> void:
 	game.player.add_child(patch)
 	get_tree().create_timer(4.0).timeout.connect(patch.queue_free)
 
-static func _keep(id: String, made: Array) -> void:
-	_single[id] = made
+func _prepare(ids: Array) -> void:
+	for id: String in ids:
+		if not leaving and not _single.has(id):
+			ready_[id] = _make(id if Things.has(id) else "fruit")
+
+func _process(_delta: float) -> void:
+	if WorkerThreadPool.is_task_completed(task):
+		_finish()
+
+func _finish() -> void:
+	WorkerThreadPool.wait_for_task_completion(task)  # Whoever starts one has to fetch it, or the game crashes when it is closed.
+	_single.merge(ready_)
+	task = -1
+	set_process(false)
+
+func _exit_tree() -> void:
+	leaving = true
+	if task >= 0:
+		_finish()
 
 static func _make(id: String) -> Array:
 	var sets := Things.groups(id)

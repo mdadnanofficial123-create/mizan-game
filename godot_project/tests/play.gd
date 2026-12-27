@@ -1334,6 +1334,14 @@ func stocks() -> void:
 		b.linear_velocity = Vector3(1.6, 0, 0)
 	await wait(2.0)
 	check(three.all(func(b: RigidBody3D) -> bool: return b.global_position.y < 0.3 and b.global_position.y > -0.05 and b.global_position.x - LAWN.x > 0.6), "they fall and roll on (%s)" % [three.map(func(b: RigidBody3D) -> float: return snappedf(b.global_position.x - LAWN.x, 0.1))])
+	# A tray bursts: its fruit tumbles without bodies, lies on the ground and can be taken like any other.
+	var tray: MultiMeshInstance3D = g.city.tumble.scatter("orange", Transform3D(Basis(), LAWN + Vector3(-9, 1.0, -4)), AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.1, 0.8)), 22, Color.WHITE, Vector3(1, 0, 0), 3.0, "")
+	await wait(4.0)
+	var low: Array = tray.get_meta("stock")["places"].map(func(q: Transform3D) -> float: return (tray.global_transform * q * g.city.tumble.box_of(tray.get_meta("stock")).get_center()).y - LAWN.y)
+	check(g.city.tumble.flying.is_empty() and low.all(func(y: float) -> bool: return y > 0.0 and y < 0.2), "spilled oranges lie on the ground (%.2f to %.2f m)" % [low.min(), low.max()])
+	var one: Array = st.wake(tray, 0)
+	check(one.size() == 1 and one[0].global_position.y < 0.3, "one of them can be taken where it lies")
+	tray.queue_free()
 	# Dents and breaks.
 	var tin: RigidBody3D = st.wake(lay.call("bean_tin", Vector3(2, 0.1, 0)), 0)[0]
 	var was := _corners(tin)
