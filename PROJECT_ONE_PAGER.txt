@@ -3,6 +3,12 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Batch 12, second part (27 December 2026): getting in and out of vehicles, breaking a window with the elbow and all climbs from Mixamo recordings (0.65 to 2.4 m
+  and thin fences, crouch on top, then up); locked vehicles always take the window and a new wiring game; doors that keep their shape and are solid; the camera
+  stays out of things; knee-high rail fences had an unseen 2.2 m wall, gone. Ragdoll rebuilt: its joint limits were the wrong way round, now 15 parts, every joint
+  within a person's range (measured by tests/ragdoll.gd), limbs do not pass through the body. Not right yet: the list "Edge cases" in TASK_QUEUE.md (truck window and
+  step out of it, bus). Decision of the user: everyday moves from Mixamo first, rare edge cases later. Next: other collisions, ladders, doors, bed, bench, crouch,
+  picking up, pushing, throwing, then fighting.
   Batch 12, first part (27 December 2026): recorded standing, jumping, landing, rolling, stepping over, climbing and getting up; climbing measured on every
   kind of thing in 12 places of the city; bodies fall loose (ragdoll) with weight, also when balance is lost; the walking stick is a thing of its own in the bag;
   free fall with air drag and a parachute one opens oneself, modelled in Blender. Rules of the user: assets from Blender in parts that can be used again, with

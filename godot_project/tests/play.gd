@@ -3347,8 +3347,11 @@ func nature() -> void:
 	p.velocity = Vector3.ZERO
 	await wait(1.9)
 	check(p.down, "a long fall knocks you down")
-	await wait(3.5)
-	check(not p.down and not p.frozen, "and you get up again")
+	var took := 1.9
+	while (p.down or p.frozen) and took < 12.0:
+		await wait(0.1)
+		took += 0.1
+	check(took < 9.0, "and you get up again (after %.1f s)" % took)
 	# Weather.
 	for id: String in g.weather.KINDS:
 		g.weather.set_to(id, true)

@@ -186,7 +186,29 @@ static func _fit(sk: Skeleton3D, path: String, id: String, data: Dictionary, mad
 	var a: Animation = Moves._clip(sk, path, frames(sk, data, seconds), loop)
 	if not loop and made and data.get("ends", "") != "own":
 		_lead(a, made, float(data.get("lead", 0.2)))
+	if not loop:
+		_calm_ends(a)
 	return a
+
+## Toes and hands are small in a recording, and turn wildly for a frame or two. A real one turns no faster than its muscles can.
+static func _calm_ends(a: Animation) -> void:
+	for t in a.get_track_count():
+		var bone := a.track_get_path(t).get_concatenated_subnames()
+		if a.track_get_type(t) != Animation.TYPE_ROTATION_3D or not (bone.begins_with("toes") or bone.begins_with("hand") or bone.begins_with("forearm")):
+			continue
+		for pass_ in 24:
+			var worst := 0.0
+			for n in range(1, a.track_get_key_count(t)):
+				var p: Quaternion = a.track_get_key_value(t, n - 1)
+				var q: Quaternion = a.track_get_key_value(t, n)
+				var turn := p.angle_to(q)
+				worst = maxf(worst, turn)
+				if turn > 0.6:  # Both give way by half of what is too much.
+					var k := (turn - 0.6) / turn * 0.5
+					a.track_set_key_value(t, n - 1, p.slerp(q, k))
+					a.track_set_key_value(t, n, q.slerp(p, k))
+			if worst <= 0.65:
+				break
 
 ## A single action begins and ends in the pose of the clip it stands in for, because the next clip goes on from there.
 static func _lead(a: Animation, made: Animation, share: float) -> void:

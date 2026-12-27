@@ -1,7 +1,7 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 27 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
+**State:** 34 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
 The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
@@ -131,7 +131,18 @@ old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
 | Bandai Namco, LAFAN1, SFU | not for commercial use | no |
 | LAAS parkour | no licence stated | no |
 
-Searched on 27 December 2026 without a free result a game may use: getting into and out of a car, free fall and parachute (only a paid pack), a vault over a wall.
+Searched on 27 December 2026 without a free result a game may use: free fall and parachute (only a paid pack).
+
+## Mixamo
+
+Free to use in games; the raw files stay out of git and are downloaded one by one with the normal button (Adobe forbids scraping). FBX, without skin,
+30 frames, into `third_party/motion/mixamo/`. `from_fbx.py` turns them into `.glb` in Blender. `"along": true` in a recipe takes the way along.
+There so far: climb_box, climb_fence, climb_hang, crouch_to_stand, stand_to_crouch, crouch_walk, elbow_back, enter_car, exit_car, ladder_up, pull_from_seat,
+pulled_from_seat, vault_box, vault_one_hand, vault_two_hands, wall_sprint_climb.
+Found and wanted: Open Door Outwards, Opening Door Inwards, Opening and Closing Cabinet Door, Lying Down, Sleeping Idle, Stand To Sit, Sit To Stand, Picking Up Object,
+Lifting Object, Putting Down, Push Start/Push/Push Stop, Pull Heavy Object (start, stop), Throw, Throw Object, Shoulder Throw (both), Getting Thrown, Grab And Slam,
+Hell Slammer (both), Texting While Standing, Talking On A Cell Phone, Punching, Hook, Uppercut, Cross Punch, MMA kicks, Head Hit, Hit To Body, Injured Run.
+Not there: a choke hold of an ordinary kind (only a one-handed lift), reading a book standing up, climbing up into a truck.
 
 ## Moves still made by hand, and the recording that can replace them
 

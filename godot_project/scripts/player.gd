@@ -524,10 +524,10 @@ func mantle(flying := false) -> bool:
 		_get_over("vault", face_, ahead, beyond["at"], 0.28, pace_now)
 	elif rise < 0.36 and room and anim.has_animation("step_up"):
 		_step_up(face_, ahead)
+	elif not Recorded.travel(model, "wall_up").is_empty():
+		_wall_up(face_, ahead, beyond.get("at", Vector3.INF) if not room or thick < 0.5 else Vector3.INF)
 	elif rise < 0.84 and room:
 		_climb_on(face_, ahead, base, 0.0)
-	elif room and beyond.is_empty() and not flying and edge - base.y > 1.62 and not Recorded.travel(model, "wall_up").is_empty():
-		_wall_up(face_, ahead)
 	else:
 		_pull_up(face_, ahead, rise, room and beyond.is_empty())
 	return true
@@ -597,7 +597,8 @@ func _vault(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, pace_now: 
 	climbing = t
 	t.tween_method(func(s: float) -> void:
 		var x := Recorded.on_way(way, s / long).x - mark
-		var at := middle + ahead * (x * near / need if x < 0.0 else x * room / past)
+		var at := middle + ahead * (x * near / need if x < 0.0 else x * room / past
+				- 0.16 * leg * smoothstep(0.08, 0.17, s) * (1.0 - smoothstep(0.24, 0.42, s)))  # The knee rises before the thing, not in it.
 		at.y = from.y + up * smoothstep(float(v["from"]) + 0.08, v["touch"], s)
 		at.y = lerpf(at.y, to.y, smoothstep(v["leave"], v["land"], s))
 		alive.grip = 1.0 if s > float(v["touch"]) - 0.06 and s < float(v["leave"]) else 0.0
@@ -608,51 +609,81 @@ func _vault(clip: String, edge: Vector3, ahead: Vector3, to: Vector3, pace_now: 
 		was_on_floor = true
 		stepped.emit())
 
-## The recorded run at a wall higher than the head: a foot on the wall, both hands on the edge, pulled up into a crouch on top.
-const WALL := {"from": 0.30, "off": 0.40, "touch": 0.72, "leave": 1.36, "edge": 3.72, "top": 2.78}
+## The recorded climb of a wall: a foot on it, both hands on the edge, pressed up, and a crouch on top. The wall in the recording was
+## 2.45 m high. With a lower one, or out of a jump, it is taken up where the body is as far below the edge as it is here.
+## `over`: where to come down behind it, when it is only a fence.
+const WALL := {"from": 0.30, "last": 1.0, "edge": 3.72, "top": 2.78}
 
-func _wall_up(edge: Vector3, ahead: Vector3) -> void:
+func _wall_up(edge: Vector3, ahead: Vector3, over := Vector3.INF) -> void:
 	var long: float = anim.get_animation("wall_up").length
 	var way := Recorded.travel(model, "wall_up")
 	var leg := Recorded.leg_of(model.get_meta("skeleton"))
 	var from := global_position
+	var up: float = edge.y - way[-1].y
+	var begin: float = WALL["from"]
+	while begin < float(WALL["last"]) and Recorded.on_way(way, begin / long).y + up < from.y:
+		begin += 0.02
+	var first := Recorded.on_way(way, begin / long)
 	var mark: float = WALL["edge"] * leg
-	var need := mark - Recorded.on_way(way, float(WALL["from"]) / long).x
-	var near := (edge - from).dot(ahead)
-	var up: float = edge.y - from.y - way[-1].y
-	var low := Recorded.on_way(way, float(WALL["from"]) / long).y
+	var off := maxf(begin, 0.40)
+	var touch := off + 0.30
+	var near := (edge - from).slide(Vector3.UP).dot(ahead)
 	anim.speed_scale = 1.0
-	alive.flow(0.16)
+	alive.flow(0.2)
 	anim.play("wall_up", 0.0)
-	anim.seek(WALL["from"], true)
+	anim.seek(begin, true)
 	_grip(edge, ahead)
+	var ends := long if over == Vector3.INF else 1.42
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	climbing = t
 	t.tween_method(func(s: float) -> void:
 		var w := Recorded.on_way(way, s / long)
-		var held := smoothstep(WALL["off"], WALL["touch"], s)
+		var held := smoothstep(off, touch, s)
 		# Where it was recorded against the wall. Until the hands hold, the way there is as long as it really was.
 		var x := w.x - mark
-		var short := (x + need) * near / need - near
+		var short := (x + mark - first.x) * near / (mark - first.x) - near
 		# Both feet well onto it while they are in the air.
-		var at := edge + ahead * (lerpf(short, x, held) + 0.18 * leg * smoothstep(1.16, 1.5, s))
-		at.y = from.y + w.y - low * (1.0 - held) + up * held
-		alive.grip = 1.0 if s > float(WALL["touch"]) - 0.08 and s < float(WALL["leave"]) else 0.0
+		var at := edge + ahead * (lerpf(short, x, held) + 0.18 * leg * smoothstep(1.16, 1.5, s)
+				- 0.10 * leg * smoothstep(0.98, 1.1, s) * (1.0 - smoothstep(1.2, 1.34, s)))  # The knees come over the edge, not through it.
+		at.y = lerpf(from.y + w.y - first.y, w.y + up, held)
+		alive.grip = 1.0 if s > touch - 0.10 and s < 1.36 else 0.0
 		if winded and s > 0.9:  # Out of breath: the arms give way, and one falls.
 			lose_hold()
 			tipped.emit(-ahead)
 			return
-		global_position = at, float(WALL["from"]), long, long - float(WALL["from"]))
+		global_position = at, begin, ends, ends - begin)
+	if over != Vector3.INF:
+		t.tween_callback(func() -> void:  # A foot on top, and down on the other side.
+			alive.flow(0.3)
+			global_position.y = maxf(global_position.y, edge.y - 0.1)
+			_off(ahead * 2.4 + Vector3(0, 0.4, 0))
+			_play("jump"))
+		return
 	t.tween_callback(func() -> void:
 		# The feet are a little ahead of where the body was led along: from here on it stands over them.
 		var before: Transform3D = alive.sk.global_transform
-		alive.flow(0.4)
+		alive.flow(0.25 if anim.has_animation("crouch_up") else 0.4)
 		global_position += ahead * 0.27 * leg
 		alive.rebase(before)
 		reset_physics_interpolation()
-		_off(Vector3.ZERO)
-		was_on_floor = true
-		_play("idle"))
+		if anim.has_animation("crouch_up"):
+			anim.play("crouch_up", 0.0)
+			var rise := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+			climbing = rise
+			rise.tween_method(func(k: float) -> void:
+				if k > 0.45 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+					climbing.kill()  # Whoever wants to go on does not wait until everything is straight.
+					alive.flow(0.22)
+					_off(Vector3.ZERO), 0.0, 1.0, anim.get_animation("crouch_up").length)
+			rise.tween_callback(_stand_there)
+			return
+		_stand_there())
+
+func _stand_there() -> void:
+	alive.flow(0.25)
+	_off(Vector3.ZERO)
+	was_on_floor = true
+	_play("idle")
 
 ## Whether somebody can come down there: nothing in the way, and ground at about the same height.
 func _lands(middle: Vector3, by: Vector3, ground: float) -> bool:

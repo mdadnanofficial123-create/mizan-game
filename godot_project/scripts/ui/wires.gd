@@ -143,7 +143,7 @@ func _draw() -> void:
 	if ends.is_empty():
 		return
 	var jog := Vector2(sin(time * 71.0), cos(time * 57.0)) * shake * 3.0
-	var o := Vector2((size.x - SIZE.x) / 2.0, size.y - SIZE.y - 70.0) + jog
+	var o := Vector2((size.x - SIZE.x) / 2.0, size.y - SIZE.y - 100.0) + jog
 	# The open cover below the wheel: a rim, the dark hollow, two screws.
 	var rim := StyleBoxFlat.new()
 	rim.bg_color = Color("33363c")

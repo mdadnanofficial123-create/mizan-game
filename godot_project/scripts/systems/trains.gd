@@ -33,7 +33,7 @@ func start() -> void:
 			body.sync_to_physics = false
 			var cs := CollisionShape3D.new()
 			cs.shape = BoxShape3D.new()
-			(cs.shape as BoxShape3D).size = Vector3(2.66, 2.8, 11.2)
+			(cs.shape as BoxShape3D).size = Vector3(2.66, 2.8, 12.8 if k != 1 else 11.2)
 			cs.position.y = 1.7
 			body.add_child(cs)
 			c.add_child(body)

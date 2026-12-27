@@ -37,11 +37,11 @@ func start() -> void:
 		game.world.add_child(n)
 		var body := AnimatableBody3D.new()
 		body.sync_to_physics = false
-		for part: Vector3 in ([Vector3(3.2, 3.6, 22), Vector3(23, 0.5, 4)] if n == jet else [Vector3(1.3, 1.8, 6), Vector3(10, 0.3, 1.4)]):
+		# As it is seen: a round body, wings, engines and wheels.
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			var cs := CollisionShape3D.new()
-			cs.shape = BoxShape3D.new()
-			(cs.shape as BoxShape3D).size = part
-			cs.position.y = 2.3 if n == jet else (1.2 if part.x < 3.0 else 2.2)
+			cs.shape = mi.mesh.create_trimesh_shape()
+			cs.transform = mi.transform if mi.get_parent() == n else (mi.get_parent() as Node3D).transform * mi.transform
 			body.add_child(cs)
 		n.add_child(body)
 		var a := AudioStreamPlayer3D.new()

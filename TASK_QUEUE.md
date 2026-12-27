@@ -78,10 +78,14 @@ The user's words: the animations "are not even proper like the person is doing s
     **Edge cases for a later visit** (user, 27 December: "keep the edge cases (like trucks or buses) and rare edge cases for later and speed up other animations. Keep all exhaustive
     set of edge cases noted for later visit. We should not waste our time in perfecting animations where it is very difficult or is failing after multiple attempts"):
     - Bus: the driver still appears in the seat. Needs a front door of its own on the kerb side (the painted one overlaps the wheel arch), folding leaves, a step, the way across, sitting down.
-    - Truck: the window is broken with a raised fist led by code, no recording of its own. Mixamo has no climb into a truck; the recorded entry is led over the step (`climb_in.gd`).
+    - Truck, getting out: the person "teleported a bit after exiting" (user). Moment: the end of `_step_out` in `rides.gd`, where `release(spot)` lets the body go from the recording
+      ("car_out", 4.3 s) into standing. To do: measure hips and feet in the 10 pictures before and after, then lead the last 0.3 s over.
+    - Truck: the window is broken with a raised fist led by code, no recording of its own. Moment: `_smash` in `theft.gd`, the 0.2 s before the blow; the body does not go with the arm. Mixamo has no climb into a truck; the recorded entry is led over the step (`climb_in.gd`).
     - Vehicle doors: getting in from the right-hand door, next to a wall, on a slope, and children still use the older made movement. A tuktuk with something beside it: no steps, one just sits.
     - The ambulance does not exist as a vehicle yet; when it comes it is a van with a high seat.
     - Van's sliding door, sport's ragged roof edge over the open door, bonnets and boots by hand.
+    - Climbing walls of 2 m and more: the right foot goes up to 12 cm into the wall for 0.15 s as it steps on it (`wall_up` 0.46 to 0.6 s), a knee 4 cm at
+      the edge (1.1 to 1.2 s). Vault over 1.1 m: the left knee goes into the front for 0.1 s (`vault_two` 0.15 to 0.25 s), feet touch what lies behind it.
     - Head goes under low roofs by the recording alone; very tall people not tried.
 12. **Every asset checked for realism and collisions** (user, 27 December: "I don't see the accuracy part and collision check for all assets and perfect realism task"). NEXT after batch 12:
     a test goes through every building, prop, plant, vehicle, person, animal and weapon and compares the collision shape with the picture (gaps, invisible walls,
@@ -132,7 +136,9 @@ Not built yet: snapping saplings; benches, bins and stalls that break; sliding d
 8. Grass and plants under wheels and feet (physics, point 4)
 9. Realistic road cracks
 10. Crashes between vehicles, sliding and rolling over; loose parts and doors in Blender (physics, point 5)
-11. Ragdoll
+11. Ragdoll (rebuilt 27 December 2026 after the user: "our ragdoll is poorly implemented and the body looks messed up, there should be defined anatomy like
+    knees can't be bend in opposite direction or head can' be turned fully, same with hand, right now the body looks like a toy"). Joints were limited the wrong
+    way round. Now every joint has a person's range. Still open: fingers, holding on to things while falling, bodies carried or dragged.
 12. Diagonal running and the other recorded movements (movement, all points)
 13. Real police with own vehicles, officers and uniforms, chases and arrests
 14. The rest of what is described below: animals, cargo ship and other big structures, doors, other physics
