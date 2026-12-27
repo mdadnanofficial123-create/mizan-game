@@ -248,7 +248,9 @@ Speed (1920 x 1080, alone on the laptop, `tests/island_speed.gd`):
 
 Graphics memory rises from 4.1 to 4.8 GB on the way in.
 
-Not there yet: people on the pavements of Crescent Heights (step 4), rooms behind its shop doors (step 4). A frame of up to 47 ms while driving in can be felt as a small jerk.
+Not there yet: people on the pavements of Crescent Heights (step 4), rooms behind its shop doors (step 4). Stutter near the northern edge of the city was found in the last test and removed
+(27 December): old pieces are deleted on the second thread, few pieces come into the world in each frame, the graphics card gets its work in portions, one tile is built during loading, and the limits for solid
+bodies and graphics resources are higher. The table above was measured before that.
 Not measured: how the speed at home compares with the version before. The rooms at x = -430 must move before Old Medina opens; they are not in the way of Crescent Heights.
 
 ### Step 3: built and tested, 27 December 2026: the new maps

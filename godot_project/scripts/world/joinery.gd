@@ -150,7 +150,7 @@ static func weld(root: Node3D) -> Array:
 		tint.a8 = 12 * (int(mi.get_meta("skin")) if mi.has_meta("skin") else Kit.skin_for(tint, m.roughness, m.normal_enabled, Kit.bounds(mi.mesh).size))
 		var use: Material = m if glows else Kit.painted(m.roughness)
 		var pile: Dictionary = piles.get_or_add(use, {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "glows": glows})
-		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else mi.mesh.surface_get_arrays(0)
+		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else Kit.arrays(mi.mesh, 0)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var normals: PackedVector3Array = Transform3D(t.basis.inverse().transposed(), Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
 		if a[Mesh.ARRAY_INDEX] == null:

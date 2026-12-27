@@ -100,6 +100,7 @@ func _ready() -> void:
 	player.world = world
 	if world.island:
 		world.island.game = self
+		world.island.warm()
 	player.splashed.connect(func() -> void: sound.play("splash"))
 	player.fell.connect(_fell)
 	player.stepped.connect(func() -> void: sound.step(0.45 if player.crouched else clampf(Vector2(player.velocity.x, player.velocity.z).length() / 3.4, 0.6, 1.6), player.model.get_meta("look").get("barefoot", false)))

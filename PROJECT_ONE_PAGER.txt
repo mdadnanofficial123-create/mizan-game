@@ -50,8 +50,7 @@ Phases 8 and later are explained and approved before they start. Every finished 
 BIGGER WORLD (map approved, steps in BIGGER_WORLD_PLAN.md)
 [x] 1. Roads as curves  [x] 2. Tiles that load  [x] 3. New map  [ ] 4-10. Districts, countryside, desert, coast, lines
 One can walk, drive or take bus line 7 out of the city into Crescent Heights. Its houses cannot be entered yet and it has no shops or people of its own:
-that is step 4, which needs the user's approval. The big map and the minimap show the whole island; what is not open yet is pale. Driving in can cause
-one long frame (47 ms).
+that is step 4, which needs the user's approval. The big map and the minimap show the whole island; what is not open yet is pale.
 
 PHASE 6A STEPS
 [x] 1. Stealing cars, umbrellas, food and other things
@@ -228,6 +227,8 @@ WHAT WORKS TODAY
   Gusts of wind push loose things, wreckage and walkers; walls give shelter.
 - 27 December, the user's decision, to save tokens: sessions no longer work side by side. One task at a time, first the bigger world, with a new big
   map and minimap in its design. Paused, unfinished on their branches: street pieces on curved roads, last plants, knee fix of the recorded motion. State of all pieces: PHYSICS_PLAN.md.
+- 27 December, after playing: recorded motion does not work well (diagonal walking worst), ragdoll and crashes between vehicles are missing, physics not
+  realistic enough, plants should break, big structures such as the cargo ship still need Blender models. Next instructions for each task: TASK_QUEUE.md.
 - Fixed 27 December (bot-tested, not played), reported by the user: after buying a train ticket and choosing to stand and watch, nothing in the city
   could be used until the train came. The ticket now stays in your pocket, good at any station until used, and can be given back. Rain no longer
   throws the car about: wet asphalt holds better, the nose runs wide first, and a slide has an end. A crash now dents, pushes and smokes the other

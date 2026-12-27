@@ -38,6 +38,8 @@ var probe := BoxShape3D.new()
 
 func start() -> void:
 	for i in game.world.frails.size():
+		if game.world.frails[i].is_empty():  # Went with a tile of the island.
+			continue
 		var body: StaticBody3D = game.world.frails[i]["body"]
 		body.collision_layer |= FRAIL
 		body.set_meta("frail_id", i)
@@ -72,7 +74,7 @@ func _flies(b: RigidBody3D, of: String, delta: float) -> void:
 		return
 	var i := int(hit["collider"].get_meta("frail_id"))
 	var f: Dictionary = game.world.frails[i]
-	if f["kind"] != "pane" or hurt.get(i, {}).get("broken", false):
+	if f.is_empty() or f["kind"] != "pane" or hurt.get(i, {}).get("broken", false):
 		return
 	var power := 0.5 * b.mass * v.length_squared() * float(Ground.material(of)["hard"])
 	var state: Dictionary = hurt.get_or_add(i, {"broken": false, "taken": 0.0, "at": time, "pieces": [], "stand": null})
@@ -109,6 +111,8 @@ func _ahead(c: CharacterBody3D, delta: float) -> void:
 ## A vehicle meets thing number `i`. True when it breaks.
 func knock(i: int, c: CharacterBody3D) -> bool:
 	var f: Dictionary = game.world.frails[i]
+	if f.is_empty():  # Its tile is just going.
+		return false
 	var kind: Dictionary = KINDS[f["kind"]]
 	if hurt.get(i, {}).get("broken", false):
 		return false

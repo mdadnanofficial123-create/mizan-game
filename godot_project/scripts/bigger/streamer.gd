@@ -2,12 +2,15 @@ extends Node3D
 ## Keeps the tiles round a point in the world and lets go of the others. A tile is built on a second thread, then handed over
 ## piece by piece, a few pieces in each frame, so that no frame waits for it.
 
+const Kit := preload("res://scripts/world/kit.gd")
 const Ribbons := preload("res://scripts/bigger/ribbons.gd")
 const Tile := preload("res://scripts/bigger/tile.gd")
 const Far := preload("res://scripts/bigger/far.gd")
 const NEAR := 190.0  # A tile closer than this is wanted.
 const LET_GO := 270.0  # And one farther than this may go. The gap stops tiles that come and go at a border.
 const BUDGET := 2000  # Microseconds for each frame.
+const FEW := 8  # Pieces for each frame: physics and the picture have work with each of them later in the frame.
+const SOON := 60.0  # Nearer than this there is no time for that.
 const RUSH := 12000  # The same when somebody stands where nothing is yet.
 
 var ribbons: Ribbons
@@ -65,6 +68,17 @@ func setup() -> void:
 		far[k] = mi
 	start_ms["far city"] = Time.get_ticks_msec() - t
 
+## Builds one tile and throws it away while the loading picture is up, so that the first real one has nothing left to read from disk.
+func warm() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for k: Vector2i in plots:
+		if _mine(k) and ribbons.runs.has(k) and ribbons.spots.has(k) and Vector2(k).length() < 4.0:
+			var tile := Tile.new()
+			tile.make(ribbons, k, plots[k], kinds)
+			tile.free()
+			return
+
 func gap(k: Vector2i, p: Vector3) -> float:
 	var box := Rect2(Vector2(k) * ribbons.tile, Vector2.ONE * ribbons.tile)
 	var q := Vector2(p.x, p.z)
@@ -94,6 +108,7 @@ func _next() -> Vector2i:
 	return best
 
 func _process(_delta: float) -> void:
+	Kit.rush = hurry
 	var stop := Time.get_ticks_usec() + (RUSH if hurry else BUDGET)
 	if work >= 0 and WorkerThreadPool.is_task_completed(work):
 		WorkerThreadPool.wait_for_task_completion(work)
@@ -107,7 +122,9 @@ func _process(_delta: float) -> void:
 		coming_root.visible = false
 		add_child(coming_root)
 	if coming:
-		while coming.get_child_count() > 0 and Time.get_ticks_usec() < stop:
+		var few := FEW if gap(coming_key, at) > SOON else 60
+		while coming.get_child_count() > 0 and (few > 0 or hurry) and Time.get_ticks_usec() < stop:
+			few -= 1
 			var c := coming.get_child(coming.get_child_count() - 1)
 			coming.remove_child(c)
 			coming_root.add_child(c)
@@ -136,7 +153,9 @@ func _process(_delta: float) -> void:
 			here.erase(k)
 			if far.has(k):
 				far[k].visible = true
-	while going.size() > 0 and Time.get_ticks_usec() < stop:
+	var gone := FEW if going.size() < 2 else 60 * going.size()  # Whoever moves fast must not leave a queue of old tiles behind.
+	while going.size() > 0 and gone > 0 and Time.get_ticks_usec() < stop:
+		gone -= 1
 		var g := going[-1]
 		if g.get_child_count() > 0:
 			g.get_child(g.get_child_count() - 1).free()

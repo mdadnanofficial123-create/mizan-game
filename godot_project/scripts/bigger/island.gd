@@ -3,7 +3,6 @@ extends "res://scripts/bigger/streamer.gd"
 ## (things that break, parked cars, traffic lights, lamps after dark) and is taken out again when the tile goes. Nothing
 ## of a tile is remembered: broken lamps stand again when one comes back, as those of the city do after three minutes.
 
-const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Graph := preload("res://scripts/world/road_graph.gd")
 const FROM := -226.0  # The city is south of this.

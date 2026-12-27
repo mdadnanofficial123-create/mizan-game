@@ -170,6 +170,7 @@ static func draw(w: Node3D) -> void:
 					continue
 				node.visibility_range_begin = 0.0
 			w.add_child(node)
+			Kit.breathe()
 	w.street.clear()
 
 ## Letters on a board: `at` is the middle of the board, `out` how far in front of it they stand.

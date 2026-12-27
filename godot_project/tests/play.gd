@@ -1648,7 +1648,7 @@ func breaks() -> void:
 	bike.global_position = car.global_position + Vector3(0, 0, 8)
 	b.mend(other[0])
 	for i in all.size():  # One of everything, all over the city.
-		if i % 60 == 0:
+		if i % 60 == 0 and not all[i].is_empty():  # Empty: went with a tile of the island.
 			b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
 			b._break(i, all[i], b.hurt[i], Vector3.RIGHT, 10.0, b._stands(all[i]).origin)
 	await wait(1.2)
@@ -1660,7 +1660,7 @@ func breaks() -> void:
 	var near: Array = b.hurt.keys()
 	check(near.size() < gone.size() and near.all(func(k: int) -> bool: return b._stands(all[k]).origin.distance_to(g.player.global_position) <= b.FAR), "out of sight it is mended (%d of %d)" % [gone.size() - near.size(), gone.size()])
 	b.morning()
-	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f["node"].visible and f["body"].collision_layer & 1 == 1), "by morning everything stands again")
+	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f.is_empty() or (f["node"].visible and f["body"].collision_layer & 1 == 1)), "by morning everything stands again")
 	await wait(1.2)
 	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion()), "and the wreckage is gone")
 

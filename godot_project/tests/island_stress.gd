@@ -15,10 +15,12 @@ func _initialize() -> void:
 	var p: CharacterBody3D = g.player
 	var from := Time.get_ticks_msec()
 	var jumps := 0
+	var most := 0
 	while Time.get_ticks_msec() - from < 45000:
 		p.global_position = [Vector3(1, 0.1, 6), Vector3(-90, 0.1, -300), Vector3(90, 0.1, -520), Vector3(0, 0.1, -700), Vector3(120, 0.1, 150), Vector3(-150, 0.1, -600)][jumps % 6]
 		jumps += 1
 		await create_timer(randf_range(0.2, 2.2)).timeout
-	print("PASS  %d jumps, %d tiles built on %s" % [jumps, g.world.island.log_.size(), "one thread" if DisplayServer.get_name() == "headless" else "a second thread"])
+		most = maxi(most, g.world.island.going.size())
+	print("PASS  %d jumps, %d tiles built, at most %d waiting to go, on %s" % [jumps, g.world.island.log_.size(), most, "one thread" if DisplayServer.get_name() == "headless" else "a second thread"])
 	print("STRESS 0 failed")
 	quit()

@@ -152,6 +152,7 @@ func merge_since(first: int) -> void:
 			mesh = Kit.outline(pile["v"])
 		else:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			Kit.breathe()
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = pile["m"]
@@ -178,7 +179,10 @@ func merge_since(first: int) -> void:
 				add_child(c)
 				c.transform = place
 		mi.get_parent().remove_child(mi)
-		mi.queue_free()
+		if Kit.aside():  # Else the main thread would have to delete thousands in one frame.
+			mi.free()
+		else:
+			mi.queue_free()
 
 func _placed(n: Node3D) -> Transform3D:
 	var t := n.transform
@@ -226,7 +230,7 @@ func _gather(n: Node, piles: Dictionary, done: Array[MeshInstance3D], inside := 
 		var key := "%d|%s|%s|%s" % [m.get_instance_id() if m else 0, tile, big and wide, "in" if inside else str(tiny)]
 		var pile: Dictionary = piles.get_or_add(key, {"m": m, "big": big, "tiny": tiny, "inside": inside, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "frail": []})
 		var first: int = pile["v"].size()
-		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else mi.mesh.surface_get_arrays(s)
+		var a: Array = mi.mesh.get_meta("plain") if mi.mesh.has_meta("plain") else Kit.arrays(mi.mesh, s)
 		var v: PackedVector3Array = t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var turn := Transform3D(t.basis.inverse().transposed(), Vector3.ZERO)
 		var normals: PackedVector3Array = turn * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array)

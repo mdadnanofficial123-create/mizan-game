@@ -461,6 +461,37 @@ static func finish() -> void:
 			# again: the city is built anew after the main menu, and is joined together from them.
 			if not mesh.has_meta("cached"):
 				mesh.remove_meta("plain")
+			breathe()
+
+## True on the second thread, which builds tiles of the island during play.
+static func aside() -> bool:
+	return OS.get_thread_caller_id() != OS.get_main_thread_id()
+
+static var rush := false  # Somebody stands where nothing is yet.
+
+## What the second thread sends to the graphics card is worked off by the main one, so it goes in small portions.
+static func breathe() -> void:
+	if not rush and aside():
+		OS.delay_usec(1200)
+
+static var _read := {}
+
+## The corners of a mesh. Asking the graphics card makes the whole game wait, so models from files are asked once.
+static func arrays(mesh: Mesh, s: int) -> Array:
+	if mesh is PrimitiveMesh:
+		return (mesh as PrimitiveMesh).get_mesh_arrays()
+	if mesh.resource_path == "":
+		return mesh.surface_get_arrays(s)
+	var key := "%s|%d" % [mesh.resource_path, s]
+	lock.lock()
+	var it: Array = _read.get(key, [])
+	lock.unlock()
+	if it.is_empty():
+		it = mesh.surface_get_arrays(s)  # Not under the lock: it waits for the main thread, which may be waiting for the lock.
+		lock.lock()
+		_read[key] = it
+		lock.unlock()
+	return it
 
 ## For the bots, which have no screen (LEAN_MESHES=1): joined shapes are worked out in full but only their outline is kept. A city
 ## then needs a fraction of the memory. Tests that look at shapes, such as solid and signs, must run without it.
