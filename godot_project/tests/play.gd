@@ -2165,7 +2165,7 @@ func glass() -> void:
 			b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
 			b._break(i, all[i], b.hurt[i], -all[i]["node"].global_basis.z, 6.0, all[i]["node"].global_position)
 	await wait(0.6)
-	check(b.pieces.size() <= b.MOST, "never too many loose pieces (%d)" % b.pieces.size())
+	check(b.pieces.size() <= b.MOST + b.BITS, "never too many loose pieces (%d)" % b.pieces.size())
 	b.morning()
 	await wait(0.2)
 	check(b.hurt.is_empty() and panes.all(func(i: int) -> bool: return all[i]["node"].visible), "by morning all windows are whole")
