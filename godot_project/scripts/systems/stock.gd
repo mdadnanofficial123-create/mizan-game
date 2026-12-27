@@ -9,8 +9,7 @@ const Loose := preload("res://scripts/world/loose.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
 const NEAR := 14.0
-const MOST := 70  # Goods out of their places at one time.
-const BACK := 150.0  # Seconds until they are put back, when the player is far.
+const MOST := 160  # Goods out of their places at one time. What fell stays where it lies; only beyond this do some go that nobody sees.
 const BAG := 0.5  # Metres. What is longer does not go into a bag.
 const SOFT := {"steel": 0.55, "plastic": 0.35, "card": 0.9, "fruit": 0.35, "bread": 0.8, "meat": 0.3, "leather": 0.4}  # How deep a blow goes in.
 const BURSTS := {"eggs": 2.4, "watermelon": 5.0, "melon": 5.5, "pumpkin": 6.0, "tomato": 8.5, "figs": 8.0}  # Metres a second that it does not survive.
@@ -158,7 +157,6 @@ func _drop(b: RigidBody3D) -> void:
 	b.queue_free()
 
 func _tidy() -> void:
-	var here: Vector3 = game.player.global_position
 	var held: RigidBody3D = game.city.lift.held
 	for o: Array in out.duplicate():
 		if not o in out or is_instance_valid(o[2]) and o[2] == held:
@@ -167,13 +165,9 @@ func _tidy() -> void:
 			if is_instance_valid(o[2]):
 				_drop(o[2])
 			out.erase(o)
-		elif time - float(o[3]) > BACK and o[0].global_position.distance_to(here) > 45.0:
-			_put_back(o[0], o[1])
-			out = out.filter(func(q: Array) -> bool: return not (is_same(q[0], o[0]) and q[1] == o[1]))
-	var bodies := out.filter(func(o: Array) -> bool: return is_instance_valid(o[2]))
-	for o: Array in bodies.slice(0, maxi(0, bodies.size() - MOST)):  # Too many: the oldest go, their places stay empty.
-		if o[2] != held:
-			_drop(o[2])
+	var bodies := out.filter(func(o: Array) -> bool: return is_instance_valid(o[2]) and o[2] != held and not o[2].is_queued_for_deletion()).map(func(o: Array) -> RigidBody3D: return o[2])
+	for b: RigidBody3D in game.city.footing.spare(bodies, MOST):
+		_drop(b)
 
 func morning() -> void:
 	for o: Array in out.duplicate():

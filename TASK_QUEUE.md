@@ -374,6 +374,17 @@ Check the simulation's time and size on a small one first.
 
 ## Collisions: everything against everything (user, 27 December 2026)
 
+Rule: check the solid shape of each asset, one by one. What is still made by game code is modelled in Blender first, then its solid shape comes from the model.
+- [x] vehicles as hulls, three-wheeler window and mirrors
+- [x] umbrellas and walking sticks of people fall when they are hit and can be picked up (bot `belongings`)
+- [ ] wardrobe and fridge at home: model in Blender, doors on hinges, solid when open; room doors solid while they move
+- [x] built, to be judged by the user: what falls stays (`footing.gd`, bot `resting`), cloth and plants no longer jump with the wind. Left: torn cloth, clothes of people. The order was (user, 27 December 2026): loose things. Some sink through the floor and are gone. What fell properly has to stay there to be picked up;
+  vanishing before the fall is all right only where memory needs it: few things, and hardly to be seen. And the cloth of the stalls glitches too much: calm it, and look at every other cloth in the game as well
+- [ ] beside it: fog, light motion blur, grain and bloom ("add bloom effects too"), each with a switch of its own in the settings (user, 27 December 2026)
+- Offered, waits for a yes: shadows that are sharp at the foot and softer further away, with a switch, a speed test and a flicker test. Now the edges are blurred evenly (`shadow_blur` 1.8); `light_angular_distance` above 0 made edges breathe while walking
+- [ ] broken pieces of vehicles and of everything else: the shape of the piece, not a box
+- [ ] list of all assets still made by game code; model them, then their shapes; the 125 small mismatches; stall cloth roof
+
 "Collision check should be done for everything in each case along with edge cases." Each pair is a bot check, so that it stays right.
 
 Made clearer the same day: the solid shape of every asset follows its Blender model exactly, and player, people, vehicles and things meet each other with these

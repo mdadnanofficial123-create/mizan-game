@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "resting", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "resting", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -226,6 +226,7 @@ func _initialize() -> void:
 		"brawl": await brawl()
 		"lift": await lifts()
 		"stock": await stocks()
+		"resting": await resting()
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -1091,6 +1092,68 @@ func brawl() -> void:
 
 ## Picking up, carrying, setting down and throwing loose things.
 ## Goods: they stand in shops, on stalls and by the road, fall, roll, are dented, break, are eaten, thrown and put into the bag.
+## Goods from everywhere are knocked off their places. Each has to come to rest on what is solid below, and to stay there.
+func resting() -> void:
+	var g := await quiet()
+	var st: Node = g.city.stock
+	st.set_physics_process(false)  # Nothing is tidied away in between.
+	g.city.director.gap = 1e9
+	var all := get_nodes_in_group("stock")
+	seed(7)
+	all.shuffle()
+	var space: PhysicsDirectSpaceState3D = g.get_world_3d().direct_space_state
+	var sunk := {}
+	var gone := {}
+	var lost := {}
+	var tried := 0
+	var each := []
+	for n: Node3D in all:
+		for i in n.get_meta("stock")["places"].size():
+			each.append([n, i])
+	each.shuffle()
+	print("  %d rows, %d goods" % [all.size(), each.size()])
+	for wave in 8:
+		var list := []
+		for e: Array in each.slice(wave * 130, wave * 130 + 130):
+			var n: Node3D = e[0]
+			var i: int = e[1]
+			var s: Dictionary = n.get_meta("stock")
+			var at: Vector3 = (n.global_transform * (s["places"][i] as Transform3D)).origin
+			var way := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+			for b: RigidBody3D in st.wake(n, i):
+				b.linear_velocity = way * (randf_range(0.8, 3.0) if wave % 2 == 0 else 9.0) + Vector3(0, 0.4 if wave % 2 == 0 else -4.0, 0)
+				list.append([b, s["id"], at, s["shop"]])
+				tried += 1
+		await wait(4.0)
+		for l: Array in list:
+			var b: Variant = l[0]
+			var say := "%s in '%s' at %s" % [l[1], l[3], (l[2] as Vector3).snapped(Vector3.ONE * 0.1)]
+			if not is_instance_valid(b):
+				gone[l[1]] = gone.get(l[1], 0) + 1
+				continue
+			var here: Vector3 = b.global_position
+			if here.distance_to(b.start.origin) < 0.001 and here.y > 0.05 and not b.sleeping:
+				lost[say] = "back at its start"
+			var q := PhysicsRayQueryParameters3D.create(here, here + Vector3(0, -b.tall - 0.6, 0), 1, [b.get_rid()])
+			q.hit_from_inside = true
+			var hit := space.intersect_ray(q)
+			var up := PhysicsRayQueryParameters3D.create(l[2] + Vector3(0, 0.1, 0), l[2] + Vector3(0, -6, 0), 1, [b.get_rid()])
+			var floor_ := space.intersect_ray(up)
+			if hit.is_empty() and b.linear_velocity.length() > 1.5 or here.y < -0.4 and (floor_.is_empty() or floor_["position"].y > here.y + 0.3):
+				sunk[say] = "%s v %.1f, floor %s" % [here.snapped(Vector3.ONE * 0.1), b.linear_velocity.length(), floor_.get("position", "none")]
+		for l: Array in list:
+			if is_instance_valid(l[0]):
+				st._drop(l[0])
+		await wait(0.1)
+	print("  broken or gone: ", gone)
+	for k: String in lost:
+		print("  LOST ", k, " ", lost[k])
+	for k: String in sunk:
+		print("  SUNK ", k, " ", sunk[k])
+	print("  held above the ground by the guard: ", g.city.footing.saved)
+	check(sunk.is_empty(), "none of %d goods goes through the floor (%d)" % [tried, sunk.size()])
+	check(lost.is_empty(), "none jumps back (%d)" % lost.size())
+
 func stocks() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
@@ -2492,6 +2555,8 @@ func windy() -> void:
 		p.yaw = yaw
 		await wait(0.2)
 		var start: Vector3 = p.global_position
+		w.time = 0.0  # The same gusts both times.
+		g.nature.blown = 0.0
 		key(KEY_W, true)
 		await wait(3.0)
 		key(KEY_W, false)

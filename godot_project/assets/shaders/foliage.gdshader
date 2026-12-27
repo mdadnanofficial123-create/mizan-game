@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // Leaves and cloth that move with the wind. `wind` is direction in x and z, and strength in y.
 // Tree crowns bend more the higher they are. Cloth hangs still at `pin` and swings below it.
 global uniform vec3 wind;
+global uniform float wind_way; // Strength of the wind added up over time. TIME times the strength would make everything jump whenever the wind changes.
 global uniform float wet;
 uniform vec3 tint : source_color = vec3(0.35, 0.5, 0.25);
 uniform float pin = -1.0;
@@ -10,7 +11,7 @@ varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float t = TIME * (0.7 + wind.y * 1.4);
+	float t = TIME * 0.7 + wind_way * 1.4;
 	float gust = 0.6 + 0.4 * sin(t * 0.55 + world.x * 0.06 + world.z * 0.05);
 	float wave = sin(t * 1.7 + world.x * 0.35 + world.z * 0.27) * 0.6 + sin(t * 3.9 + world.x * 1.9 + world.y * 1.3) * 0.25;
 	vec2 dir = normalize(vec2(wind.x, wind.z) + vec2(0.001));

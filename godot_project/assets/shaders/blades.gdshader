@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // Grass blades: they lean with the wind and step aside for whoever walks through.
 #include "trample.gdshaderinc"
 global uniform vec3 wind;
+global uniform float wind_way; // Strength of the wind added up over time. TIME times the strength would make everything jump whenever the wind changes.
 global uniform float wet;
 global uniform vec3 walker_at;
 uniform sampler2D lawns : source_color, filter_nearest, repeat_disable;
@@ -24,7 +25,7 @@ void vertex() {
 	own = COLOR.r;
 	lush = 0.5 + 0.5 * sin(root.x * 0.31 + sin(root.z * 0.23) * 2.0) * sin(root.z * 0.27 + 1.3);
 	tone = fract(sin(dot(root.xz, vec2(12.9, 78.2))) * 43758.5);
-	float t = TIME * (1.0 + wind.y * 1.6);
+	float t = TIME * 1.0 + wind_way * 1.6;
 	float wave = sin(t * 1.6 + root.x * 0.45 + root.z * 0.38) + 0.4 * sin(t * 4.3 + root.x * 2.1);
 	vec2 dir = normalize(vec2(wind.x, wind.z) + vec2(0.001));
 	vec2 move = dir * (wave * 0.5 + 0.6) * wind.y * 0.22 * high * high;

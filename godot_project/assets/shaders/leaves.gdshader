@@ -14,7 +14,7 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	own = tone_of(root);
 	paint = COLOR.rgb;
-	float t = TIME * (0.7 + wind.y * 1.4);
+	float t = TIME * 0.7 + wind_way * 1.4;
 	vec3 flutter = vec3(sin(t * 5.0 + world.x * 3.0 + world.y * 4.0), sin(t * 6.3 + world.z * 3.7 + world.x * 2.0), sin(t * 5.6 + world.y * 3.1)) * COLOR.g * (0.012 + 0.07 * wind.y) * mix(1.0, 0.35, low);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway(world, root, own) + flutter * calm, 0.0)).xyz;
 	share = seen(distance(CAMERA_POSITION_WORLD, root));

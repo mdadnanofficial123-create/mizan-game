@@ -1,0 +1,289 @@
+# Mizan: full handover
+
+For whoever goes on with this project and knows nothing about it: another model, a new session, or a person. Written on 27 December 2026, late evening,
+because the weekly quota of the user was running out. Everything here was read from the code, git and the project files, or happened in the session that wrote it.
+What was not tested is called not tested.
+
+Read in this order: this file; `CLAUDE.md` (rules of work); `PROJECT_ONE_PAGER.txt` (state and decisions); `TASK_QUEUE.md` (all wishes in the user's own words);
+`GAME_SPEC.md` (what exists, which file does what, tests). Plans: `PHASES_3_TO_13_PLAN.md`, `BIGGER_WORLD_PLAN.md`, `PHYSICS_PLAN.md`, `REALISM_PLAN.md`, `STORY_NOTES.md`,
+`GAME_DESIGN.md`. Blender: `BLENDER_LIST.md`. Movement recordings: `tools/motion/README.md`.
+
+## 1. What the game is
+
+A 3D Muslim life simulation for adults in a fictional modern city, in Godot 4.7.2 (GDScript, Jolt physics at 60 ticks, Direct3D 12 on the user's computer).
+One is born to the adhan, grows up, grows old and dies, and is prayed for. Choices tilt the scale (mizan), people remember, tawbah is always open.
+Beside the story there is an open city ("Explore") with vehicles, shops, homes, work for others, crime and its consequences.
+The user judges it against big commercial games and wants AAA quality step by step, with real physics, real recordings for movement and models from Blender.
+
+## 2. Where everything is
+
+| What | Where |
+|---|---|
+| Repository (private) | GitHub `mdadnanofficial123-create/mizan-game`, branch `main` |
+| The user's own copy, always equal to `main` | `C:\MyVibeGame`, project in `godot_project`. The user plays and has the editor open here. Never work in it, never stop their Godot |
+| Working copy | `C:\MyVibeGame\.claude\worktrees\mechanics-fixes`, branch `mechanics-fixes` |
+| Copy for the full test and the push | `C:\MyVibeGame\.claude\worktrees\final-set`, branch `final-set`. Do not touch it while a test runs |
+| Paused work of earlier sessions | the other folders in `.claude\worktrees`, see section 8 |
+| Godot | `C:\Users\minis\Downloads\Godot_v4.7.2-stable_win64.exe\` (a folder), in it `Godot_v4.7.2-stable_win64_console.exe` |
+| Blender | started by `%LOCALAPPDATA%\Microsoft\WindowsApps\blender-launcher.exe`, always in the background with `-b --factory-startup`. Never touch the user's open Blender |
+| Recordings of movement (raw, NOT in git, must never be) | `C:\MyVibeGame\third_party\motion` (Mixamo, CMU, Quaternius) |
+| Scripts for testing and pushing | `tools/run` (copies). The ones in use stand in the temporary folder `C:\Users\minis\AppData\Local\Temp\claude\s\037170259108\scratchpad`, which may be emptied |
+
+The branches of the working copies exist only on this computer. GitHub has `main` and the tags.
+
+## 3. State on 27 December 2026
+
+**On GitHub:** `e4e3d58` (goods, stall, diagonal running) when this was written. The crash version `86a62ec` was held back by its full test (57 of 58 bots): a broken plank sank through the ground.
+That is mended in the commit that brought this file. If `git log origin/main` shows this file, that version passed its full test and is pushed.
+
+**The crash version (branch `final-set`):**
+
+- Heavy things are pushed and pulled as in Mixamo recordings, with both hands on them.
+- Damage goes by what is hit: walls most, vehicles by weight, breakables little, people next to none; the person gets the injury.
+- All ten vehicle types are solid as hulls cut from their Blender model (`tests/hulls.gd`), driven, in traffic and parked.
+- Several people hit at once all stay and need help; nobody turns into an unseen obstacle. People thrown out walk round fences and vehicles.
+- A scooter that is hit stays a whole scooter with dents of its size. A car that nearly turned over rolls on with its speed.
+- One stands on the bonnet and roof as they are seen. Smoke hangs together, no balls. Rear window and mirrors of the three-wheeler are attached.
+- Vehicles that stay in touch no longer count as crashing 60 times a second (it burnt cars after a small bump).
+- **The hang:** the game could stand still for ever after a crash. Cause: `for c in known` over a Dictionary whose keys are vehicles. Two freed objects count as the same key in Godot,
+  so stepping from key to key goes round in a circle. **Rule: never loop directly over a Dictionary with nodes as keys; loop over `.keys()` and throw freed ones out.** Mended in `wreck.gd` for `known` and `others`.
+  Tests `smash_car, smash_truck, smash_motorbike, smash_tuktuk, smash_sport, smash_bus`, `smash`, `tempers` guard all this.
+
+- **Things that fall:** `scripts/systems/footing.gd` looks back on the way of every awake thing; what passed a floor or wall between two steps is set down on the side it came from (at most three times in 4 seconds, or wedged things tremble).
+  What fell stays until the morning; beyond 160 goods or 140 broken pieces some go that are far away or out of sight. Bot `resting`.
+- **Cloth, leaves, grass:** the shaders took time times strength of the wind, so everything jumped with every change of the wind, worse the longer one played. They now follow `wind_way`, the strength added up (`nature.gd`). **Rule: never multiply TIME by something that changes.**
+
+**In `mechanics-fixes` (commit `e233171` and later), UNFINISHED, not on GitHub, not tested as a whole:**
+
+| Part | State | Files |
+|---|---|---|
+| Umbrellas and walking sticks of people fall when they are hit, roll, can be picked up; the owner takes them back | built, seen in a picture; bot `belongings`: last full pass not seen | `scripts/systems/belongings.gd`, `walker.gd`, `alive.gd`, `player.gd`, `tools/blender/things.py` (`umbrella_open`) |
+| Wardrobe and fridge as Blender models with doors on hinges, real goods inside; room doors solid while they move and push people back a step | built, script check clean; not looked at in pictures; the right wardrobe door stopped at 1.25 of 1.85 rad in the last run (something stood in its way) | `tools/blender/indoor.py`, `scripts/world/hinged.gd`, `fittings.gd`, `prop.gd`, `props.gd`, `door.gd` |
+| Haze, light motion blur, grain and bloom, each with a switch (settings, Picture; the user said yes) | built, script check clean; not looked at, speed not measured | `assets/shaders/lens.glsl`, `scripts/world/lens.gd`, `options.gd`, `day_light.gd` |
+
+## 4. What to do next, in this order
+
+1. See that this version is pushed (section 6). If its test failed, mend what it names, commit in `final-set`, start again. Then a short note to the user: version number, what it adds, what is held for the next push.
+2. In `mechanics-fixes`: `git merge final-set`.
+3. Loose things, what is left: the user plays it and says whether anything still sinks or vanishes; the bot covers goods, not yet things in homes and offices, vehicles driving over things, or a person standing on them.
+4. Cloth, what is left: torn cloth that falls (`_drape` in `breakage.gd`, a soft body, at most 6; the oldest vanishes in sight) was not looked at; clothes of people in movement; the roof of a stall lets one through.
+5. Finish the three parts of the table in section 3. Pictures with `tools/run/pictures/drop.gd` and `cup.gd` (its camera uses places local to the house as if they were in the world: take the global place of the door).
+   New shapes: `AGAIN=1 -s tests/solids.gd` with a window (about 80 s), then `tests/fit.gd` headless. Haze, blur, grain, bloom: a picture with each switch on and off, and the speed test.
+6. Broken pieces get the shape of the piece instead of a box: `_fling_part` in `wreck.gd`, `_loose` in `breakage.gd`.
+7. Every asset: "if you are doing it for assets which are not yet built in blender first build the blender design then put the collision polygon". List in `BLENDER_LIST.md`. Boxes still used by code:
+   `rides.gd`, `boats.gd`, `gym.gd`, `lift.gd`, `pilot.gd`, `theft.gd`, `trains.gd`, `bridges.gd`, `kit.gd` `block`, `panels.gd`, `railway.gd`, the body of `walker.gd`. And about 125 small mismatches named by `tests/collisions.gd`.
+8. Everything against everything, with top speed and edge cases: table at the end of `TASK_QUEUE.md`.
+9. Full test, push, short note.
+10. Then the list "Order by quickest win and highest return" in `TASK_QUEUE.md`: stutters (50 to 85 ms at the first breaking); phone and reading open; loose things in homes and offices; bus and truck in and out; fighting moves;
+    blood and bruises; smarter people; story outline for approval; real people in cars (branch `drivers-wip`); every door and lid; Blender batches 2 to 8 with breaking by material; surface relief; clothes; police, court, prison;
+    animals and horse; gym, ring, barber, clothing shop; cargo ship; Noor Quarter (plan first); bigger world and Mecca (paused); voices, sound, music (plan with the user).
+
+Owed to the user: a list of all motion libraries with links; the list of the recordings in store by movement; the walking stick tried in the running game; at the very end the list of everything made or corrected in Blender (kept in `BLENDER_LIST.md`, still to add:
+open umbrella, wardrobe case, doors and clothes, fridge case and doors); and to be told that Mixamo has no ordinary choke hold, no reading while standing and no climb up into a truck.
+
+## 5. How the user wants to work
+
+Their words are in `TASK_QUEUE.md`; `CLAUDE.md` has the rules. The most important ones:
+
+- Every asset from Blender by a script in `tools/blender`, in named parts, each part of one real material with weight, exact solid shape, breaking by material. Collision is checked again after every change of a model.
+- Every movement from real recordings (Mixamo first); by hand only when none exists. Raw Mixamo files never go into git. They are downloaded one by one with the ordinary button on the site, signed in by the user; no scraping, never type a password, never sign out.
+- Build 5 to 6 things, one complete test, mend, push, short note with what was pushed. Each push has to be stable: "no errors or issues or bugs". Small changes (up to 120 lines) go faster.
+- One task at a time, the parallel sessions stay paused. Save tokens: read only what is needed, print only failures.
+- No money is spent. Licences must allow use in a game; CC-BY only after a yes to a credits page. Downloads need a yes (free motion recordings have it; Microsoft Rocketbox people and Poly Haven do not yet).
+- Screen: small texts, subtitles as "Name: words" without a box, no names above heads, the plum colours stay, money always shown, no more HUD work unless asked.
+- New phases (8 and later), the story, new district layouts and the use of Mecca are explained first and wait for a yes.
+- Never change the `id` of a choice or mission; old saves must open.
+- Religion: no picture of prophets, angels or the unseen; adhan and Qur'an never by a computer voice; hardship is never proof of sin; no gambling or interest as fun; a person of knowledge has to check Arabic, rules of worship and the Mecca map.
+- Nobody can hurt a child. Blood without torn limbs or open bodies, with a switch that leaves only bruises. Previews show people dressed. Hot-wiring is a game of signs and timing, never real instructions.
+- Answers in plain words, short, with what is not finished said openly.
+
+Ideas that wait for a pick by the user: shadows that get softer with distance from the thing (with a switch; tried once as `light_angular_distance`, the edges breathed), denser plants, more particles, more of the city put together by code from Blender parts.
+
+## 6. How to test and push
+
+Commands are for Git Bash. `G=/c/Users/minis/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`. Always add `</dev/null`.
+
+1. After new scripts or assets once: `"$G" --headless --path godot_project --import`.
+2. Script check: `"$G" --headless --path godot_project -s tests/check.gd`. It must say `CHECK 0 scripts cannot be loaded`.
+3. One bot: `PLAN=smash LEAN_MESHES=1 "$G" --headless --fixed-fps 60 --path godot_project -s tests/play.gd`. It ends with `RESULT smash: 0 failures`. Some at once: `few.sh <bot> <bot>` from `godot_project`; 4 to 7 at a time, about 1 to 2 GB each.
+   A new bot is a function in `tests/play.gd` and one line of its own `"name": await name()` in its list; `bots.sh` finds it there. For the open city its name also has to stand in the two lists above it in `_initialize` (normal speed, `start_exploring`); without that it runs in the story at 16 times the speed and proves nothing.
+4. Full test and push: commit in `mechanics-fixes`, `git -C .../final-set merge --ff-only <commit>`, then in `final-set` `bash ship2.sh <commit>` (add `nospeed` to leave out the speed comparison). About 12 minutes: import, all bots on a copy, roads, map, street line, leaving, island stress, speed
+   against the user's copy. It pushes to `main` only when everything is clean and at most 20 % slower, then updates `C:\MyVibeGame` if that is clean and the game is closed.
+5. Small change: `quick.sh <commit> <bots>`.
+6. Speed by hand, only while the user is not playing: `mizan_run.sh alone bash ab.sh /c/MyVibeGame <working copy>`.
+
+All jobs go through `mizan_run.sh light|alone <command>`, a queue that keeps memory free. If the temporary folder is gone, take the scripts from `tools/run` and set `S=`, `Q=` and `O=` at their top anew.
+Stop only processes you started, by their number; the user's editor is a Godot process too.
+With every step the project files are brought up to date in the same commit (rules in `CLAUDE.md`). Commits end with a co-author line of the model.
+
+## 7. How the code is built, and traps
+
+- `scripts/courtyard.gd` is the main scene; `world` (`city_world.gd`) builds the city; `scripts/systems/city_life.gd` holds all systems of the open city, one file each, reached as `game.city.<name>`. The full table is in `GAME_SPEC.md`.
+- Use explicit types. A typed loop `for c: CharacterBody3D in list` fails on freed objects: loop as `Variant` and ask `is_instance_valid`. Lambdas take a copy of local values: share through a Dictionary.
+- No node calls on worker threads. The shared lock only through `Kit.take()`. While `Kit.building` is true meshes are not on the graphics card.
+- Models look along +Z; +X is the person's left. Everything of the city that is "inside" and the halls stand outside the map (x = -430).
+- Only one person at a time can be the fallen one of `impact.knock_down`; further ones go through `impact.struck`.
+- Tests must limit every wait, and a test that runs longer than usual is looked into, not started again: that is how the hang was found.
+- To find a hang: a thread in the test that watches `Engine.get_physics_frames()` and prints a mark (`Engine.set_meta`) that the suspected code sets.
+- Python on Windows does not know `/tmp`. Generated `.bin`, `.glb` and `.json` in `assets/ready` come from the scripts in `tools`, never edit them by hand.
+
+## 8. Unfinished branches (only on this computer)
+
+| Branch | Last commit | What it holds |
+|---|---|---|
+| `mechanics-fixes` | see `git log` | section 3, the current work |
+| `claude/bigger-world-82e614` | `0d22a3f` | step 4 of the bigger world: first street of Crescent Heights. Paused by the user, last loading change not tested |
+| `claude/recorded-motion-265847` | `fb88bbd` | knee fix in `rig.gd`, not tested, do not merge |
+| `claude/physics-mechanics-542ede` | `9febf7c` | wind and wake; the content was merged to main later, compare before use |
+| `claude/plants-e94426` | `d8b0af1` | lighter grass, crops seen from far, trees by place |
+| `claude/street-models-bf12e3` | `4b40716` | street pieces on curved roads; taken over by the bigger world, compare before use |
+| `drivers-wip` | `8246bc2` | real people at the wheel, begun |
+| `batch12-steps` | | single steps of batch 12, already in main as one commit |
+
+## 9. Known faults
+
+- Stall roofs let one through; torn cloth was not checked for trembling (section 4).
+- Stutters of 50 to 85 ms when something breaks for the first time. About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
+- New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.
+- Truck: the person jumps a little after getting out. Bus: the driver appears in the seat. Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.
+- Feet and knees go into walls for some frames while climbing (`tests/climbs.gd`). Fences and walls above 2.45 m cannot be climbed.
+- Clothes cut through or stretch in some movements (`tests/people_shapes.gd` does not pass). A head vanishes at the surface of the water. Somebody who was hit may get up right beside the traffic.
+- Landing gear and flaps cannot be seen. Phone and reading are posed, not recorded. Being caught by the police is still a scene of text.
+- Never played by a person as a whole: phases 1 to 5 were tested by bots; the user plays parts of it and reports.
+
+## 10. What was built, from the start
+
+Phases: 1 modern world, 2 characters, actions and worship, 3 core mechanics, 4 bigger map and vehicles, 5 living streets, 5B play test batch: built. 6A crime and police: stealing, grappling and weapons built, police, court and prison not.
+The desert of the first version was replaced by the city on 26 December. Every pushed step, oldest first (read from git; merges and pure notes left out):
+
+- 26 Dec 12:58 `bd56ab5` Initial commit: Mizan with phase 1 (birth and childhood)
+- 26 Dec 13:16 `46a2c81` Add plans for phases 1 to 6
+- 26 Dec 13:23 `85fc2a8` Phase 1 step 1: city layout, life stages in data, versioned saves, deed memory
+- 26 Dec 13:25 `0b8163e` Bring progress and game plan files up to date, and add rules to keep them so
+- 26 Dec 13:37 `ed3036b` Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and usable objects
+- 26 Dec 13:53 `f817df5` Phase 1 step 3: streets, traffic, city sky, skyline and city sound
+- 26 Dec 14:00 `677860e` Widen the plan: furnished home, walking people, bigger map, vehicles, clothes, actions and voices
+- 26 Dec 14:15 `6315a9a` Phase 1 step 4: furnished home
+- 26 Dec 14:20 `841881f` Phase 1 steps 6 and 7: bigger city with districts, full map and traffic on every road
+- 26 Dec 14:31 `4ce434a` Phase 1 step 5: walking people with different looks and daily routines
+- 26 Dec 14:37 `c529c27` Phase 1 steps 8 and 9: bicycle, bus, car, Explore mode and clothes
+- 26 Dec 14:44 `8f0862c` Phase 1 steps 10 and 11: masjid, acted-out wudu, stocked shop, market, cats, football, errands
+- 26 Dec 14:59 `318d6e0` Phase 1 steps 12 and 13: modern menu, birth room and story, desert code removed, fuller congregation. Phase 2 plan
+- 26 Dec 15:35 `5b7355f` Phase 2 steps 1 to 4: new people, movement, sitting and choosing your look
+- 26 Dec 15:55 `df4c0f4` Phase 2 steps 5 to 10: action wheel, defence, sport, full wudu and prayers
+- 26 Dec 16:19 `353660a` Widen the game plan to 13 phases, open world first
+- 26 Dec 16:49 `e97e7d5` Phase 3: open city, body, bag, shops, cooking, phone, repairs, weather, water and climbing
+- 26 Dec 17:23 `bda81f4` Phase 4: wide city, vehicles, traffic law, discovery; lag removed, recorded sound, animation layer
+- 26 Dec 17:40 `ab955b8` Phase 5: living streets with 45 encounters, an event director, people who talk, and good works
+- 26 Dec 18:04 `1a4cbd7` Backup: real gaits, wudu at low taps, health, vehicle hits and damage, meals, fighting and training corner
+- 26 Dec 18:34 `151171f` Phase 5B: body and blood, fighting, homes, railway, airport, boats, new vehicles, better climbing
+- 26 Dec 18:41 `ccf3fe1` HUD: nothing covers anything else, new look for the bars
+- 26 Dec 18:47 `8725d2b` Stealing, grappling and things used as weapons
+- 26 Dec 18:54 `1ae3fc1` Loading screen with a real progress bar, date on the HUD, faster start
+- 26 Dec 19:01 `bae5e6c` Phone that looks like a phone, raised in the hand
+- 26 Dec 19:11 `d8bc76f` Bag and journal designs, a model for every item, right map arrow, route guidance
+- 26 Dec 19:16 `03fde27` Six meters that change the game, fat and muscle that show on the body
+- 26 Dec 19:29 `69c69d4` Every vehicle and aircraft can be used, settings menu with key mapping and content switches
+- 26 Dec 19:57 `8af01e1` Every building can be entered: hospital, police, school, madrasa, gym, shops with real goods, stairwells and towers
+- 26 Dec 20:05 `ad4fb70` Vehicles flood and sink, drowning and blasts can end the life, aircraft move smoothly, quiet autosave
+- 26 Dec 20:13 `45274d3` Smooth draw distance: houses always drawn, small things and people fade, still pieces share one material
+- 26 Dec 20:16 `781c697` People fade with a margin around the view
+- 26 Dec 20:26 `faa8538` Textures with relief on walls, roofs, floors, roads and lawns
+- 26 Dec 21:02 `112c542` Real shapes: trees, grass, a mix of buildings, windows, overbridges, soft edges; quicker loading
+- 26 Dec 21:23 `efa7e26` Detailed furniture and interiors, no covered signs, City Hall porch, lighter loading
+- 26 Dec 21:44 `d7979ba` Solid furniture in every room, Quran bookcases and the other simple pieces rebuilt in detail
+- 26 Dec 21:56 `cbd36e4` Rain stays outside, warmer and richer light, a solid bicycle, still plants in rooms
+- 26 Dec 22:03 `93f0a4d` People speak their lines aloud in conversations
+- 26 Dec 22:11 `ae23186` Goods handed over the counter, real food in the hand, and a chase after a theft
+- 26 Dec 22:24 `aa90d65` Pick up, carry and throw loose things, and 200 MB less memory
+- 26 Dec 22:56 `283422f` Fix white and missing furniture after the main menu, with a test that builds the city twice
+- 26 Dec 23:09 `1caa6ad` Building pieces modelled in Blender, weathered walls, stronger daylight, and Claude connected to Blender
+- 26 Dec 23:22 `6e1a184` First version of all vehicles modelled in Blender, with rolling wheels, lamps and drivers
+- 26 Dec 23:40 `71de902` Vehicles remade after real ones, with lamps that light the road, better paint and fitting collision
+- 26 Dec 23:49 `3005eb1` Houses built from wall sections modelled in Blender: set-back windows, real front doors, shutters, glass fronts
+- 27 Dec 00:12 `85ace91` Steady shadows and smooth sun and moon, new sky with drifting clouds, shop fronts, roofs and windows from Blender
+- 27 Dec 00:21 `59ed95f` Far city with real window fronts, smooth change to the light version, glass lobbies with working front doors
+- 27 Dec 00:47 `0ed9948` Rooms refurnished with 49 pieces from Blender, large rooms made smaller and filled, no hang when a new life begins while the plane moves; realism upgrade written down for later
+- 27 Dec 01:43 `e030d40` Lamps, poles, signs, traffic lights and fences lean or break when a vehicle hits them; plan for the physics list
+- 27 Dec 01:59 `b77d1fe` Vehicles have gears, weight on the springs, grip by surface and rain, and parts that suffer in a crash; cars sit on slopes
+- 27 Dec 02:24 `8b88fb6` Shop and house windows, bus shelters and car windows break, by vehicles and by hard throws; the garage puts in new ones
+- 27 Dec 03:52 `bb20657` Rooms, halls, stairwells, streets and bridges each have their own echo and tone, blended smoothly
+- 27 Dec 03:54 `0ee9ccd` Layout of the bigger world as data, and the map drawn from it
+- 27 Dec 03:55 `ff2ba45` Train tickets stay in your pocket, no more stuck rides, calmer rain, and a crash damages both vehicles
+- 27 Dec 03:55 `016d26c` Passenger plane, small plane, helicopter and train modelled in Blender
+- 27 Dec 03:57 `e6b6a47` Sounds behind walls are soft and dull, open doors let the street in, engines answer to the volume of the world
+- 27 Dec 04:08 `8d15dec` Headlights no longer show a pale rectangle on the road in fog and rain
+- 27 Dec 04:08 `cf8ec9a` The sound of a car that has left the street no longer raises an error
+- 27 Dec 04:09 `ce1754b` New people: eight bodies with six faces each, picture-based skin and eyes, real hair, beards and clothes
+- 27 Dec 04:10 `4d611b5` Recorded motion: fitting pipeline and loader, proved with synthetic files
+- 27 Dec 04:15 `1a65920` Loose things have weight by size and material; heavy ones are dragged and pushed, things stack, tip over and sound like what they are
+- 27 Dec 04:28 `d818d91` Plan of the bigger world with the list of Blender models, layout and map of Mecca, proof of curved streets that load while moving
+- 27 Dec 04:29 `e8f5243` Island map approved by the user; every district is checked for Blender models before it is merged
+- 27 Dec 04:32 `e18f59d` 15 recorded movements from the CMU library play in the game, with credits; heads put straight, steps lengthened for the run
+- 27 Dec 04:34 `0f92e63` Picture and results of the streaming proof in the plan of the bigger world
+- 27 Dec 04:35 `db6ef31` The island map is approved; the desert stands in the design
+- 27 Dec 04:36 `e1c0d5c` Rain drums on roofs, cars and the umbrella; tyres, wind, people close by and the far city are heard by place, speed and hour
+- 27 Dec 04:36 `c771044` The city steps back gently for a voice, for something loud close by and for the adhan
+- 27 Dec 04:36 `f8159d8` No sound plays twice alike in a row, and no two engines of the traffic hum alike
+- 27 Dec 04:37 `67302c9` Cars that leave the traffic no longer raise an error in the sound; bots remove cars and fail on script errors
+- 27 Dec 04:40 `df54735` Test script: comment back at its place
+- 27 Dec 04:40 `4528db1` Street lamps, traffic lights, street names and bus stop flags modelled in Blender; one kit for all street pieces
+- 27 Dec 04:43 `9d2a877` The layout of Mecca is approved by the user; it waits for the review by a person of knowledge
+- 27 Dec 04:44 `e1f0738` Water: things float or sink by weight, the river carries them and swimmers, splashes and wakes, boats gather and lose speed
+- 27 Dec 04:49 `18d5a29` Kerbs with gutters and drains, worn road paint, covers, patches, tree pits, bollards, old quarter alleys and utility lines modelled in Blender
+- 27 Dec 04:53 `0fcd3aa` Roads are a net of lines that may bend and meet at any angle; the city itself is unchanged
+- 27 Dec 04:55 `b6c98e8` The layers bot measures the cost of the sound on a full street at noon
+- 27 Dec 04:59 `776cc86` Step 1 of the bigger world in the plan and the spec: what was compared, tested and left open
+- 27 Dec 05:03 `e1536e0` Rule: work done side by side must meet in the game; what the island still has to take from the street models
+- 27 Dec 05:04 `8239bb5` Street and park trees, palms, fruit trees and bushes modelled in Blender, in three levels with a flat picture far away
+- 27 Dec 05:04 `88a2943` Grass, wild flowers, flower beds, weeds at walls, reeds, fallen leaves and branches modelled in Blender
+- 27 Dec 05:04 `82d0a10` Crops, vegetable beds and plants in pots modelled in Blender
+- 27 Dec 05:04 `e43047a` Forest and desert plants for the bigger map: pine, fir, oak, birch, undergrowth, dead trunks, mossy rocks, acacia, tamarisk, succulents
+- 27 Dec 05:04 `adc4d47` Plants in the spec and in the asset list
+- 27 Dec 05:07 `5efb00b` Plan for street models on the island's curved roads
+- 27 Dec 05:11 `dea1592` Keep the kerb colour and the short form of the street lamp, which the bigger world uses
+- 27 Dec 05:12 `5db949b` Street models and curved roads fit together: junction check and kerb colour restored
+- 27 Dec 10:41 `34741d4` Nine recorded movements in use, seen and measured on the new bodies; five more fitted but switched off
+- 27 Dec 10:41 `8331165` A boat leaves a V of foam instead of rings, and an empty barrel lies deeper in the water
+- 27 Dec 10:41 `612625f` Wind: gusts push loose things, wreckage and walkers, walls give shelter, and what was blown away comes back
+- 27 Dec 10:45 `b5112e9` Island: the first row of tiles counts from beyond the ring line; road test knows the new street pieces (first bot run: 3 faults, these are the repairs, not run again yet)
+- 27 Dec 10:55 `cfe4509` Blender pieces on the curved roads, bus line 7, tree pits, step sounds and a stricter bot (scripts load; bot not through yet)
+- 27 Dec 11:03 `30cb59e` The big map and the small one in the look of the plan, drawn from data/world (map test passes; touched bots not run yet)
+- 27 Dec 11:17 `ef71d92` Tyre test: up to three throws, since each spins differently; one task at a time from now on
+- 27 Dec 11:19 `135a2e9` The bigger world, steps 2 and 3: the way into Crescent Heights, and the new maps
+- 27 Dec 11:36 `39a2f00` Island tiles are built on the main thread when there is no window, whose mesh lists crash with two; stress test; ten city walls
+- 27 Dec 11:36 `c16e47c` The map of the story ends at its frame
+- 27 Dec 12:02 `c19900b` No freeze when the game is left while a tile is being built; rule: districts detailed and fast at the same time
+- 27 Dec 12:16 `ca8e8d2` Step 4 of the bigger world approved by the user
+- 27 Dec 12:46 `2c8d053` Roads that are not open yet are closed with rails and signs, and no unseen wall damages a car
+- 27 Dec 12:58 `36dedad` Driving feel: slowing down off the accelerator, brake marks, exhaust smoke; the queue in the order of quickest win
+- 27 Dec 13:14 `4150dec` Planes: a throttle that stays, air brake, flaps and rudder; a screen without key hints and small comments
+- 27 Dec 13:41 `5470441` Smoke and fire worked out in Blender, lit by the sun, lamps and the flames; a crash always counts in full
+- 27 Dec 13:56 `3fb0127` Drivers and people react in their own way, questions never stop the game, health and stamina only, cleaner screen
+- 27 Dec 14:06 `a100d24` Every vehicle dents, smokes, burns and explodes in stages; exhaust like a real engine; nobody runs on an empty bar
+- 27 Dec 14:34 `eb1f61e` Mended the shader for pressed plants
+- 27 Dec 14:43 `5a06719` Plants bend and break, realistic road cracks, vehicles crash, roll over and lose parts, doors open; wrecks are solid and burn from the bodywork
+- 27 Dec 14:51 `6014e0e` Late flames go out with their fire; the wheels test reads the new flames
+- 27 Dec 14:53 `27fc3f3` Cracks are the same whether a road is built whole or in stretches
+- 27 Dec 15:25 `86b0703` Modern HUD and map: speed ring, clear legend, minimap markers at any speed
+- 27 Dec 15:46 `966dab7` Rectangular minimap, one modern look for the HUD, better grip in rain, blasts throw parts off, fewer stutters
+- 27 Dec 15:52 `a043cb6` Quieter HUD: coins, Deen, Barakah and missions only when they change; vehicle and place names; new font; nearer camera
+- 27 Dec 15:56 `dbc9681` Clean time and prayer line, no border round the minimap, first theme colours back, Deen and Barakah in the journal
+- 27 Dec 16:06 `8687d62` The money always shows
+- 27 Dec 16:11 `828511b` Rule: small updates are tested fast and pushed at once
+- 27 Dec 16:15 `914bfe2` Smaller text over the picture: places, vehicles, money, time, speed, messages
+- 27 Dec 16:44 `452c7b8` Batch 11: rolling over, people who talk, things that break differently each time, your people on the map, headlights on the road
+- 27 Dec 16:53 `a9b72d2` Nobody chats right after a quarrel
+- 27 Dec 17:49 `95db43f` Batch 12, first part: recorded standing, jumping, climbing and getting up, bodies that fall loose, walking stick in the bag, free fall and a parachute that one opens
+- 27 Dec 18:05 `9fcef16` The ladder check waits until the climb out of the water is over
+- 27 Dec 17:57 `222e3c2` Knock-downs from blows, kicks, trips and wrestling fall loose; muscles hold on while falling; a car takes the legs first
+- 27 Dec 19:31 `0222d3d` Batch 12, second part: loose bodies with a person's joints, climbs of every height from recordings, solid planes and trains
+- 27 Dec 19:47 `61c989f` Trains hit whoever stands before them, tests wait as long as the recorded moves take
+- 27 Dec 20:51 `c0da355` Everything is solid as it is seen, ladders by the rungs, lying, sitting, lifting and throwing as recorded, car door stays open until one sits
+- 27 Dec 20:52 `dfe3efb` Shapes that are not ready beforehand are named
+- 27 Dec 21:07 `9bc5c8f` Things in the hand and loose things from Blender, each part of a real material with its real weight; taken vehicles no longer hop
+- 27 Dec 21:25 `be93c07` Market stall from Blender that breaks by material: beams crack, cloth tears and falls as cloth, fruit rolls off
+- 27 Dec 21:44 `86225ca` A street scene finds another man when its trader is busy
+- 27 Dec 22:07 `23082f4` 153 goods from Blender on shelves, stalls, tables and by the road: they fall, roll, are dented, break and spill, and can be eaten, thrown or put into the bag; cloth sways
+- 27 Dec 22:18 `038c0af` Goods in heaps are drawn lighter, and those close by are looked up in small steps
+- 27 Dec 22:22 `e4e3d58` Running diagonally bends in a curve without losing speed, and letting go of two keys no longer turns one round
