@@ -1,5 +1,5 @@
 extends SceneTree
-## Puts the synthetic recordings of tests/fixtures/motion on every body and measures them. Fast, headless.
+## Puts recordings on every body and measures them, those of tests/fixtures/motion unless MOTION_DIR says otherwise. Fast, headless.
 ## godot --headless --path godot_project -s tests/recorded.gd
 ## In a window with SHOT_DIR set it also draws the walk: the worked out one above, the recorded one below.
 ## CLIPS=walk,idle draws others.
@@ -85,7 +85,7 @@ func measure(m: Node3D) -> void:
 	var gaits: Array = Recorded._files.keys().filter(func(k: String) -> bool: return Recorded._files[k]["kind"] == "gait")
 	for file: String in gaits:
 		var id := file.get_slice(".", 0)
-		if Recorded._file_for(id, body) != file:
+		if not Recorded.is_on(id) or Recorded._file_for(id, body) != file:
 			continue
 		var a := anim.get_animation(id)
 		var made: Dictionary = Recorded._known[who]["made"]
@@ -98,6 +98,7 @@ func measure(m: Node3D) -> void:
 		var up := 0.0
 		var hips := Vector2(9, 0)
 		var jump := 0.0
+		var who_jumps := ""
 		var before := []
 		var down := 0
 		var rest: float = sk.get_bone_global_rest(sk.find_bone("toes.L")).origin.y
@@ -110,7 +111,10 @@ func measure(m: Node3D) -> void:
 				now.append(sk.get_bone_global_pose(i).origin)
 			if not before.is_empty():
 				for i in now.size():
-					jump = maxf(jump, (now[i] as Vector3).distance_to(before[i]))
+					var gone := (now[i] as Vector3).distance_to(before[i])
+					if gone > jump:
+						jump = gone
+						who_jumps = "%s at %.2f" % [sk.get_bone_name(i), n / 120.0]
 			before = now
 			var h: float = now[sk.find_bone("hips")].y / tall
 			hips = Vector2(minf(hips.x, h), maxf(hips.y, h))
@@ -131,7 +135,7 @@ func measure(m: Node3D) -> void:
 		check(down > (20 if run else 60), "%s: feet rest on the ground (%d of 242)" % [body, down])
 		check(hips.x > 0.43 and hips.y < 0.58, "%s: the hips stay between %.2f and %.2f of the height" % [body, hips.x, hips.y])
 		# No part of a body goes faster than about four times the body itself.
-		check(jump < (0.6 + 4.0 * speed) * a.length / 120.0, "%s: nothing jumps (%.1f cm at most between two moments)" % [body, jump * 100.0])
+		check(jump < (0.6 + 4.0 * speed) * a.length / 120.0, "%s: nothing jumps (%.1f cm at most between two moments, %s)" % [body, jump * 100.0, who_jumps])
 		pose(sk, anim, id, 0.0)
 		var first: Vector3 = sk.get_bone_global_pose(sk.find_bone("foot.L")).origin
 		check(first.z > (0.0 if run else 0.05) * tall, "%s: the left foot is in front as the clip begins" % body)

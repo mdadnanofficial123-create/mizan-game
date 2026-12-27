@@ -70,7 +70,7 @@ static func _place(k: Dictionary, id: String) -> void:
 ## The file with this movement for this body, or "".
 static func _file_for(id: String, body: String) -> String:
 	for key: String in ["%s.%s" % [id, body], "%s.%s" % [id, body.left(-2)], id]:
-		if _files.has(key):
+		if _files.has(key) and not body in _files[key].get("not", []):
 			return key
 	return ""
 

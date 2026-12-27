@@ -402,6 +402,9 @@ def clip(m, r, tpose):
         b = cut(b, int(r.get("from", 0) * fps), int(r["to"] * fps) if "to" in r else frames(b))
     if r.get("mirror"):
         b = mirror(b)
+    if "gaze" in r:  # Less looking about: the head stays closer to where the chest points.
+        b["head"] = between(b["chest"], b["head"], r["gaze"])
+        b["neck"] = between(b["chest"], b["head"], 0.4)
     calm(b, r.get("calm", 0.022))
     kind = r["kind"]
     if kind == "once" and "from" not in r and "to" not in r:
@@ -456,7 +459,7 @@ def pack(b, r, facts):
         out["trip"] = round(facts["trip"], 4)
     # The ankles over the ground when the foot is flat, as the hips are measured from there.
     out["ankle"] = round(float(np.mean([b["shape." + s][0] for s in SIDES])), 4)
-    for q in ("arms", "time", "curl", "ends", "lead"):
+    for q in ("arms", "time", "curl", "ends", "lead", "not"):
         if q in r:
             out[q] = r[q]
     out["rows"] = [round(float(v), 4) + 0.0 for v in rows.ravel()]

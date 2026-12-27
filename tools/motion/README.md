@@ -1,7 +1,7 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 15 clips from the CMU library, chosen from 90 files that the user allowed on 27 December 2026.
+**State:** 14 clips from the CMU library, chosen from 90 files that the user allowed on 27 December 2026.
 The 90 files (77 MB) come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
@@ -50,6 +50,8 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `arms` | `carry` or `fists` take the arms of the game, `free` keeps the stick of an old man away |
 | `time`: `own` | Keep the length of the recording. Otherwise `once` gets the length of the clip it stands in for |
 | `ends`: `own` | Do not lead over to the first and last pose of that clip |
+| `gaze` | How much of the turning of the head is kept, 0 to 1 |
+| `not` | Bodies that keep the worked out clip, such as `["elder_m"]`, who has a stick in his hand |
 | `lead` | Share of the clip spent on leading over at each end, 0.2 unless said otherwise |
 | `tpose` | Number of the frame with the T-pose, or `rest` if the zero pose is one |
 | `quick`, `ground`, `calm` | Fine tuning, see `fit.py` |
@@ -87,20 +89,23 @@ FBX and glTF are not read: neither CMU, ACCAD nor 100STYLE needs it.
 | `walk` | 35_28 | 1.2 m/s, comes round best of all walks |
 | `stroll`, `brisk`, `jog` | 104_02, 07_12, 35_17 | Speed and rhythm closest to our gaits |
 | `run` | 09_01 | No run in the 90 files is as fast as ours (5.4 m/s). This one has 3.7, one step is mirrored, and its steps are made a fifth longer |
-| `carry_walk`, `carry` | 113_26, 113_21 | Legs and trunk recorded, arms from the game, so that they hold what is carried |
+| `carry_walk`, `carry` | 35_28, 113_21 | Legs and trunk recorded, arms from the game, so that they hold what is carried |
 | `idle` | 113_21 | Longest quiet standing with both feet in place |
 | `talk` | 18_08 | Explaining with the hands, 8 seconds |
 | `sit_down`, `stand_up` | 113_15, 111_09 | Chair of usual height |
-| `pick_up`, `wave`, `fall`, `rise` | 115_06, 113_27, 90_18, 140_08 | |
+| `pick_up`, `wave`, `fall` | 115_06, 113_27, 90_18 | An old man with a stick keeps the worked out way to pick things up. |
 
 The markers of the head were on askew by 5 to 66 degrees. The fitting takes the usual way the head points over a recording
 as straight ahead, and `build.py` prints how much it put right.
 
-**Tested on 27 December 2026** with these clips on: bots `moves`, `walk`, `acts`, `fight`, `salah` and `tests/check.gd`, no failures.
-**Not yet:** the other bots, and `tests/recorded.gd` and its pictures with the final clips. An earlier round of clips failed
-many of its measurements; clips and limits have been changed since
+**In use (9):** `stroll`, `walk`, `brisk`, `carry_walk`, `idle`, `carry`, `talk`, `wave`, `fall`. Looked at in pictures and, for the gaits,
+measured on the new bodies (`tests/recorded.gd`, all well).
 
-Not taken: `sneak` (the recorded ones do not go low, ours does), `shake` and `hug` (two hands must meet at a fixed place),
+**Switched off (5):** `run`, `jog`, `sit_down`, `stand_up`, `pick_up`. `rig.gd` turns the shin half round when a knee bends past
+90 degrees, and the foot snaps. The worked out crouches have the same fault. A likely repair, not tested yet: the front of the shin is
+`a - b * a.dot(b)` in `_leg()`. It changes all deep poses, prayer too, so look at those first. `pick_up` also stays too high over the floor.
+
+Not taken: `rise` (140_08 turns sideways while getting up, ours looks better), `sneak` (the recorded ones do not go low, ours does), `shake` and `hug` (two hands must meet at a fixed place),
 old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
 
 ## Open

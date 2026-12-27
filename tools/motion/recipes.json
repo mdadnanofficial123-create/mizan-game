@@ -8,15 +8,14 @@
 		"brisk": {"file": "07_12.bvh", "kind": "gait"},
 		"jog": {"file": "35_17.bvh", "kind": "gait", "curl": 0.7},
 		"run": {"file": "09_01.bvh", "kind": "gait", "stretch": 1.2, "curl": 0.8},
-		"carry_walk": {"file": "113_26.bvh", "kind": "gait", "arms": "carry"},
-		"idle": {"file": "113_21.bvh", "kind": "loop", "least": 5, "most": 10},
-		"carry": {"file": "113_21.bvh", "kind": "loop", "least": 4, "most": 8, "arms": "carry"},
+		"carry_walk": {"file": "35_28.bvh", "kind": "gait", "arms": "carry"},
+		"idle": {"file": "113_21.bvh", "kind": "loop", "least": 5, "most": 10, "gaze": 0.35},
+		"carry": {"file": "113_21.bvh", "kind": "loop", "least": 4, "most": 8, "arms": "carry", "gaze": 0.35},
 		"talk": {"file": "18_08.bvh", "kind": "loop", "least": 5, "most": 9},
 		"sit_down": {"file": "113_15.bvh", "kind": "once", "from": 1.1, "to": 2.5, "time": "own", "ends": "own"},
 		"stand_up": {"file": "111_09.bvh", "kind": "once", "from": 2.8, "to": 4.2, "time": "own", "ends": "own", "face": "last"},
-		"pick_up": {"file": "115_06.bvh", "kind": "once", "from": 0.35, "to": 1.4},
+		"pick_up": {"file": "115_06.bvh", "kind": "once", "from": 0.35, "to": 1.4, "not": ["elder_m"]},
 		"wave": {"file": "113_27.bvh", "kind": "once"},
-		"fall": {"file": "90_18.bvh", "kind": "once", "from": 0.65, "to": 1.02, "lead": 0.4},
-		"rise": {"file": "140_08.bvh", "kind": "once", "from": 3.8, "to": 5.7, "face": "last"}
+		"fall": {"file": "90_18.bvh", "kind": "once", "from": 0.65, "to": 1.02, "lead": 0.4}
 	}
 }
