@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## Keys of a pose:
 ##   hips   Vector3, place of the hips. Or dip, a Vector3 added to where they rest.
+##   trunk  [pelvis, spine, chest, neck, head] as turns in model space, in place of the next three. Recorded clips use it.
 ##   pelvis, spine, head   Vector3 in degrees: lean forward, turn left, tilt.  spine and head add to what is below.
-##   leg, leg_l, leg_r   {to, knee, foot, top, toes} or {thigh, shin}
+##   leg, leg_l, leg_r   {to, knee, foot, top, toes} or {thigh, shin}. front: where the knee of a straight leg faces
 ##   arm, arm_l, arm_r   {to, from, elbow, hand, palm, curl, index, thumb} or {up, fore}
 ## `leg` and `arm` are written for the left side and mirrored for the right.
 
@@ -48,16 +49,18 @@ static func solve(sk: Skeleton3D, pose: Dictionary) -> Dictionary:
 	var lean: Vector3 = pose.get("pelvis", Vector3.ZERO)
 	var bend: Vector3 = pose.get("spine", Vector3.ZERO)
 	var nod: Vector3 = pose.get("head", Vector3.ZERO)
-	var turned := _euler(lean)
-	g[ix["hips"]] = Transform3D(turned * hips.basis, at)
-	turned = turned * _euler(bend * 0.5)
-	_hang(d, g, "spine", turned)
-	turned = turned * _euler(bend * 0.5)
-	_hang(d, g, "chest", turned)
-	turned = turned * _euler(nod * 0.4)
-	_hang(d, g, "neck", turned)
-	turned = turned * _euler(nod * 0.6)
-	_hang(d, g, "head", turned)
+	var trunk: Array = pose.get("trunk", [])
+	if trunk.is_empty():
+		var turned := _euler(lean)
+		trunk.append(turned)
+		for part: Vector3 in [bend * 0.5, bend * 0.5, nod * 0.4, nod * 0.6]:
+			turned = turned * _euler(part)
+			trunk.append(turned)
+	g[ix["hips"]] = Transform3D(trunk[0] * hips.basis, at)
+	_hang(d, g, "spine", trunk[1])
+	_hang(d, g, "chest", trunk[2])
+	_hang(d, g, "neck", trunk[3])
+	_hang(d, g, "head", trunk[4])
 	for side: String in [".L", ".R"]:
 		var left := side == ".L"
 		var low := "_l" if left else "_r"
@@ -104,8 +107,8 @@ static func between(a: Array, b: Array, x: float, late: float, H: float) -> Arra
 		out.append(Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)), at))
 	return out
 
-## Bends arms and legs so that hands and feet are at `goals`. `turn` holds the local rotations and is changed.
-static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array) -> void:
+## Bends arms and legs so that hands and feet are at `goals`. With many = 2 only the legs. `turn` holds the local rotations and is changed.
+static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array, many := 4) -> void:
 	var ix: Dictionary = d["ix"]
 	var local: Array = d["local"]
 	var g := {}
@@ -116,7 +119,7 @@ static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array) -> vo
 		up = up * Transform3D(Basis(turn[ix[bone]] as Quaternion), (local[ix[bone]] as Transform3D).origin)
 	g["chest"] = up
 	var chest := up.orthonormalized()
-	for n in 4:
+	for n in many:
 		var side := ".L" if n % 2 == 0 else ".R"
 		var goal: Transform3D = goals[n] if n < 2 else chest * (goals[n] as Transform3D)
 		var base: Transform3D = g["hips"]
@@ -208,7 +211,7 @@ static func _leg(d: Dictionary, g: Array, side: String, leg: Dictionary, H: floa
 		b = dirs[1]
 	# Knees face the way they bend.
 	var hinge := a.cross(b)
-	var front: Vector3 = hinge.cross(a) * -1.0 if hinge.length() > 0.05 else Vector3(0, 0, 1) + out
+	var front: Vector3 = hinge.cross(a) * -1.0 if hinge.length() > 0.05 else leg.get("front", Vector3(0, 0, 1) + out)
 	if front.dot(leg.get("knee", Vector3(0, 0, 1))) < 0.0 and hinge.length() <= 0.05:
 		front = -front
 	g[th] = Transform3D(facing(a, front), start)

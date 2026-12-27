@@ -5,6 +5,7 @@ extends RefCounted
 const Rig := preload("res://scripts/world/rig.gd")
 const Brawl := preload("res://scripts/world/brawl.gd")
 const Strokes := preload("res://scripts/world/strokes.gd")
+const Recorded := preload("res://scripts/world/recorded.gd")
 
 ## Every gait, as measured on people: metres per second for a person of 1.76 m, seconds for two steps, the share of
 ## the cycle a foot is on the ground, how wide the joints swing, and how far the arms go.
@@ -65,15 +66,19 @@ static func _late(bone: String) -> float:
 
 static var _sum := ""
 
+## Every clip for this body. A recorded one stands in place of the one worked out here, clip by clip.
 static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var body: String = sk.get_meta("body")
-	if _libraries.has(body):
-		return _libraries[body]
+	if not _libraries.has(body):
+		_libraries[body] = Recorded.over(_worked_out(model, sk), sk, str(model.get_path_to(sk)))
+	return _libraries[body]
+
+static func _worked_out(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
+	var body: String = sk.get_meta("body")
 	var file := _file(body)
 	if file != "" and FileAccess.file_exists(file):
 		var ready := ResourceLoader.load(file, "AnimationLibrary") as AnimationLibrary
 		if ready:
-			_libraries[body] = ready
 			return ready
 	var lib := AnimationLibrary.new()
 	var path := str(model.get_path_to(sk))
@@ -87,7 +92,6 @@ static func library(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var hips := (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["hips"]] as Transform3D).origin.y
 	for id: String in Strokes.IDS:
 		lib.add_animation(id, _clip(sk, path, Strokes.frames(id, H, hips / 0.56), true))
-	_libraries[body] = lib
 	_keep(lib, body, file)
 	return lib
 
