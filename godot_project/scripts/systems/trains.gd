@@ -228,7 +228,7 @@ func _strike(t: Dictionary) -> void:
 
 func _inside(c: Node3D, at: Vector3, room: float) -> bool:
 	var q := c.to_local(at)
-	return absf(q.x) < 1.3 + room and absf(q.z) < 6.2 + room and at.y < 1.6
+	return absf(q.x) < 1.3 + room and absf(q.z) < 6.65 + room and at.y < 1.6
 
 func _crossing(delta: float) -> void:
 	bell -= delta

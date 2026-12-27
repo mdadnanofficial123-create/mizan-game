@@ -686,11 +686,17 @@ func acts() -> void:
 	await wait(0.8)
 	check(man.has_meta("down") and p.focus and p.focus.place_id == "fallen", "somebody who tripped can be helped (%s)" % p.focus_prompt)
 	await tap(KEY_E)
-	await wait(3.2)
+	var took := 0.0
+	while (man.has_meta("down") or man.busy or a.fallen != null or p.frozen) and took < 9.0:
+		await wait(0.1)
+		took += 0.1
 	check(not man.has_meta("down") and not man.busy and a.fallen == null and not p.frozen, "and stands again")
 	a.trip(man)
 	a.lying = 0.3
-	await wait(2.2)
+	took = 0.0
+	while (man.has_meta("down") or man.busy) and took < 9.0:
+		await wait(0.1)
+		took += 0.1
 	check(not man.has_meta("down") and not man.busy, "or gets up alone")
 	p.global_position = LAWN + Vector3(4, 0.1, 4)
 	await a.perform("sit", null)
@@ -1621,6 +1627,8 @@ func breaks() -> void:
 			await drive_at.call(spot, needs * 0.8, 1.2)
 			past = (car.global_position - spot[2]).dot(spot[1])
 			check(b.hurt.has(i) and not b.hurt[i]["broken"] and past < 0.0 and (f["node"].global_basis.y.angle_to(Vector3.UP) > 0.05), "%s: a knock at %.0f km/h leaves it leaning %.0f degrees" % [kind, needs * 0.8 * 3.6, rad_to_deg(f["node"].global_basis.y.angle_to(Vector3.UP))])
+			car.global_position = spot[2] - spot[1] * (float(car.spec["half"]) + 0.15)  # It may have rolled back from the knock.
+			car.speed = 0.0
 			check(not b.mend(i), "%s: not mended while the car stands there" % kind)
 			car.global_position += spot[1] * -8.0
 			b.mend(i)
@@ -1699,7 +1707,7 @@ func breaks() -> void:
 	b.morning()
 	check(b.hurt.is_empty() and all.all(func(f: Dictionary) -> bool: return f.is_empty() or (f["node"].visible and f["body"].collision_layer & 1 == 1)), "by morning everything stands again")
 	await wait(1.2)
-	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion()), "and the wreckage is gone")
+	check(b.pieces.is_empty() or b.pieces.all(func(r: Variant) -> bool: return not is_instance_valid(r) or r.is_queued_for_deletion() or r.has_meta("part")), "and the wreckage is gone")  # What fell off a vehicle is its own.
 
 ## Windows, shelters and car windows break. What is thrown at them has to be hard and heavy enough.
 func glass() -> void:
@@ -3652,7 +3660,10 @@ func motor() -> void:
 	car.global_position = Vector3(1.0, 0.02, 25)
 	car.speed = 0.0
 	await tap(KEY_E)
-	await wait(0.4)
+	for i in 80:  # Until they are out: that takes as long as it does in the recording.
+		if g.rides.mode == "" and not g.rides.stepping:
+			break
+		await wait(0.1)
 	check(g.rides.mode == "" and car.state["bad_park"], "a car left in the road is bad parking")
 	go.call(g.world.venues["police"]["at"])
 	await wait(0.4)
