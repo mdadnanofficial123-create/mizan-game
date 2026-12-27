@@ -4,8 +4,6 @@ extends SceneTree
 ## OUT: the model stands out of its solid shape. AIR: the solid shape stands off the model. In centimetres, the largest that was found,
 ## and how many of the points are more than 3 cm off.
 ## godot --headless --path godot_project -s tests/shapes.gd        Env: ONLY=street,goods,vehicles,crafts,plants; MOST=3 (cm)
-## MAKE=1 cuts the loose things whose one hull is further off than that into convex pieces: assets/ready/gear/pieces.json.
-## Run it again after a model of a loose thing changed.
 
 const Fitted := preload("res://scripts/world/fitted.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -21,8 +19,6 @@ var space: PhysicsDirectSpaceState3D
 var stage: Node3D
 var far := []  # [largest, words]
 var many := 0
-var making := OS.get_environment("MAKE") == "1"
-var made := {}  # The convex pieces of what is hollow or crooked.
 
 func _initialize() -> void:
 	await process_frame
@@ -39,14 +35,6 @@ func _initialize() -> void:
 	stage.position = Vector3(0, 900, 0)
 	world.add_child(stage)
 	space = world.get_world_3d().direct_space_state
-	if making:
-		await _goods()
-		var f := FileAccess.open(Things.PIECES, FileAccess.WRITE)
-		f.store_string(JSON.stringify(made))
-		f.close()
-		print("PIECES for %d things" % made.size())
-		quit()
-		return
 	for set_: String in ["street", "goods", "vehicles", "crafts", "plants"]:
 		if only.is_empty() or set_ in only:
 			await call("_" + set_)
@@ -74,22 +62,17 @@ func _street() -> void:
 			await _compare("street  %s %s" % [f["kind"], f["size"].snappedf(0.1)], meshes, _of_body(f["body"]))
 		n.free()
 
-## Everything loose: what one holds, buys or kicks.
+## Everything loose: what one holds, buys or kicks. One hull each.
 func _goods() -> void:
 	for id: String in Things.table():
-		if id in Things.OWN:
-			continue
+		var parts := Things.parts(id)
 		var sets := Things.groups(id)
 		for g: Dictionary in sets if not sets.is_empty() else [{}]:
-			var meshes := Things.meshes_of(id, g).map(func(m: Mesh) -> Array: return [m, Transform3D.IDENTITY])
-			var name_ := Things.piece_name(id, g)
-			if making:
-				var before := far.size()
-				await _compare(name_, meshes, [[Things.hull(id) if g.is_empty() else Things.hull_of(g), Transform3D.IDENTITY]])
-				if far.size() > before:
-					made[name_] = {"of": Things.mark_of(id, g), "hulls": Things.cut_up(id, g)}
-				continue
-			await _compare("thing   " + name_, meshes, Things.solid(id, g).map(func(s: Shape3D) -> Array: return [s, Transform3D.IDENTITY]))
+			var meshes := []
+			for p: String in parts:
+				if g.is_empty() or p in g["parts"]:
+					meshes.append([parts[p], Transform3D.IDENTITY])
+			await _compare("thing   %s%s" % [id, "" if g.is_empty() else " " + str(g["parts"][0])], meshes, [[Things.hull(id) if g.is_empty() else Things.hull_of(g), Transform3D.IDENTITY]])
 
 func _vehicles() -> void:
 	for kind: String in Car.SIZE:
@@ -104,14 +87,6 @@ func _crafts() -> void:
 	var city: Node = current_scene.city
 	for c: Dictionary in city.pilot.crafts:
 		await _compare("craft   " + str(c["kind"]), Fitted.seen(c["node"]), _of_body(c["body"]))
-	for c: Node3D in city.trains.trains[0]["cars"]:
-		var leaves := [c.get_node("Door0"), c.get_node("Door1")]
-		await _compare("craft   leaf of a train door", Fitted.seen(leaves[0]), _of_body(leaves[0].find_children("*", "AnimatableBody3D", true, false)[0]))
-		for leaf: Node3D in leaves:
-			leaf.visible = false
-		await _compare("craft   " + str(c.get_meta("craft")), Fitted.seen(c), _of_body(c.find_children("*", "AnimatableBody3D", false, false)[0]))
-		for leaf: Node3D in leaves:
-			leaf.visible = true
 
 ## Wood and stone of all plants that stop somebody.
 func _plants() -> void:

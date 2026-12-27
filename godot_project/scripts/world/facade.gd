@@ -47,8 +47,6 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 	for p: Array in w.porches:
 		var t: Transform3D = p[1]
 		(extras.get_or_add([Vector2i(floori(t.origin.x / 26.0), floori(t.origin.z / 26.0)), p[0]], []) as Array).append([t, p[2]])
-	for key: Array in extras:
-		Fitted.many(w, unit(key[1]), extras[key].map(func(e: Array) -> Transform3D: return e[0]))
 	var pane := BoxMesh.new()
 	pane.size = Vector3(W, H, 0.05)
 	for key: Vector2i in glass:
@@ -212,19 +210,7 @@ static func hang(w: Node3D) -> void:
 		w.pane_looks.remove_at(i)
 	w.hung.clear()
 
-const WITHIN_REACH := 2.7  # Sections whose middle is lower than this are solid as they are seen. Higher up the plain wall behind them is enough.
-
-static func _solid_bays(w: Node3D) -> void:
-	var piles := {}
-	for b: Array in w.bays:
-		var t: Transform3D = b[1]
-		if t.origin.y < WITHIN_REACH and not b[0].begins_with("roof_"):  # What is on a roof has its shape from `on_roof`.
-			(piles.get_or_add([Vector2i(floori(t.origin.x / 24.0), floori(t.origin.z / 24.0)), b[0]], []) as Array).append(t)
-	for key: Array in piles:
-		Fitted.many(w, bay_mesh(key[1], false), piles[key])
-
 static func draw_bays(w: Node3D) -> void:
-	_solid_bays(w)
 	# Close by with all the detail; from there on the light version, which also makes the shadows close by.
 	for pass_: Array in [[24.0, false, 0.0, NEAR + 20.0], [70.0, true, 0.0, 0.0], [70.0, true, 0.0, 90.0]]:
 		var plain: bool = pass_[1]

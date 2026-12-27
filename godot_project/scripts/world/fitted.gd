@@ -268,18 +268,6 @@ static func exact(parent: Node, meshes: Array, carried := false) -> StaticBody3D
 	parent.add_child(body)
 	return body
 
-## One model in many places, as a MultiMesh draws it: one body with the same surface at each place.
-static func many(parent: Node, mesh: Mesh, places: Array) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	var shape := surface(firm(mesh))
-	for t: Transform3D in places:
-		var cs := CollisionShape3D.new()
-		cs.shape = shape
-		cs.transform = t
-		body.add_child(cs)
-	parent.add_child(body)
-	return body
-
 ## Trunk, boughs and thick branches of a plant, as Flora.stand or Flora.tree puts it up. Twigs and leaves give way, and so does
 ## what grows over the heads. All plants of one form share the shape.
 static func trunk(plant: Node3D) -> StaticBody3D:
