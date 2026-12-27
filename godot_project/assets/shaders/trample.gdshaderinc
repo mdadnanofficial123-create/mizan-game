@@ -6,8 +6,8 @@ global uniform float trample_now;
 // The way it lies (x, z), and how flat it is from 0 to 1.
 vec3 pressed(vec3 root) {
 	ivec2 cell = ivec2(floor(root.xz * 4.0));
-	vec4 p = texelFetch(trample, cell & 255, 0);
-	ivec2 square = cell >> 8;
+	vec4 p = texelFetch(trample, cell & ivec2(255), 0);
+	ivec2 square = cell >> ivec2(8);
 	if (p.b <= 0.0 || abs(p.a - float(((square.x * 7 + square.y * 13) & 63) + 1)) > 0.5) return vec3(0.0);
 	float age = trample_now - p.r;
 	float odd = fract(sin(dot(root.xz, vec2(39.3, 11.1))) * 24634.6);
