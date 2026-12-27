@@ -3,6 +3,7 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Full handover for a model or person with no context: HANDOVER.md (state, unfinished work, next steps, tests, known faults, history).
   Goods and loose things (27 December 2026): a market stall of wood and cloth that breaks by material, and 153 small goods,
   many in several varieties, all from Blender with weight and solid shape. About 26,000 stand on shelves, stalls, tables, benches and by the road
   (`world/interiors.gd` set_out). What is touched becomes a body of its own (`systems/stock.gd`): it falls, rolls, is dented (metal, plastic, card, fruit) or

@@ -10,6 +10,7 @@ const FLAGS := {
 	"fog": ["picture", "Haze and fog in the light", "Morning haze, beams in the mist and round the lamps. Off helps a slow computer", true],
 	"motion": ["picture", "Light motion blur", "Only what moves fast is drawn out a little", true],
 	"grain": ["picture", "Film grain", "", true],
+	"bloom": ["picture", "Soft glow of bright light", "Round lamps, headlights, fire and the sun on glass", true],
 	"shake": ["picture", "The view shakes", "After a blow or a crash", true],
 	"voices": ["voice", "People speak", "With the voices of this computer. Qur'an and prayers are never spoken by it", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
@@ -75,7 +76,7 @@ static func apply(at: Node) -> void:
 		(l as DirectionalLight3D).shadow_enabled = on("shadows")
 		if l.has_meta("day"):
 			l.get_meta("day").rich(on("light"))
-			l.get_meta("day").lens(on("fog"), on("motion"), on("grain"))
+			l.get_meta("day").lens(on("fog"), on("motion"), on("grain"), on("bloom"))
 	var p := at.get_tree().get_first_node_in_group("player")
 	if p:
 		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")

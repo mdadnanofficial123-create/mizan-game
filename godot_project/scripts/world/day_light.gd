@@ -51,7 +51,7 @@ func setup(light: DirectionalLight3D, world_env: WorldEnvironment) -> void:
 	env.ssao_enabled = true
 	var o: GDScript = load("res://scripts/options.gd")
 	rich(o.on("light"))
-	lens(o.on("fog"), o.on("motion"), o.on("grain"))
+	lens(o.on("fog"), o.on("motion"), o.on("grain"), o.on("bloom"))
 	sun.add_to_group("sun")
 	sun.set_meta("day", self)
 	sun.shadow_enabled = load("res://scripts/options.gd").on("shadows")
@@ -86,12 +86,20 @@ func rich(yes: bool) -> void:
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.3
 	env.sdfgi_use_occlusion = true
-	env.glow_intensity = 0.35 if yes else 0.5
+	env.glow_intensity = 0.6 if yes else 0.8
 	env.glow_bloom = 0.03 if yes else 0.0
 
 ## What air and camera add, each with a switch in the settings.
-func lens(haze: bool, blur: bool, grain: bool) -> void:
+func lens(haze: bool, blur: bool, grain: bool, bloom: bool) -> void:
 	hazy = haze
+	# Only what is brighter than white glows, near and wide at once, so that lamps shine and pale walls stay clear.
+	env.glow_enabled = bloom
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_hdr_threshold = 1.0
+	env.glow_hdr_luminance_cap = 10.0
+	for level: int in 7:
+		env.set_glow_level(level, [0.0, 0.7, 1.0, 0.8, 0.5, 0.25, 0.0][level])
+	env.glow_normalized = true
 	env.volumetric_fog_enabled = haze
 	env.volumetric_fog_length = 110.0
 	env.volumetric_fog_detail_spread = 1.6
