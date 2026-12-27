@@ -16,10 +16,12 @@ A3. Done (user, 27 December): coins with a coin and counting number, Deen and Ba
     Rule from the user: "Keep the focus on the game depth more." So after this no more HUD work unless asked: E, F, then breakable parts and the deeper systems.
 A4. Done (user, 27 December): no border round the minimap, no box behind time, date and prayers, and the first plum colours back everywhere. "Theme colors shouldn't be changed overall": keep the plum palette of `style.gd` and `loading.gd`. Deen and Barakah stand in the journal under "What you did".
 B. Stutters: door and bumper models are now read ahead, and no plant picture is sent while on a road. See the speed test for what is left.
-C. Done: tyres hold better in the wet (asphalt 0.79 to 0.90, paving 0.76 to 0.87, grass 0.52 to 0.62). To be judged by the user.
+C. Done: in rain the car slides a good third less far, the nose follows the wheel better, and tyres hold a touch more (asphalt 0.79 to 0.81). Much more grip was tried and refused by the tests: rain then made no difference at all. To be judged by the user.
 D. Done: a blast tears off doors, bonnet, boot, bumpers and two wheels, for your own and for other vehicles.
 E. Rolling over: not reached by driving in different ways. "Dont make it too heavy just to get the topple, give it a real driving feel."
-F. Police: being caught is still a cutscene with choices. Either off for now, or more real and not scripted. Goes with 13, real police.
+F. Words and talk (user, 27 December): go through all dialogue and choices and make the writing better, the text stays on the screen; people who talk with each other move their mouths and hands. Religious texts stay as they are until a person of knowledge has read them. Never change an `id`.
+After the breakable parts (user, 27 December: "Move realistic police to later after breakable parts"): Police: being caught is still a cutscene with choices. Either off for now, or more real and not scripted. Goes with 13, real police.
+
 Later, as it takes time (user, 27 December): Noor Quarter, the older city, gets a new layout and design in the world and on the map, so that it matches the rest cleanly. Goes with the bigger world. Plan and map drawing first, for approval. Saved places, missions and rooms there must keep working.
 
 Then breakable parts for everything (below), 11 ragdoll, 12 and on.

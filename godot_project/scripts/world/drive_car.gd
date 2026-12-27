@@ -293,13 +293,13 @@ func _physics_process(delta: float) -> void:
 		slip += turn * speed * delta * (1.0 - hold / wanted) * 1.6
 	# In the wet the nose runs wide before the back comes round, which a driver can feel and correct.
 	if wanted > steers and wanted > 0.1:
-		turn *= lerpf(1.0, steers / wanted, lerpf(0.55, 0.85, wet))
+		turn *= lerpf(1.0, steers / wanted, lerpf(0.55, 0.68, wet))
 	rotation.y += (turn + spin) * delta
 	spin = move_toward(spin, 0.0, delta * 2.2)
 	slip = move_toward(slip, 0.0, delta * hold * 0.9 * lerpf(1.0, 2.6 if against else 0.6, loose))
 	speed = move_toward(speed, 0.0, delta * absf(slip) * 0.3 * loose)
 	# A slide has an end: past this angle the tyres scrub it off. Only the hand brake throws the car further round.
-	var most := absf(speed) * (0.5 if hand_brake else lerpf(0.14, 0.52, loose))
+	var most := absf(speed) * (0.5 if hand_brake else lerpf(lerpf(0.14, 0.08, wet), lerpf(0.52, 0.4, wet), loose))  # Rain makes it slide sooner, not further.
 	slip = move_toward(slip, clampf(slip, -most, most), delta * 16.0)
 	skid_wait -= delta
 	if absf(slip) > 1.6 and skid_wait <= 0.0:
