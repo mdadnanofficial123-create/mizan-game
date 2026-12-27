@@ -19,7 +19,7 @@ The user judges it against big commercial games and wants AAA quality step by st
 
 | What | Where |
 |---|---|
-| Repository (private) | GitHub `mdadnanofficial123-create/mizan-game`, branch `main` |
+| Repository (public since at least 28 December 2026: anyone can read it; the user has been told) | GitHub `mdadnanofficial123-create/mizan-game`, branch `main` |
 | The user's own copy, always equal to `main` | `C:\MyVibeGame`, project in `godot_project`. The user plays and has the editor open here. Never work in it, never stop their Godot |
 | Working copy | `C:\MyVibeGame\.claude\worktrees\mechanics-fixes`, branch `mechanics-fixes` |
 | Copy for the full test and the push | `C:\MyVibeGame\.claude\worktrees\final-set`, branch `final-set`. Do not touch it while a test runs |
@@ -33,8 +33,7 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 27 December 2026
 
-**On GitHub:** `e4e3d58` (goods, stall, diagonal running) when this was written. The crash version `86a62ec` was held back by its full test (57 of 58 bots): a broken plank sank through the ground.
-That is mended in the commit that brought this file. If `git log origin/main` shows this file, that version passed its full test and is pushed.
+**On GitHub (looked up on 28 December 2026):** `198941f`, the crash version with solid broken pieces. Full test: 59 of 59 bots clean, 1157 checks. `C:\MyVibeGame` and `final-set` stand at the same commit.
 
 **The crash version (branch `final-set`):**
 
@@ -58,19 +57,20 @@ That is mended in the commit that brought this file. If `git log origin/main` sh
 
 | Part | State | Files |
 |---|---|---|
-| Umbrellas and walking sticks of people fall when they are hit, roll, can be picked up; the owner takes them back | built, seen in a picture; bot `belongings`: last full pass not seen | `scripts/systems/belongings.gd`, `walker.gd`, `alive.gd`, `player.gd`, `tools/blender/things.py` (`umbrella_open`) |
-| Wardrobe and fridge as Blender models with doors on hinges, real goods inside; room doors solid while they move and push people back a step | built, script check clean; not looked at in pictures; the right wardrobe door stopped at 1.25 of 1.85 rad in the last run (something stood in its way) | `tools/blender/indoor.py`, `scripts/world/hinged.gd`, `fittings.gd`, `prop.gd`, `props.gd`, `door.gd` |
-| Haze, light motion blur, grain and bloom, each with a switch (settings, Picture; the user said yes) | built, script check clean; not looked at, speed not measured | `assets/shaders/lens.glsl`, `scripts/world/lens.gd`, `options.gd`, `day_light.gd` |
+| Umbrellas and walking sticks of people fall when they are hit, roll, can be picked up; the owner takes them back | built, seen in a picture; bot `belongings` passed at 23:44 on 27 December | `scripts/systems/belongings.gd`, `walker.gd`, `alive.gd`, `player.gd`, `tools/blender/things.py` (`umbrella_open`) |
+| Wardrobe and fridge as Blender models with doors on hinges, real goods inside; room doors solid while they move and push people back a step | built, script check clean; seen in one picture (23:54, 27 December): both wardrobe doors open fully (1.85), clothes and food inside. The solid shapes are not in `solids.json` yet (`FITTED only now` in the logs) | `tools/blender/indoor.py`, `scripts/world/hinged.gd`, `fittings.gd`, `prop.gd`, `props.gd`, `door.gd` |
+| Haze, light motion blur, grain and bloom, each with a switch (settings, Picture; the user said yes) | built, script check clean. One set of pictures exists, one rough timing: 11 to 17 ms a picture in all settings, too uneven to judge. The last change (`0c9a71c`: a shader of its own copies the picture, stronger bloom) is not tested as a whole | `assets/shaders/lens.glsl`, `lens_copy.glsl`, `scripts/world/lens.gd`, `options.gd`, `day_light.gd` |
+| Broken pieces and torn off vehicle parts are solid in their own shape, not as a box; small bits (under 35 cm) go first when there are too many | built, bots `breaks`, `smash`, `crashes` passed; no full test | `piece_shape` and `make_room` in `breakage.gd`, `_fling_part` in `wreck.gd` |
 
 ## 4. What to do next, in this order
 
-1. See that this version is pushed (section 6). If its test failed, mend what it names, commit in `final-set`, start again. Then a short note to the user: version number, what it adds, what is held for the next push.
-2. In `mechanics-fixes`: `git merge final-set`.
+1. Done: `198941f` is pushed.
+2. Done: `mechanics-fixes` holds all of `main`.
 3. Loose things, what is left: the user plays it and says whether anything still sinks or vanishes; the bot covers goods, not yet things in homes and offices, vehicles driving over things, or a person standing on them.
 4. Cloth, what is left: torn cloth that falls (`_drape` in `breakage.gd`, a soft body, at most 6; the oldest vanishes in sight) was not looked at; clothes of people in movement; the roof of a stall lets one through.
 5. Finish the three parts of the table in section 3. Pictures with `tools/run/pictures/drop.gd` and `cup.gd` (its camera uses places local to the house as if they were in the world: take the global place of the door).
    New shapes: `AGAIN=1 -s tests/solids.gd` with a window (about 80 s), then `tests/fit.gd` headless. Haze, blur, grain, bloom: a picture with each switch on and off, and the speed test.
-6. Broken pieces get the shape of the piece instead of a box: `_fling_part` in `wreck.gd`, `_loose` in `breakage.gd`.
+6. Built, see the table in section 3: broken pieces have the shape of the piece.
 7. Every asset: "if you are doing it for assets which are not yet built in blender first build the blender design then put the collision polygon". List in `BLENDER_LIST.md`. Boxes still used by code:
    `rides.gd`, `boats.gd`, `gym.gd`, `lift.gd`, `pilot.gd`, `theft.gd`, `trains.gd`, `bridges.gd`, `kit.gd` `block`, `panels.gd`, `railway.gd`, the body of `walker.gd`. And about 125 small mismatches named by `tests/collisions.gd`.
 8. Everything against everything, with top speed and edge cases: table at the end of `TASK_QUEUE.md`.
@@ -138,11 +138,12 @@ With every step the project files are brought up to date in the same commit (rul
 | `claude/physics-mechanics-542ede` | `9febf7c` | wind and wake; the content was merged to main later, compare before use |
 | `claude/plants-e94426` | `d8b0af1` | lighter grass, crops seen from far, trees by place |
 | `claude/street-models-bf12e3` | `4b40716` | street pieces on curved roads; taken over by the bigger world, compare before use |
-| `drivers-wip` | `8246bc2` | real people at the wheel, begun |
+| `drivers-wip` | `2c14724` | real people at the wheel, begun |
 | `batch12-steps` | | single steps of batch 12, already in main as one commit |
 
 ## 9. Known faults
 
+- `tools/blender/indoor.py` has two functions called `fridge_case` (the shop's glass-door fridge and the new hollow one at home). The later one wins, so the shop fridge is missing from `indoor.bin`. Nothing in the game places it now. Give one of them another name before the file is built again.
 - Stall roofs let one through; torn cloth was not checked for trembling (section 4).
 - Stutters of 50 to 85 ms when something breaks for the first time. About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
 - New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.

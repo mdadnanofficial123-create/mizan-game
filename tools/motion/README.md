@@ -105,6 +105,8 @@ FBX and glTF are not read: neither CMU, ACCAD nor 100STYLE needs it.
 The markers of the head were on askew by 5 to 66 degrees. The fitting takes the usual way the head points over a recording
 as straight ahead, and `build.py` prints how much it put right.
 
+(State of the first 14 clips. Since batch 12 all 45 clips are in use but `pick_up`, see `data/motion.json`.)
+
 **In use (9):** `stroll`, `walk`, `brisk`, `carry_walk`, `idle`, `carry`, `talk`, `wave`, `fall`. Looked at in pictures and, for the gaits,
 measured on the new bodies (`tests/recorded.gd`, all well).
 

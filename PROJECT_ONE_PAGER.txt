@@ -1,8 +1,10 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 NOW
+  28 December 2026: on GitHub is `198941f` (59 of 59 bots). Held on this computer in branch `mechanics-fixes`, no full test yet: umbrellas and sticks that fall, wardrobe and fridge with
+  hinged doors, solid room doors, haze, motion blur, grain, bloom, broken pieces solid in their own shape. Next: finish and test these, see HANDOVER.md sections 3 and 4.
   Full handover for a model or person with no context: HANDOVER.md (state, unfinished work, next steps, tests, known faults, history).
   Loose things (27 December 2026, late): what falls stays above the ground (`systems/footing.gd`) and stays where it lies until the morning; only beyond 160 goods or 140 broken pieces some go,
   far away or out of sight first. Bot `resting`: 1,480 goods from everywhere are knocked down. Cloth, leaves and grass jumped with every change of the wind (time times strength in the shaders); they now follow the added up way of the wind.
