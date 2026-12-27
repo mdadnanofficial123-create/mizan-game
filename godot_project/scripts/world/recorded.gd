@@ -129,6 +129,50 @@ static func way(model: Node3D, id: String) -> Animation:
 	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	return anim.get_animation(id) if anim and anim.has_animation(id) else null
 
+## Where a bone is at a moment of a clip, seen from the skeleton, without playing it.
+static func bone_at(model: Node3D, id: String, t: float, bone: String) -> Transform3D:
+	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var a := (model.get_node("AnimationPlayer") as AnimationPlayer).get_animation(id)
+	var path := str(model.get_path_to(sk)) + ":"
+	var out := Transform3D.IDENTITY
+	var i := sk.find_bone(bone)
+	while i >= 0:
+		var own := sk.get_bone_rest(i)
+		var turn := a.find_track(NodePath(path + sk.get_bone_name(i)), Animation.TYPE_ROTATION_3D)
+		var place := a.find_track(NodePath(path + sk.get_bone_name(i)), Animation.TYPE_POSITION_3D)
+		if turn >= 0:
+			own.basis = Basis(a.rotation_track_interpolate(turn, t))
+		if place >= 0:
+			own.origin = a.position_track_interpolate(place, t)
+		out = own * out
+		i = sk.get_bone_parent(i)
+	return out
+
+## A clip `id` made out of the recording `from`, where a part of the body does something else: `change` is told every pose and
+## its moment and alters it, such as the legs of somebody who sits, or arms that hold a book. Every `step`th picture is
+## enough for calm movements. False when there is no such recording for this body.
+static func mixed(model: Node3D, id: String, from: String, change: Callable, step := 2) -> bool:
+	_read()
+	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if anim == null:
+		return false
+	if anim.has_animation(id):
+		return true
+	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var key := _file_for(from, sk.get_meta("body"))
+	if key == "" or not is_on(from):
+		return false
+	var data: Dictionary = _files[key]
+	var all := frames(sk, data, data["seconds"])
+	var some := []
+	for n in all.size():
+		if n % step == 0 or n == all.size() - 1:
+			change.call(all[n][1], all[n][0])
+			some.append(all[n])
+	var Moves: GDScript = load("res://scripts/world/moves.gd")
+	anim.get_animation_library("").add_animation(id, Moves._clip(sk, str(model.get_path_to(sk)), some, data["kind"] != "once"))
+	return true
+
 ## How long that takes, or `other` if it was not recorded.
 static func seconds(model: Node3D, id: String, other: float) -> float:
 	var a := way(model, id)

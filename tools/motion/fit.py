@@ -25,8 +25,9 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-def body(m, tpose):
-    """What the recording says about a body, free of its skeleton. tpose: "rest" or the number of the frame with the T-pose."""
+def body(m, tpose, askew=True):
+    """What the recording says about a body, free of its skeleton. tpose: "rest" or the number of the frame with the T-pose.
+    askew: whether the head may have been measured askew. Not where somebody looks down all the time."""
     ix = skeletons.find(m.names)
     if tpose == "rest":
         at0, turn0, first = m.rest_at(), np.tile(np.eye(3), (len(m.names), 1, 1)), 0
@@ -45,7 +46,7 @@ def body(m, tpose):
     pelvis, chest, head = turned(ix["hips"]), turned(ix["chest"]), turned(ix["head"])
     # The markers of the head are often put on askew. Over a whole recording people look ahead, so that is taken as straight.
     upright = chest[:, 1, 1] > 0.85
-    if upright.sum() > 0.5 * m.fps:
+    if askew and upright.sum() > 0.5 * m.fps:
         q = quat(np.swapaxes(chest[upright], 1, 2) @ head[upright])
         askew = mat(np.median(q * np.sign(q[:, 3:]), 0))
         b["askew"] = float(np.degrees(np.arccos(np.clip((np.trace(askew) - 1) / 2, -1, 1))))
@@ -514,7 +515,7 @@ def travel(b, r, fps):
 
 def clip(m, r, tpose):
     """One clip. r is its recipe: kind "gait", "loop" or "once", and what README.md lists."""
-    b = body(m, tpose)
+    b = body(m, tpose, r.get("askew", True))
     fps = b["fps"] = r.get("fps", b["fps"])
     if "from" in r or "to" in r:
         b = cut(b, int(r.get("from", 0) * fps), int(r["to"] * fps) if "to" in r else frames(b))

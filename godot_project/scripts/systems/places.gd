@@ -57,6 +57,8 @@ func visit(id: String) -> void:
 	if w.has("special"):
 		await call("_" + str(w["special"]))
 		return
+	if w["id"] == "read":
+		await game.city.phone.read()
 	await game.city.director.take({"id": "place_" + id, "where": ["phone"]}, w, keeper(id))
 
 ## The person who works there, for who hears of it and whose trust it is.

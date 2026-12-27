@@ -1,7 +1,7 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 45 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
+**State:** 48 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
 The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 
@@ -10,6 +10,7 @@ The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<su
 ```
 python tools/motion/build.py             every clip of recipes.json whose recording is there
 python tools/motion/build.py walk talk   only these
+MOTION_RAW=<folder> python tools/motion/build.py walk     the recordings lie somewhere else (a second working copy has none)
 python tools/motion/build.py --proof     writes synthetic files, fits them, checks the result (1 second)
 ```
 
@@ -52,6 +53,7 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `time`: `own` | Keep the length of the recording. Otherwise `once` gets the length of the clip it stands in for |
 | `ends`: `own` | Do not lead over to the first and last pose of that clip |
 | `gaze` | How much of the turning of the head is kept, 0 to 1 |
+| `askew` | `false`: the head is taken as it was measured. For somebody who looks down nearly all the time, whose bent neck would otherwise count as a marker put on askew |
 | `not` | Bodies that keep the worked out clip, such as `["elder_m"]`, who has a stick in his hand |
 | `lead` | Share of the clip spent on leading over at each end, 0.2 unless said otherwise |
 | `tpose` | Number of the frame with the T-pose, or `rest` if the zero pose is one |
@@ -62,6 +64,9 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `flight` | From when to when the body is in the air |
 | `part` | Name of the movement inside a `.glb` |
 | `quick`, `ground`, `calm` | Fine tuning, see `fit.py` |
+
+Clips can also be made in the game out of a recording and something else (`Recorded.mixed`): the phone on a seat has the arms, back and
+head of `phone_use` over the legs of the seat, reading has the standing or sitting body of `idle` under made arms (`scripts/world/held.gd`).
 
 A name like `walk.elder` or `walk.elder_m` is only for those bodies and comes before `walk`.
 
@@ -141,10 +146,10 @@ Searched on 27 December 2026 without a free result a game may use: free fall and
 Free to use in games; the raw files stay out of git and are downloaded one by one with the normal button (Adobe forbids scraping). FBX, without skin,
 30 frames, into `third_party/motion/mixamo/`. `from_fbx.py` turns them into `.glb` in Blender. `"along": true` in a recipe takes the way along.
 There so far: climb_box, climb_fence, climb_hang, crouch_to_stand, stand_to_crouch, crouch_walk, elbow_back, enter_car, exit_car, ladder_up, pull_from_seat,
-pulled_from_seat, vault_box, vault_one_hand, vault_two_hands, wall_sprint_climb.
+pulled_from_seat, texting (one recording: out of the pocket, 20 seconds of use, back into the pocket: `phone_out`, `phone_use`, `phone_away`), vault_box, vault_one_hand, vault_two_hands, wall_sprint_climb.
 Found and wanted: Open Door Outwards, Opening Door Inwards, Opening and Closing Cabinet Door, Lying Down, Sleeping Idle, Stand To Sit, Sit To Stand, Picking Up Object,
 Lifting Object, Putting Down, Push Start/Push/Push Stop, Pull Heavy Object (start, stop), Throw, Throw Object, Shoulder Throw (both), Getting Thrown, Grab And Slam,
-Hell Slammer (both), Texting While Standing, Talking On A Cell Phone, Punching, Hook, Uppercut, Cross Punch, MMA kicks, Head Hit, Hit To Body, Injured Run.
+Hell Slammer (both), Talking On A Cell Phone, Punching, Hook, Uppercut, Cross Punch, MMA kicks, Head Hit, Hit To Body, Injured Run.
 Not there: a choke hold of an ordinary kind (only a one-handed lift), reading a book standing up, climbing up into a truck.
 
 ## Moves still made by hand, and the recording that can replace them
@@ -164,3 +169,6 @@ Not there: a choke hold of an ordinary kind (only a one-handed lift), reading a 
 | `tidy` | 79_55, 80_61 (sweeping) |
 | `hurt`, `reel_*` | ragdoll with a push, 91_26 |
 | `vault`, `skydive`, `plunge`, `cap_on`, `cap_off`, `cuffed`, `cuffing`, `hands_up`, `help`, `give`, `choke` | none found yet |
+| reading a book (`held.gd`, `read_book`): arms, bend of the neck and the turning of the page | none. Searched on 28 December 2026: the index of the whole CMU library (read, book, page, paper, newspaper), all clips of Quaternius 1 and 2, the Mixamo files that are here. The body under it is the recorded `idle` |
+| stepping over the floor of a bus (`strides.gd`): where the feet go | trunk and arms are the recorded `stroll`, the feet are led onto the step. 83_27 to 83_35, 111_27 and 113_19 (stairs) could replace it |
+| holding the phone to the ear and to photograph | `Idle_TalkingPhone_Loop` in Quaternius 2, 79_36 and 80_25 (answering the phone) |

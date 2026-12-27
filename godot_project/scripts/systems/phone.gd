@@ -5,14 +5,12 @@ var game: Node3D
 var apps := {}  # Name: [note, action]. Filled by later systems.
 var shooting := false
 
-const Look := preload("res://scripts/world/character_look.gd")
-const Kit := preload("res://scripts/world/kit.gd")
+const Held := preload("res://scripts/world/held.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 
 var held: Node3D  # The phone in the hand.
 var pose_now := ""
-var thumb := 0.8
-var down := false
+var clip := ""  # The recording that plays while it is used.
 
 func message(from: String, text: String, reply := {}) -> void:
 	GameState.city.get_or_add("messages", []).push_front({"from": from, "text": text, "new": true, "day": GameState.day, "hour": PrayerClock.hour, "reply": reply})
@@ -24,23 +22,49 @@ func message(from: String, text: String, reply := {}) -> void:
 func unread() -> int:
 	return GameState.city.get("messages", []).filter(func(m: Dictionary) -> bool: return m["new"]).size()
 
-## The phone comes out of the pocket and is looked at. `what` is a pose: phone_look, phone_shoot or phone_ear.
+## The phone comes out of the pocket and is looked at, as recorded. `what`: phone_look, phone_shoot or phone_ear.
 func take_out(what := "phone_look") -> void:
 	var p: CharacterBody3D = game.player
 	if p.swimming or p.ride or p.down or p.carrying or game.rides.mode != "" or not p.ladder.is_empty():
 		return
-	if held == null:
-		var sk: Skeleton3D = Look.skeleton_of(p.model)
-		var hand := sk.get_bone_global_rest(sk.find_bone("hand.R"))
-		var tip := sk.get_bone_global_rest(sk.find_bone("fingers1.R"))
-		held = Look.attach(p.model, "hand.R", Vector3.ZERO)
-		# In the frame of the hand: along the fingers, in front of the palm.
-		held.transform = Transform3D(Basis.IDENTITY, Vector3(0, hand.origin.distance_to(tip.origin) * 0.95, 0.024))
-		Kit.box(held, Vector3(0.074, 0.150, 0.009), Vector3.ZERO, Kit.mat(Color("1b1d21"), 0.35))
-		Kit.box(held, Vector3(0.067, 0.140, 0.002), Vector3(0, 0, 0.0052), Kit.mat(Color("9fc9e6"), 0.2, false, 0.9))
+	var fresh := held == null
+	if fresh:
+		held = Held.phone(p.model)
 		game.sound.play("cloth", null, -8.0)
 	pose_now = what
-	_pose(what, 0.45)
+	clip = _clip_for() if what == "phone_look" else ""
+	if clip == "":
+		held.visible = true
+		held.transform = Held.in_palm(p.model)
+		_pose(what, 0.45)
+		return
+	Postures.stop(p.model)
+	p.anim.speed_scale = 1.0
+	held.transform = Held.lies(p.model, clip)
+	if fresh and p.seat.is_empty():
+		p.anim.set_blend_time("phone_out", clip, 0.35)
+		p.anim.play("phone_out", 0.2)
+		p.anim.queue(clip)
+		held.visible = false
+		var h := held
+		get_tree().create_timer(Held.DRAWN, false).timeout.connect(func() -> void:
+			if is_instance_valid(h):
+				h.visible = true)
+	else:
+		p.alive.flow(0.4)
+		p.anim.play(clip, 0.0)
+
+## The recorded way to use it, on the feet or on the seat of this moment. Empty: only the pose is there.
+func _clip_for() -> String:
+	var p: CharacterBody3D = game.player
+	if p.seat.is_empty():
+		return "phone_use" if ["phone_out", "phone_use", "phone_away"].all(func(id: String) -> bool: return p.anim.has_animation(id)) else ""
+	return Held.phone_on_seat(p.model, _seat_pose())
+
+func _seat_pose() -> Dictionary:
+	var p: CharacterBody3D = game.player
+	var id := str(p.seat.get("pose", "bench"))
+	return Postures.seated(id, p.seat["high"], p.tall)[0] if p.seat.has("high") else Postures.pose(id)
 
 func _pose(what: String, seconds: float) -> void:
 	var p: CharacterBody3D = game.player
@@ -58,29 +82,24 @@ func put_away() -> void:
 	if pose_now == "phone_shoot":
 		p.set_frozen(false)
 	pose_now = ""
-	if not p.seat.is_empty():
-		_pose("bench", 0.4)
-	else:
-		_pose("at_ease", 0.35)
 	var h := held
 	held = null
-	get_tree().create_timer(0.28, false).timeout.connect(func() -> void:
-		if is_instance_valid(h):
-			h.get_parent().queue_free())
+	var by_hand: bool = clip != "" and p.seat.is_empty()
+	clip = ""
+	if by_hand and p.anim.current_animation in ["phone_use", "phone_out"]:
+		p.anim.play("phone_away", 0.2)
+		p.anim.set_blend_time("phone_away", "idle", 0.3)
+		p.anim.queue("idle")
+		p.action_time = p.anim.get_animation("phone_away").length - 0.1
+	elif not p.seat.is_empty():
+		Postures.take(p.model, _seat_pose(), 0.4)
+	elif not by_hand:
+		_pose("at_ease", 0.35)
+	get_tree().create_timer(Held.GONE if by_hand else 0.28, false).timeout.connect(func() -> void: Held.drop(h))
 	if p.seat.is_empty():
 		await get_tree().create_timer(0.38, false).timeout
 		if held == null and p.anim.current_animation == "":
 			p.anim.play("carry" if p.carrying else "idle", 0.2)
-
-func _process(delta: float) -> void:
-	if held == null or pose_now != "phone_look":
-		return
-	# The thumb moves over the glass now and then.
-	thumb -= delta
-	if thumb < 0.0:
-		down = not down
-		thumb = 0.14 if down else randf_range(0.5, 1.6)
-		_pose("phone_tap" if down else "phone_look", 0.12)
 
 func open() -> void:
 	# Standing still comes first. Later it would undo the pose of the hand.
@@ -209,6 +228,41 @@ func snap() -> void:
 	game.sound.play("click")
 	put_away()
 	await game.city.photographed()
+
+# --- Reading -----------------------------------------------------------------
+
+## The player reads in a book for some moments, on the feet or on the seat, and turns a page.
+func read(seconds := 5.2) -> void:
+	var p: CharacterBody3D = game.player
+	if held or p.swimming or p.ride or p.down or p.carrying or game.rides.mode != "" or not p.ladder.is_empty():
+		return
+	var was: bool = p.frozen
+	p.set_frozen(true)
+	var id := Held.reading(p.model, {} if p.seat.is_empty() else _seat_pose())
+	if id != "":
+		var book := Held.book(p.model, id)
+		Postures.stop(p.model)
+		p.anim.speed_scale = 1.0
+		p.alive.flow(0.45)
+		p.anim.play(id, 0.0)
+		game.sound.play("cloth", null, -10.0)
+		var heard := false
+		var time := 0.0
+		while time < seconds and p.anim.current_animation == id:
+			await get_tree().process_frame
+			time += get_process_delta_time()
+			Held.leaf(book, p.anim.current_animation_position)
+			if not heard and Held.turn_of(p.anim.current_animation_position) > 0.3:
+				heard = true
+				game.sound.play("cloth", null, -14.0, 1.6)
+		Held.drop(book)
+		if p.anim.current_animation == id:
+			if p.seat.is_empty():
+				p.anim.play("idle", 0.3)
+			else:
+				Postures.take(p.model, _seat_pose(), 0.4)
+	if not was:
+		p.set_frozen(false)
 
 # --- Notes -------------------------------------------------------------------
 

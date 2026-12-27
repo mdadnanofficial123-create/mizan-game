@@ -3,6 +3,7 @@ extends Node3D
 
 const Wheel := preload("res://scripts/world/wheel.gd")
 const ClimbIn := preload("res://scripts/world/climb_in.gd")
+const Aisle := preload("res://scripts/world/aisle.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -378,12 +379,122 @@ func _at_door(side: float) -> Vector3:
 	var hinge: Vector3 = Panels.Car.parts(car.spec["model"] + "_parts")["door_fl"][1].origin
 	return car.to_global(Vector3(side * (float(car.spec["wide"]) + 0.55), 0, hinge.z - 1.0))
 
+## Walks to a place beside the vehicle, round the front or the back of it when they stand on the other side.
+func _walk_round(c: Node3D, to: Vector3, side: float) -> void:
+	var way: Array[Vector3] = []
+	var here := c.to_local(player.global_position)
+	if here.x * side < float(c.spec["wide"]) * 0.8:
+		var end := (float(c.spec["half"]) + 0.6) * (1.0 if here.z > 0.0 else -1.0)
+		if absf(here.z) < float(c.spec["half"]) + 0.3:
+			way.append(c.to_global(Vector3(signf(here.x) * (float(c.spec["wide"]) + 0.6), 0, end)))
+		way.append(c.to_global(Vector3(side * (float(c.spec["wide"]) + 0.6), 0, end)))
+	way.append(to)
+	player.get_node("CollisionShape3D").set_deferred("disabled", true)
+	for p in way:
+		p.y = player.global_position.y
+		var far := player.global_position.distance_to(p)
+		if far < 0.08:
+			continue
+		player.face(p)
+		player._play("walk")
+		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		t.tween_property(player, "global_position", p, far / 2.6)
+		await t.finished
+
+## The front door of a bus: which can be used when there is room before it.
+func _gate_free(c: Node3D) -> bool:
+	return Aisle.can(player.model, c.spec["model"]) and not c.over and c.flood <= 0.2 and not c.state.get("burnt", false) and not c.has_node("Burning") \
+		and _room_at(c.to_global(Aisle.before(c.spec["model"]))) and Panels.split(Panels.model(c), c.spec["model"])
+
+## The camera and all who ask for the player go along evenly from here to `to` (a place in the space of the vehicle), while the
+## steps carry the body. Whoever drives is counted as being in the middle of the vehicle, so it ends or begins there.
+func _goes_along(c: Node3D, to: Vector3, seconds: float) -> Callable:
+	var from := c.to_local(player.global_position)
+	var begun := Engine.get_physics_frames()
+	return func() -> void:
+		if not is_instance_valid(c):
+			return
+		var k := float(Engine.get_physics_frames() - begun) / Engine.physics_ticks_per_second / seconds
+		var keep: Transform3D = player.model.global_transform
+		player.global_position = c.to_global(from.lerp(to, smoothstep(0.0, 1.0, k)))
+		player.model.global_transform = keep
+
+## In through the front door, up the step and across to the seat.
+func _board_front(c: Node3D, first: Callable) -> void:
+	var kind: String = c.spec["model"]
+	stepping = true
+	player.set_frozen(true)
+	player.spring_arm.spare(c.get_rid())
+	var ground := player.global_position.y
+	await _walk_round(c, c.to_global(Aisle.before(kind)), -1.0)
+	player.face(player.global_position + c.global_basis.x)
+	player._play("idle")
+	var made := Panels.model(c)
+	if not Aisle.is_open(made, kind):
+		game.sound.play("car_door_open", c.global_position)
+		await Aisle.swing(made, kind, 1.0).finished
+	if is_instance_valid(c) and mode == "":
+		var yaw: float = player.yaw
+		var turn := create_tween()
+		turn.tween_method(func(k: float) -> void: player.yaw = lerp_angle(yaw, c.rotation.y + PI, k), 0.0, 1.0, 2.6)
+		game.sound.later("car_door_close", 3.4)
+		await Aisle.enter(player.model, c.hull, made, kind, c.hull.to_local(Vector3(c.global_position.x, ground, c.global_position.z)).y, _goes_along(c, Vector3(0, 0.4, 0), Aisle.ENTERS))
+	var stays: bool = await first.call() if first.is_valid() and mode == "" and is_instance_valid(c) else true
+	stepping = false
+	if mode != "" or not is_instance_valid(c):
+		_stand_up()
+		player.set_frozen(false)
+		return
+	car = c
+	_drive(true)
+	Panels.join(made)
+	if not stays:
+		get_out()
+
+## Up from the seat and out by the front door.
+func _leave_front(c: Node3D) -> void:
+	var kind: String = c.spec["model"]
+	var made := Panels.model(c)
+	stepping = true
+	c.speed = 0.0
+	c.driving = false
+	Wheel.let_go(player.model)
+	game.sound.play("car_door_open", c.global_position)
+	var spot: Vector3 = c.to_global(Aisle.before(kind) + Vector3(-0.12, 0, 0))
+	spot.y = _ground_under(spot)
+	await Aisle.leave(player.model, c.hull, made, kind, c.hull.to_local(spot).y, _goes_along(c, c.to_local(spot), Aisle.LEAVES))
+	if is_instance_valid(c) and mode == "drive" and car == c:
+		_let_down(player.model.global_position, player.model.global_rotation.y)
+	stepping = false
+	if is_instance_valid(made):
+		await Aisle.swing(made, kind, 0.0).finished
+	if is_instance_valid(made) and not stepping and mode == "":
+		game.sound.play("car_door_close", c.global_position)
+		Panels.join(made)
+
+func _ground_under(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.9, 0), at - Vector3(0, 0.6, 0), 1, [player.get_rid(), car.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit["position"].y if hit else at.y
+
+## Out of a recorded way into standing on one's own feet, without a jump: the body stays where the last picture showed it.
+func _let_down(at: Vector3, turn: float) -> void:
+	var sk: Skeleton3D = player.alive.sk
+	var before := sk.global_transform
+	release(at)
+	player.model.rotation.y = turn
+	player.alive.rebase(before)
+	player.reset_physics_interpolation()
+
 ## To the door, hand on the handle, it swings open, in, and shut again. Vehicles without doors are simply mounted.
 func get_in(opened := false, first := Callable()) -> void:
 	if stepping or mode != "":
 		return
-	var door := _door()
 	var c := car
+	if Aisle.has(c.spec["model"]) and _gate_free(c):
+		await _board_front(c, first)
+		return
+	var door := _door()
 	if door.is_empty() or c.flood > 0.2 or c.state.get("burnt", false) or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
 		if first.is_valid():
 			stepping = true
@@ -413,26 +524,7 @@ func get_in(opened := false, first := Callable()) -> void:
 		else:
 			seat_clip = Vector3.INF
 	to.y = player.global_position.y
-	# Round the front or the back when they stand on the other side.
-	var way: Array[Vector3] = []
-	var here := c.to_local(player.global_position)
-	if here.x * side < float(c.spec["wide"]) * 0.8:
-		var end := (float(c.spec["half"]) + 0.6) * (1.0 if here.z > 0.0 else -1.0)
-		if absf(here.z) < float(c.spec["half"]) + 0.3:
-			way.append(c.to_global(Vector3(signf(here.x) * (float(c.spec["wide"]) + 0.6), 0, end)))
-		way.append(c.to_global(Vector3(side * (float(c.spec["wide"]) + 0.6), 0, end)))
-	way.append(to)
-	player.get_node("CollisionShape3D").set_deferred("disabled", true)
-	for p in way:
-		p.y = player.global_position.y
-		var far := player.global_position.distance_to(p)
-		if far < 0.08:
-			continue
-		player.face(p)
-		player._play("walk")
-		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		t.tween_property(player, "global_position", p, far / 2.6)
-		await t.finished
+	await _walk_round(c, to, side)
 	var made := Panels.model(c)
 	var leaf := Panels.part(made, door[0])
 	if seat_clip != Vector3.INF and (leaf or door[0] == ""):
@@ -507,11 +599,13 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 		var ahead := smoothstep(2.0, 2.35, s) * (1.0 - smoothstep(2.6, 3.2, s)) * float(step.get("ahead", 0.0))
 		return Vector3(seat.x - CLOSER * (1.0 - smoothstep(1.7, 2.5, s)) + aside * (1.0 - smoothstep(2.3, 3.0, s)), lerpf(ground + up, seat.y, smoothstep(2.65, IN_SAT, s)), seat.z + ahead)
 	var planted := seat.x + aside + 0.64
+	var climbs := ClimbIn.climb(kind, "in", p.model, ground)
 	p.alive.tread = func(side: String, ankle: Vector3) -> Vector3:
 		if not is_instance_valid(c):
 			return ankle
 		var car_: Transform3D = c.hull.global_transform.orthonormalized()
-		return car_ * ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, car_.affine_inverse() * ankle, smoothstep(1.76, 2.06, now[0]) * (1.0 - smoothstep(2.95, 3.2, now[0])))
+		var seen := car_.affine_inverse() * ankle
+		return car_ * (climbs.at(side, now[0], seen) if climbs else ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, seen))
 	var led := func(s: float) -> void:
 		now[0] = s
 		if not is_instance_valid(c) or (leaf != null and not is_instance_valid(leaf)):
@@ -582,11 +676,13 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 			y = lerpf(lerpf(seat.y, ground + float(step["lift"]), smoothstep(1.2, 2.0, s)), ground, smoothstep(2.12, 2.5, s))
 		return Vector3(seat.x + aside * smoothstep(1.0, 1.7, s), y, seat.z + ahead)
 	var planted := seat.x + aside + 0.70
+	var climbs := ClimbIn.climb(kind, "out", p.model, ground)
 	p.alive.tread = func(side: String, ankle: Vector3) -> Vector3:
 		if not is_instance_valid(c):
 			return ankle
 		var car_: Transform3D = c.hull.global_transform.orthonormalized()
-		return car_ * ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, car_.affine_inverse() * ankle, smoothstep(1.3, 1.62, now[0]) * (1.0 - smoothstep(2.5, 2.85, now[0])))
+		var seen := car_.affine_inverse() * ankle
+		return car_ * (climbs.at(side, now[0], seen) if climbs else ClimbIn.ankle(kind, float(c.spec["wide"]), planted, side, seen))
 	var led := func(s: float) -> void:
 		now[0] = s
 		if not is_instance_valid(c):
@@ -609,12 +705,7 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 	_hold_leaf(leaf, HANDLE, false)
 	if mode != "drive" or car != c:
 		return
-	var sk: Skeleton3D = p.alive.sk
-	var before := sk.global_transform
-	release(spot)
-	p.model.rotation.y = c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y
-	p.alive.rebase(before)
-	p.reset_physics_interpolation()
+	_let_down(spot, c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y)
 
 func _room_at(at: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -635,6 +726,9 @@ func _shut(made: Node3D, id: String) -> void:
 ## Out again: the door opens, and falls shut behind them.
 func get_out() -> void:
 	var c := car
+	if Aisle.has(c.spec["model"]) and _gate_free(c):
+		await _leave_front(c)
+		return
 	var door := _door()
 	if door.is_empty() or c.over or c.flood > 0.0 or c.has_node("Burning") or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
 		_stop_driving()

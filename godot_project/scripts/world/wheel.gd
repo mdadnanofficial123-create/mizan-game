@@ -10,7 +10,8 @@ const AT := {"car": [Vector3(0.353, 0.43, 0.08), Vector3(0.37, 0.90, 0.53), -0.1
 	"van": [Vector3(0.407, 0.62, 0.72), Vector3(0.42, 1.12, 1.11), -0.16], "truck": [Vector3(0.456, 0.98, 2.02), Vector3(0.42, 1.38, 2.37), -0.16], "bus": [Vector3(0.62, 1.05, 3.65), Vector3(0.62, 1.34, 3.98), -0.16], "tuktuk": [Vector3(0, 0.60, 0.20), Vector3(0, 1.0, 0.53), -0.16]}
 const Rig := preload("res://scripts/world/rig.gd")
 const HIPS := 0.305
-const RIM := 0.175
+const RIM := {"bus": 0.24}  # How big the wheel is, 0.175 unless said otherwise.
+const FLOOR := {"bus": 0.645}  # Where the floor is not just under a low seat.
 ## Half in: the inner leg is over the sill, the head goes under the roof. For a door on the left; the other side is its mirror.
 const HALF := {"hips": Vector3(0, 0.37, 0), "pelvis": Vector3(20, 0, 0), "spine": Vector3(16, 0, 0), "head": Vector3(-12, 0, 0),
 	"leg_l": {"to": Vector3(0.05, 0.045, -0.03), "knee": Vector3(0.3, 0, 1)}, "leg_r": {"to": Vector3(-0.20, 0.17, 0.13), "knee": Vector3(-0.3, 0.6, 1)},
@@ -21,6 +22,10 @@ const HAULED := {"hips": Vector3(0, 0.36, 0), "pelvis": Vector3(30, 0, 0), "spin
 
 static func has(kind: String) -> bool:
 	return AT.has(kind)
+
+## How high an ankle is over the pedals.
+static func ankle_on(kind: String) -> float:
+	return float(FLOOR[kind]) + 0.09 if FLOOR.has(kind) else (AT[kind][0] as Vector3).y - 0.11
 
 ## Where the feet of the model would be for its hips to be on the seat, in the space of the car.
 static func root(model: Node3D, kind: String) -> Vector3:
@@ -34,14 +39,16 @@ static func stand(model: Node3D, car: Transform3D, at: Vector3, yaw := 0.0) -> v
 ## Where a hand holds the rim. `turn` is how far the wheel is turned; past a quarter the hands take a new hold.
 static func rim(kind: String, left: bool, turn: float) -> Vector3:
 	var a := (0.32 if left else PI - 0.32) - clampf(turn, -1.1, 1.1)
-	return (AT[kind][1] as Vector3) + Vector3(cos(a) * RIM, sin(a) * RIM * 0.86, -sin(a) * RIM * 0.5)
+	var r: float = RIM.get(kind, 0.175)
+	var lean := 0.9 if kind == "bus" else 0.5
+	return (AT[kind][1] as Vector3) + Vector3(cos(a) * r, sin(a) * r * cos(lean), sin(a) * r * sin(lean))  # The top of the rim is farther away.
 
 static func pose(model: Node3D, kind: String) -> Dictionary:
 	var H := Look.height(model)
 	var from := root(model, kind)
 	var into := func(p: Vector3) -> Vector3: return (p - from) / model.scale / H
 	var lean := rad_to_deg(float(AT[kind][2]))
-	var foot: float = (HIPS * H - 0.21) / H
+	var foot := (ankle_on(kind) - from.y) / model.scale.y / H
 	var p := {"hips": Vector3(0, HIPS, 0), "pelvis": Vector3(lean, 0, 0), "head": Vector3(-lean * 0.8, 0, 0), "leg_l": {"to": Vector3(0.060, foot, 0.62 / H), "knee": Vector3(0.25, 1, 0.8)}, "leg_r": {"to": Vector3(-0.040, foot, 0.66 / H), "knee": Vector3(-0.10, 1, 0.8)}}
 	for left: bool in [true, false]:
 		var m := 1.0 if left else -1.0
