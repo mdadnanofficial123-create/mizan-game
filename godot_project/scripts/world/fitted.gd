@@ -30,6 +30,8 @@ static func boxes(key: String, meshes: Array) -> Array:
 			made.append([b.position.x, b.position.y, b.position.z, b.size.x, b.size.y, b.size.z].map(func(v: float) -> float: return snappedf(v, 0.001)))
 		_list[id] = made
 		fresh[id] = made
+		if _list.size() > fresh.size():  # Not while tests/solids.gd works all of them out.
+			print("FITTED only now: ", id)
 	return (_list[id] as Array).map(func(b: Array) -> AABB: return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5])))
 
 static func _around(meshes: Array) -> AABB:
