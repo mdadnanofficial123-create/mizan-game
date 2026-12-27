@@ -50,7 +50,7 @@ Phases 8 and later are explained and approved before they start. Every finished 
 BIGGER WORLD (map approved, steps in BIGGER_WORLD_PLAN.md)
 [x] 1. Roads as curves  [x] 2. Tiles that load  [x] 3. New map  [ ] 4-10. Districts, countryside, desert, coast, lines
 One can walk, drive or take bus line 7 out of the city into Crescent Heights. Its houses cannot be entered yet and it has no shops or people of its own:
-that is step 4, which needs the user's approval. The big map and the minimap show the whole island; what is not open yet is pale.
+that is step 4, approved on 27 December and being built, Crescent Heights first. The big map and the minimap show the whole island; what is not open yet is pale.
 
 PHASE 6A STEPS
 [x] 1. Stealing cars, umbrellas, food and other things

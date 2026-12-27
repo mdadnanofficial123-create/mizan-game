@@ -5,7 +5,7 @@ Whoever starts a task reads its entry first, and the user's words count more tha
 After each task: all bots, a speed test, pictures or a short film looked at, push, short note to the user.
 
 Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescent Heights, new maps). **The bigger world is the main priority** (the user).
-Its step 4 (rooms, shops and people in Crescent Heights) is next and needs the user's approval. Every district in detailed Blender models and fast at the same time, see
+Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and is running: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
 The user played `ef71d92` (nine recorded movements, wind, water) on 27 December and said the three things quoted below.
