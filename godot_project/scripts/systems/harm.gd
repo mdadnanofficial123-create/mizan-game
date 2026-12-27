@@ -239,6 +239,7 @@ func scare(at: Vector3, far: float) -> int:
 			var was: float = o.pace
 			o.pace = 3.6 * o.tall / 1.75
 			game.crowd._wander(o)
+			o.strayed = true
 			get_tree().create_timer(14.0, false).timeout.connect(func() -> void:
 				if is_instance_valid(o):
 					o.pace = was)

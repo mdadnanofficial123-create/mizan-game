@@ -313,6 +313,7 @@ func run(n: Node3D, help := false, away := Vector3.INF) -> void:
 	if way.size() > 1 and (way[0][0] - n.position).dot(from - n.position) > 0.0 and way[0][0].distance_to(n.position) > 2.0:
 		way.pop_front()
 	n.go(way)
+	n.strayed = true
 	if help:
 		get_tree().create_timer(4.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(n) and not n.has_meta("down") and not n.has_meta("dead"):

@@ -9,6 +9,11 @@ NOW
   breaks (glass, pottery, eggs, melons), spills what was in it, and can be eaten or drunk, thrown, or put into the bag if it is not longer than 50 cm.
   In the morning all is back. Cloth of stalls and blinds sways in the wind. Bot `stock`. Not yet: the roof cloth of a stall lets one through; the new
   goods on shelves cannot be bought yet unless the shop sold them before; books, pictures and things in homes are not loose yet.
+  Crashes (27 December 2026, from the user's play test): damage goes by what is hit (wall most, vehicle by weight, breakables little, people next to none); every vehicle,
+  driven, in traffic and parked, is solid as hulls cut from its Blender model (tests/hulls.gd); dents fit the size of the vehicle, so a scooter stays a scooter; several people
+  hit at once all stay, need help and never block the car; people thrown out walk round fences and vehicles; a vehicle that lands on its wheels rolls on with its speed; smoke hangs
+  together instead of coming in balls; the rear window and mirrors of the three-wheeler are attached. Bots `smash`, `smash_a` to `smash_c`.
+  Still to do: broken pieces, doors, fridge, wardrobe and all other assets with exact shapes, then everything against everything (table in TASK_QUEUE.md).
   Moving (27 December 2026): running diagonally bends in a curve at full speed; heavy things are pushed and pulled as in Mixamo recordings, with both hands
   on the side of the thing (bots `heft`, `lift`, `moves`). Phone and reading are still posed: Mixamo has a texting clip (stored, not used yet), none for reading.
   Blender batch 1 of 8 (27 December 2026): stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, cone, crate, ball, tyre, barrel and

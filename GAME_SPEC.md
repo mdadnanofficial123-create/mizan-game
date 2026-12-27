@@ -261,3 +261,6 @@ A blast (`_tear` in `wreck.gd`) throws off every door, bonnet, boot, bumper and 
 - A saved vehicle keeps `lost` (part: "hang" or "off") and `lame` (a wheel is gone). Both go when the garage straightens the body.
 - `rollover.gd`: a hard blow or a bend that is too fast makes a vehicle a real body until it rests. `trample.gd`: one picture of 64 m that all plants read.
 - Bot `crashes` tests all of this.
+- What a vehicle hits decides the damage (`drive_car.gd`, `breakage.gd`, `impact.gd`): what stands fast most, another vehicle by weight, what breaks a small share, a person next to nothing.
+- What is solid of a vehicle: hulls in `assets/ready/vehicles/hulls.json`, cut from its model by `tests/hulls.gd`. Run that again after every change of a vehicle model. The driven
+  one begins 30 cm above the road, for the kerbs. Bots `smash` (walls, people, rolling on, bonnet, fences) and `smash_a` to `smash_c` (into every kind of parked vehicle) test it.

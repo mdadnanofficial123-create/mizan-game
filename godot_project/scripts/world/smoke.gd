@@ -10,6 +10,26 @@ const SHEETS := {
 	"blast": [preload("res://assets/textures/fx/blast_a.png"), preload("res://assets/textures/fx/blast_b.png")]}
 
 static var _looks := {}
+static var _air: NoiseTexture3D
+
+## Uneven air, the same for all smoke. Worked out once, beside the game.
+static func air() -> NoiseTexture3D:
+	if _air == null:
+		var n := FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = 0.045
+		n.fractal_octaves = 4
+		_air = NoiseTexture3D.new()
+		_air.width = 64
+		_air.height = 64
+		_air.depth = 64
+		_air.seamless = true
+		_air.noise = n
+	return _air
+
+## Smoke from something that moves: each puff reaches to the next one.
+static func trails(p: CPUParticles3D, v: Vector3) -> void:
+	p.set_instance_shader_parameter("drag", v * p.lifetime / maxf(1.0, p.amount) * 1.3)
 
 static func look(kind: String) -> ShaderMaterial:
 	if not _looks.has(kind):
@@ -23,6 +43,9 @@ static func look(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("ember", 1.0 if kind == "blast" else 0.0)
 		m.set_shader_parameter("round_edge", {"fire": 0.12, "wisp": 0.06}.get(kind, 0.35))
 		m.set_shader_parameter("dense", 0.0 if kind == "wisp" else 1.0)
+		m.set_shader_parameter("plume", {"puff": 1.0, "wisp": 1.0}.get(kind, 0.0))
+		if kind in ["puff", "wisp"]:
+			m.set_shader_parameter("air", air())
 		_looks[kind] = m
 	return _looks[kind]
 

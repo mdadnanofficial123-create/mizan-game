@@ -101,13 +101,13 @@ func _flies(b: RigidBody3D, of: String, delta: float) -> void:
 
 ## What the vehicle will touch in this step or the next.
 func _ahead(c: CharacterBody3D, delta: float) -> void:
-	var box: BoxShape3D = c.shape.shape
+	var bulk: Vector3 = c.bulk
 	var reach := absf(c.speed) * delta * 2.0 + 0.12
-	probe.size = box.size + Vector3(absf(c.slip) * delta * 4.0, 0, reach)
+	probe.size = bulk + Vector3(absf(c.slip) * delta * 4.0, 0, reach)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = probe
 	q.collision_mask = FRAIL
-	q.transform = c.global_transform * Transform3D(Basis.IDENTITY, c.shape.position + Vector3(0, 0, signf(c.speed) * reach / 2.0))
+	q.transform = c.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + bulk.y / 2.0, 0) + Vector3(0, 0, signf(c.speed) * reach / 2.0))
 	for hit: Dictionary in c.get_world_3d().direct_space_state.intersect_shape(q, 8):
 		knock(int(hit["collider"].get_meta("frail_id")), c)
 		if absf(c.speed) <= SLOW:
@@ -160,9 +160,13 @@ func knock(i: int, c: CharacterBody3D) -> bool:
 		force = maxf(force, 6.6)
 	c.hit_at = at
 	c.hit_on = f["body"]
-	c.take(force, c.to_local(at))
-	if force > 1.0:
+	# What breaks takes most of the blow with it: a sign costs a scratch, a lamp post a dent.
+	var share := clampf(left / 60000.0, 0.08, 0.4)
+	c.take(force * share, c.to_local(at))
+	if c.two_wheels() and force > 6.0:
 		c.crashed.emit(force)
+	elif force * share > 1.0:
+		c.crashed.emit(force * share)
 	return true
 
 func _stands(f: Dictionary) -> Transform3D:

@@ -21,7 +21,7 @@ var before := {}  # vehicle: speed, to see who pulls away
 func _ready() -> void:
 	for i in MOST:
 		var p := CPUParticles3D.new()
-		p.amount = 48
+		p.amount = 60
 		p.lifetime = 1.5
 		p.local_coords = false
 		p.emitting = false
@@ -116,6 +116,7 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	var own: bool = t[3] == null
 	var v: float = absf(n.speed) if own else float(t[3]["v"])
 	p.global_transform = Transform3D(n.global_basis.orthonormalized(), n.global_transform * (Car.pipes(t[2])[t[1]] as Vector3))
+	Smoke.trails(p, n.global_basis.z.normalized() * v)
 	var gains := clampf((v - float(before.get(n, v))) / maxf(delta, 0.001) / 5.0, 0.0, 1.0)
 	if t[1] == Car.pipes(t[2]).size() - 1 or not own:
 		before[n] = v
@@ -146,7 +147,7 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	p.emitting = thick > 0.045  # A warm engine in order shows nothing.
 	if not p.emitting:
 		return
-	p.color = Color((Color("e6e9ec") * steam + Color("4a4a4d" if heavy else "8b8d91") * soot + Color("77808f") * oil) / all, minf(thick * 0.6, 0.38))
+	p.color = Color((Color("e6e9ec") * steam + Color("4a4a4d" if heavy else "8b8d91") * soot + Color("77808f") * oil) / all, minf(thick * 0.6, 0.38) / (1.0 + v * 0.035))
 	p.initial_velocity_min = 0.7 + 1.3 * gains
 	p.initial_velocity_max = 1.2 + 2.2 * gains
 

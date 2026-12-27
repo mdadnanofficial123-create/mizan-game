@@ -10,6 +10,7 @@ var recent := {}  # Person: when they were last hit or jumped clear.
 var time := 0.0
 var noticed := {}  # Person: [when they saw it coming, whether they will be quick enough].
 var case := {}  # The person you hit: {n, speed, at, left, tended}.
+var others: Array[Dictionary] = []  # The rest, when it was more than one. Each of them needs help.
 var helper: Area3D
 
 func start() -> void:
@@ -23,14 +24,35 @@ func _physics_process(delta: float) -> void:
 	var p: CharacterBody3D = game.player
 	if game.rides.mode == "drive":
 		var c: CharacterBody3D = game.rides.car
+		_let_through(c)
 		if absf(c.speed) > 1.6:
 			_sweep(c.global_position, c.basis, c.speed, float(c.spec["half"]), float(c.spec["wide"]), c)
 	elif p.ride and p.ride_speed > 2.6:
 		_sweep(p.global_position, p.model.global_basis, p.ride_speed, 0.85, 0.28, null)
 	elif game.rides.mode == "" and not p.down and not p.frozen and p.seat.is_empty():
 		_traffic_hits_player()
+	if case.is_empty() and not others.is_empty():
+		case = others.pop_front()
 	if not case.is_empty():
 		_follow_case(delta)
+
+## A vehicle is not stopped by a body as by a wall. Whoever stands or lies there is struck, thrown or run over, see _sweep. At walking
+## pace those who stand hold it up.
+func _let_through(c: CharacterBody3D) -> void:
+	var fast := absf(c.speed) > 1.6
+	if not c.has_meta("through"):
+		c.set_meta("through", {})
+	var through: Dictionary = c.get_meta("through")  # Person: whether the vehicle goes through where they stand.
+	for n: Node3D in game.crowd.around(c.global_position) + game.crowd.around(c.global_position + c.basis.z * signf(c.speed) * 6.0):
+		if n.body == null:
+			continue
+		var free: bool = fast or n.has_meta("down")
+		if free != bool(through.get(n, false)):
+			through[n] = free
+			if free:
+				c.add_collision_exception_with(n.body)
+			else:
+				c.remove_collision_exception_with(n.body)
 
 ## Everybody in the way of a moving vehicle steps aside if there is time, and is thrown if there is not.
 func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, car: CharacterBody3D) -> void:
@@ -128,7 +150,13 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 			game.city.body.throw(way * speed * 0.5 + Vector3(0, 1.8, 0), 1.2)
 			game.city.body.hurt(speed * 1.6, "a fall from the bicycle")
 	else:
-		car.speed *= 0.72 if not car.two_wheels() else 0.4
+		# A person weighs about 75 kg. The vehicle hardly feels it: at most the bonnet is dented.
+		car.speed *= car.weight / (car.weight + 75.0) if not car.two_wheels() else 0.4
+		car.last_speed = car.speed
+		if speed > 9.0 and not car.two_wheels():
+			var at := Vector3(clampf(side, -float(car.spec["wide"]) * 0.8, float(car.spec["wide"]) * 0.8), 0.75, float(car.spec["half"]) * signf(car.speed))
+			car.take(minf((speed - 9.0) * 0.08, 1.0), at)
+			game.city.wreck.crumple(car, at, minf((speed - 9.0) * 0.003, 0.04))
 		game.city.body.shake(0.5)
 		if car.two_wheels() and speed > 7.0:
 			game.rides.thrown_off(way * speed * 0.6 + Vector3(0, 2.4, 0))
@@ -151,7 +179,7 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 	game.city.needs.add("stress", 14.0 if hard else 5.0)
 	if hard:
 		if not case.is_empty():
-			_leave_case()
+			others.append(case)
 		case = {"n": n, "speed": speed, "fall": fall, "left": 60.0, "tended": false}
 		game.hud.show_toast("You have hit %s. Stop, get out and help. Driving on makes it far worse." % who, 7.0)
 	else:
@@ -188,7 +216,14 @@ func _leave_case() -> void:
 		game.city.harm.die(c["n"], "road", true)
 		return
 	game.hud.show_toast("Others stop where you did not. An ambulance is coming, and so are questions.", 6.0)
-	_carried_away(c["n"], c["fall"])
+	_when_unseen(c["n"], c["fall"])
+
+## Nobody vanishes before your eyes: they lie there until you are far off or look away.
+func _when_unseen(n: Node3D, fall: Node) -> void:
+	while is_instance_valid(n) and n.global_position.distance_to(game.player.global_position) < 70.0 and (n.global_position.distance_to(game.player.global_position) < 25.0 or not game.city.director.unseen(n.global_position)):
+		await get_tree().create_timer(1.0, false).timeout
+	if is_instance_valid(n) and not n.has_meta("dead") and not n.has_meta("dying"):
+		_carried_away(n, fall)
 
 func tend() -> void:
 	var n: Node3D = case["n"]

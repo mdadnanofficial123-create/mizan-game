@@ -415,6 +415,11 @@ func marks(c: CharacterBody3D) -> void:
 
 func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
 	var middle := Vector3(0, 0.7, 0)
+	# A dent goes as far round the blow as the vehicle is big. A scooter has a frame of steel tube: it is scratched and bent, not folded up.
+	var narrow := minf(1.0, _breadth(hull) / 1.6)
+	var reach := 1.35 * narrow
+	deep *= narrow * narrow
+	var most := 0.42 * narrow * narrow  # So far it gives way, however often it is hit: then the frame holds.
 	for mesh: MeshInstance3D in hull.find_children("*", "MeshInstance3D", true, false):
 		var into: Transform3D = c.global_transform.affine_inverse() * mesh.global_transform
 		var back := into.affine_inverse()
@@ -422,24 +427,29 @@ func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
 			continue
 		if mesh.has_meta("wheel") or mesh.name == "driver" or (not mesh.visible and mesh.name in ["body", "body_glass"]):
 			continue
+		if not mesh.has_meta("whole") or (mesh.get_meta("whole") as Mesh).get_surface_count() != mesh.mesh.get_surface_count():
+			mesh.set_meta("whole", mesh.mesh)
+		var whole: Mesh = mesh.get_meta("whole")
 		var out := ArrayMesh.new()
 		var moved := false
 		for s in mesh.mesh.get_surface_count():
 			var a: Array = mesh.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var was: PackedVector3Array = whole.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 			var here := back * at
 			for i in v.size():
-				if v[i].distance_squared_to(here) > 1.8225:
+				if v[i].distance_squared_to(here) > reach * reach:
 					continue
 				var p := into * v[i]
-				var near := 1.0 - p.distance_to(at) / 1.35
+				var near := 1.0 - p.distance_to(at) / reach
 				if near > 0.0:
 					# The sheet folds in waves. Pieces that touch give way alike, so nothing tears.
 					var odd := 1.0 + 0.22 * sin(p.x * 17.0 + p.y * 9.0) + 0.18 * sin(p.y * 23.0 + p.z * 13.0) + 0.1 * sin(p.z * 31.0 - p.x * 11.0)
 					var push := (middle - p).normalized() * deep * near * odd * 1.5
 					push.y *= 0.35
-					v[i] = back * (p + push)
+					var first := into * was[i]
+					v[i] = back * (first + (p + push - first).limit_length(most))
 					# Bent metal throws the light in all directions.
 					n[i] = (n[i] + back.basis * push * (6.0 * (odd - 1.0))).normalized()
 					moved = true
@@ -449,6 +459,12 @@ func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
 			out.surface_set_material(s, mesh.mesh.surface_get_material(s))
 		if moved:
 			mesh.mesh = out
+
+## How wide the vehicle is that this model belongs to.
+func _breadth(hull: Node3D) -> float:
+	if hull.has_meta("breadth"):
+		return hull.get_meta("breadth")
+	return hull.get_child(0).get_meta("breadth", 1.8) if hull.get_child_count() > 0 else 1.8
 
 func _glass(at: Vector3, force: float) -> void:
 	var p := _puff(at, Color("dfe8ec"), int(clampf(force * 3.0, 8, 40)), 0.7, 3.5, 0.02)
@@ -597,10 +613,10 @@ func _smoke(c: Node3D, s: int, half: float) -> CPUParticles3D:
 		nose = Vector3.ZERO
 		for p in over_engine:
 			nose += p / over_engine.size()
-	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.5), Color(0.13, 0.125, 0.12, 0.95), Color(0.045, 0.042, 0.04, 1.0)][s - 1], [10, 18, 26][s - 1], [0.7, 1.15, 1.8][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
+	var smoke := _cloud([Color(0.8, 0.8, 0.8, 0.5), Color(0.13, 0.125, 0.12, 0.95), Color(0.045, 0.042, 0.04, 1.0)][s - 1], [22, 38, 54][s - 1], [0.7, 1.15, 1.8][s - 1], [1.6, 2.2, 3.0][s - 1], [0.9, 1.3, 2.0][s - 1])
 	smoke.position = nose
-	if s < 3:
-		smoke.set_script(GUSTS)
+	smoke.set_script(GUSTS)
+	smoke.steady = s == 3
 	c.add_child(smoke)
 	return smoke
 
@@ -722,11 +738,35 @@ func climb_out(node: Node3D, car: Dictionary, runs: bool) -> void:
 		if n == null:
 			return
 		side = (side * Vector3(1, 0, 1)).normalized() if absf(side.y) < 0.7 else node.global_basis.y.normalized() * -1.0
-		n.global_position = node.global_position + side * (float(car["wide"]) + 0.75) - node.global_basis.z * 1.1 * i
+		n.global_position = _free_place(node, side, car, i)
+		n.strayed = true
 		n.global_position.y = game.player.global_position.y if game.rides.mode == "" else 0.02
 		n.reset_physics_interpolation()
 		if runs:
 			game.city.nerve.run(n, false, node.global_position)
+
+## Where somebody who climbs out can stand: beside the door if nothing is there, else on another side.
+func _free_place(node: Node3D, side: Vector3, car: Dictionary, i: int) -> Vector3:
+	var ahead := (node.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var out: float = float(car["wide"]) + 0.75
+	var own: Array[RID] = []
+	for b: CollisionObject3D in node.find_children("*", "CollisionObject3D", true, false):
+		own.append(b.get_rid())
+	var ball := SphereShape3D.new()
+	ball.radius = 0.3
+	var first := Vector3.INF
+	for off: Vector3 in [side * out, side * out + ahead * 1.4, side * out - ahead * 1.4, side * -out, ahead * -(float(car["half"]) + 0.8), ahead * (float(car["half"]) + 0.8)]:
+		var at := node.global_position + off - ahead * 1.1 * i
+		first = at if first == Vector3.INF else first
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = ball
+		q.exclude = own
+		q.transform.origin = at + Vector3(0, 0.85, 0)
+		var ray := PhysicsRayQueryParameters3D.create(node.global_position + Vector3(0, 1.0, 0), at + Vector3(0, 1.0, 0), 1, own)
+		var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+		if space.intersect_shape(q, 1).is_empty() and space.intersect_ray(ray).is_empty():
+			return at
+	return first
 
 func _burst_other(node: Node3D, o: Dictionary) -> void:
 	o.erase("burning")

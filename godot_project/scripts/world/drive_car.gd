@@ -57,6 +57,7 @@ var locks := 0.0  # How hard the wheels rub because they are braked, from 0 to 1
 var by_hand := false
 var drift := 0.0  # From 0 to 1: the back has let go, and the accelerator and the wheel keep it out there.
 var spin := 0.0  # A blow beside the middle turns it round.
+var weight := 1300.0
 var slope := Vector2.ZERO  # The ground under it: forward and to the side.
 var lean := Vector3.ZERO  # What the springs give: nose down, side up, height. `sway` is how fast they move.
 var sway := Vector3.ZERO
@@ -66,6 +67,8 @@ var braking := false
 var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
+var above: Array[CollisionShape3D] = []  # The solid pieces of it, all but the first.
+var bulk := Vector3.ONE  # All of it, from a hand above the road.
 var beam: MeshInstance3D
 var glazing: Node3D
 var last_speed := 0.0
@@ -88,7 +91,6 @@ func _init() -> void:
 	hull = Node3D.new()
 	add_child(hull)
 	shape = CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
 	add_child(shape)
 	dress(Color("4f7a8c"))
 
@@ -112,17 +114,36 @@ func dress(color: Color) -> void:
 	glazing = made.get_node_or_null("body_glass")
 	hull.add_child(made)
 	windows()
-	var box := BoxShape3D.new()
-	# It stands a little over the ground, so that kerbs do not stop it.
 	var tall: float = maxf(1.25, Car.SIZE[spec["model"]].y) - 0.3
-	box.size = Vector3(spec["wide"] * 2.0, tall, spec["half"] * 2.0)
-	shape.shape = box
-	shape.position.y = 0.3 + tall / 2.0
+	weight = float(load("res://scripts/systems/breakage.gd").WEIGHT.get(spec["model"], 1300.0))
+	bulk = Vector3(spec["wide"] * 2.0, tall, spec["half"] * 2.0)
+	# As it is seen, but it begins a little over the ground, so that kerbs do not stop it.
+	for cs in above:
+		cs.queue_free()
+	above.clear()
+	var all := Car.hulls(spec["model"], 0.3)
+	shape.shape = all[0]
+	for i in range(1, all.size()):
+		var cs := CollisionShape3D.new()
+		cs.shape = all[i]
+		cs.disabled = shape.disabled
+		add_child(cs)
+		above.append(cs)
+	lay(Transform3D.IDENTITY)
 	dressed.emit()
 
 func show_car(on: bool) -> void:
 	visible = on
-	shape.set_deferred("disabled", not on)
+	solid(on)
+
+func solid(on: bool) -> void:
+	for cs: CollisionShape3D in [shape] + above:
+		cs.set_deferred("disabled", not on)
+
+## Turns what is solid with the vehicle: along a hill, or on its side.
+func lay(t: Transform3D) -> void:
+	for cs: CollisionShape3D in [shape] + above:
+		cs.transform = t
 
 func ups(id: String) -> int:
 	return int(state.get("ups", {}).get(id, 0))
@@ -323,13 +344,21 @@ func _physics_process(delta: float) -> void:
 	velocity = flat * Vector3(-slip, 0, speed)
 	var before := global_position
 	move_and_slide()
+	global_position.y = before.y  # A sloping bonnet does not lift the other vehicle: only the ground says how high it is.
 	Player.shove_things(self, 2.0 + absf(speed))
 	_ground(delta)
 	var moved := global_position - before
 	moved.y = 0.0
 	var real := moved.dot(flat.z) / delta
-	if absf(real) < absf(speed) * 0.6:
-		var force := absf(speed) - absf(real)
+	# A blow at an angle only turns it aside, but the sheets feel it all the same.
+	var closing := 0.0
+	var wall_ := Vector3.ZERO
+	if get_slide_collision_count() > 0:
+		wall_ = (get_slide_collision(0).get_normal() * Vector3(1, 0, 1)).normalized()
+		closing = -(flat * Vector3(-slip, 0, speed)).dot(wall_)
+	var glances := absf(real) >= absf(speed) * 0.6 and closing > 3.0
+	if glances or absf(real) < absf(speed) * 0.6:
+		var force := closing if glances else absf(speed) - absf(real)
 		if force > 3.0:
 			hit_on = null
 			hit_at = global_position + basis.z * float(spec["half"]) * signf(speed) + Vector3(0, 0.7, 0)
@@ -338,10 +367,11 @@ func _physics_process(delta: float) -> void:
 				hit_at.y = maxf(hit_at.y, global_position.y + 0.55)
 				hit_on = get_slide_collision(0).get_collider()
 				hit_way = get_slide_collision(0).get_normal()
+				var level := (hit_way * Vector3(1, 0, 1)).normalized()
 				# Touched in the middle of a step, it still rolled a part of the way. What is left of its speed along the wall tells the whole blow.
-				var square := get_slide_collision(0).get_normal().dot(flat.z)  # 1 or -1: head on. Near 0: along a wall.
+				var square := level.dot(flat.z)  # 1 or -1: head on. Near 0: along a wall.
 				var rest := speed * (1.0 - square * square)
-				if absf(rest) < absf(real) and not (hit_on is RigidBody3D and hit_on.mass < 25.0):
+				if not glances and absf(rest) < absf(real) and not (hit_on is RigidBody3D and hit_on.mass < 25.0):
 					real = rest
 					force = absf(speed) - absf(real)
 			if hit_on is Node and hit_on.has_meta("edge"):  # Nothing that anybody can see: no crash.
@@ -349,17 +379,33 @@ func _physics_process(delta: float) -> void:
 				speed = 0.0
 			elif hit_on is RigidBody3D and hit_on.mass < 25.0:  # A cone, a ball, a box: it flies off, the car goes on.
 				force = 0.0
+			elif hit_on is Node and hit_on.get_parent() and "alive" in hit_on.get_parent():  # Somebody on foot is no wall.
+				force = 0.0
+				real = speed * 0.9
 			else:
 				felt = force
 				knocked = null
-				crashed.emit(force)
-				take(felt, to_local(hit_at))
+				var gives := 1.0
+				if hit_on is RigidBody3D and not hit_on.freeze:  # What is heavy but loose takes its share and is pushed along.
+					gives = hit_on.mass / (hit_on.mass + weight)
+					real = lerpf(speed, real, gives)
+					felt = force * gives
+				crashed.emit(felt)
+				take(felt * (1.35 if hit_on is StaticBody3D and knocked == null else 1.0), to_local(hit_at))  # Nothing hurts like what does not move at all.
 		if knocked != null:  # Two vehicles: both go on with what the blow left them.
 			speed = (knocked[0] as Vector3).dot(flat.z)
 			slip = -(knocked[0] as Vector3).dot(flat.x)
 			spin = clampf(spin + float(knocked[1]), -1.6, 1.6)
 			last_speed = speed
 			knocked = null
+		elif glances:  # On along the wall, a little slower for the scraping.
+			if force > 0.0:
+				var on := flat * Vector3(-slip, 0, speed)
+				on -= wall_ * on.dot(wall_)
+				speed = on.dot(flat.z) * 0.94
+				slip = -on.dot(flat.x)
+				spin = clampf(spin + signf(flat.z.cross(wall_).y) * signf(speed) * minf(force * 0.06, 0.8), -1.6, 1.6)
+				last_speed = speed
 		else:
 			speed = real if force < 6.0 else -signf(speed) * minf(force * 0.07, 1.1)
 	if not state.is_empty():
@@ -533,8 +579,9 @@ func _ground(delta: float) -> void:
 		slope = slope.lerp(Vector2(-tilt, clampf(across, -0.5, 0.5)), minf(1.0, delta * 8.0))
 		# The box that touches things lies along the hill as well. Upright it would dig into the slope and hold the vehicle up.
 		var level := Basis.from_euler(Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y))
-		var up := 0.3 + (shape.shape as BoxShape3D).size.y / 2.0
-		shape.transform = Transform3D(level, level * Vector3(0, up, 0)) if slope.length() > 0.02 else Transform3D(Basis.IDENTITY, Vector3(0, up, 0))
+		var flat_ := slope.length() <= 0.02
+		if not flat_ or shape.transform.basis != Basis.IDENTITY:
+			lay(Transform3D.IDENTITY if flat_ else Transform3D(level, Vector3.ZERO))
 		speed -= sin(tilt) * delta * 4.0
 
 ## The body hangs on springs: it leans in curves, nods when braking and trembles on bad ground. The wheels stay where they are.

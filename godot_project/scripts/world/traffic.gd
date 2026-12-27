@@ -78,12 +78,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	var wide := size.x / 2.0
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	cs.shape = box
-	cs.position.y = size.y / 2.0
-	body.add_child(cs)
+	Car.solid(kind, body)  # As it is seen: whoever climbs on the bonnet stands on the bonnet.
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
 		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": {5: RING, 7: seven}.get(line, BUS_ROUTE), "line": line, "color": color.to_html(false),

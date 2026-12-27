@@ -48,19 +48,11 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 	rubs.friction = 0.62
 	rubs.bounce = 0.06
 	b.physics_material_override = rubs
-	var blocks := [[Vector3(size.x, size.y - 0.1, size.z), Vector3(0, size.y / 2.0 + 0.05, 0)]]
-	if kind in ["car", "sport", "pickup"]:  # Low at both ends, with a cabin on top.
-		blocks = [[Vector3(size.x, size.y * 0.56, size.z), Vector3(0, size.y * 0.31 + 0.04, 0)], [Vector3(size.x * 0.8, size.y * 0.42, size.z * 0.42), Vector3(0, size.y * 0.79, size.z * (0.06 if kind == "pickup" else -0.06))]]
-	for one: Array in blocks:
-		var cs := CollisionShape3D.new()
-		cs.shape = BoxShape3D.new()
-		(cs.shape as BoxShape3D).size = one[0]
-		cs.position = one[1]
-		b.add_child(cs)
+	Car.solid(kind, b)
 	var place: Transform3D = mine.hull.global_transform if mine else n.global_transform
 	var off := []
 	if mine:
-		mine.shape.set_deferred("disabled", true)
+		mine.solid(false)
 		mine.tumbling = b
 	else:
 		for k in n.get_children():
@@ -95,10 +87,41 @@ func _physics_process(delta: float) -> void:
 		_follow(l)
 		l["time"] += delta
 		l["tilt"] = maxf(l["tilt"], b.global_basis.y.angle_to(Vector3.UP))
+		if l["node"] is CharacterBody3D and l["time"] > 0.3 and _on_wheels(l):
+			_rolls_on(l)
+			continue
 		var calm := b.linear_velocity.length() < 0.35 and b.angular_velocity.length() < 0.35
 		l["still"] = l["still"] + delta if calm else 0.0
 		if l["still"] > 0.45 or l["time"] > LONGEST or b.global_position.y < -7.0:
 			_rest(l)
+
+## All wheels on the ground again, or nearly.
+func _on_wheels(l: Dictionary) -> bool:
+	var b: Body = l["body"]
+	var up := b.global_basis.y
+	l["lands"] = l.get("lands", 0) + 1 if up.y > 0.94 and absf(b.angular_velocity.dot(b.global_basis.z)) < 1.4 and absf(b.linear_velocity.y) < 1.6 and b.get_contact_count() > 0 else 0
+	return l["lands"] >= 3
+
+## It has come down on its wheels: they roll, so it keeps its speed, and whoever drives has it back at once.
+func _rolls_on(l: Dictionary) -> void:
+	var n: CharacterBody3D = l["node"]
+	var b: Body = l["body"]
+	var v := b.linear_velocity
+	var flat := Basis(Vector3.UP, n.rotation.y)
+	var roll: float = n.hull.rotation.z
+	loose.erase(l)
+	b.collision_layer = 0
+	b.queue_free()
+	n.tumbling = null
+	n.solid(n.visible)
+	n.speed = v.dot(flat.z) if n.driving else 0.0
+	n.last_speed = n.speed
+	n.slip = -v.dot(flat.x) if n.driving else 0.0
+	n.spin = clampf(b.angular_velocity.y, -1.2, 1.2) if n.driving else 0.0
+	n.fall = 0.0
+	n.lean = Vector3(0, clampf(roll, -0.14, 0.14), 0)
+	n.jolt(-0.6)
+	game.sound.play("thud", n.global_position, 0.0, 0.8)
 
 ## The vehicle goes where the body goes.
 func _follow(l: Dictionary) -> void:
@@ -168,7 +191,7 @@ func _rest(l: Dictionary) -> void:
 		loose.erase(l)
 		b.queue_free()
 		n.tumbling = null
-		n.shape.set_deferred("disabled", not n.visible)
+		n.solid(n.visible)
 		n.speed = 0.0
 		n.last_speed = 0.0
 		n.spin = 0.0
@@ -177,7 +200,7 @@ func _rest(l: Dictionary) -> void:
 			n.jolt(-0.6)
 			return
 		n.over = true
-		n.shape.transform = n.hull.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + (n.shape.shape as BoxShape3D).size.y / 2.0, 0))
+		n.lay(n.hull.transform)
 		if game.rides.mode == "drive" and game.rides.car == n:
 			game.hud.show_toast("It lies on its %s. Press E to climb out." % ("roof" if up < -0.5 else "side"), 6.0)
 		return
@@ -230,4 +253,4 @@ func set_up(c: CharacterBody3D) -> void:
 func upright(c: CharacterBody3D) -> void:
 	c.over = false
 	c.hull.transform = Transform3D.IDENTITY
-	c.shape.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + (c.shape.shape as BoxShape3D).size.y / 2.0, 0))
+	c.lay(Transform3D.IDENTITY)

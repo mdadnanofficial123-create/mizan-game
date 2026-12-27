@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_a", "smash_b", "smash_c", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_a", "smash_b", "smash_c", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -186,6 +186,10 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"crashes": await crashes()
+		"smash": await smash()
+		"smash_a": await smash()
+		"smash_b": await smash()
+		"smash_c": await smash()
 		"rolls": await rolls()
 		"banter": await banter()
 		"tempers": await tempers()
@@ -5027,6 +5031,211 @@ func banter() -> void:
 	popup.choose(2)
 	await wait(0.4)
 	check(done[0], "and one can say goodbye at any time")
+
+## Every kind of vehicle, slow and fast, into a wall, into every other kind, and among people.
+func smash() -> void:
+	var g := await quiet()
+	g.city.director.gap = 1e9
+	var w: Node = g.city.wreck
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	for n: Node3D in g.crowd.strangers:
+		n.busy = true
+		n.global_position = Vector3(0, -20, 0)
+	load("res://scripts/options.gd").flags["mortal"] = false
+	var Car: GDScript = load("res://scripts/world/car.gd")
+	var room := Vector3(150, 0.02, 226)
+	var kinds := {}
+	for k: String in g.city.garage.kinds:
+		kinds[g.city.garage.kinds[k]["model"]] = k
+	print("      ", kinds)
+	# How big what one sees of the body is, against what it was.
+	var size_of := func(made: Node3D) -> Vector3:
+		var box := AABB()
+		var first := true
+		for mi: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):
+			if mi.is_visible_in_tree() and mi.mesh and not mi.has_meta("wheel") and mi.name != "driver" and mi.name != "Under" and not mi.is_in_group("panes"):
+				var b: AABB = made.global_transform.affine_inverse() * mi.global_transform * mi.mesh.get_aabb()
+				box = b if first else box.merge(b)
+				first = false
+		return box.size
+	var my := {}  # The vehicle that is driven.
+	var start := func(kind: String, v: float, far: float) -> void:
+		var car: CharacterBody3D = my.get("car")
+		if car:
+			if g.rides.mode == "drive":
+				g.rides._stop_driving()
+			g.rides.let_go()
+			g.rides.fleet.erase(car)
+			g.rides.car = g.rides.fleet[0]
+			car.queue_free()
+		while g.city.body.fainting:
+			await physics_frame
+		g.city.body.health = 100.0
+		gs.city["heat"] = 0.0
+		for t in g.player.get_children():
+			if t.get_script() == load("res://scripts/world/tumble.gd"):
+				t.queue_free()
+		g.player.down = false
+		g.player.set_frozen(false)
+		await physics_frame
+		car = g.rides.new_car(g.city.garage.new_state(kinds[kind], "33506e"))
+		g.rides.car = car
+		my["car"] = car
+		car.global_position = room + Vector3(0, 0, -far)
+		car.rotation.y = 0.0
+		car.reset_physics_interpolation()
+		g.rides._drive()
+		await physics_frame
+		car.speed = v
+		car.last_speed = v
+	var car: CharacterBody3D
+	var dents := {}
+	var bad := []
+	var wall := StaticBody3D.new()
+	wall.add_child(CollisionShape3D.new())
+	wall.get_child(0).shape = BoxShape3D.new()
+	wall.get_child(0).shape.size = Vector3(10, 4, 1)
+	g.world.add_child(wall)
+	for kind: String in (kinds if plan == "smash" else {}):
+		for v: float in [8.0, 18.0, 32.0]:
+			wall.global_position = room + Vector3(0, 2, 4.0 + float(Car.SIZE[kind].z) / 2.0)
+			await start.call(kind, v, 0.0)
+			car = my["car"]
+			var whole: Vector3 = size_of.call(car.hull.get_child(0))
+			for i in 50:
+				await physics_frame
+			var now: Vector3 = size_of.call(car.hull.get_child(0))
+			if v == 18.0:
+				dents[kind] = [float(car.state["dents"])]
+			if car.global_position.z > wall.global_position.z or now.z < whole.z * 0.72 or now.y < whole.y * 0.72 or not car.global_position.is_finite():
+				bad.append("%s %d wall z %.1f size %s of %s" % [kind, v, car.global_position.z - room.z, now, whole])
+	wall.global_position = Vector3(0, -80, 0)
+	check(plan != "smash" or bad.is_empty(), "every vehicle keeps its shape against a wall at 30, 65 and 115 km/h %s" % str(bad))
+	bad.clear()
+	for kind: String in {"smash_a": ["car", "truck"], "smash_b": ["motorbike", "tuktuk"], "smash_c": ["sport", "bus"]}.get(plan, []):
+		for other: String in Car.SIZE:
+			for v: float in [12.0, 32.0]:
+				var node: Node3D = Car.build(other, Color("c98a2e"))
+				node.set_meta("moves", true)
+				g.world.add_child(node)
+				node.global_position = room + Vector3(0.3, 0, 4.0 + float(Car.SIZE[kind].z + Car.SIZE[other].z) / 2.0)
+				node.rotation.y = 0.6
+				var body := StaticBody3D.new()
+				Car.solid(other, body)
+				node.add_child(body)
+				var entry := {"node": node, "kind": other, "color": Color("c98a2e")}
+				g.world.parked_cars.append(entry)
+				await physics_frame
+				var whole: Vector3 = size_of.call(node)
+				await start.call(kind, v, 0.0)
+				car = my["car"]
+				for i in 70:
+					await physics_frame
+				var now: Vector3 = size_of.call(node)
+				# A bonnet or a bumper may go, the rest of it stays.
+				if not node.visible or now.z < whole.z * 0.7 or now.y < whole.y * 0.68 or not node.global_position.is_finite() or node.global_position.y < -1.0:
+					bad.append("%s %d into %s: %s of %s at %s" % [kind, v, other, now, whole, node.global_position - room])
+				if not w.others.has(node):
+					bad.append("%s %d never touched %s (%s)" % [kind, v, other, car.global_position - room])
+				if v == 12.0 and float(car.state["dents"]) >= 31.0 and float(car.weight) >= 1300.0:
+					bad.append("%s is hurt by a standing %s as by a wall (%.0f)" % [kind, other, car.state["dents"]])
+				g.world.parked_cars.erase(entry)
+				w.others.erase(node)
+				g.city.rollover.loose = g.city.rollover.loose.filter(func(l: Dictionary) -> bool: return l["node"] != node)
+				node.queue_free()
+				await physics_frame
+	check(bad.is_empty(), "whatever is rammed keeps its shape, scooters too %s" % str(bad))
+	bad.clear()
+	if plan != "smash":
+		return
+	# Three people at once.
+	var men: Array = g.crowd.strangers.filter(func(n: Node3D) -> bool: return n.get_meta("type") in ["man", "worker", "trader"] and not n.has_meta("post") and not n in g.crowd.jamaah).slice(0, 3)
+	for n: Node3D in men:
+		n.set_meta("scene", true)  # Out in any weather.
+	for kind: String in kinds:
+		if kind in ["motorbike", "scooter"]:
+			continue
+		for i in men.size():
+			var n: Node3D = men[i]
+			var t: Node = load("res://scripts/world/tumble.gd").of(n)
+			if t:
+				t.free()
+			for m: String in ["down", "dead", "dying"]:
+				if n.has_meta(m):
+					n.remove_meta(m)
+			g.city.harm.list.erase(g.actions.id_of(n))
+			g.city.harm.gone.clear()
+			n.busy = true
+			n.visible = true
+			n.global_position = room + Vector3((i - 1) * 0.55, 0, 9.0 + i * 0.5)
+			n.reset_physics_interpolation()
+			g.city.impact.recent.erase(n)
+			g.city.impact.noticed[n] = [g.city.impact.time + 1.0, false]
+		await start.call(kind, 16.0, 0.0)
+		car = my["car"]
+		for i in 20:
+			await physics_frame
+		car.speed = maxf(car.speed, 12.0) if car.speed > 9.0 else car.speed
+		for i in 40:
+			await physics_frame
+		var on: float = car.global_position.z - room.z
+		if on < 9.0 or float(car.state["dents"]) > 8.0 or men.any(func(n: Node3D) -> bool: return not n.visible or not n.has_meta("down")):
+			bad.append("%s: %.1f m on, dents %.1f, seen and down %s" % [kind, on, float(car.state["dents"]), str(men.map(func(n: Node3D) -> Array: return [n.visible, n.has_meta("down")]))])
+		if kind == "car":
+			dents["people"] = float(car.state["dents"])
+	print("      dents ", dents)
+	check(bad.is_empty(), "three people are thrown, all stay to be seen, and the vehicle goes on almost unhurt %s" % str(bad))
+	check(float(dents["people"]) < float(dents["car"][0]) * 0.1, "a wall hurts it, people hardly")
+	bad.clear()
+	# Back on its wheels it rolls on.
+	await start.call("truck", 14.0, 0.0)
+	car = my["car"]
+	g.city.rollover.let_go(car, "truck", {}, Vector3(0, 0.5, 14.0), Vector3(0, 0, 0.5))
+	for i in 90:
+		await physics_frame
+		if not is_instance_valid(car.tumbling):
+			break
+	check(not is_instance_valid(car.tumbling) and car.speed > 7.0, "a vehicle that nearly went over keeps its way (%.1f)" % car.speed)
+	# On the bonnet one stands on the bonnet.
+	var t: Dictionary = g.world.traffic.add_car("car", Color("33506e"), Vector2i(0, 1), Vector2i(0, 0), 20.0)
+	t["dwell"] = 99.0
+	await wait(0.3)
+	await start.call("car", 0.0, 0.0)
+	car = my["car"]
+	for n: Node3D in [t["node"], car]:
+		if n == car:
+			g.rides._stop_driving()
+			await wait(0.3)
+		var from: Vector3 = n.to_global(Vector3(0, 3, 1.7))
+		var hit: Dictionary = g.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 3, 0), 1))
+		if hit.is_empty() or hit["position"].y - n.global_position.y > 1.12:
+			bad.append(str(hit.get("position", "nothing")))
+	check(bad.is_empty(), "one stands on the bonnet and not above it %s" % str(bad))
+	# Thrown out, they go round a fence.
+	var man: Node3D = men[0]
+	for m: String in ["down", "dead", "dying"]:
+		if man.has_meta(m):
+			man.remove_meta(m)
+	var falls: Node = load("res://scripts/world/tumble.gd").of(man)
+	if falls:
+		falls.free()
+	wall.get_child(0).shape.size = Vector3(6, 2, 0.2)
+	wall.global_position = room + Vector3(20, 1, 3)
+	man.global_position = room + Vector3(20, 0, 0)
+	man.busy = false
+	man.rest_pose = ""
+	man.pace = 4.0
+	man.go([[room + Vector3(20, 0, 8), null]])
+	man.strayed = true
+	var through := false
+	for i in 420:
+		var last: float = man.global_position.z
+		await physics_frame
+		if (last - wall.global_position.z) * (man.global_position.z - wall.global_position.z) < 0.0 and absf(man.global_position.x - wall.global_position.x) < 2.95:
+			through = true
+	check(not through and man.global_position.z > wall.global_position.z, "somebody who was thrown out goes round a fence, not through it (%s)" % str(man.global_position - room))
+	wall.queue_free()
 
 func crashes() -> void:
 	var g := current_scene

@@ -28,6 +28,9 @@ var turned := 0.0
 var strode := 0.0
 var hurt := false  # Badly hurt: slow, and leaning at every step.
 var low := false  # The solid body has the shape of somebody who lies, bows or sits.
+var strayed := false  # Off the paths, after a fright or a fall: here nothing says that the way is clear.
+var stuck := 0.0
+var hand := 1.0  # Which way round something they go.
 var brolly: Node3D  # An open umbrella, in the rain.
 
 func dress(kind: String, look: Dictionary) -> void:
@@ -36,6 +39,7 @@ func dress(kind: String, look: Dictionary) -> void:
 	tall = Look.height(model)
 	Kit.block(self, Vector3(0.42, 1.5, 0.42), Vector3(0, 0.75, 0))
 	body = get_child(-1) as StaticBody3D
+	visibility_changed.connect(func() -> void: body.collision_layer = 1 if is_visible_in_tree() else 0)  # Nobody bumps into somebody who is not there.
 	anim = model.get_node("AnimationPlayer") as AnimationPlayer
 	alive = Look.Alive.of(model)
 	Look.idle(model)
@@ -125,6 +129,7 @@ func step(delta: float) -> void:
 		global_position.y = next[0].y
 		route.pop_front()
 		if route.is_empty():
+			strayed = false
 			settle_down()
 			arrived.emit()
 		return
@@ -144,6 +149,8 @@ func step(delta: float) -> void:
 	var move := (way * wanted + push).limit_length(pace * 1.15)
 	if wanted > 0.0 and move.dot(way) < 0.15 and crossing != null:
 		move += way * 0.3
+	if strayed and move.length() > 0.05:
+		move = _round(move, delta)
 	global_position += move * delta
 	speed = lerpf(speed, move.length(), minf(1.0, delta * 8.0))
 	if speed > 0.15:
@@ -160,6 +167,37 @@ func step(delta: float) -> void:
 		anim.speed_scale = 1.0
 		alive.lean_goal = Vector2.ZERO
 		_face_player(delta, rotation.y)
+
+## Whoever has left the paths goes round fences, walls and vehicles.
+func _round(move: Vector3, delta: float) -> Vector3:
+	var way := move.normalized()
+	if _open(way):
+		stuck = maxf(0.0, stuck - delta * 0.5)
+		return move
+	if stuck == 0.0:  # The side that is open farther.
+		hand = 1.0 if _reach(way.rotated(Vector3.UP, 1.2)) >= _reach(way.rotated(Vector3.UP, -1.2)) else -1.0
+	stuck += delta
+	if stuck > 7.0:
+		stuck = 0.01
+		hand = -hand
+	for i in range(1, 8):
+		var other := way.rotated(Vector3.UP, hand * i * 0.4)
+		if _open(other):
+			return other * move.length()
+	return Vector3.ZERO
+
+func _open(way: Vector3) -> bool:
+	return _reach(way) > 0.5
+
+func _reach(way: Vector3) -> float:
+	var out := 4.0
+	var own: Array[RID] = [body.get_rid()]
+	for high: float in [0.4, 1.0]:
+		var from := global_position + Vector3(0, high, 0)
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * 4.0, 1, own))
+		if not hit.is_empty() and hit["normal"].y < 0.6:
+			out = minf(out, from.distance_to(hit["position"]))
+	return out
 
 func _look_around(delta: float) -> void:
 	speed = 0.0

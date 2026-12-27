@@ -371,3 +371,17 @@ Check the simulation's time and size on a small one first.
   with real depth and dirt, not drawn on top; nowhere the same twice, fewer on new roads. Compare with photographs from the height of a walker and of a driver, dry and wet, in the city and on the island.
 - **Plants** (`claude/plants-e94426`, `d8b0af1`): lighter grass, crops seen from far, trees by kind of place. To do: picture of the fields, bots `walk`, `breaks`, `popping`, `twice`, 0.4 ms in the big parks.
 - **City sound**: finished; the user has not judged it yet.
+
+## Collisions: everything against everything (user, 27 December 2026)
+
+"Collision check should be done for everything in each case along with edge cases." Each pair is a bot check, so that it stays right.
+
+Made clearer the same day: the solid shape of every asset follows its Blender model exactly, and player, people, vehicles and things meet each other with these
+shapes, so that passing through is not possible. First the shapes (tests/collisions.gd: about 125 small mismatches, the cloth roof of the stalls, vehicles as hulls), then each pair:
+
+| Who or what moves | Against | Edge cases |
+| --- | --- | --- |
+| Every vehicle type (own, traffic, parked) | wall, every other type, people, fences, breakables, loose things | top speed, sideways, in reverse, two or three hits in one moment, on its side, falling |
+| People: walking, running away, thrown out, thrown by a blow, lying, getting up, dead | wall, fence, vehicle standing and moving, each other | thrown at top speed, thrown between two things, more falling at once than there are loose bodies |
+| Player: walking, running, jumping, climbing, on the bonnet and roof, on a bicycle | all of the above | the vehicle drives off under them, it turns over, somebody opens a door on them |
+| Loose things and broken pieces | floor, wall, vehicle, people | thrown hard, thin things, many at once |

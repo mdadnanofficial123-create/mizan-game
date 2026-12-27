@@ -588,6 +588,7 @@ func _resume(n: Node3D) -> void:
 		n.settle_down(n.get_meta("post", {}).get("pose", ""))
 	else:
 		game.crowd._wander(n)
+		n.strayed = true  # Wherever they were thrown, they walk back from there round what is in the way.
 
 func _knock(n: Node3D, dir: Vector3, far: float, clip := "hurt") -> void:
 	dir.y = 0.0

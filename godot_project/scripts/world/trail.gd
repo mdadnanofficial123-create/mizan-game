@@ -38,6 +38,7 @@ func show_as(kind: String, tint: Color, on: bool, speed: float) -> void:
 	emitting = on
 	if not on:
 		return
+	Smoke.trails(self, global_basis.z.normalized() * speed)
 	initial_velocity_min = speed * 0.08
 	initial_velocity_max = speed * 0.22
 	if shown == kind + tint.to_html():

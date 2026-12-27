@@ -10,6 +10,8 @@ const SIZE := {"car": Vector3(1.8, 1.46, 4.64), "sport": Vector3(1.86, 1.25, 4.5
 
 static var _files := {}
 static var _pipes := {}
+static var _solid := {}
+static var _corners := {}
 static var _beam: ShaderMaterial
 static var _pool: BoxMesh
 static var _paints := {}
@@ -21,6 +23,35 @@ static func parts(kind: String) -> Dictionary:
 	var it := _safe_parts(kind)
 	Kit.lock.unlock()
 	return it
+
+## What of it is solid: hulls that lie on the surface of the model, worked out by tests/hulls.gd. `clear`: how far from the
+## ground it begins, for a vehicle that rolls over kerbs.
+static func hulls(kind: String, clear := 0.0) -> Array:
+	var key := "%s %.2f" % [kind, clear]
+	Kit.take()
+	if _corners.is_empty():
+		_corners = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ready/vehicles/hulls.json"))
+	if not _solid.has(key):
+		var out := []
+		for one: Array in _corners.get(kind, []):
+			var at := PackedVector3Array()
+			for p: Array in one:
+				at.append(Vector3(p[0], maxf(p[1], clear), p[2]))
+			if Array(at).any(func(p: Vector3) -> bool: return p.y > clear + 0.02):
+				var hull := ConvexPolygonShape3D.new()
+				hull.points = at
+				out.append(hull)
+		_solid[key] = out
+	var it: Array = _solid[key]
+	Kit.lock.unlock()
+	return it
+
+## Gives a body the shape of the vehicle.
+static func solid(kind: String, body: CollisionObject3D, clear := 0.0) -> void:
+	for hull: Shape3D in hulls(kind, clear):
+		var cs := CollisionShape3D.new()
+		cs.shape = hull
+		body.add_child(cs)
 
 ## Where the smoke of the engine comes out. Empty for what has none.
 static func pipes(kind: String) -> Array[Vector3]:
@@ -110,6 +141,7 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 	var wheels := Wheels.new()
 	wheels.name = "Wheels"
 	var broad: bool = SIZE.has(kind) and SIZE[kind].x > 1.2
+	car.set_meta("breadth", SIZE[kind].x if SIZE.has(kind) else 0.6)
 	for id: String in all:
 		var mi := MeshInstance3D.new()
 		mi.name = id
