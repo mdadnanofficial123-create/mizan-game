@@ -48,8 +48,9 @@ static func pose(model: Node3D, kind: String) -> Dictionary:
 	var from := root(model, kind)
 	var into := func(p: Vector3) -> Vector3: return (p - from) / model.scale / H
 	var lean := rad_to_deg(float(AT[kind][2]))
+	var bent := maxf(0.0, -lean - 9.5) * 1.6  # Who lies far back in a low seat comes forward with the shoulders to reach the wheel.
 	var foot := (ankle_on(kind) - from.y) / model.scale.y / H
-	var p := {"hips": Vector3(0, HIPS, 0), "pelvis": Vector3(lean, 0, 0), "head": Vector3(-lean * 0.8, 0, 0), "leg_l": {"to": Vector3(0.060, foot, 0.62 / H), "knee": Vector3(0.25, 1, 0.8)}, "leg_r": {"to": Vector3(-0.040, foot, 0.66 / H), "knee": Vector3(-0.10, 1, 0.8)}}
+	var p := {"hips": Vector3(0, HIPS, 0), "pelvis": Vector3(lean, 0, 0), "spine": Vector3(bent, 0, 0), "head": Vector3(-lean * 0.8 - bent, 0, 0), "leg_l": {"to": Vector3(0.060, foot, 0.62 / H), "knee": Vector3(0.25, 1, 0.8)}, "leg_r": {"to": Vector3(-0.040, foot, 0.66 / H), "knee": Vector3(-0.10, 1, 0.8)}}
 	for left: bool in [true, false]:
 		var m := 1.0 if left else -1.0
 		p["arm_l" if left else "arm_r"] = {"to": into.call(rim(kind, left, 0.0) + Vector3(0, -0.03, -0.07)), "elbow": Vector3(m * 0.6, -1, -0.2), "hand": Vector3(-0.25 * m, 0.55, 0.8), "palm": Vector3(-0.75 * m, -0.35, 0.3), "curl": 0.8}
