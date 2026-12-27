@@ -56,10 +56,9 @@ static func _mihrab(w: Node3D, c: Vector3) -> void:
 	for i in 9:
 		var a := PI * (i + 0.5) / 9.0
 		var p := c + Vector3(cos(a) * 0.98, 1.5, -sin(a) * 0.98 - 0.05)
-		var strip := Kit.box(w, Vector3(0.38, 3.0, 0.08), p, tile if i % 2 == 0 else deep)
+		var strip := Kit.box(w, Vector3(0.38, 3.0, 0.08), p, tile if i % 2 == 0 else deep, true)
 		strip.rotation.y = a - PI / 2.0
 		Kit.box(w, Vector3(0.38, 0.1, 0.1), p + Vector3(0, -0.3, 0), Kit.mat(GOLD, 0.35)).rotation.y = a - PI / 2.0
-	Kit.block(w, Vector3(2.2, 3.0, 0.2), c + Vector3(0, 1.5, -1.05))
 	Kit.box(w, Vector3(2.2, 0.1, 1.2), c + Vector3(0, 3.0, -0.6), deep)
 	Kit.box(w, Vector3(1.9, 0.04, 1.0), c + Vector3(0, 0.03, -0.5), Kit.mat(Color("6a2432"), 0.95))
 	# The arch in front of the niche.
@@ -71,7 +70,6 @@ static func _mihrab(w: Node3D, c: Vector3) -> void:
 
 ## Five steps up to the speaker's seat.
 static func _minbar(w: Node3D, c: Vector3) -> void:
-	Kit.block(w, Vector3(1.1, 1.4, 2.2), c + Vector3(0, 0.7, 1.15))
 	Joinery.stamp(w, "minbar", c + Vector3(0, 0.21, 0), 0.0, _pulpit).set_meta("inside", true)
 
 ## The pulpit itself, 0.2 m over the floor of `c` so that the block above stays its only collision.

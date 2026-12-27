@@ -3,6 +3,7 @@ extends RefCounted
 ## its footprint, looks to +Z, and fills the size it is given. furnish.gd, house.gd, rooms.gd and interiors.gd use it.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Indoor := preload("res://scripts/world/indoor.gd")
 const OAK := Color("a57a52")
 const WALNUT := Color("6f4d34")
@@ -115,25 +116,21 @@ static func _safe_stamp(parent: Node, key: String, at: Vector3, yaw: float, make
 		mi.mesh = part[0] if Kit.building else Kit.real(part[0])
 		mi.material_override = part[1]
 		n.add_child(mi)
-	if at.y < 0.2 and not key.begins_with("open ") and not key.begins_with("home shell") and not key.begins_with("shell") and not key.begins_with("house "):
+	if at.y < 0.25 and not key.begins_with("home shell") and not key.begins_with("shell") and not key.begins_with("house "):
 		_solid(n, key)
 	elif key.begins_with("house sofa") or key.begins_with("house fridge"):
 		_solid(n, key)
 	return n
 
-## Whatever stands on the floor stops people. A chair only as high as its seat, so that one can sit on it.
+## Whatever stands on the floor stops people, exactly where it can be seen: see fitted.gd.
 static func _solid(n: Node3D, key: String) -> void:
 	var box := AABB()
 	for i in n.get_child_count():
 		var b := Kit.bounds((n.get_child(i) as MeshInstance3D).mesh)
 		box = b if i == 0 else box.merge(b)
-	if box.size.y < 0.3 or box.position.y > 0.4 or box.size.x > 14.0:
+	if box.size.y < 0.3 or box.position.y > 0.4 or maxf(box.size.x, box.size.z) > 14.0:
 		return
-	if key.contains("chair") or key.contains("seat"):
-		box = AABB(box.position + Vector3(0.03, 0, 0.03), Vector3(box.size.x - 0.06, minf(box.end.y, 0.44) - box.position.y, box.size.z - 0.06))
-	elif key.begins_with("counter"):  # Up to the top. The till on it must not make it a wall.
-		box.size.y = minf(box.end.y, 1.0) - box.position.y
-	Kit.block(n, box.size, box.get_center())
+	Fitted.put(n, key, n.get_children().map(func(m: MeshInstance3D) -> Array: return [m.mesh, Transform3D.IDENTITY]))
 
 ## All pieces under a node joined into one mesh for each kind of surface: [[mesh, material], ...].
 static func weld(root: Node3D) -> Array:

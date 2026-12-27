@@ -572,7 +572,7 @@ def pack(b, r, facts):
         out["trip"] = round(facts["trip"], 4)
     # The ankles over the ground when the foot is flat, as the hips are measured from there.
     out["ankle"] = round(float(np.mean([b["shape." + s][0] for s in SIDES])), 4)
-    for q in ("arms", "time", "curl", "ends", "lead", "not"):
+    for q in ("arms", "drop", "time", "curl", "ends", "lead", "not"):
         if q in r:
             out[q] = r[q]
     if "way" in b:

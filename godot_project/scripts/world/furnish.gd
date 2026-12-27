@@ -3,6 +3,7 @@ extends RefCounted
 ## `pos` is the middle of the footprint on the floor. The front faces +Z before `yaw` turns it.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const PALETTE := {
 	"wood": "a57a52", "woodDark": "6f4d34", "metal": "c3c8cb", "metalDark": "3a4046", "metalMedium": "858c92", "metalLight": "dfe3e4",
@@ -41,8 +42,9 @@ static func put(parent: Node, item: String, pos: Vector3, yaw: float, width: flo
 			Joinery.make(holder, item, s, tint)
 		else:
 			Joinery.stamp(holder, "%s %s %s" % [item, s.snapped(Vector3.ONE * 0.001), tint], Vector3.ZERO, 0.0, func(n: Node3D) -> void: Joinery.make(n, item, s, tint))
-		if solid:
-			Kit.block(holder, s, Vector3(0, s.y / 2.0, 0))
+		if solid and item.to_lower().contains("plant"):  # Everything else is made solid by Joinery itself.
+			var pot := Vector3(minf(s.x, 0.34), minf(s.y * 0.35, 0.45), minf(s.z, 0.34))  # One brushes past the leaves; the pot stands.
+			Kit.block(holder, pot, Vector3(0, pot.y / 2.0, 0))
 		return holder
 	model.scale = Vector3(k, tall, k)
 	var c := bounds.get_center()
@@ -50,6 +52,13 @@ static func put(parent: Node, item: String, pos: Vector3, yaw: float, width: flo
 	holder.add_child(model)
 	parent.add_child(holder)
 	if solid:
-		var size := bounds.size * Vector3(k, tall, k)
-		Kit.block(holder, size, Vector3(0, size.y / 2.0, 0))
+		var parts := []
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var t := mi.transform
+			var up := mi.get_parent()
+			while up != holder:
+				t = (up as Node3D).transform * t
+				up = up.get_parent()
+			parts.append([mi.mesh, t])
+		Fitted.put(holder, "furniture " + item, parts)
 	return holder

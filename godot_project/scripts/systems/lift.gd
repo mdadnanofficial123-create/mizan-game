@@ -16,6 +16,7 @@ const OUTSIDE := [["pots", "household", 2.2], ["basket", "household", -2.2], ["t
 
 var game: Node3D
 var held: RigidBody3D
+var throwing := false  # It lies in the right hand, which goes back and over the shoulder.
 var near: RigidBody3D
 var spot: Area3D
 var tick := 0.0
@@ -44,24 +45,32 @@ func _put_out(item: String, v: Dictionary, side: float) -> void:
 	if hit.is_empty() or hit["position"].y > 0.5:
 		model.free()
 		return
-	var box := AABB()
-	var first := true
+	var weight := maxf(0.05, float(game.city.bag.items[item]["weight"]))
+	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), skin_of(model), weight, 0.06 if item == "pots" else 0.3, half * 2.0)
+	body.of = OF.get(item, "wood")
+	body.add_child(model)
+	body.set_meta("item", item)
+	body.set_meta("shop", v["id"])
+
+## The solid shape of a small thing: a tight skin round all that can be seen of it, so that a pot rolls and a box stands.
+static func skin_of(model: Node3D) -> Shape3D:
+	var points := PackedVector3Array()
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var t := Transform3D.IDENTITY
 		var up: Node = m
 		while up != model:
 			t = (up as Node3D).transform * t
 			up = up.get_parent()
-		var b := t * m.get_aabb()
-		box = b if first else box.merge(b)
-		first = false
-	var shape := BoxShape3D.new()
-	shape.size = (box.size * model.scale).max(Vector3.ONE * 0.06)
-	var body := Loose.make(game.world, hit["position"] + Vector3(0, half + 0.03, 0), shape, clampf(float(game.city.bag.items[item]["weight"]), 0.5, 9.0), 0.06 if item == "pots" else 0.3, half * 2.0)
-	body.of = OF.get(item, "wood")
-	body.add_child(model)
-	body.set_meta("item", item)
-	body.set_meta("shop", v["id"])
+		var hull := m.mesh.create_convex_shape(true, true)
+		if hull:
+			points.append_array(Transform3D(Basis.from_scale(model.scale), Vector3.ZERO) * t * hull.points)
+	if points.size() < 4:
+		var box := BoxShape3D.new()
+		box.size = Vector3.ONE * 0.1
+		return box
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	return shape
 
 func name_of(b: RigidBody3D) -> String:
 	if b.has_meta("item"):
@@ -86,8 +95,10 @@ func pick_up(b: RigidBody3D) -> void:
 	p.set_frozen(true)
 	p.face(b.global_position)
 	game.city.arms.put_away()
-	p.act("pick_up" if b.global_position.y - p.global_position.y < 0.7 else "interact")
-	await game.actions.wait(0.42)
+	var low := b.global_position.y - p.global_position.y < 0.7
+	var heavy: bool = low and b.mass > 3.5 and p.anim.has_animation("lift_heavy")
+	p.act("lift_heavy" if heavy else ("pick_up" if low else "interact"))
+	await game.actions.wait(0.62 if heavy else 0.42)
 	held = b
 	layers = Vector2i(b.collision_layer, b.collision_mask)
 	b.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
@@ -96,7 +107,7 @@ func pick_up(b: RigidBody3D) -> void:
 	b.collision_mask = 0
 	game.sound.play("bag", b.global_position, -4.0)
 	p.carrying = true
-	await game.actions.wait(0.25)
+	await game.actions.wait(0.75 if heavy else 0.25)
 	p.set_frozen(false)
 
 func _release() -> RigidBody3D:
@@ -182,9 +193,12 @@ func throw() -> void:
 	var p: CharacterBody3D = game.player
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
 	p.carrying = false
-	p.act("push")
+	var far: bool = p.anim.has_animation("throw_far")
+	p.act("throw_far" if far else "push")
+	throwing = far
 	var b := held
-	await game.actions.wait(0.14)
+	await game.actions.wait(0.36 if far else 0.14)  # When the arm is stretched out ahead.
+	throwing = false
 	if held != b or b == null:
 		return
 	_release()
@@ -265,7 +279,9 @@ func _hold(delta: float) -> void:
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
 	var deep: float = held.tall * 0.5
 	var goal: Vector3 = (l + r) * 0.5 + ahead * (deep * 0.55 + 0.05) + Vector3(0, deep - 0.06, 0)
-	held.global_position = held.global_position.lerp(goal, minf(1.0, delta * 22.0))
+	if throwing:
+		goal = r + (r - sk.global_transform * sk.get_bone_global_pose(sk.find_bone("forearm.R")).origin).normalized() * (0.07 + deep * 0.6)
+	held.global_position = held.global_position.lerp(goal, minf(1.0, delta * (40.0 if throwing else 22.0)))
 	var turned := Quaternion(Basis(Vector3.UP, p.model.global_rotation.y))
 	held.global_basis = Basis(held.global_basis.get_rotation_quaternion().slerp(turned, minf(1.0, delta * 12.0)))
 

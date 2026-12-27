@@ -1,7 +1,7 @@
 extends RefCounted
 ## Detailed equipment for public rooms: gym, hospital, butcher, police station, halls and shops.
 ## Every function draws one piece round the given node. Use them through Joinery.stamp, so that each is built once.
-## A stamp key that starts with "open " gets no collision of its own.
+## Each gets the solid shape that can be seen, see fitted.gd.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const J := preload("res://scripts/world/joinery.gd")

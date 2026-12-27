@@ -176,11 +176,15 @@ func bed() -> void:
 	var h: float = rows[pick][1]
 	if h < 0.0:
 		return
+	var place: Dictionary = game.world.get_meta("bed", {})
+	if not place.is_empty():
+		await game.player.lie_on(place)
 	await game.hud.fade_to(1.0)
 	if h == 1.0:
 		PrayerClock.advance(1.0)
 		needs.pass_time(1.0, true)
-		await game.hud.fade_to(0.0)
+		game.hud.fade_to(0.0)
+		await game.player.leave_bed(place)
 		return
 	var slept := 24.0 - PrayerClock.hour + (PrayerClock.WAKE if h == 0.0 else h)
 	if GameState.prayed.size() == 5:

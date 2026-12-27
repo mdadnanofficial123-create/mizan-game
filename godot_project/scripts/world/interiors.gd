@@ -3,6 +3,7 @@ extends RefCounted
 ## shops), and the real goods on the shelves. rooms.gd calls it. The door is at +Z, the keeper stands near -Z.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Equipment := preload("res://scripts/world/equipment.gd")
 const Goods := preload("res://scripts/world/goods.gd")
@@ -137,7 +138,6 @@ static func _seat(w: Node3D, n: Node3D, p: Vector3, yaw: float, high := 0.45) ->
 
 static func _counter(n: Node3D, z: float, wide: float, tone: Color, x := 0.0, bare := false) -> void:
 	var q := Joinery.stamp(n, "counter %s %s %s" % [snappedf(wide, 0.01), tone, bare], Vector3(x, 0.03, z), 0.0, func(d: Node3D) -> void: Joinery.counter(d, wide, tone, bare))
-	Kit.block(q, Vector3(wide, 0.98, 0.62), Vector3(0, 0.49, 0))
 
 ## Four seats joined on one bar, as in waiting rooms. The sitters look along `yaw`.
 static func _waiting(w: Node3D, n: Node3D, p: Vector3, yaw: float, tone: Color, many := 4) -> void:
@@ -157,7 +157,6 @@ static func _waiting(w: Node3D, n: Node3D, p: Vector3, yaw: float, tone: Color, 
 		_seat(w, n, p + Basis(Vector3.UP, yaw) * Vector3(x, 0, 0.02), yaw)
 	for x: float in [-many * 0.22, many * 0.22]:
 		Kit.box(q, Vector3(0.05, 0.36, 0.42), Vector3(x, 0.18, 0), Kit.mat(Color("6d757a"), 0.4))
-	Kit.block(q, Vector3(many * 0.56, 0.42, 0.60), Vector3(0, 0.21, -0.07))
 
 static func _board(n: Node3D, p: Vector3, size: Vector2, lines: Array, dark := true) -> void:
 	Kit.box(n, Vector3(size.x + 0.12, size.y + 0.12, 0.04), p, Kit.mat(WOOD))
@@ -206,9 +205,7 @@ static func _ward(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float, 
 		for x: float in [hw - 0.2]:
 			Kit.box(n, Vector3(0.05, 0.12, hd * 1.7), Vector3(s * x, 0.95, 0), Kit.mat(tone.lightened(0.25), 0.5))
 		Joinery.stamp(n, "wheelchair", Vector3(s * 3.3, 0.03, back + 0.1), s * -0.5, Joinery.wheelchair)
-		Kit.block(n, Vector3(0.6, 0.9, 0.7), Vector3(s * 3.3, 0.45, back + 0.1))
 		Joinery.stamp(n, "trolley", Vector3(s * (hw - 3.4), 0.03, -hd + 0.6), 0.0, Joinery.trolley)
-		Kit.block(n, Vector3(0.75, 0.9, 0.45), Vector3(s * (hw - 3.4), 0.45, -hd + 0.6))
 		Joinery.stamp(n, "picture %s" % ("flowers" if s < 0.0 else "sea"), Vector3(s * 3.6, 1.95, -hd + 0.135), 0.0, func(q: Node3D) -> void: Joinery.picture(q, Vector2(0.95, 0.65), "flowers" if s < 0.0 else "sea"))
 	# The treatment corner: a stool, a lamp and a cabinet.
 	var t := Vector3(-hw + 1.5, 0, hd - 2.6)
@@ -223,11 +220,9 @@ static func _ward(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float, 
 static func _bed(_w: Node3D, n: Node3D, info: Dictionary, p: Vector3, s: float, tone: Color) -> void:
 	var steel := Kit.mat(STEEL, 0.3)
 	var b := Joinery.stamp(n, "sick bed %s %s" % [s, tone], p, 0.0, func(q: Node3D) -> void: Joinery.sick_bed(q, s, tone))
-	Kit.block(b, Vector3(2.0, 0.6, 0.92), Vector3(0, 0.3, 0))
 	# Drip, monitor and curtain.
 	var d := p + Vector3(s * 0.7, 0, 0.75)
 	Joinery.stamp(n, "open drip", d + Vector3(0, 0.03, 0), 0.0, Equipment.drip)
-	Kit.block(n, Vector3(0.3, 1.8, 0.3), d + Vector3(0, 0.9, 0))
 	Kit.limb(n, d + Vector3(0.05, 1.32, 0.05), p + Vector3(s * 0.2, 0.68, 0.3), 0.004, 0.004, Kit.mat(Color("dfeef2"), 0.2), 6)
 	Kit.box(n, Vector3(0.08, 0.32, 0.42), p + Vector3(s * 1.18, 1.5, -0.2), Kit.mat(Color("2a2f34"), 0.4))
 	Kit.box(n, Vector3(0.02, 0.24, 0.34), p + Vector3(s * 1.135, 1.5, -0.2), Kit.mat(Color("2f7a5a"), 0.3, false, 0.5))
@@ -263,7 +258,6 @@ static func _station(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: floa
 	for z: float in [-hd * 0.35, hd * 0.25]:
 		var p := Vector3(-hw + 1.6, 0, z)
 		piece(n, "desk", p + Vector3(0, 0.03, 0), -PI / 2.0, [WOOD])
-		Kit.block(n, Vector3(0.8, 0.76, 1.6), p + Vector3(0, 0.38, 0))
 		Joinery.stamp(n, "computer", p + Vector3(0.0, 0.785, 0.1), -PI / 2.0, Joinery.computer)
 		Kit.box(n, Vector3(0.24, 0.05, 0.32), p + Vector3(0.1, 0.795, -0.5), Kit.mat(Color("fbf7ea")))
 		Joinery.stamp(n, "desk chair", p + Vector3(0.85, 0, 0), -PI / 2.0, func(q: Node3D) -> void: Joinery.office_chair(q, Vector3(0.52, 0.95, 0.52), Color("33506e")))
@@ -274,9 +268,7 @@ static func _station(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: floa
 	_waiting(w, n, Vector3(3.9, 0, hd - 0.7), PI, tone.lightened(0.3), 3)
 	for i in 4:
 		var f := piece(n, "files", Vector3(-hw + 0.5 + i * 0.52, 0.03, -hd + 0.46), 0.0, [Color("9aa6a8")])
-		Kit.block(f, Vector3(0.5, 1.35, 0.55), Vector3(0, 0.67, 0))
 	Joinery.stamp(n, "station case", Vector3(-hw + 0.36, 0.03, -hd * 0.05), PI / 2.0, func(q: Node3D) -> void: Joinery.bookcase(q, Vector3(1.6, 1.9, 0.36), WOOD, [Color("33506e"), Color("5b7685"), Color("7c2f3d"), Color("3a4046")]))
-	Kit.block(n, Vector3(0.4, 1.9, 1.6), Vector3(-hw + 0.36, 0.95, -hd * 0.05))
 
 # --- School and madrasa ------------------------------------------------------
 
@@ -293,7 +285,6 @@ static func _class(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float,
 		for x: float in [-hw * 0.62, -hw * 0.27, hw * 0.27, hw * 0.62]:
 			var p := Vector3(x, 0, back + 2.6 + z * 1.5)
 			Joinery.stamp(n, "school desk %s %s" % [high, tone], p, 0.0, func(q: Node3D) -> void: _pupil_desk(q, high, tone))
-			Kit.block(n, Vector3(1.0, high + 0.28, 0.5), p + Vector3(0, (high + 0.28) / 2.0, -0.45))
 			k += 1
 			if k % 4 == 2 and k < 12:
 				_someone(w, n, "%s_pupil_%d" % [info["id"], k], (["student", "sister", "student"] if old else ["boy", "girl", "boy"])[int(k / 4.0) % 3], p + Vector3(0, 0.02, 0.06), PI, "a student" if old else "a pupil", "bench", 8, 15)
@@ -414,35 +405,25 @@ static func _gym(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float) -
 	for i in 2:
 		var p := Vector3(2.0 + i * 3.0, 0, -hd + 4.4)
 		Joinery.stamp(n, "open bench press", p + Vector3(0, 0.03, 0), 0.0, Equipment.bench_press)
-		Kit.block(n, Vector3(0.34, 0.45, 1.3), p + Vector3(0, 0.22, 0))
-		Kit.block(n, Vector3(1.7, 1.2, 0.36), p + Vector3(0, 0.6, -0.62))
 		_mark(w, n, info, "bench", p + Vector3(0.75, 0.03, 0.3), -PI / 2.0)
 		_mark(w, n, info, "bench_lie", p + Vector3(0, 0.0, 0.05), 0.0)
 	# Squat rack.
 	var q := Vector3(hw - 1.6, 0, -hd + 1.6)
 	Joinery.stamp(n, "open squat rack", q, 0.0, Equipment.squat_rack)
-	Kit.block(n, Vector3(1.3, 2.3, 0.9), q + Vector3(0, 1.15, -0.1))
 	_mark(w, n, info, "squat", q + Vector3(0, 0.03, 1.25), PI)
 	# Treadmills in front of the windows.
 	for i in 2:
 		var t := Vector3(3.6 + i * 2.0, 0, hd - 2.0)
 		Joinery.stamp(n, "open treadmill", t, 0.0, Equipment.treadmill)
-		Kit.block(n, Vector3(0.75, 0.14, 1.7), t + Vector3(0, 0.1, 0))
-		Kit.block(n, Vector3(0.76, 1.3, 0.28), t + Vector3(0, 0.65, 0.80))
-		for x: float in [-0.34, 0.34]:
-			Kit.block(n, Vector3(0.08, 1.1, 0.5), t + Vector3(x, 0.55, 0.45))
 		_mark(w, n, info, "treadmill", t + Vector3(0, 0.03, -1.3), 0.0)
 		_mark(w, n, info, "treadmill_on", t + Vector3(0, 0.185, -0.1), 0.0)
 	# Pull-up bar.
 	var u := Vector3(hw - 1.6, 0, 2.6)
 	Joinery.stamp(n, "open pull-up bar", u, 0.0, Equipment.pullup)
-	for z: float in [-0.75, 0.75]:
-		Kit.block(n, Vector3(0.16, 2.4, 0.12), u + Vector3(0, 1.2, z))
 	_mark(w, n, info, "pullup", u + Vector3(0, 0.03, 0), -PI / 2.0)
 	# Dumbbells on a rack under the mirror.
 	var b := Vector3(-5.4, 0, -hd + 0.6)
 	Joinery.stamp(n, "open weights", b + Vector3(0, 0.03, 0), 0.0, Equipment.weights)
-	Kit.block(n, Vector3(3.6, 0.95, 0.4), b + Vector3(0, 0.47, 0))
 	_mark(w, n, info, "dumbbell", b + Vector3(0, 0.03, 0.95), PI)
 	# Frame for the heavy bags. The bags themselves swing, so gym.gd hangs them.
 	for i in 2:
@@ -476,7 +457,6 @@ static func _butcher(n: Node3D, hw: float, hd: float, back: float, tone: Color) 
 	Kit.box(n, Vector3(hw * 1.85, 1.5, 0.03), Vector3(0, 0.9, -hd + 0.16), Kit.mat(Color("eef1ee"), 0.25))
 	# A cold counter with glass.
 	Joinery.stamp(n, "open meat counter %s" % tone, Vector3(0, 0.03, back), 0.0, func(q: Node3D) -> void: Equipment.meat_counter(q, tone))
-	Kit.block(n, Vector3(5.0, 0.8, 0.8), Vector3(0, 0.4, back))
 	var glass := Kit.box(n, Vector3(5.0, 0.45, 0.02), Vector3(0, 1.05, back + 0.38), n.get_parent().Fittings.glass(), true)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Sides of lamb on a steel rail.
@@ -503,12 +483,13 @@ static func _tailor(n: Node3D, hw: float, hd: float, back: float, tone: Color) -
 	_counter(n, back, minf(hw * 1.1, 3.0), tone, 0.0, true)
 	var dyes := [Color("7c2f3d"), Color("1f7a78"), Color("c98a2e"), Color("33506e"), Color("6b7f4a"), Color("8a5a80"), Color("e6dcc4"), Color("23262b")]
 	# Rolls of cloth on the back wall.
+	var rolls := n.get_child_count()
 	for y in 3:
 		Kit.box(n, Vector3(hw * 1.5, 0.05, 0.4), Vector3(0, 0.7 + y * 0.62, -hd + 0.35), Kit.mat(WOOD))
 		for i in int(hw * 1.5 / 0.24):
 			var roll := Kit.put(n, Kit.lathe([Vector2(0.1, 0), Vector2(0.1, 0.38), Vector2(0, 0.38)], 12), Kit.mat(dyes[(i * 5 + y * 3) % 8]), Vector3(-hw * 0.75 + 0.14 + i * 0.24, 0.83 + y * 0.62, -hd + 0.17))
 			roll.rotation.x = PI / 2
-	Kit.block(n, Vector3(hw * 1.5, 2.1, 0.4), Vector3(0, 1.05, -hd + 0.35))
+	Fitted.around(n, "cloth rolls", rolls)
 	for s: float in [-1.0, 1.0]:  # Robes on rails along the walls, and two dressed figures by the windows.
 		for i in maxi(1, int((hd * 2.0 - 4.0) / 1.9)):
 			var k := i * 2 + (1 if s > 0.0 else 0)
@@ -518,17 +499,19 @@ static func _tailor(n: Node3D, hw: float, hd: float, back: float, tone: Color) -
 static func _shoes(n: Node3D, hw: float, hd: float, back: float, tone: Color) -> void:
 	_counter(n, back, 2.0, tone)
 	for s: float in [-1.0, 1.0]:
+		var first := n.get_child_count()
 		for y in 4:
 			Kit.box(n, Vector3(0.36, 0.03, hd * 1.3), Vector3(s * (hw - 0.3 - (3 - y) * 0.06), 0.35 + y * 0.42, 0.2), Kit.mat(WOOD))
 			Kit.box(n, Vector3(0.012, 0.045, hd * 1.3), Vector3(s * (hw - 0.485 - (3 - y) * 0.06), 0.35 + y * 0.42, 0.2), Kit.mat(Color("f1ead2")))
 		for z in 5:
 			Joinery._wood(n, Vector3(0.5, 1.95, 0.035), Vector3(s * (hw - 0.38), 0.99, 0.2 + (z - 2) * hd * 0.325), WOOD.darkened(0.15))
 		Joinery._wood(n, Vector3(0.56, 0.05, hd * 1.3 + 0.08), Vector3(s * (hw - 0.4), 1.98, 0.2), WOOD.darkened(0.05))
-		Kit.block(n, Vector3(0.6, 1.8, hd * 1.3), Vector3(s * (hw - 0.4), 0.9, 0.2))
-	Kit.block(n, Vector3(4.2, 0.8, 0.3), Vector3(0, 0.4, -hd + 0.4))
+		Fitted.around(n, "shoe shelves %s" % s, first)
+	var boxes := n.get_child_count()
 	for i in 24:
 		Kit.box(n, Vector3(0.34, 0.13, 0.22), Vector3(-1.9 + (i % 8) * 0.54, 0.4 + int(i / 8.0) * 0.14 + (i % 2) * 0.004, -hd + 0.4), Kit.mat([tone, Color("c98a2e"), Color("e9e4d6"), Color("33506e")][(i * 3) % 4]))
-	var bench := Joinery.stamp(n, "shoe bench %s" % tone, Vector3(0, 0.03, hd * 0.25), 0.0, func(q: Node3D) -> void:
+	Fitted.around(n, "shoe boxes", boxes)
+	Joinery.stamp(n, "shoe bench %s" % tone, Vector3(0, 0.03, hd * 0.25), 0.0, func(q: Node3D) -> void:
 		for x: float in [-0.6, 0.6]:
 			for z: float in [-0.17, 0.17]:
 				Joinery.leg(q, Vector3(x, 0, z), 0.32, WOOD, 0.028)
@@ -536,7 +519,6 @@ static func _shoes(n: Node3D, hw: float, hd: float, back: float, tone: Color) ->
 		Joinery.cushion(q, Vector3(1.4, 0.13, 0.5), Vector3(0, 0.39, 0), tone.darkened(0.1), 0.42)
 		for i in 5:
 			Kit.blob(q, Vector3(-0.52 + i * 0.26, 0.452, 0), Vector3(0.014, 0.008, 0.014), Kit.mat(tone.darkened(0.4)), 8))
-	Kit.block(bench, Vector3(1.4, 0.42, 0.5), Vector3(0, 0.21, 0))
 
 static func _flowers(n: Node3D, hw: float, hd: float, back: float, tone: Color) -> void:
 	_counter(n, back, 2.0, tone)
@@ -546,7 +528,6 @@ static func _flowers(n: Node3D, hw: float, hd: float, back: float, tone: Color) 
 		Joinery.stamp(n, "open flower steps %s" % snappedf(long, 0.01), Vector3(s * (hw - 0.725), 0.03, 0.3), PI if s > 0.0 else 0.0, func(q: Node3D) -> void: Equipment.flower_steps(q, long))
 		for step in 2:
 			var x := s * (hw - 0.45 - step * 0.55)
-			Kit.block(n, Vector3(0.55, 0.62 - step * 0.36, long), Vector3(x, (0.62 - step * 0.36) / 2.0, 0.3))
 			for i in int(long / 0.46):
 				k += 1
 				var look := (k * 5) % 6
@@ -587,7 +568,6 @@ static func shelf_mesh(id: String) -> Array:
 ## A shelf unit filled with the things that are really for sale, each kind in a row of its own.
 static func shelf(n: Node3D, p: Vector3, long: float, yaw: float, ids: Array, first := 0) -> void:
 	var s := Joinery.stamp(n, "rack %s" % snappedf(long, 0.01), p, yaw, func(q: Node3D) -> void: Joinery.rack(q, long, WOOD))
-	Kit.block(s, Vector3(long, 2.1, 0.45), Vector3(0, 1.05, 0))
 	var parts := maxi(1, int(long / 1.1))
 	for y in 4:
 		for q in parts:

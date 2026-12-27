@@ -1054,7 +1054,18 @@ func brawl() -> void:
 	await wait(0.4)
 	c["v"] = 0.0
 	th.near = {"car": c, "node": c["node"], "kind": "car"}
+	var shut_early := [0, 0]
+	var watch := func() -> void:  # Nobody passes through a closed door.
+		var v: Node3D = g.rides.car
+		if g.rides.stepping and is_instance_valid(v) and p.anim.current_animation == "car_in":
+			var leaf: Node3D = g.rides.Panels.part(g.rides.Panels.model(v), "door_fl")
+			shut_early[0] += 1
+			if leaf and leaf.transform.basis.get_rotation_quaternion().angle_to((leaf.get_meta("rest") as Transform3D).basis.get_rotation_quaternion()) < 0.7:
+				shut_early[1] += 1
+	physics_frame.connect(watch)
 	await g._guard(th.take_vehicle)
+	physics_frame.disconnect(watch)
+	check(shut_early[0] > 20 and shut_early[1] == 0, "the door stays open until one sits inside (shut in %d of %d moments)" % [shut_early[1], shut_early[0]])
 	await wait(0.5)
 	check(g.rides.mode == "drive" and not c in g.world.traffic.cars and g.world.traffic.cars.size() >= many - 1, "the driver is dragged out")
 	check(g.city.law.heat() >= 5.0, "and the police hear of it (%.0f)" % g.city.law.heat())
@@ -3349,7 +3360,7 @@ func nature() -> void:
 		if p.ladder.is_empty():
 			break
 	key(KEY_W, false)
-	await wait(1.4)
+	await wait(2.8)  # Over the edge and onto the feet, as recorded.
 	check(p.global_position.y > 6.0 and p.ladder.is_empty() and p.is_on_floor(), "it leads to the roof (%.1f m)" % p.global_position.y)
 	p.global_position = Vector3(0, 9, 8)
 	p.velocity = Vector3.ZERO
@@ -3548,7 +3559,7 @@ func living() -> void:
 	gs.city["rested"] = 0.0
 	g._guard(g.city.bed)
 	await pick("Sleep until just before Fajr")
-	await wait(5.0)
+	await wait(12.0)  # To the bed, down, the night, and up again.
 	check(gs.day == 1 and clock.hour < 5.5 and float(gs.city["rested"]) > 4.0 and gs.prayed.is_empty(), "sleep brings a new day")
 	check(g.city.phone.unread() >= 1, "Mother writes in the morning")
 

@@ -16,6 +16,7 @@ const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Controls := preload("res://scripts/controls.gd")
 const Moves := preload("res://scripts/world/moves.gd")
+const CityWorld := preload("res://scripts/world/city_world.gd")
 const Recorded := preload("res://scripts/world/recorded.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
@@ -46,6 +47,8 @@ var limp := false  # Badly hurt.
 var sprint := false  # Running in this very step. body.gd takes breath for it.
 var swimming := false
 var ladder := {}
+var bed_spot := Vector3.INF
+var rungs := 0.0  # How far up the ladder, in turns of the climb.
 var stroke := 0.0
 var falling := 0.0
 var strode := 0.0
@@ -912,39 +915,135 @@ func _haul_up(to: Vector3) -> void:
 		falling = 0.0
 		_play("idle"))
 
+## One turn of the recorded climb is two rungs. The body goes up as it does in the recording, and whatever holds on is led to the very
+## rung it holds: for each hand and foot, the share of the turn when it takes hold and lets go, and which rung that is.
+const TURNS := 2.0  # So many a second.
+const HOLDS := {"hand.L": [-0.05, 0.61, 5], "hand.R": [0.53, 1.15, 6], "foot.L": [-0.20, 0.15, -1], "foot.R": [0.30, 0.72, 0]}
+
 func use_ladder(l: Dictionary) -> void:
 	ladder = l
 	velocity = Vector3.ZERO
 	_set_focus(null, "")
-	var high: bool = global_position.y > float(l["top"]) * 0.6
+	alive.feet_on = false
+	var top := float(l["top"])
 	var out: Vector3 = l["out"]
-	# Step up to it, or turn and lower yourself over the edge.
-	var hold: Vector3 = l["foot"] + Vector3(0, float(l["top"]) - 0.9 * tall if high else 0.1, 0) - out * 0.12
-	rising = 0.45 if high else 0.25
+	var side := out.cross(Vector3.UP)
+	var over := Recorded.travel(model, "ladder_top")
+	var high: bool = global_position.y > float(l["foot"].y) + top * 0.6
+	last_turn = maxf(1.0, floorf((top - over[-1].y + 0.1) / (2.0 * CityWorld.RUNG)))
+	rungs = last_turn if high else 0.0
+	var hold: Vector3 = l["foot"] + Vector3(0, rungs * 2.0 * CityWorld.RUNG, 0) + out * LADDER_NEAR
+	var yaw := model.rotation.y + angle_difference(model.rotation.y, atan2(out.x, out.z))
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	if high:  # The same way as over the edge, backwards.
+		rising = 1e9
+		var at: Vector3 = hold + out * over[-1].x
+		at.y = float(l["foot"].y) + top
+		var far := global_position.distance_to(at)
+		Moves.stride(anim, "walk", 1.2)
+		alive.flow(0.2)
+		t.tween_property(self, "global_position", at, clampf(far / 1.2, 0.3, 1.6))
+		t.parallel().tween_property(model, "rotation:y", yaw, clampf(far / 1.2, 0.3, 0.8))
+		t.tween_callback(func() -> void:
+			alive.flow(0.25)
+			_over_top(hold, true))
+		return
+	rising = 0.3
 	t.tween_property(self, "global_position", hold, rising)
-	t.parallel().tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, atan2(out.x, out.z)), rising * 0.8)
-	alive.flow(0.25)
-	anim.play("climb", 0.0)
+	t.parallel().tween_property(model, "rotation:y", yaw, rising * 0.8)
+	alive.flow(0.3)
+	_hold_rungs(side)
+	_on_rungs()
+
+const LADDER_NEAR := 0.11
+var last_turn := 1.0
+
+func _hold_rungs(side: Vector3) -> void:
+	var foot: Vector3 = ladder["foot"] + ladder["out"] * CityWorld.LADDER_OFF
+	var sole: float = (alive.d["rest"][alive.ix["foot.L"]] as Transform3D).origin.y
+	alive.palm = func(s: String, wrist: Vector3) -> Array:
+		var h := _held("hand" + s)
+		return [Vector3(foot.x, h.x, foot.z) + side * clampf((wrist - foot).dot(side), -0.19, 0.19), h.y]
+	alive.tread = func(s: String, ankle: Vector3) -> Vector3:
+		var h := _held("foot" + s)
+		return Vector3(ankle.x, lerpf(ankle.y, h.x + 0.018 + sole, h.y), ankle.z)
+
+## How high the rung is that a hand or foot holds at this moment, and how firmly.
+func _held(what: String) -> Vector2:
+	var h: Array = HOLDS[what]
+	var m := floorf(rungs - float(h[0]) + 0.1)
+	var x := rungs - m
+	var w := smoothstep(float(h[0]) - 0.1, float(h[0]), x) * (1.0 - smoothstep(float(h[1]), float(h[1]) + 0.1, x))
+	var i := int(h[2]) + 2 * int(m)
+	var foot: Vector3 = ladder.get("foot", Vector3.ZERO)
+	return Vector2(foot.y + (CityWorld.RUNG_FIRST + i * CityWorld.RUNG if i >= 0 else -0.018), w)
+
+func _on_rungs() -> float:
+	if anim.current_animation != "ladder_up":
+		anim.play("ladder_up", 0.0)
 	anim.speed_scale = 0.0
+	var k := rungs - floorf(rungs)
+	anim.seek(k * anim.get_animation("ladder_up").length, true)
+	var way := Recorded.travel(model, "ladder_up")
+	return (floorf(rungs) + Recorded.on_way(way, k).y / way[-1].y) * 2.0 * CityWorld.RUNG
 
 func _climb(delta: float) -> void:
 	var way := Input.get_axis("move_back", "move_forward")
-	global_position.y += way * 1.5 * delta
-	# The clip follows the height, so that hands and feet stay on their rungs.
-	if anim.current_animation != "climb":
-		anim.play("climb", 0.0)
-	anim.speed_scale = way * 1.5 / (2.0 * 0.32) * anim.get_animation("climb").length
-	var foot: Vector3 = ladder["foot"]
-	if global_position.y >= foot.y + float(ladder["top"]) - 0.72 * tall and way > 0.0:
-		var edge: Vector3 = foot + ladder["out"] * 1.05 + Vector3(0, float(ladder["top"]) + 0.08, 0)
-		ladder = {}
-		_haul_up(edge)
-	elif global_position.y < foot.y + 0.03 and way < 0.0:
+	rungs = clampf(rungs + way * TURNS * delta, 0.0, last_turn)
+	global_position.y = float(ladder["foot"].y) + _on_rungs()
+	if rungs >= last_turn and way > 0.0:
+		_over_top(global_position, false)
+	elif rungs <= 0.0 and way < 0.0:
 		_off_ladder(global_position)
+
+## Hands on the rails that stand up above the edge, one foot over it, and then standing on the roof. Or all of it backwards, `down`.
+func _over_top(from: Vector3, down: bool) -> void:
+	var way := Recorded.travel(model, "ladder_top")
+	var long: float = anim.get_animation("ladder_top").length
+	var l := ladder
+	var out: Vector3 = l["out"]
+	var side := out.cross(Vector3.UP)
+	var top: float = float(l["foot"].y) + float(l["top"])
+	var rail: Vector3 = l["foot"] + out * CityWorld.LADDER_OFF + side * CityWorld.LADDER_WIDE
+	var rung: Vector3 = l["foot"] + out * CityWorld.LADDER_OFF
+	rung.y = float(l["foot"].y) + CityWorld.RUNG_FIRST + (5.0 + 2.0 * last_turn) * CityWorld.RUNG
+	var now := [0.0]
+	ladder = {}
+	frozen = true
+	alive.feet_on = false
+	alive.tread = Callable()
+	alive.palm = func(s: String, wrist: Vector3) -> Array:
+		if s == ".R":  # Up from the rung to the rail, and along it until the feet are over the edge.
+			return [Vector3(rail.x, wrist.y, rail.z), smoothstep(0.30, 0.48, now[0]) * (1.0 - smoothstep(1.55, 1.75, now[0]))]
+		return [rung + side * clampf((wrist - rung).dot(side), -0.19, 0.19), 1.0 - smoothstep(0.95, 1.10, now[0])]
+	if not down:
+		alive.flow(0.2)
+	anim.play("ladder_top", 0.0)
+	anim.speed_scale = 0.0
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	climbing = t
+	t.tween_method(func(s: float) -> void:
+		now[0] = s
+		anim.seek(s, true)
+		var w := Recorded.on_way(way, s / long)
+		global_position = from + out * w.x + Vector3(0, w.y + (top - way[-1].y - from.y) * smoothstep(0.75, 1.9, s), 0), long if down else 0.0, 0.0 if down else long, long)
+	t.tween_callback(func() -> void:
+		alive.palm = Callable()
+		anim.speed_scale = 1.0
+		if down:
+			frozen = false
+			ladder = l
+			rising = 0.0
+			alive.flow(0.2)
+			_hold_rungs(side)
+			_on_rungs()
+		else:
+			_stand_there())
 
 func _off_ladder(at: Vector3) -> void:
 	ladder = {}
+	alive.palm = Callable()
+	alive.tread = Callable()
 	anim.speed_scale = 1.0
 	global_position = at
 	falling = 0.0
@@ -1052,6 +1151,70 @@ func stand_up() -> void:
 			return
 	Postures.release(model)
 	_play("idle")
+
+# --- Lying down ----------------------------------------------------------------
+
+## Sits down on the edge of a bed, lifts the legs onto it, turning along it, and lies down. `bed`: "edge" where one sits, "middle" where
+## the hips lie, "out" which way one faces while sitting, "feet" which way the feet point. Beds of other houses can use it too.
+func lie_on(bed: Dictionary) -> void:
+	if not anim.has_animation("lie_down") or not seat.is_empty() or ride:
+		return
+	set_frozen(true)
+	var out := Vector3(sin(bed["out"]), 0, cos(bed["out"]))
+	var hit := _ray(bed["middle"] + Vector3(0, 1.4, 0), bed["middle"])
+	var top: float = hit["position"].y if not hit.is_empty() else bed["middle"].y + 0.45
+	var sk := Look.skeleton_of(model)
+	var hips := sk.find_bone("hips")
+	var leg := Recorded.leg_of(sk)
+	var spot: Vector3 = bed["edge"] + out * 0.53 * leg
+	spot.y = global_position.y
+	bed_spot = spot
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var far := global_position.distance_to(spot)
+	if far > 0.25:
+		face(spot)
+		Moves.stride(anim, "walk", 1.3)
+	t.tween_property(self, "global_position", spot, clampf(far / 1.3, 0.05, 1.4))
+	await t.finished
+	var turn := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	alive.flow(0.3)
+	anim.play("idle", 0.0)
+	turn.tween_property(model, "rotation:y", model.rotation.y + angle_difference(model.rotation.y, bed["out"]), 0.35).set_trans(Tween.TRANS_SINE)
+	await turn.finished
+	alive.feet_on = false
+	Look.shoes(model, false)  # Not in bed.
+	alive.flow(0.25)
+	anim.speed_scale = 1.0
+	anim.play("sit_down", 0.0)
+	await get_tree().create_timer(anim.get_animation("sit_down").length, false).timeout
+	alive.flow(0.4)
+	anim.play("lie_down", 0.0)
+	anim.pause()
+	var long: float = anim.get_animation("lie_down").length
+	var sat_at: Vector3 = spot + model.global_basis * (sk.transform * sk.get_bone_pose_position(hips)).slide(Vector3.UP)
+	var down := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	down.tween_method(func(s: float) -> void:
+		anim.seek(s, true)
+		var k := smoothstep(0.55, 2.2, s)
+		model.rotation.y = lerp_angle(bed["out"], bed["feet"], k)
+		var is_ := model.global_basis * (sk.transform * sk.get_bone_pose_position(hips)).slide(Vector3.UP)
+		var goal := sat_at.lerp(bed["middle"], k)
+		global_position = Vector3(goal.x - is_.x, lerpf(spot.y, top - 0.50 * leg, k), goal.z - is_.z), 0.0, long, long)
+	await down.finished
+
+## Up again from the edge of the bed.
+func leave_bed(bed: Dictionary) -> void:
+	if bed_spot == Vector3.INF:
+		return
+	global_position = bed_spot
+	bed_spot = Vector3.INF
+	model.rotation.y = bed["out"]
+	Look.shoes(model, true)
+	reset_physics_interpolation()
+	anim.speed_scale = 1.0
+	anim.play("stand_up", 0.0)
+	await get_tree().create_timer(anim.get_animation("stand_up").length, false).timeout
+	set_frozen(false)
 
 # --- Bicycle -----------------------------------------------------------------
 

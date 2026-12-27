@@ -3,6 +3,12 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Batch 13 (27 December 2026), assets before animations (order of the user, TASK_QUEUE.md "ORDER NOW"): every piece of furniture, stall, bench, parked vehicle,
+  aircraft, rock and roof thing is solid as it is seen (185 kinds, fitted boxes; 125 small mismatches left of about 340: ropes, wire fences, trim of aircraft).
+  Hands and feet on the rungs of ladders, over the top and back down; lying on the mattress, sitting down on benches, fridge and wardrobe doors, crouching,
+  heavy lifting and throwing from Mixamo recordings; after pulling a driver out the door stays open until one sits inside (car, van, truck).
+  Next: assets still built from code are rebuilt in Blender with a real material for each part (BLENDER_LIST.md), then better breaking by material, then
+  smarter people, a big story (outline first), and animations again. Known: cloth roofs are not cloth yet, one passes through them.
   Batch 12, second part (27 December 2026): getting in and out of vehicles, breaking a window with the elbow and all climbs from Mixamo recordings (0.65 to 2.4 m
   and thin fences, crouch on top, then up); locked vehicles always take the window and a new wiring game; doors that keep their shape and are solid; the camera
   stays out of things; knee-high rail fences had an unseen 2.2 m wall, gone. Ragdoll rebuilt: its joint limits were the wrong way round, now 15 parts, every joint

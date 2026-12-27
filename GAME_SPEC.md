@@ -213,6 +213,10 @@ All paths are inside `godot_project/`.
   the game at the moment a tile is being built; a freeze is a fault. The main thread takes the shared lock only through `Kit.take()`.
 - `tests/climbs.gd` (headless, `--fixed-fps 60`; `PART` and `PARTS` share it out over several processes) tries every kind of thing in 12 places and gaps between roofs, and counts frames in which the body is inside something.
 - `tests/ragdoll.gd` (headless, `--fixed-fps 60`, `RUNS`) throws bodies about and measures every joint: range, snaps, whether they come apart.
+- Solid shapes: `scripts/world/fitted.gd` cuts a thing into small cubes, keeps those with something in them and joins them into boxes that lie on the
+  visible surface. `Joinery.stamp` does it for all furniture, `Fitted.around` for loose pieces (stalls, benches, parked vehicles, aircraft, roofs). The finished
+  lists are in `assets/ready/solids.json`; after a change of shape run `tests/solids.gd` (`AGAIN=1` works all out anew).
+- `tests/properties.gd` lists every loose thing with weight and material and measures its shape against what is seen.
 - `tests/collisions.gd` (needs a window) looks for things without collision and for collision without a thing (`ONLY=air|open`, `PART`/`PARTS`). `tests/camera.gd` looks for views through things.
 - `tests/bones.gd` (headless) checks rest pose, scale, directions of the limbs against the recordings, joints that fold the wrong way and jumps between frames.
 - `tests/roads.gd` (headless) checks the roads of the city, then lets traffic and the guide loose on the curved roads of the island.

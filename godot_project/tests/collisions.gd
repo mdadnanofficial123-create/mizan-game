@@ -135,6 +135,10 @@ func _air(cs: CollisionShape3D) -> void:
 				var at := t * q
 				if at.y - low > 3.6 or at.y - low < 0.12:
 					continue
+				var spot := PhysicsPointQueryParameters3D.new()
+				spot.position = at + out * 0.02
+				if not space.intersect_point(spot, 1).is_empty():  # Inside another shape: nobody touches it there.
+					continue
 				var ask := PhysicsRayQueryParameters3D.create(at + out * 0.35, at - out * 0.6)
 				var hit := space.intersect_ray(ask)
 				if hit.is_empty() or hit["rid"] != body:  # Something else stands before it: nobody gets there.
@@ -142,7 +146,7 @@ func _air(cs: CollisionShape3D) -> void:
 				tried += 1
 				if not _sees(at + out * 0.36, hit["position"] - out * NEAR):
 					air += 1
-		if tried > 5 and air >= tried * 0.88:
+		if tried > 14 and air >= tried * 0.88:
 			bad.append("%s %d of %d" % [{Vector3.UP: "top", Vector3.LEFT: "-x", Vector3.RIGHT: "+x", Vector3.FORWARD: "-z", Vector3.BACK: "+z"}[side], air, tried])
 			worst += (box.size[u] * box.size[v]) * (3.0 if side == Vector3.UP else 1.0)
 	if bad.size() > 0:

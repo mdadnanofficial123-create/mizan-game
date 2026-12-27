@@ -1,6 +1,7 @@
 extends RefCounted
 ## Roads, pavements, kerbs, crossings, street lamps, signs, bus stops and parked cars.
 
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Roads := preload("res://scripts/world/roads.gd")
@@ -112,8 +113,7 @@ static func parked(w: Node3D, kind: String, pos: Vector3, yaw: float, color: Col
 	if Roads.wide:  # It can be taken, so it stays a thing of its own.
 		car.set_meta("moves", true)
 		w.parked_cars.append({"node": car, "kind": kind, "color": color})
-	var size: Vector3 = Car.SIZE[kind]
-	Kit.block(car, size, Vector3(0, size.y / 2.0, 0))
+	Fitted.around(car, "vehicle " + kind)
 
 ## Lane marks, kerbs, crossings and lamps of one road.
 static func _road(w: Node3D, a: Vector2i, b: Vector2i) -> void:

@@ -155,7 +155,6 @@ static func venue(w: Node3D, id: String, name_text: String, at: Vector3, door: V
 
 static func _counter(n: Node3D, z: float, wide: float, tone: Color, bare := false) -> void:
 	var q := Joinery.stamp(n, "counter %s %s %s" % [snappedf(wide, 0.01), tone, bare], Vector3(0, 0.03, z), 0.0, func(d: Node3D) -> void: Joinery.counter(d, wide, tone, bare))
-	Kit.block(q, Vector3(wide, 0.98, 0.62), Vector3(0, 0.49, 0))
 
 static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 	var w := n.get_parent()
@@ -163,7 +162,6 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 	var wood: Color = [Color("8a6748"), Color("a57a52"), Color("6f4d34"), Color("e4ddcc")][look]
 	var cloth: Color = [Color("b5552e"), Color("3f6f7a"), Color("7c2f3d"), Color("6f7a3c")][look]
 	Joinery.stamp(n, "round table %s" % wood, p + Vector3(0, 0.03, 0), 0.0, func(q: Node3D) -> void: Joinery.round_table(q, 0.46, 0.74, wood))
-	Kit.block(n, Vector3(0.85, 0.75, 0.85), p + Vector3(0, 0.37, 0))
 	for i in chairs:
 		var s := 1.0 if i % 2 == 0 else -1.0
 		var q := p + (Vector3(s * 0.75, 0, 0) if i < 2 else Vector3(0, 0, s * 0.75))
@@ -189,7 +187,6 @@ static func _shelves(n: Node3D, p: Vector3, long: float, yaw: float, tones: Arra
 		Joinery.rack(q, long, Color("8a6748"))
 		for y in 4:
 			Joinery.jars(q, -long / 2.0 + 0.06, long / 2.0 - 0.04, 0.122 + y * 0.52, luck, tones))
-	Kit.block(s, Vector3(long, 2.1, 0.45), Vector3(0, 1.05, 0))
 
 static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back: float, tone: Color) -> void:
 	var mix := [Color("c2453c"), Color("3d86b3"), Color("6f9a45"), Color("d9a441"), Color("8a5a80"), Color("e9e4d6")]
@@ -212,7 +209,6 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 				for x: float in [-hw * 0.5, hw * 0.5]:
 					var z := hd * 0.62
 					var t := Joinery.stamp(n, "reading table", Vector3(x, 0.03, z), 0.0, func(q: Node3D) -> void: Joinery.reading_table(q, 3.0))
-					Kit.block(t, Vector3(3.0, 0.76, 1.1), Vector3(0, 0.38, 0))
 					for i in 6:
 						var way := 0.0 if i < 3 else PI
 						var c := Vector3(x - 0.95 + (i % 3) * 0.95, 0.03, z + (-0.78 if i < 3 else 0.78))
@@ -227,7 +223,6 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 				Interiors._waiting(w, n, Vector3(x, 0, hd * 0.4), PI, tone, 4)
 				for k in 2:
 					var f := Interiors.piece(n, "files", Vector3(x * 1.2 + k * 0.52, 0.03, -hd + 0.46), 0.0, [Color("9aa6a8")])
-					Kit.block(f, Vector3(0.5, 1.35, 0.55), Vector3(0, 0.67, 0))
 			Kit.box(n, Vector3(2.4, 1.2, 0.05), Vector3(0, 1.9, -hd + 0.18), Kit.mat(Color("f1eee6")))
 		"clinic":
 			_counter(n, back, 3.0, tone)
@@ -235,7 +230,6 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 				for z: float in [-hd * 0.2, hd * 0.35]:
 					var p := Vector3(s * (hw - 1.4), 0, z)
 					var b := Joinery.stamp(n, "sick bed %s %s" % [s, tone], p + Vector3(0, 0.03, 0), 0.0, func(q: Node3D) -> void: Joinery.sick_bed(q, s, tone))
-					Kit.block(b, Vector3(2.0, 0.6, 0.92), Vector3(0, 0.3, 0))
 		"garage":
 			_counter(n, back, 3.0, tone)
 			for s: float in [-1.0, 1.0]:
@@ -249,7 +243,6 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 			Kit.box(n, Vector3(hw * 1.2, 0.08, hd * 0.9), Vector3(0, 0.07, hd * 0.25), Kit.mat(tone))
 			for s: float in [-1.0, 1.0]:
 				var f := Joinery.stamp(n, "sofa hall %s %s" % [snappedf(hd, 0.1), tone], Vector3(s * (hw - 0.62), 0.03, hd * 0.2), -s * PI / 2.0, func(q: Node3D) -> void: Joinery.sofa(q, Vector3(hd, 0.82, 0.8), tone.lerp(Color("8a5a48"), 0.3)))
-				Kit.block(f, Vector3(hd, 0.45, 0.7), Vector3(0, 0.23, 0))
 		"masjid":
 			for z in int(hd * 2.0 / 1.35) - 1:
 				Kit.box(n, Vector3(hw * 1.8, 0.02, 1.2), Vector3(0, 0.045, -hd + 1.3 + z * 1.35), Kit.mat(Color("7c2f3d") if z % 2 == 0 else Color("8c3f49")))

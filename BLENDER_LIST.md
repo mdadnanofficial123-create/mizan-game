@@ -1,0 +1,23 @@
+# What is not built in Blender yet
+
+Rule (user, 27 December 2026): every asset is modelled in high quality in Blender, made of separate named parts that others can use again, with real weight,
+material and collision. This list was read out of the code on 27 December 2026: every function that still puts a thing together from simple shapes.
+Already from Blender: vehicles and their parts, people, plants, street furniture, planes and boats, bays of houses, most furniture (`indoor.blend`), parachute.
+
+Each part gets its own real material (user, 27 December 2026): a market stall has a wooden base and a roof of thick cloth, so the wood is hard, heavy and
+splinters, and the cloth hangs, gives way and tears. **Breakage comes on top of that** as the last step of every batch: wood splinters, glass shatters, metal
+bends, cloth tears, by where and how hard it was hit. The assets that are already from Blender get the same: material of each part, weight, better breaking.
+
+Order: what one holds and touches first, then what stands in rooms, then what belongs to buildings. Each batch: script in `tools/blender`, picture, weight and
+material, solid shape (`tests/solids.gd`, `tests/properties.gd`), then the code version goes.
+
+| Batch | Things | Where they are made now |
+|---|---|---|
+| 1. In the hand and loose | walking stick, umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod; cone, crate, ball, tyre; wallet and other finds | `arms.gd` thing, `loose.gd`, `director.gd` _prop, `walker.gd` umbrella, `goods.gd` |
+| 2. Kitchen and home | fridge with shelves and bottles, wardrobe, cupboards, microwave, radio, tap, hood, jars, bowls, books, lamps, vase, pictures, curtains, rugs, wall clock | `fittings.gd`, `joinery.gd`, `home.gd` _kitchen _bathroom, `wall_clock.gd` |
+| 3. Gym | treadmill, bench press, squat rack, barbell, dumbbells, pull-up bar, bench, boxing ring posts | `equipment.gd`, `interiors.gd` _gym, `gym.gd` |
+| 4. Shops | butcher's counter and hooks, juice machine, cooler, flower steps, buckets, shelves, counters, barber's chair and station, racks, water station | `equipment.gd`, `joinery.gd`, `shops.gd`, `interiors.gd` |
+| 5. School and clinic | pupils' desks, lockers, globe, bunk, medicine case, drip, ward curtain, wheelchair, trolley, reception, letter boxes | `equipment.gd`, `joinery.gd`, `interiors.gd`, `districts.gd` |
+| 6. Mosque | pulpit, mihrab, washing place with taps, chandelier, book stands, Qur'an case, shoe racks, coat racks (shapes to be looked at by a person of knowledge) | `masjid.gd`, `joinery.gd` |
+| 7. Streets and play | market stalls, bus stop, park things, playhouse with slide, swings, fuel pumps, shop fronts, road works | `districts.gd`, `city_world.gd`, `streets.gd`, `joinery.gd` slide |
+| 8. Big structures | road and foot bridges, railway station and crossing, airport hall, crane, docks, camp, farms, fountain, halls with stairs and lift, roofs | `bridges.gd`, `railway.gd`, `airport.gd`, `outskirts.gd`, `halls.gd`, `massing.gd` |

@@ -224,3 +224,18 @@ static func _safe_look(kind: String, picture: String, lod: int) -> ShaderMateria
 		m.set_shader_parameter("low", low)
 		_looks[key] = m
 	return _looks[key]
+
+## The solid outside of one stone, as it was turned and stretched.
+static func hull(group: Node3D) -> void:
+	for mi in group.get_children():
+		if mi is MeshInstance3D:
+			var points := PackedVector3Array()
+			for v in Kit.real(mi.mesh).get_faces():
+				points.append(mi.transform * v)
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.shape = ConvexPolygonShape3D.new()
+			(cs.shape as ConvexPolygonShape3D).points = points
+			body.add_child(cs)
+			group.add_child(body)
+			return

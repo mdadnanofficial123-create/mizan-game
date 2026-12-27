@@ -8,6 +8,40 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## ORDER NOW (user, 27 December 2026): assets before animations
+
+"before we test and add animations, we should fix collisions for all assets and make sure all assets are build in blender with their proper properties.
+Because if you put animation on a corrected version you may not get these many issues in all tests". And: "we have to have perfect collision and physics implemented for all assets".
+
+1. Collision of every asset follows what is visible (furniture: `fitted.gd`, `tests/solids.gd`; everything: `tests/collisions.gd`).
+2. Weight, material, balance and breaking of every loose asset.
+3. A list of all assets that are not built in Blender yet, then rebuilt in batches.
+4. Every door, gate and lid, part by part, for the player and for others.
+5. Only then new animations (points a to f further down). Finished before that, because begun: ladder, bed, bench, fridge, crouch, throwing.
+Also (user): after somebody is pulled out of a car its door closed by itself and one passed through it. It has to stay open until one sits.
+
+Belongs to the assets too (user, 27 December 2026: "ridged terrains, roads, pavements walls"): surfaces with real relief: uneven ground, rough asphalt, raised
+paving stones and kerbs, walls with joints and depth. What is big enough to feel is felt by feet and wheels. With a speed check, because it covers the whole city.
+And whatever opens, bends or turns gets its hinges and separate parts when it is rebuilt in Blender.
+
+### Towards AAA (user, 27 December 2026: "a list of things that we can do to take this game to an AAA level"), ranked
+
+| | What | State |
+|---|---|---|
+| 1 | Every asset from Blender (solid as seen: done for 185 kinds), solid as seen, with weight and material (`BLENDER_LIST.md`) | in progress |
+| 2 | Smarter people: they act on their own, notice, remember and answer; police with them | right after 1 (user, 27 December 2026: "smarter npcs are really needed and will level up the game") |
+| 3 | A big story with tons of activities and mechanics, and Islamic depth in missions and extras | first an outline of the main arc, missions and activities for the user to approve; religious parts are read by a person of knowledge |
+| 4 | Recorded animation for everything, without a glitch, fitted to the corrected assets | goes on beside the others, "might take time to perfect", as do the models |
+| 5 | A steady picture: 60 frames a second as the goal (31 in the last speed test), no stutters | open, needs a task of its own |
+| 6 | Surface relief (above) | next to 1 |
+| 7 | Light and air: volumetric fog, very slight motion blur, grain, less shimmer | waits for the user's yes |
+| 8 | Sound: recorded voices, music, rooms and streets that sound right | waits until it has been planned with the user; adhan and Qur'an only as recordings of people |
+| 9 | Fewer places and activities, each finished properly; playtests and polish | always |
+
+Ideas asked for on 27 December 2026, nothing of it starts until the user picks it: story and cutscene scripts (text, can run beside this work); a graphics
+pack (volumetric fog far away, very slight motion blur, fine grain, less shimmer; each with its own switch and speed check); denser and more varied plants;
+more particles (blowing leaves, spray, dust in light); more of the city put together by code from Blender parts (belongs to the bigger world, which is paused).
+
 ## New from playing `27fc3f3` (user, 27 December 2026), in this order
 
 A. Done: speed and fuel in a ring, slimmer bars, a clearer minimap with the road ahead, markers that come in at the rim at any speed, and a new map with legend, keys, scale and compass.

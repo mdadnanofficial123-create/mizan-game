@@ -177,6 +177,7 @@ static func _prayer_corner(w: Node3D) -> void:
 	stand.set_meta("inside", true)
 
 static func _bedroom(w: Node3D) -> void:
+	w.set_meta("bed", {"edge": Vector3(-23.62, 0.03, -18.55), "middle": Vector3(-24.1, 0.03, -18.55), "out": PI / 2.0, "feet": 0.0})
 	Furnish.put(w, "bedSingle", Vector3(-24.1, 0.03, -18.75), 0.0, 1.25, {"carpet": "4f7a8c"})
 	Furnish.put(w, "cabinetBedDrawerTable", Vector3(-23.05, 0.03, -19.6), 0.0, 0.5)
 	Furnish.put(w, "lampRoundTable", Vector3(-23.05, 0.52, -19.6), 0.0, 0.24, {}, false)

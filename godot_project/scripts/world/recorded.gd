@@ -294,6 +294,10 @@ static func frames(sk: Skeleton3D, data: Dictionary, seconds: float) -> Array:
 			p["leg_l" if side == 0 else "leg_r"] = {"to": goal / H, "knee": knee, "front": knee, "foot": foot * bone.y, "top": foot * bone.z,
 				"toes": Basis(bend) * toe.y, "toe_top": Basis(bend) * toe.z}
 			var arm := {"up": _vec(rows, c + 11), "fore": _vec(rows, c + 14), "hand": _vec(rows, c + 17), "palm": _vec(rows, c + 20), "world": true, "curl": float(data.get("curl", 0.26))}
+			if data.has("drop"):  # Arms that were held out ahead hang lower, by so many degrees at the shoulder. They swing as recorded.
+				var down_by := Basis(trunk[2].x, deg_to_rad(float(data["drop"])))
+				for k: String in ["up", "fore", "hand", "palm"]:
+					arm[k] = down_by * (arm[k] as Vector3)
 			# Sleeves and long dresses are wide, so arms that hang keep away from the body.
 			var away: Vector3 = trunk[2].x * (1.0 if side == 0 else -1.0) * float(d["out"])
 			for k: String in ["up", "fore"]:

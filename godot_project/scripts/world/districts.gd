@@ -283,7 +283,7 @@ static func _big_park(w: Node3D) -> void:
 	w._flat(Vector2(0.12, 22), p, Streets.PAINT, 0.04)
 	# Pond.
 	var c := Vector3(-20, 0, 66)
-	Kit.put(w, Kit.lathe([Vector2(9.4, 0.0), Vector2(9.2, 0.16), Vector2(8.4, 0.16), Vector2(8.3, 0.05)], 32), Kit.mat(Color("bdb5a3")), c)
+	Kit.put(w, Kit.lathe([Vector2(9.4, 0.0), Vector2(9.2, 0.16), Vector2(8.4, 0.16), Vector2(8.3, 0.05)], 32), Kit.mat(Color("bdb5a3")), c, true)
 	Kit.put(w, Kit.lathe([Vector2(8.4, 0.03), Vector2(0, 0.03)], 32), Kit.mat(Color("3c5a4c")), c)
 	var rings := []
 	for i in 13:
@@ -292,10 +292,6 @@ static func _big_park(w: Node3D) -> void:
 	w.waters.append({"id": "pond", "rect": Rect2(-26, 60, 12, 12), "level": 0.14, "bed": 0.0})
 	Loose.ball(w, c + Vector3(3, 0.2, 2), 0.2, Color("c2453c"))
 	w._map(c, Vector2(14, 14), Color("5f9fb5"))
-	for i in 12:
-		var a := TAU * i / 12.0
-		Kit.block(w, Vector3(5.0, 1.2, 0.5), c + Vector3(cos(a) * 8.9, 0.4, sin(a) * 8.9))
-		(w.get_child(-1) as Node3D).rotation.y = PI / 2 - a
 	for i in 5:
 		var d := c + Vector3(-3.0 + i * 1.5, 0.16, -1.0 + sin(i * 2.0) * 3.0)
 		Kit.blob(w, d, Vector3(0.24, 0.13, 0.15), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("7a6248")), 8)
@@ -360,7 +356,7 @@ static func _riverside(w: Node3D) -> void:
 		for i in ceili(long / 4.0):
 			var wide_ := minf(4.0, long - i * 4.0)
 			var ends := [-1.0, 1.0] if (i + 1) * 4.0 >= long else [-1.0]
-			w.frail("rail", Transform3D(Basis.IDENTITY, Vector3(part.x + i * 4.0 + wide_ / 2.0, 0, 99.75)), Vector3(wide_, 0.8, 0.3), Vector3(0, 0.7, 0), func(n: Node3D) -> void:
+			w.frail("rail", Transform3D(Basis.IDENTITY, Vector3(part.x + i * 4.0 + wide_ / 2.0, 0, 99.75)), Vector3(wide_, 0.83, 0.12), Vector3(0, 0.665, 0), func(n: Node3D) -> void:
 				for y: float in [0.65, 1.05]:
 					Kit.box(n, Vector3(wide_, 0.06, 0.06), Vector3(0, y, 0), rail)
 				for s: float in ends:

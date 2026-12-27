@@ -1,7 +1,7 @@
 # Recorded motion
 
 Turns motion recorded from people into clips for the bodies of the game. Everything is done by scripts.
-**State:** 34 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
+**State:** 43 clips. The whole CMU library (2548 files) and two packs of Quaternius lie on the computer, allowed by the user on 27 December 2026.
 The CMU files come from github.com/una-dinosauria/cmu-mocap, `data/<subject>/<subject>_<number>.bvh`, and lie in
 `third_party/motion/` on the computer they were fetched on. Only the fitted clips (0.8 MB) are in git.
 

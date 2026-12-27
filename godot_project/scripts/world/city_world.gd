@@ -288,6 +288,9 @@ static func board(parent: Node, pos: Vector3, yaw: float, text: String, size: Ve
 		Kit.fade_far(l, 110.0, 20.0)
 		n.add_child(l)
 
+const Fitted := preload("res://scripts/world/fitted.gd")
+const FITTED := ["bench", "stall"]  # Solid as they are seen; the others are plain enough for one box.
+
 ## A thing by the road that a vehicle can break. `make` builds it in a node of its own, standing at `at`, and builds it again
 ## as wreckage. `size` and `middle` are the box that stops everybody. The kinds are in systems/breakage.gd.
 func frail(kind: String, at: Transform3D, size: Vector3, middle: Vector3, make: Callable, parent: Node3D = self) -> Dictionary:
@@ -295,7 +298,7 @@ func frail(kind: String, at: Transform3D, size: Vector3, middle: Vector3, make: 
 	n.transform = at
 	parent.add_child(n)
 	make.call(n)
-	var f := {"kind": kind, "node": n, "body": Kit.block(n, size, middle), "size": size, "middle": middle, "make": make, "parts": []}
+	var f := {"kind": kind, "node": n, "body": Fitted.around(n, "frail " + kind, 0, 1.9) if kind in FITTED else Kit.block(n, size, middle), "size": size, "middle": middle, "make": make, "parts": []}
 	n.set_meta("frail", frails.size())
 	frails.append(f)
 	return f
@@ -466,15 +469,6 @@ func _park(c: Vector3) -> void:
 		for s: float in [-0.22, 0.22]:
 			Kit.limb(swing, Vector3(s, -1.8, 0), Vector3(s, 0, 0), 0.012, 0.012, Kit.mat(CONCRETE), 4)
 	Joinery.stamp(self, "slide", g + Vector3(2.6, 0.24, 1.4), 0.0, Joinery.slide).position.y = 0.03
-	Kit.block(self, Vector3(1.1, 1.44, 1.1), g + Vector3(2.6, 0.72, 1.4))
-	var chute := StaticBody3D.new()
-	var plank := CollisionShape3D.new()
-	plank.shape = BoxShape3D.new()
-	(plank.shape as BoxShape3D).size = Vector3(0.7, 0.1, 2.75)
-	chute.position = g + Vector3(2.6, 0.70, -0.35)
-	chute.rotation.x = -0.43
-	chute.add_child(plank)
-	add_child(chute)
 	# Cats' corner, bin and the lost toy's spot.
 	Kit.put(self, Kit.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.26, 0.1), Vector2(0.2, 0.08), Vector2(0, 0.06)], 12), Kit.mat(Color("5b8fb0")), Vector3(-28.4, 0.03, 12.6))
 	for i in 3:
@@ -494,15 +488,20 @@ func _things() -> void:
 	for l: Dictionary in ladders:
 		_ladder(l)
 
+const RUNG := 0.245  # As far apart as in the recorded climb.
+const RUNG_FIRST := 0.235
+const LADDER_OFF := 0.32  # The rungs before the middle of whoever uses it.
+const LADDER_WIDE := 0.24  # To each side.
+
 func _ladder(l: Dictionary) -> void:
 	var out: Vector3 = l["out"]
 	var side := Vector3(-out.z, 0, out.x)
 	var steel := Kit.mat(Color("8d9499"), 0.4)
-	var at: Vector3 = l["foot"] + out * 0.32
-	for s: float in [-0.24, 0.24]:
+	var at: Vector3 = l["foot"] + out * LADDER_OFF
+	for s: float in [-LADDER_WIDE, LADDER_WIDE]:
 		Kit.limb(self, at + side * s, at + side * s + Vector3(0, l["top"] + 1.0, 0), 0.028, 0.028, steel, 6)
-	for i in int(float(l["top"]) / 0.32):
-		Kit.limb(self, at + side * -0.24 + Vector3(0, 0.3 + i * 0.32, 0), at + side * 0.24 + Vector3(0, 0.3 + i * 0.32, 0), 0.018, 0.018, steel, 5)
+	for i in int(float(l["top"]) / RUNG):
+		Kit.limb(self, at - side * LADDER_WIDE + Vector3(0, RUNG_FIRST + i * RUNG, 0), at + side * LADDER_WIDE + Vector3(0, RUNG_FIRST + i * RUNG, 0), 0.018, 0.018, steel, 5)
 
 # --- Surroundings ------------------------------------------------------------
 

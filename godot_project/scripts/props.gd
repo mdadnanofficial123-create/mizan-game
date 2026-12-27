@@ -21,7 +21,10 @@ func use(p: Area3D) -> void:
 		get_tree().create_timer(1.8).timeout.connect(func() -> void: game.sound.water(false))
 	else:
 		game.sound.play({"light": "click", "switch": "click", "open": "latch", "wardrobe": "door_open", "daily": "page", "swing": "cloth"}.get(d["kind"], "cloth"))
-	game.player.act(d.get("act", "interact"))
+	if p.lid and d["kind"] in ["open", "wardrobe"]:
+		game.player.act("cabinet_shut" if p.on else "cabinet_open")
+	else:
+		game.player.act(d.get("act", "interact"))
 	var at := p.global_position
 	at.y = clampf(at.y, game.player.global_position.y + 0.5, game.player.global_position.y + game.player.tall)
 	game.player.touch(at)
@@ -38,15 +41,16 @@ func use(p: Area3D) -> void:
 			await _wash(p)
 		"open":
 			p.on = not p.on
-			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle if p.on else 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+			_swing(p, p.on)
 			if p.glow:
 				p.glow.visible = p.on
 			if p.on:
 				_say(p)
 		"wardrobe":
-			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle, 0.4).set_trans(Tween.TRANS_SINE)
+			await _swing(p, true).finished
 			await game.clothes.change()
-			p.create_tween().tween_property(p.lid, "rotation:y", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+			game.player.act("cabinet_shut")
+			_swing(p, false)
 		"look":
 			_say(p)
 		"swing":
@@ -71,15 +75,26 @@ func use(p: Area3D) -> void:
 				GameState.remember(p.place_id, "paid", true, ["shopkeeper"])
 				game.hud.show_toast(d["line"])
 
+## The door follows the hand: it moves once the hand is there.
+func _swing(p: Area3D, wide: bool) -> Tween:
+	var t: Tween = p.create_tween()
+	t.tween_interval(0.42)
+	t.tween_property(p.lid, "rotation:y", p.lid_angle if wide else 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	return t
+
 ## In the open city food, water and stalls are real. Returns true when it has been dealt with.
 func _in_the_city(p: Area3D) -> bool:
 	match p.place_id:
 		"fridge":
-			p.create_tween().tween_property(p.lid, "rotation:y", p.lid_angle, 0.4).set_trans(Tween.TRANS_SINE)
+			game.sound.play("latch")
+			game.player.act("cabinet_open")
+			game.player.touch(p.lid.global_position + Vector3(0, 0.2, 0))
+			await _swing(p, true).finished
 			p.glow.visible = true
 			if not game.city.promises.bring_home():
 				await game.city.kitchen.fridge()
-			p.create_tween().tween_property(p.lid, "rotation:y", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+			game.player.act("cabinet_shut")
+			_swing(p, false)
 			p.glow.visible = false
 			return true
 		"stove":

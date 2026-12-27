@@ -168,9 +168,11 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void
 	var from: Array[Quaternion] = []
 	var used: Array[int] = []
 	var late: Array[float] = []
+	var known := Recorded.way(model, by) if by != "" else null
 	for i in sk.get_bone_count():
 		from.append(sk.get_bone_pose_rotation(i))
-		if not d["face"][i] and not from[i].is_equal_approx(goal["turn"][i]):
+		# On a recorded way every joint moves, also one that ends as it began.
+		if not d["face"][i] and (known or not from[i].is_equal_approx(goal["turn"][i])):
 			used.append(i)
 			late.append(0.24 * Moves._late(sk.get_bone_name(i)))
 	var hips: int = d["ix"]["hips"]
@@ -182,7 +184,6 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void
 	for i in sk.get_bone_count():
 		now.append(sk.get_bone_global_pose(i))
 	var from_ends := Rig.ends(d, now)
-	var known := Recorded.way(model, by) if by != "" else null
 	var path := str(model.get_path_to(sk))
 	var move := func(k: float) -> void:
 		if known and k < 1.0:

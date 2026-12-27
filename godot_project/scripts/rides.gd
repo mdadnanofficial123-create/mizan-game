@@ -396,6 +396,8 @@ func get_in(opened := false, first := Callable()) -> void:
 	stepping = true
 	player.set_frozen(true)
 	player.spring_arm.spare(c.get_rid())
+	if opened and door[0] != Panels.drivers_door(c.spec["model"]):  # That one cannot be used, so the other one has to be opened first.
+		opened = false
 	var side: float = door[1]
 	var kind: String = c.spec["model"]
 	var begins := IN_OPEN if opened or door[0] == "" else IN
@@ -493,6 +495,9 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 	var stood := p.global_position
 	var yaw: float = p.yaw
 	var kind: String = c.spec["model"]
+	var stood_open := 0.95
+	if opened and leaf:
+		p.spring_arm.spare(Panels.solid(made, door[0], true).get_rid())
 	var heard := [opened or leaf == null]  # A list, because a lambda keeps its own copy of anything simpler.
 	var now := [begins]
 	var step: Dictionary = ClimbIn.STEPS.get(kind, {})
@@ -511,7 +516,9 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 		now[0] = s
 		if not is_instance_valid(c) or (leaf != null and not is_instance_valid(leaf)):
 			return
-		if not opened and leaf:
+		if opened and leaf:  # It stands open already, and stays so until they sit.
+			leaf.transform = Panels.pose(made, door[0], lerpf(stood_open, float(door[2]), smoothstep(begins, begins + 0.5, s)))
+		elif leaf:
 			if s > 1.0 and not heard[0]:
 				heard[0] = true
 				game.sound.play("car_door_open", c.global_position)

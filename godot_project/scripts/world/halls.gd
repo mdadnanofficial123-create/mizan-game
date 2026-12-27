@@ -176,14 +176,12 @@ static func _tower(w: Node3D, c: Vector3) -> void:
 		_lift(w, c + Vector3(x, 0.03, -6.26), 0.0)
 	var desk := c + Vector3(-5.2, 0, -2.6)
 	Joinery.stamp(w, "open reception", desk + Vector3(0, 0.03, 0), 0.0, func(q: Node3D) -> void: Equipment.reception(q, 3.2))
-	Kit.block(w, Vector3(3.2, 1.1, 0.8), desk + Vector3(0, 0.55, 0))
 	Joinery.stamp(w, "computer", desk + Vector3(0.8, 1.148, -0.05), PI, Joinery.computer)
 	w.keepers.append({"id": "tower_guard", "type": "elder", "pos": [desk.x, 0.03, desk.z - 0.9], "yaw": 0.0, "from": 0, "to": 24, "title": "doorman", "near": 60})
 	for z: float in [1.6, 4.4]:
 		var s := c + Vector3(5.0, 0, z)
 		var yaw := 0.0 if z < 3.0 else PI
 		var f := Joinery.stamp(w, "lobby sofa", s + Vector3(0, 0.03, 0), yaw, func(d: Node3D) -> void: Joinery.sofa(d, Vector3(2.4, 0.82, 0.88), Color("2f5d57"), 3))
-		Kit.block(f, Vector3(2.4, 0.42, 0.85), Vector3(0, 0.21, 0))
 		for x: float in [-0.6, 0.6]:
 			w.seats.append({"pos": s + Vector3(x, 0.03, 0.05 if yaw == 0.0 else -0.05), "yaw": yaw, "high": 0.42})
 	Joinery.stamp(w, "lobby table", c + Vector3(5.0, 0.03, 3.0), 0.0, func(d: Node3D) -> void: Joinery.table(d, Vector3(1.1, 0.42, 0.6), WOOD))
@@ -206,7 +204,6 @@ static func _office(w: Node3D, c: Vector3) -> void:
 	for i in 8:
 		var p := c + Vector3(-5.4 + (i % 4) * 3.6, 0, -1.6 + int(i / 4.0) * 4.2)
 		Joinery.stamp(w, "office desk", p + Vector3(0, 0.03, 0), 0.0, func(d: Node3D) -> void: Joinery.table(d, Vector3(1.5, 0.74, 0.75), Color("d9cbb0"), 2))
-		Kit.block(w, Vector3(1.5, 0.76, 0.75), p + Vector3(0, 0.38, 0))
 		Joinery.stamp(w, "computer", p + Vector3(0, 0.77, 0.0), PI, Joinery.computer)
 		var q := p + Vector3(0, 0, 0.72)
 		Joinery.stamp(w, "clerk chair", q, PI, func(d: Node3D) -> void: Joinery.office_chair(d, Vector3(0.5, 0.95, 0.5), Color("33424c")))

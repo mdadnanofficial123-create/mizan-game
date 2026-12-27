@@ -91,9 +91,15 @@ func _physics_process(delta: float) -> void:
 		if c.state.get("stolen", false) and c != game.rides.car and c.global_position.distance_to(at) > 130.0:
 			_forget(c)
 
-## The driver sits on the left.
+## The driver sits on the left. One stands behind the edge of the door, where it does not hit one as it swings open.
 func door(what: Dictionary) -> Vector3:
 	var n: Node3D = what["node"]
+	var kind: String = what.get("kind", "")
+	if Panels.drivers_door(kind) != "" and Panels.Car.parts(kind + "_parts").has("door_fl"):
+		var hinge: Vector3 = (Panels.Car.parts(kind + "_parts")["door_fl"][1] as Transform3D).origin
+		return n.global_position + n.global_basis.x.normalized() * (hinge.x + 0.33) + n.global_basis.z.normalized() * (hinge.z - 1.02)
+	if Wheel.has(kind):
+		return n.global_position + n.global_basis.x.normalized() * 1.25 + n.global_basis.z.normalized() * (Wheel.AT[kind][0].z - 0.1)
 	return n.global_position + n.global_basis.x.normalized() * 1.25 + n.global_basis.z.normalized() * 0.35
 
 func _forget(c: CharacterBody3D) -> void:
@@ -109,7 +115,7 @@ func take_vehicle() -> void:
 	var n: Node3D = what["node"]
 	p.set_frozen(true)
 	var at := door(what)
-	p.face(n.global_position)
+	p.face(at - n.global_basis.x.normalized())
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	t.tween_property(p, "global_position", Vector3(at.x, p.global_position.y, at.z) + n.global_basis.x.normalized() * 0.25, 0.3)
 	if what.has("car"):
@@ -142,6 +148,12 @@ func take_vehicle() -> void:
 			(b.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
 	near = {}
 	game.rides.car = c
+	if what.has("car"):  # The door the driver was pulled out of stands open, also on this one.
+		var id := Panels.drivers_door(what["kind"])
+		var made := Panels.model(c)
+		if id != "" and Panels.split(made, what["kind"]) and Panels.part(made, id):
+			Panels.part(made, id).transform = Panels.pose(made, id, WIDE)
+			Panels.solid(made, id, true)
 	if what.has("car"):
 		p.set_frozen(false)
 		await game.rides.get_in(true)
@@ -210,6 +222,7 @@ func _smash(c: CharacterBody3D) -> void:
 	await game.actions.wait(long * (1.0 - BLOW))
 	p._play("idle")
 
+const WIDE := 0.95  # How far the door is pulled open.
 const REACH := 1.13  # How far from the pane one stands, and how far to the side.
 const ASIDE := 0.5
 
@@ -245,7 +258,7 @@ func _drag_out(what: Dictionary, at: Vector3) -> void:
 	var sat: Dictionary = game.city.drivers.of(car)
 	var id := Panels.drivers_door(what["kind"])
 	if id != "" and Panels.split(car, what["kind"]) and Panels.part(car, id):
-		await Panels.swing(car, id, 0.95, 0.3).finished
+		await Panels.swing(car, id, WIDE, 0.3).finished
 	var n: Node3D = game.city.drivers.double(sat) if not sat.is_empty() else null
 	if n == null:
 		n = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
@@ -279,14 +292,14 @@ func _drag_out(what: Dictionary, at: Vector3) -> void:
 		await pull.finished
 		var back := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
 		back.tween_method(hold, 0.0, 1.0, 0.5)
-		back.parallel().tween_property(p, "global_position", p.global_position + side * 0.45, 0.5)
+		back.parallel().tween_property(p, "global_position", p.global_position + side * 0.30 - car.global_basis.z.normalized() * 0.55, 0.5)  # Out of their way.
 		await Wheel.move(n.model, car, car.to_local(n.global_position), PI / 2.0, Wheel.HAULED, 0.5).finished
 		p.alive.grips = {}
 		n.model.transform = Transform3D(Basis.from_scale(n.model.scale), Vector3.ZERO)
 	else:
 		p.act("heave")
 		await game.actions.wait(0.25)
-	var fall := Tumble.fling(n, side * 2.6 + car.global_basis.z * -1.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
+	var fall := Tumble.fling(n, side * 2.8 + car.global_basis.z * 0.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
 	game.city.harm.hurt(n, 9.0, "palm_l", 0.3, true, "thrown")
 	GameState.change_trust(game.actions.id_of(n), -60.0)
 	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)

@@ -94,12 +94,9 @@ static func _old_quarter(w: Node3D) -> void:
 	Streets.StreetGround.alleys(w)
 
 static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
-	Kit.put(w, Kit.lathe([Vector2(r, 0), Vector2(r, 0.5), Vector2(r - 0.35, 0.5), Vector2(r - 0.4, 0.2)], 16), Kit.mat(Color("cfc5b2")), c)
+	Kit.put(w, Kit.lathe([Vector2(r, 0), Vector2(r, 0.5), Vector2(r - 0.35, 0.5), Vector2(r - 0.4, 0.2)], 16), Kit.mat(Color("cfc5b2")), c, true)
 	Kit.put(w, Kit.lathe([Vector2(r - 0.36, 0.36), Vector2(0, 0.36)], 16), Kit.water_mat(Vector2(0.2, 0.1), 0.01), c).set_meta("keep", true)
-	Kit.put(w, Kit.lathe([Vector2(0.4, 0), Vector2(0.25, 1.3), Vector2(1.0, 1.6), Vector2(0.9, 1.7), Vector2(0, 1.6)], 14), Kit.mat(Color("cfc5b2")), c)
-	Kit.block(w, Vector3(r * 1.7, 0.9, r * 1.7), c + Vector3(0, 0.45, 0))
-	Kit.block(w, Vector3(r * 2.0, 0.5, r), c + Vector3(0, 0.25, 0))
-	Kit.block(w, Vector3(r, 0.5, r * 2.0), c + Vector3(0, 0.25, 0))
+	Kit.put(w, Kit.lathe([Vector2(0.4, 0), Vector2(0.25, 1.3), Vector2(1.0, 1.6), Vector2(0.9, 1.7), Vector2(0, 1.6)], 14), Kit.mat(Color("cfc5b2")), c, true)
 	var p := CPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 1.0
@@ -416,9 +413,8 @@ static func _crane(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(2.6, 0.4, 1.4), c + Vector3(0, 7, -20), Kit.mat(Color("22252a")))
 
 static func _ship(w: Node3D, c: Vector3, tone: Color) -> void:
-	var hull := Kit.put(w, Kit.extrude(PackedVector2Array([Vector2(-18, 3.2), Vector2(-16.5, -1.6), Vector2(15, -1.6), Vector2(20, 3.8)]), 7.0), Kit.mat(tone, 0.6), c)
+	var hull := Kit.put(w, Kit.extrude(PackedVector2Array([Vector2(-18, 3.2), Vector2(-16.5, -1.6), Vector2(15, -1.6), Vector2(20, 3.8)]), 7.0), Kit.mat(tone, 0.6), c, true)
 	hull.name = "Hull"
-	Kit.block(w, Vector3(36, 5, 7), c + Vector3(1, 1.0, 0))
 	Kit.box(w, Vector3(34, 0.2, 6.6), c + Vector3(0, 3.2, 0), Kit.mat(Color("8a6748")))
 	Kit.box(w, Vector3(7, 5.5, 5.6), c + Vector3(-12, 6.0, 0), Kit.mat(Color("efece4")))
 	Kit.box(w, Vector3(7.1, 0.9, 5.7), c + Vector3(-12, 7.6, 0), Kit.mat(Color("2b3a44"), 0.2))
@@ -537,8 +533,8 @@ static func _hills(w: Node3D) -> void:
 		if p.y > 14.0 or Vector2(p.x, p.z - 288.0).length() < 8.0:
 			continue
 		if i % 3 == 0:
-			w.Flora.fit(w, p - Vector3(0, 0.15, 0), "rock", i / 3 % 4, Vector3(w.rng.randf_range(0.6, 1.6), w.rng.randf_range(0.5, 1.1), w.rng.randf_range(0.6, 1.4)) * 1.9, i * 1.3)
-			Kit.block(w, Vector3(1.4, 1.2, 1.4), p + Vector3(0, 0.4, 0))
+			var rock: Node3D = w.Flora.fit(w, p - Vector3(0, 0.15, 0), "rock", i / 3 % 4, Vector3(w.rng.randf_range(0.6, 1.6), w.rng.randf_range(0.5, 1.1), w.rng.randf_range(0.6, 1.4)) * 1.9, i * 1.3)
+			(w.Flora as GDScript).hull(rock)
 		else:
 			_pine(w, p, w.rng.randf_range(4.0, 7.0))
 	# A path of flat stones and a bench at the top.
@@ -571,6 +567,7 @@ static func _camp(w: Node3D) -> void:
 		Kit.blob(w, c + Vector3(cos(a) * 0.8, 0.1, sin(a) * 0.8), Vector3(0.22, 0.17, 0.2), Kit.mat(Color("8f8a81")), 6, 0.2)
 	for i in 4:
 		Kit.limb(w, c + Vector3(cos(i * 1.6) * 0.5, 0.05, sin(i * 1.6) * 0.5), c + Vector3(-cos(i * 1.6) * 0.1, 0.5, 0), 0.07, 0.05, Kit.mat(Color("5a3a28")), 6)
+	Kit.block(w, Vector3(0.7, 0.5, 0.7), c + Vector3(0, 0.25, 0))
 	Kit.blob(w, c + Vector3(0, 0.3, 0), Vector3(0.28, 0.4, 0.28), Kit.night_mat("campfire", Color("5a3a28"), Color("ff8a30"), 3.0), 7, 0.2)
 	w._lamp(c + Vector3(0, 1.0, 0), 2.6, 14.0)
 	for s: float in [-1.0, 1.0]:

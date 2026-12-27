@@ -4,6 +4,7 @@ extends Node
 ## parachute. Who never opens it hits the ground as fast as they fall.
 
 const Airport := preload("res://scripts/world/airport.gd")
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Options := preload("res://scripts/options.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
@@ -74,15 +75,7 @@ func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
 		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # Else it jerks in front of the camera, which glides.
 		n.position = at
 		n.rotation.y = yaw
-		var body := AnimatableBody3D.new()
-		body.sync_to_physics = false
-		for i in 2:
-			var cs := CollisionShape3D.new()
-			cs.shape = BoxShape3D.new()
-			(cs.shape as BoxShape3D).size = KINDS[kind]["body"][i]
-			cs.position.y = KINDS[kind]["mid"][i]
-			body.add_child(cs)
-		n.add_child(body)
+		(Fitted.around(n, "craft " + kind, 0, 99.0, true) as AnimatableBody3D).sync_to_physics = false
 		var a := AudioStreamPlayer3D.new()
 		a.name = "Hum"
 		a.stream = Soundscape.looped("engine")

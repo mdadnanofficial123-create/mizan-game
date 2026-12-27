@@ -613,6 +613,8 @@ func _sleep() -> void:
 		GameState.record("Evening gratitude and reflection", 5.0, 2.0)
 	if GameState.prayed.size() == 5:
 		GameState.record("Prayed all five prayers", 5.0, 3.0)
+	if world.has_meta("bed"):
+		await player.lie_on(world.get_meta("bed"))
 	await hud.fade_to(1.0)
 	if GameState.is_last_day():
 		await _review()
@@ -634,6 +636,10 @@ func begin_day() -> void:
 	errands.drop()
 	fight.drop()
 	player.global_position = world.spawn
+	if player.bed_spot != Vector3.INF:
+		player.bed_spot = Vector3.INF
+		Look.shoes(player.model, true)
+	player.set_frozen(false)
 	player.model.rotation.y = 0.6
 	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))
 	player.yaw = 0.35

@@ -2,6 +2,7 @@ extends RefCounted
 ## The fronts of the buildings: windows with frames, sills and shutters, ledges, cornices, corner stones, pipes and coolers.
 ## Windows of one style are one mesh, drawn many times. The glass is drawn at any distance, the frame round it close by.
 
+const Fitted := preload("res://scripts/world/fitted.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const W := 1.4  # The opening
 const H := 1.5
@@ -167,7 +168,13 @@ static func cover(w: Node3D) -> void:
 static func on_roof(w: Node3D, kind: String, p: Vector3, yaw: float, tone: Color, solid := Vector3.ZERO) -> void:
 	bay(w, kind, Transform3D(Basis(Vector3.UP, yaw), p), tone, Kit.skin_for(tone, 0.9, false, Vector3(9, 9, 9)))
 	if solid != Vector3.ZERO:
-		Kit.block(w, solid, p + Vector3(0, solid.y / 2.0, 0))
+		var holder := Node3D.new()
+		holder.position = p
+		holder.rotation.y = yaw
+		w.add_child(holder)
+		Kit.take()
+		Fitted.put(holder, kind, [[bay_mesh(kind, false), Transform3D.IDENTITY]])
+		Kit.lock.unlock()
 
 ## Every front door takes the place of the nearest section on the ground floor, so that each door in a wall can be opened.
 static func hang(w: Node3D) -> void:
