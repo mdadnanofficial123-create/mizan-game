@@ -10,8 +10,8 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 ## GO ON HERE (28 December 2026, 01:35, written before the usage limit was reached)
 
-1. Commit `1001d2d` (stage 1) was in its full test. `.run/finish.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
-   `final-set/.run/ship_1001d2d.txt`. If it is not on GitHub: mend what failed, `ship2.sh` again, `autopush.sh`. The user's copy is only updated while the game is closed there.
+1. Stage 1 (`1001d2d` and one corrected line in the glass bot) was in its full test. `.run/finish2.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
+   `final-set/.run/ship_1001d2d.txt`, `extra_*.txt`, `soak.txt`, `speed.txt`. If it is not on GitHub: mend what failed, `ship2.sh` again, `autopush.sh`. The user's copy is only updated while the game is closed there.
 2. Four unfinished jobs, each in `.claude/worktrees/agent-<id>`, branch `worktree-agent-<id>`; the last commits say what is unfinished. Not tested as a whole, not to be pushed as they are:
    a7114a8b01e10ea1e cloth, stall roofs, clothes, plants; a2834b6f1faf4f5c7 truck, bus door, phone, reading, drivers; a7b8302d558f31edd exact shapes of Blender assets, bot `contacts`; af554151028761a3c kitchen, home, loose things.
    Wish of the user: a7114a8b (cloth, plants) and a2834b6f (vehicles, phone) go out first and whole; of a7b8302d (shapes) and af554151 (kitchen) the part that is finished and tested goes with them, the rest later.
