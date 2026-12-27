@@ -124,15 +124,15 @@ func _build_stats() -> void:
 	var money := HBoxContainer.new()
 	money.add_theme_constant_override("separation", 8)
 	var coin := Control.new()
-	coin.custom_minimum_size = Vector2(26, 26)
+	coin.custom_minimum_size = Vector2(19, 19)
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.draw.connect(_draw_coin.bind(coin))
 	money.add_child(coin)
-	purse = _text("", 27)
+	purse = _text("", 19)
 	purse.add_theme_font_override("font", Style.plain(600))
 	money.add_child(purse)
-	gain = _text("", 16)
+	gain = _text("", 13)
 	gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	money.add_child(gain)
 	stats.add_child(money)
@@ -166,6 +166,7 @@ func _build_stats() -> void:
 
 ## A gold coin with an eight-pointed star.
 func _draw_coin(on: Control) -> void:
+	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 19.0 / 26.0)
 	var c := Vector2(13, 13)
 	on.draw_circle(c + Vector2(0, 1.5), 12.0, Color(0, 0, 0, 0.35), true, -1.0, true)
 	on.draw_circle(c, 11.5, Color("b97f22"), true, -1.0, true)
@@ -196,7 +197,7 @@ func _build_map() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock = _text("", 30)
+	clock = _text("", 22)
 	clock.add_theme_font_override("font", Style.plain(600))
 	row.add_child(clock)
 	half_day = _text("", 12, Style.SOFT)
@@ -248,7 +249,7 @@ func _build_bottom() -> void:
 	meter_box = VBoxContainer.new()
 	meter_box.add_theme_constant_override("separation", 1)
 	meter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meter_big = _text("", 42)
+	meter_big = _text("", 34)
 	meter_big.add_theme_font_override("font", Style.plain(600))
 	meter_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	meter_box.add_child(meter_big)
@@ -297,14 +298,14 @@ func _build_bottom() -> void:
 	banner = VBoxContainer.new()
 	banner.add_theme_constant_override("separation", 0)
 	banner.hide()
-	banner_ar = _text("", 25, Style.BRASS)
-	banner_tr = _text("", 16, Style.CREAM, true)
+	banner_ar = _text("", 20, Style.BRASS)
+	banner_tr = _text("", 14, Style.CREAM, true)
 	banner_en = _text("", 13, Style.SOFT, true)
 	for l: Label in [banner_ar, banner_tr, banner_en]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		banner.add_child(l)
 	bottom.add_child(banner)
-	toast_box = _text("", 14, Style.CREAM, true)
+	toast_box = _text("", 13, Style.CREAM, true)
 	toast_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	toast_box.hide()
@@ -325,8 +326,8 @@ func _build_place() -> void:
 	place_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	place_box.offset_left = -430
 	place_box.offset_right = -30
-	place_small = _right(_text("", 13, Style.BRASS))
-	place_big = _right(_text("", 28, Style.CREAM, true))
+	place_small = _right(_text("", 11, Style.BRASS))
+	place_big = _right(_text("", 16, Style.CREAM, true))
 	place_big.add_theme_font_override("font", Style.plain(600))
 	place_box.add_child(place_small)
 	place_box.add_child(place_big)
@@ -607,7 +608,7 @@ func comment(text: String, seconds := 4.0) -> void:
 func show_toast(text: String, seconds := 4.0) -> void:
 	toast_box.text = Controls.words(text)
 	# As wide as its words, and only what is long goes on a second line.
-	var wide := toast_box.get_theme_font("font").get_string_size(toast_box.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 40.0
+	var wide := toast_box.get_theme_font("font").get_string_size(toast_box.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 40.0
 	toast_box.custom_minimum_size.x = minf(wide, 560.0)
 	toast_box.visible = true
 	toast_box.modulate.a = 1.0
@@ -642,7 +643,7 @@ func _float_text(text: String, color: Color) -> void:
 		l.queue_free())
 
 func show_lines(ar: String, tr_text: String, en: String, small := false) -> void:
-	for one: Array in [[banner_ar, 25, 18], [banner_tr, 16, 13], [banner_en, 13, 11]]:
+	for one: Array in [[banner_ar, 20, 16], [banner_tr, 14, 12], [banner_en, 12, 11]]:
 		one[0].add_theme_font_size_override("font_size", one[2] if small else one[1])
 	banner_ar.text = ar
 	banner_ar.visible = ar != ""
