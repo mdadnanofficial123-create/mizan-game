@@ -543,6 +543,8 @@ func _good(deed: Array, how: String, n: Node3D) -> void:
 ## Back to what they were doing. Someone who was moved goes by the pavements again, never straight across.
 func _resume(n: Node3D) -> void:
 	n.busy = false
+	if game.city and game.city.banter:  # Nobody chats right after a quarrel.
+		game.city.banter.spoke[n] = game.city.banter.clock
 	n.anim.speed_scale = 1.0
 	if n.has_meta("post") or "id" in n:
 		if not n.route.is_empty():
