@@ -75,7 +75,54 @@ static func thing(w: Node3D, id: String, middle: Vector3, shape: Shape3D, tight:
 	b.center_of_mass = Things.balance(id, size)
 	b.of = Things.of(id)
 	b.set_meta("thing", id)
+	b.set_meta("own", own)
 	b.add_child(Things.whole(id, own, size))
+	return b
+
+## One of the goods, or one of the groups that it falls into. `at` is where the foot of the whole stands; the body has its origin in the middle.
+static func good(w: Node3D, id: String, at: Transform3D, own: Color, group := {}) -> RigidBody3D:
+	var size := at.basis.get_scale().x
+	var turn := at.basis.orthonormalized()
+	var names: Array = group.get("parts", [])
+	var seen: MeshInstance3D
+	var shape: ConvexPolygonShape3D
+	if Things.has(id):
+		seen = Things.whole(id, own, size, [], [], names)
+		shape = Things.hull_of(group, size) if not group.is_empty() else ConvexPolygonShape3D.new()
+		if group.is_empty():
+			shape.points = Things.hull(id, size).points
+	else:
+		var model: Node3D = load("res://scripts/world/goods.gd").make(id)
+		seen = model.get_child(0)
+		model.remove_child(seen)
+		model.free()
+		shape = ConvexPolygonShape3D.new()
+		shape.points = Transform3D(seen.transform.basis, seen.position) * (seen.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points
+	var points := shape.points
+	var box := AABB(points[0], Vector3.ZERO)
+	for q in points:
+		box = box.expand(q)
+	var mid := box.get_center()
+	for i in points.size():
+		points[i] -= mid
+	shape.points = points
+	var kilos := 0.45
+	if Things.has(id):
+		kilos = Things.kilos(id, size) if names.is_empty() else Things.kilos_of(id, names, size)
+	var b := make(w, at.origin + turn * mid, shape, maxf(kilos, 0.02), 0.3, box.size.y)
+	b.basis = turn
+	b.start = b.transform
+	b.set_meta("thing", id)
+	b.set_meta("own", own)
+	b.set_meta("names", names)
+	b.angular_damp = 0.5
+	if Things.has(id):
+		b.of = Things.of(id)
+		b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+		b.center_of_mass = Things.balance(id, size, names) - mid
+	seen.position -= mid
+	b.add_child(seen)
+	b.reset_physics_interpolation()
 	return b
 
 static func cone(w: Node3D, at: Vector3) -> RigidBody3D:

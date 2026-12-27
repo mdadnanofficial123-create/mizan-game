@@ -8,6 +8,25 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## Order by quickest win and highest return (asked for by the user on 27 December 2026, shown to them; they may still change it)
+
+1 goods and loose things: finish, push. 2 new short stutters (90 against 95 pictures a second in `86225ca`). 3 diagonal running. 4 push, pull, phone, reading from Mixamo.
+5 loose things in homes and offices. 6 bus and truck in and out. 7 fog, light motion blur, grain (needs a yes). 8 collision of people by body part, vehicles by panel.
+9 fighting moves, combos, grabs, slams. 10 blood and bruises. 11 smarter people. 12 story outline for approval. 13 real people in cars. 14 every door, gate and lid.
+15 Blender batches 2 to 8. 16 the 125 small collision mismatches. 17 surface relief. 18 clothes, last dialogue files. 19 police, court, prison. 20 animals, horse.
+21 gym, ring, barber, clothing shop. 22 cargo ship, tall structures. 23 Noor Quarter. 24 bigger world, Mecca. 25 voices, sound, music.
+
+## User, 27 December 2026 (goods and loose things, being built now)
+
+- "each object should have their properties perfect so that cloth material (even part of a bigger asset) should be able to sway in windy conditions, rounded objects should be able to roll, and stall goods and goods in shops should be able to fall, so basically each should have some kind of physics"
+- "Try to have as many loose objects for knocking down in different places. And for few assets try to some kind of damage or distortion to them if thrown or hit with punch weapon or vehicle. ... player should be able to pick the item up, if the item is a food or drink then two options throw it at someone or eat/drink it, if it is some other unconsumable object just have throw option"
+
+- "Maybe also add option to store it in bag, it should also depend on object sizes of what we can put in bag."
+- "Also push a stable version after some good amount of changes are done and tested so that I can check them in the game."
+
+Built and tested by the bot `stock`: all of the above for goods in shops, on stalls, tables, benches and by the road. Open: loose things inside homes and offices,
+the same for books and pictures, a hand that really reaches for the shelf (recording "Taking Item").
+
 ## ORDER NOW (user, 27 December 2026): assets before animations
 
 "before we test and add animations, we should fix collisions for all assets and make sure all assets are build in blender with their proper properties.

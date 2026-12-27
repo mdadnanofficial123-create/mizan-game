@@ -18,6 +18,7 @@ var game: Node3D
 var held: RigidBody3D
 var throwing := false  # It lies in the right hand, which goes back and over the shoulder.
 var near: RigidBody3D
+var shelf := []  # The thing on a shelf that is in reach: [node, which].
 var spot: Area3D
 var tick := 0.0
 var flying := {}  # {body, left} after a throw.
@@ -28,8 +29,12 @@ func start() -> void:
 		if game.world.venues.has(o[1]):
 			_put_out(o[0], game.world.venues[o[1]], o[2])
 	spot = game.place("lift", Vector3(0, -60, 0), 1.35, func() -> String:
+		if held and held.has_meta("good"):
+			return game.city.stock.words(held)
 		if held:
 			return "%s (left mouse throws%s)" % ["Put it on top" if _top() else "Put it down", (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")]
+		if near == null and shelf.size() > 0 and not game.busy and _free():
+			return "Take %s" % named(shelf[0].get_meta("stock")["id"])
 		return "Pick up %s" % name_of(near) if near and not game.busy and _free() else "", func() -> void: await use())
 	spot.minor = true
 
@@ -77,17 +82,32 @@ func name_of(b: RigidBody3D) -> String:
 		return "the " + game.city.bag.name_of(b.get_meta("item")).to_lower()
 	if b.has_meta("name"):
 		return b.get_meta("name")
-	return "the " + String(b.get_meta("thing", "thing"))
+	return named(b.get_meta("thing", "thing"))
+
+func named(id: String) -> String:
+	return "the " + (String(game.city.bag.name_of(id)) if game.city.bag.items.has(id) else id.replace("_", " ")).to_lower()
 
 func _free() -> bool:
 	var p: CharacterBody3D = game.player
 	return not p.carrying and not p.swimming and p.ride == null and p.seat.is_empty() and p.ladder.is_empty() and not p.down and game.rides.mode == "" and game.fight.foe == null
 
 func use() -> void:
-	if held:
+	if held and held.has_meta("good"):
+		if game.city.stock.edible(held):
+			var b := _release()
+			b.freeze = true
+			await game.city.stock.eat(b)
+		else:
+			throw()
+	elif held:
 		put_down()
 	elif near and _free():
 		await pick_up(near)
+	elif shelf.size() > 0 and is_instance_valid(shelf[0]) and _free():
+		var one: RigidBody3D = game.city.stock.wake(shelf[0], shelf[1], true)[0]
+		one.freeze = true
+		shelf = []
+		await pick_up(one)
 
 func pick_up(b: RigidBody3D) -> void:
 	var p: CharacterBody3D = game.player
@@ -214,7 +234,7 @@ func throw() -> void:
 
 func into_bag() -> void:
 	var b := held
-	var item: String = b.get_meta("item")
+	var item: String = b.get_meta("item", b.get_meta("good", ""))
 	game.city.bag.add(item)
 	held = null
 	game.player.carrying = false
@@ -222,6 +242,9 @@ func into_bag() -> void:
 	b.queue_free()
 	game.player._play("idle")
 	game.sound.play("bag")
+	if b.has_meta("good"):
+		game.city.stock.taken(b, "Took %s from a shop")
+		return
 	var shop: String = b.get_meta("shop")
 	GameState.deed("people", "shoplift", "Took %s from in front of a shop" % game.city.bag.name_of(item).to_lower(), -7.0, {"choice": item, "barakah": -5.0, "harmed": "shop_" + shop, "who": ["shop_" + shop]})
 	GameState.change_trust("shop_" + shop, -10.0)
@@ -234,8 +257,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("strike"):
 		get_viewport().set_input_as_handled()
 		throw()
-	elif event.is_action_pressed("bag") and held.has_meta("item"):
+	elif event.is_action_pressed("bag") and (held.has_meta("item") or held.has_meta("good")):
 		get_viewport().set_input_as_handled()
+		if held.has_meta("good") and not game.city.stock.fits(held):
+			game.hud.show_toast("That does not fit into your bag.")
+			return
 		into_bag()
 
 func _physics_process(delta: float) -> void:
@@ -267,7 +293,8 @@ func _physics_process(delta: float) -> void:
 			if d < best:
 				best = d
 				near = b
-	spot.global_position = near.global_position if near else Vector3(0, -60, 0)
+	shelf = game.city.stock.reachable() if near == null and _free() else []
+	spot.global_position = near.global_position if near else (p.global_position if shelf.size() > 0 else Vector3(0, -60, 0))
 
 ## Between both hands, in front of the chest.
 func _hold(delta: float) -> void:
@@ -305,6 +332,7 @@ func _fly(delta: float) -> void:
 func _hits(n: Node3D, b: RigidBody3D, fast: float) -> void:
 	var push := b.linear_velocity
 	b.linear_velocity = -push * 0.2 + Vector3(0, 0.8, 0)
+	game.city.stock.knocked.call_deferred(b, fast, b.global_position + push.normalized() * b.tall * 0.4, -push.normalized())
 	var force := fast * sqrt(b.mass)
 	var id: String = game.actions.id_of(n)
 	game.sound.play("thud", n.global_position, 2.0)

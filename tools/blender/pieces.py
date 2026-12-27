@@ -101,7 +101,7 @@ class Piece:
                 seen[key] = got / tot if tot else 1
             return seen[key]
         me = bpy.data.meshes.new(self.name)
-        rows = []
+        rows = []; free = bm.verts.layers.int.get("free")
         for f in bm.faces:
             c, sk = f[self.col], f[self.skin]; slot, sk = sk // 100, sk % 100  # A slot takes a colour that the game gives, see indoor.py.
             for l in f.loops:
@@ -113,7 +113,7 @@ class Piece:
                 if sk == 15 and f.normal.z > .9: k = 1  # The open face of a wall section: the next one must fit to it without a seam.
                 elif sk != 9 and max(e.calc_length() for e in f.edges) > .6: k = max(k, .86)
                 if sk == 9: sk, k = 0, .80 + .4 * (l.vert.index * 7 % 10) / 10  # Leaves let light through.
-                rows.append((*[x * k for x in c], (sk * 12 + slot) / 255))
+                rows.append((*[x * k for x in c], (sk * 12 + (5 if free and sk == 8 and l.vert[free] else slot)) / 255))
         for v in bm.verts: v.co = (v.co.x, -v.co.z, v.co.y)
         bm.to_mesh(me); shade.free()
         att = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")

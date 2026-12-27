@@ -5,7 +5,11 @@ const Kit := preload("res://scripts/world/kit.gd")
 
 const COLORS := [Color("c2453c"), Color("3d86b3"), Color("6f9a45"), Color("d9a441"), Color("8a5a80"), Color("e9e4d6"), Color("e08a2e"), Color("2f7d6b")]
 
+const Interiors := preload("res://scripts/world/interiors.gd")
+const GOODS := ["milk", "eggs", "rice", "lentils", "flour", "oil", "sugar", "tea", "cheese", "water_bottle", "juice", "soap", "cat_food", "cereal", "pasta", "coffee", "butter", "yogurt", "jam", "pickles", "bean_tin", "tomato_tin", "tuna", "salt", "crisps", "chocolate", "soda", "cola", "detergent", "sponge", "tissues", "toothpaste"]
+
 static func shop(w: Node3D, c: Vector3) -> void:
+	Kit.shop = "shop"
 	var m := Kit.mat(Color("ddd3c0"))
 	var h := 3.4
 	w._wall(c + Vector3(-5, 0, -4.5), c + Vector3(5, 0, -4.5), h, m, [Vector2(0.6, 2.6), Vector2(4.0, 2.0), Vector2(6.8, 2.6)], 0.25, 2.6)
@@ -35,15 +39,12 @@ static func shop(w: Node3D, c: Vector3) -> void:
 	for i in 3:
 		var b := c + Vector3(-4.1 + i * 0.95, 0, -3.7)
 		Kit.box(w, Vector3(0.8, 0.6, 0.6), b + Vector3(0, 0.3, 0), Kit.mat(Color("8a6748")), true)
-		for k in 14:
-			if i == 1:
-				Kit.blob(w, b + Vector3(-0.28 + (k % 4) * 0.18, 0.66 + 0.05 * (k / 8), -0.18 + (k / 4) * 0.12), Vector3(0.12, 0.05, 0.06), Kit.mat(Color("d39a55")), 8)
-			else:
-				Kit.blob(w, b + Vector3(-0.3 + (k % 5) * 0.15, 0.66 + 0.04 * (k % 2), -0.18 + (k / 5) * 0.17), Vector3.ONE * 0.075, Kit.mat(Color("e08a2e") if i == 0 else Color("7fa045")), 8)
+		Interiors.heap(w, ["orange", "bread", "apple"][i], Vector2(0.74, 0.54)).position = b + Vector3(0, 0.605, 0)
 	w._room_light("light_shop", c + Vector3(0, 2.8, -1), 9.0)
 	w.rooms.append(Rect2(c.x - 5, c.z - 4.5, 10, 9))
 	w._place("shop", c + Vector3(1.8, 0, -0.6), 1.6, 1.9)
 	w._place("cat_food", c + Vector3(-3.4, 0, 0.3), 1.6, 2.3)
+	Kit.shop = ""
 
 static func _shelf(w: Node3D, c: Vector3, wide: float, seed_no: int) -> void:
 	var frame := Kit.mat(Color("8d9499"), 0.5)
@@ -56,28 +57,11 @@ static func _shelf(w: Node3D, c: Vector3, wide: float, seed_no: int) -> void:
 		Kit.box(w, Vector3(wide, 0.03, 0.6), c + Vector3(0, y, 0), frame)
 		for s: float in [-1.0, 1.0]:
 			Kit.box(w, Vector3(wide, 0.05, 0.01), c + Vector3(0, y, s * 0.305), Kit.mat(Color("f4e2a0")))
-			var x := -wide / 2.0 + 0.16
-			var k := seed_no + row * 5 + int(s) * 3
-			while x < wide / 2.0 - 0.12:
-				k += 1
-				var kind := (k / 5) % 4
-				var color: Color = COLORS[(k / 5 + row * 3) % COLORS.size()]
-				var at := c + Vector3(x, y + 0.015, s * 0.17)
-				match kind:
-					0:
-						Kit.box(w, Vector3(0.15, 0.26, 0.09), at + Vector3(0, 0.13, 0), Kit.mat(color))
-						Kit.box(w, Vector3(0.1, 0.09, 0.094), at + Vector3(0, 0.15, 0), Kit.mat(Color("f7f3ea")))
-						x += 0.18
-					1:
-						Kit.put(w, Kit.lathe([Vector2(0.05, 0), Vector2(0.05, 0.14), Vector2(0, 0.14)], 9), Kit.mat(color, 0.35), at)
-						Kit.put(w, Kit.lathe([Vector2(0.05, 0), Vector2(0.05, 0.14), Vector2(0, 0.14)], 9), Kit.mat(color, 0.35), at + Vector3(0, 0.145, 0))
-						x += 0.13
-					2:
-						Kit.put(w, Kit.lathe([Vector2(0.045, 0), Vector2(0.045, 0.2), Vector2(0.022, 0.25), Vector2(0.022, 0.3), Vector2(0, 0.3)], 8), Kit.mat(color, 0.25), at)
-						x += 0.12
-					3:
-						Kit.blob(w, at + Vector3(0, 0.11, 0), Vector3(0.1, 0.12, 0.07), Kit.mat(color.lerp(Color("cdb084"), 0.5)), 8, 0.05)
-						x += 0.22
+			for q in 6:
+				var r := Node3D.new()
+				r.position = c + Vector3(-wide / 2.0 + wide * (q + 0.5) / 6.0, y + 0.016, s * 0.15)
+				w.add_child(r)
+				Interiors.row(r, GOODS[(seed_no + row * 7 + q + (11 if s > 0.0 else 0)) % GOODS.size()], Vector3.ZERO, wide / 6.0 - 0.1, 0.40, 0.27)
 
 static func _counter(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(0.8, 0.95, 3.2), c + Vector3(0, 0.48, 0), Kit.mat(Color("8a6748")), true)
@@ -89,14 +73,16 @@ static func _counter(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(0.04, 0.24, 0.34), c + Vector3(0.0, 1.27, 0.3), Kit.mat(Color("22252a"), 0.3))
 	Kit.box(w, Vector3(0.32, 0.08, 0.3), c + Vector3(0, 1.05, -0.35), Kit.mat(Color("c9ced2"), 0.3))
 	Kit.put(w, Kit.lathe([Vector2(0.0, 0), Vector2(0.17, 0.03), Vector2(0.18, 0.05), Vector2(0, 0.03)], 14), Kit.mat(Color("d9a441"), 0.3), c + Vector3(0, 1.1, -0.35))
-	Kit.put(w, Kit.lathe([Vector2(0.1, 0), Vector2(0.11, 0.2), Vector2(0.07, 0.24), Vector2(0, 0.24)], 12), Kit.mat(Color("d6e6ea"), 0.1), c + Vector3(-0.1, 1.01, 1.1))
-	for i in 12:
-		Kit.blob(w, c + Vector3(-0.1 + 0.075 * cos(i * 2.4), 1.05 + 0.014 * i, 1.1 + 0.075 * sin(i * 2.4)), Vector3.ONE * 0.036, Kit.mat(COLORS[i % 5], 0.4), 6)
+	Interiors.row(w, "sweets", c + Vector3(-0.1, 1.01, 1.1), 0.2)
 	# Shelves behind the shopkeeper.
 	for y: float in [1.3, 1.75, 2.2]:
 		Kit.box(w, Vector3(0.3, 0.04, 3.2), c + Vector3(1.6, y, 0), Kit.mat(Color("8a6748")))
-		for i in 13:
-			Kit.box(w, Vector3(0.16, 0.24 + 0.05 * (i % 3), 0.18), c + Vector3(1.6, y + 0.14 + 0.025 * (i % 3), -1.45 + i * 0.24), Kit.mat(COLORS[(i / 3 + int(y * 4)) % COLORS.size()]))
+		var r := Node3D.new()
+		r.position = c + Vector3(1.6, y + 0.02, 0)
+		r.rotation.y = -PI / 2.0
+		w.add_child(r)
+		for q in 4:
+			Interiors.row(r, ["tea", "coffee", "honey", "spices", "jam", "candles", "soap", "chocolate", "sugar", "salt", "tape", "bulb"][q + int(y * 4.0) % 3 * 4], Vector3(-1.2 + q * 0.8, 0, 0), 0.72, 0.38, 0.28)
 
 static func water_station(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(2.4, 2.3, 1.1), c + Vector3(0, 1.15, 0.7), Kit.mat(Color("3d86b3")), true)

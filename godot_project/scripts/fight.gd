@@ -139,7 +139,10 @@ func _hit(kind: String) -> void:
 	await game.actions.wait(reach)
 	if n and is_instance_valid(n) and not game.busy and n.global_position.distance_to(p.global_position) < 2.0 + longer:
 		_landed(n, kind, reel, clip)
-	elif clip != "push":
+	else:
+		if GameState.explore and not young():
+			game.city.stock.swung(clip, longer)
+	if n == null and clip != "push":
 		game.sound.play("cloth", null, -6.0)
 
 ## The instant of contact: a flash of dust, a short halt, a sound and a shake.

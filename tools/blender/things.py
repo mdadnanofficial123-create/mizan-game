@@ -18,7 +18,7 @@ RUBBER, ORANGE, WHITE, PAPER, LEATHER = map(hexa, ("26272a", "ea6a1f", "f4f2ec",
 DENSITY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../godot_project/data/materials.json")))["materials"]
 tau = math.tau
 X90 = Matrix.Rotation(math.pi / 2, 4, "X"); Z90 = Matrix.Rotation(math.pi / 2, 4, "Z")
-made, weights = [], {}
+made, weights, kinds, more = [], {}, {}, {}
 rnd = random.Random(11)
 
 class Part(Piece):
@@ -56,7 +56,7 @@ class Part(Piece):
         b = self.bm.copy(); bmesh.ops.recalc_face_normals(b, faces=b.faces); bmesh.ops.triangulate(b, faces=b.faces)
         area = sum(f.calc_area() for f in b.faces); room = abs(b.calc_volume()); b.free()
         size = area * self.wall if self.wall else room
-        kilos = size * DENSITY[self.of]["density"]
+        kilos = size * DENSITY[self.of]["density"] + getattr(self, "extra", 0)  # And what is inside, where it is not modelled.
         lo = Vector([min(v.co[k] for v in self.bm.verts) for k in range(3)]); hi = Vector([max(v.co[k] for v in self.bm.verts) for k in range(3)])
         ob, faces = self.finish(blocker=False); ob["thing"] = self.thing
         weights.setdefault(self.thing, {})[self.part] = {"of": self.of, "kilos": round(kilos, 4), "at": [round(x, 4) for x in lo], "to": [round(x, 4) for x in hi], "faces": faces}
@@ -295,8 +295,8 @@ def main(ALL, glb, table, blend):
     vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Color"; gamma = nt.nodes.new("ShaderNodeGamma"); gamma.inputs[1].default_value = 2.2
     pr = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); pr.inputs["Roughness"].default_value = .5; nt.links.new(vc.outputs[0], gamma.inputs[0]); nt.links.new(gamma.outputs[0], pr.inputs["Base Color"])
     for f in ALL: f()
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
-    out = {k: {"kilos": round(sum(p["kilos"] for p in v.values()), 3), "parts": v} for k, v in weights.items()}
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=True, export_extras=False)
+    out = {k: {"kilos": round(sum(p["kilos"] for p in v.values()), 3), "parts": v, **({"kinds": kinds[k]} if k in kinds else {}), **more.get(k, {})} for k, v in weights.items()}
     json.dump(out, open(table, "w"), indent=1, sort_keys=True)
     for i, f in enumerate(ALL):
         for ob in made:

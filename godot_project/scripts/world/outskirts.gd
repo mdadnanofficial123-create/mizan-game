@@ -20,6 +20,8 @@ const FIELD := Color("8a9a4e")
 const MEADOW := Color("7d9a52")
 const HILLS := [[0.0, 288.0, 17.0, 27.0], [-46.0, 280.0, 9.0, 20.0], [42.0, 300.0, 10.0, 21.0], [14.0, 262.0, 5.0, 14.0]]
 
+const BAZAAR := ["dates", "spices", "soap", "bowl", "figs", "lentils", "candles", "teapot", "garlic", "sweets", "slippers", "mug", "pomegranate", "lantern"]  # On the open stalls of the hall.
+
 static func build(w: Node3D) -> void:
 	var done := 0
 	for part: Callable in [_country_ground, _old_quarter, _bazaar, _new_town, _downtown, _works, _west, _docks, _farms, _hills, _camp, Airport.build, load("res://scripts/world/bridges.gd").build]:
@@ -157,7 +159,7 @@ static func _bazaar(w: Node3D) -> void:
 	for k in 7:
 		for s: float in [-1.0, 1.0]:
 			var p := Vector3(-44 + s * 22.0, 0, -190.0 + k * 14.0)
-			Districts._stall(w, p, s * PI / 2.0, goods[(k * 2 + int(s) + 1) % goods.size()], [goods[k % 7], goods[(k + 2) % 7], goods[(k + 4) % 7]])
+			Districts._stall(w, p, s * PI / 2.0, goods[(k * 2 + int(s) + 1) % goods.size()], [BAZAAR[(k * 2 + int(s) + 1) % 14], BAZAAR[(k * 2 + int(s) + 5) % 14], BAZAAR[(k * 2 + int(s) + 10) % 14]])
 			w.keepers.append({"id": "stall_%d_%d" % [k, int(s)], "type": "trader", "pos": [p.x + s * 1.1, 0.01, p.z], "yaw": -90.0 * s, "from": 8, "to": 20, "title": "trader"} if k % 3 == 0 else {})
 	for s: float in [-1.0, 1.0]:
 		for k in 4:

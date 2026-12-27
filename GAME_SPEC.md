@@ -107,7 +107,7 @@ All paths are inside `godot_project/`.
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, maps, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd` (both drawn from `scripts/ui/map_art.gd`; its land, signs and `data/world/map.json` come from `python tools/world/draw_map.py game`), `scripts/encounter_popup.gd` |
 | Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
-| A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `goods.gd` |
+| A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `tools/blender/goods.py` |
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
 | Damage stages of all vehicles (dents, smoke from 48, black from 78, flames from 92, explosion), exhaust | `scripts/systems/wreck.gd` (`_catch_fire`, `_burst_other` for traffic and parked ones), `scripts/world/gusts.gd`, `scripts/systems/fumes.gd` |
@@ -144,6 +144,7 @@ All paths are inside `godot_project/`.
 | Textures | Made by `tools/make_textures.py` into `assets/textures/` (R brightness, G and B relief, A roughness). `Kit.skin_for` picks one by colour and size; `set_meta("skin", n)` on a piece decides it by hand |
 | Flying alone, helicopters, parachute | `scripts/systems/pilot.gd`. Lessons and the timetable stay in `flights.gd` |
 | Things held, carried, kicked | `scripts/world/things.gd` (`whole`, `build` part by part, `hull`, `kilos`, `balance`, `of`, `light` for shelves) reads `assets/ready/gear/things.glb` and `things.json` (material, weight and place of each part), made by `tools/blender/things.py`. Loose ones: `loose.gd` `thing`. Shader `thing.gdshader`: the texture moves with the thing |
+| Goods on shelves, stalls, tables and by the road | `assets/ready/gear/goods.glb` and `goods.json` (parts, materials, weight, `kinds` = varieties, `skin` = solid outline, `groups` = what falls apart into separate things), made by `tools/blender/goods.py`. `interiors.gd` `row`, `heap`, `single`, `set_out` draw many as one MultiMesh (group `stock`). `systems/stock.gd` wakes one of them into a body, dents, breaks, spills, sells nothing. `data/shelves.json`: what stands beside the things for sale, outside shops, on tables, benches and by bins. Bot `stock` |
 | Free fall and parachute | `pilot.gd` `_fall` (drag: about 53 m/s flat, 78 head down), `open_chute`, `_hang`, `_hit_ground` (hurt by real speed). `scripts/world/parasail.gd` leads the shape keys of `assets/ready/gear/parachute.glb` (canopy, lines, slider, pack), made by `tools/blender/parachute.py` |
 | Bodies that fall loose | `scripts/world/ragdoll.gd` (15 parts; `LIMITS` holds how far each joint goes, `carry` never shows one past it; at most 7 people at once), used by `tumble.gd`; `alive.gd` `limp` and `settle` lead over into getting up |
 | Climbing | `scripts/player.gd` `mantle`: `_step_over`, `_step_up`, vault, `_wall_up` (Mixamo, everything from 0.65 m that is not vaulted), `_climb_on`, `_pull_up`, `_swing_over`; `alive.gd` `solid` keeps feet and knees out of the thing. `_balance` lets somebody fall whose middle is over nothing |
@@ -247,7 +248,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

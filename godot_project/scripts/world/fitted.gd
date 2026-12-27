@@ -12,6 +12,16 @@ static var _list := {}
 static var _read := false
 static var fresh := {}  # Worked out in this run, for tests/solids.gd.
 
+const MODELS := ["res://assets/ready/building/indoor.bin", "res://assets/ready/gear/market.json"]
+const MADE_FROM := "res://assets/ready/solids_from.txt"
+
+## A mark of the models that furniture is made of, so that tests/fit.gd sees when one changed after the solids were worked out.
+static func models() -> String:
+	return " ".join(MODELS.map(func(f: String) -> String: return FileAccess.get_file_as_string(f).replace("\r", "").md5_text() if f.ends_with(".json") else FileAccess.get_md5(f)))
+
+static func made_from() -> String:
+	return FileAccess.get_file_as_string(MADE_FROM).strip_edges() if FileAccess.file_exists(MADE_FROM) else ""
+
 ## The thing without its colours, which do not change its shape.
 static func name_of(key: String) -> String:
 	return key.get_slice(" {", 0).get_slice(" (0.", 0).get_slice(" (1.", 0)

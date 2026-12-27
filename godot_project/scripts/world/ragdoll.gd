@@ -81,6 +81,7 @@ static func room() -> bool:
 	return count < MOST
 
 func setup(skeleton: Skeleton3D, push: Vector3, own: Array[RID]) -> void:
+	add_to_group("limp")
 	count += 1
 	sk = skeleton
 	top_level = true

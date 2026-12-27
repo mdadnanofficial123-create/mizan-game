@@ -527,5 +527,17 @@
     "blender_name": "<thing>-<part>-<material>",
     "export_path": "godot_project/assets/ready/gear/things.glb",
     "notes": "ball (skin); barrel (bottom, lid, shell); bat (body, grip); bottle (glass, label); cone (bands, body, foot); crate (back, floor, frame, front, left, lid, nails, right); pan (arm, bowl, handle); pipe (coupling, tube); plank (board, nails); rod (blank, eyes, grip, line, reel); spade (blade, handle, shaft, socket); stick (collar, foot, handle, shaft); torch (body, cone, lens, switch); tyre (rubber); umbrella (cover, handle, ribs, shaft, strap); wallet (cards, leather, notes). Made with tools/blender/things.py. Own work"
+  },
+  {
+    "id": "market",
+    "blender_name": "<thing>-<part>-<material>",
+    "export_path": "godot_project/assets/ready/gear/market.glb",
+    "notes": "made by tools/blender/market.py; fruit, stall, tray2, tray3, tray4"
+  },
+  {
+    "id": "goods",
+    "blender_name": "<thing>-<part>-<material>",
+    "export_path": "godot_project/assets/ready/gear/goods.glb",
+    "notes": "made by tools/blender/goods.py; alarm_clock, apple, aubergine, baguette, bait, banana, basket, bean_sack, bean_tin, book, bowl, bread, broom, brush, bucket, bulb, butter, cabbage, camera, candles, cap, carpet, carrot, cat_food, cereal, cheese, chicken, chicken_rice, chillies, chocolate, cloth, coffee, coffee_cup, cola, cookies, corn, crisps, cucumber, cushion, cutting_board, date_box, date_cake, dates, detergent, eggs, figs, first_aid, fish, fish_rice, flour, flowers, fresh_bread, garlic, glasses, globe, grapes, hammer, handbag, headphones, honey, honey_crate, ice_cream, jam, jerrycan, juice, kebab, kettle, kite, knives, lamb, lamb_stew, lantern, leather, lemon, lentil_soup, lentils, mango, melon, milk, mint_tea, mortar, mug, notebook, oil, omelette, onion, orange, padlock, paint, pasta, pastry, pear, pens, pepper, perfume, phone, pickles, pineapple, plates, pomegranate, potato, pots, prayer_mat, pumpkin, radio, rice, ring, rope, salad, salt, sandwich, sapling, scarf, screwdriver, screws, seeds, sesame_rings, shakshuka, shirt, shoes, slippers, soap, soda, spanner, spice_sack, spices, sponge, stolen_watch, sugar, sunglasses, sweets, tape, tea, teapot, teddy, tent, tissues, tomato, tomato_tin, toolbox, toothbrush, toothpaste, towels, toy_car, trainers, tuna, tyre_kit, vase, vinegar, watch, water_bottle, watermelon, yogurt"
   }
 ]

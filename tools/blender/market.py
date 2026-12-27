@@ -41,11 +41,16 @@ def stall():
     p.done()
     cloth()
 
-def sheet(p, at, wide, deep, tone):
-    """A piece of cloth as one net: at(u, v) gives the place, tone(i, j) the colour and texture of a field."""
+def sheet(p, at, wide, deep, tone, free=lambda u, v: (0, 0)):
+    """A piece of cloth as one net: at(u, v) gives the place, tone(i, j) the colour and texture of a field, free(u, v) how many metres
+    the wind can swing it to the side and lift it (kept as UV, see thing.gdshader)."""
+    uv = p.bm.loops.layers.uv.new("UVMap")
     v = [[p.bm.verts.new(at(i / wide, j / deep)) for i in range(wide + 1)] for j in range(deep + 1)]
     for j in range(deep):
-        for i in range(wide): old = set(); f = p.bm.faces.new((v[j][i], v[j + 1][i], v[j + 1][i + 1], v[j][i + 1])); p._own({f}, *tone(i, j))
+        for i in range(wide):
+            f = p.bm.faces.new((v[j][i], v[j + 1][i], v[j + 1][i + 1], v[j][i + 1]))
+            p._own({f}, *tone(i, j))
+            for l, (a, b) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))): q = free(a / wide, b / deep); l[uv].uv = (q[0], 1 - q[1])
 
 def cloth():
     r = Part("stall", "roof", "cloth", .0011); rows = 14; hang = 4; n = 48  # Twelve stripes of four fields.
@@ -56,13 +61,14 @@ def cloth():
         if j > rows:  # The edge hangs down in front, in bows.
             d = (j - rows) / hang; bow = abs(math.sin(u * 12 * math.pi)) ** .5; y -= d * (.10 + .085 * bow); z += .012 * math.sin(d * 3) + .014 * d * math.sin(u * 37) 
         return Vector((x, y, z))
-    sheet(r, at, n, rows + hang, lambda i, j: (WHITE if (i // 4) % 2 == 0 else CREAM, CLOTH + (OWN if (i // 4) % 2 == 0 else 0)))
+    sheet(r, at, n, rows + hang, lambda i, j: (WHITE if (i // 4) % 2 == 0 else CREAM, CLOTH + (OWN if (i // 4) % 2 == 0 else 0)),
+        lambda u, v: (.13 * max(0, v * (rows + hang) - rows) / hang, .055 * abs(math.sin((u * 3.36 - 1.17) / 1.02 * math.pi)) * math.sin(math.pi * min(1, v * (rows + hang) / rows))))
     r.done()
     f = Part("stall", "skirt", "cloth", .0013)
     def front(u, v):
         x = -1.50 + 3.0 * u; loose = .15 + .85 * v; fold = .022 * math.sin(u * 62 + 1.4 * math.sin(u * 9)) + .010 * math.sin(u * 131)
         return Vector((x + .006 * math.sin(v * 5 + u * 40), .905 - .82 * v - .012 * abs(math.sin(u * 10 * math.pi)) * (1 - v), .632 + fold * loose))
-    sheet(f, front, 96, 9, lambda i, j: (WHITE, CLOTH + OWN))
+    sheet(f, front, 96, 9, lambda i, j: (WHITE, CLOTH + OWN), lambda u, v: (.12 * v ** 1.4, 0))
     f.done()
 
 def tray(n):

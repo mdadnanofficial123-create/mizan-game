@@ -1,0 +1,455 @@
+{
+ "also": {
+  "shop": [
+   "cereal",
+   "pasta",
+   "coffee",
+   "butter",
+   "yogurt",
+   "jam",
+   "pickles",
+   "bean_tin",
+   "tomato_tin",
+   "tuna",
+   "salt",
+   "vinegar",
+   "crisps",
+   "chocolate",
+   "sweets",
+   "soda",
+   "cola",
+   "detergent",
+   "sponge",
+   "tissues",
+   "toothpaste",
+   "toothbrush",
+   "candles",
+   "potato",
+   "banana",
+   "carrot"
+  ],
+  "bakery": [
+   "baguette",
+   "cookies",
+   "sesame_rings"
+  ],
+  "household": [
+   "bucket",
+   "kettle",
+   "teapot",
+   "mug",
+   "bowl",
+   "glasses",
+   "knives",
+   "cutting_board",
+   "brush",
+   "lantern",
+   "hammer",
+   "screwdriver",
+   "spanner",
+   "padlock",
+   "mortar",
+   "vase",
+   "cushion",
+   "towels",
+   "alarm_clock",
+   "detergent",
+   "sponge",
+   "candles"
+  ],
+  "station": [
+   "crisps",
+   "chocolate",
+   "sweets",
+   "soda",
+   "cola",
+   "tissues",
+   "coffee_cup",
+   "cookies"
+  ],
+  "gifts": [
+   "globe",
+   "pens",
+   "notebook",
+   "vase",
+   "candles",
+   "alarm_clock",
+   "cap",
+   "handbag"
+  ],
+  "herbs": [
+   "mortar",
+   "garlic",
+   "chillies",
+   "jam",
+   "candles"
+  ],
+  "binder": [
+   "notebook",
+   "pens",
+   "globe"
+  ],
+  "gold": [
+   "watch",
+   "ring"
+  ],
+  "carpets": [
+   "prayer_mat",
+   "cushion"
+  ],
+  "sweets": [
+   "sweets",
+   "chocolate",
+   "cookies"
+  ],
+  "antiques": [
+   "lantern",
+   "teapot",
+   "globe",
+   "vase",
+   "camera",
+   "mortar"
+  ],
+  "cloth_hall": [
+   "shirt",
+   "towels",
+   "cushion",
+   "handbag"
+  ],
+  "coffee": [
+   "coffee_cup",
+   "teapot",
+   "cookies"
+  ],
+  "cafe": [
+   "coffee_cup",
+   "cookies"
+  ],
+  "mall": [
+   "camera",
+   "phone",
+   "watch",
+   "handbag",
+   "alarm_clock",
+   "shirt",
+   "trainers",
+   "cushion",
+   "towels",
+   "headphones",
+   "kettle",
+   "lantern",
+   "vase"
+  ],
+  "warehouse": [
+   "bean_sack",
+   "bucket",
+   "detergent",
+   "pasta",
+   "tomato_tin"
+  ],
+  "farm": [
+   "cabbage",
+   "carrot",
+   "potato",
+   "pumpkin",
+   "cucumber",
+   "corn"
+  ],
+  "lamps": [
+   "lantern",
+   "candles"
+  ],
+  "copper": [
+   "kettle",
+   "teapot",
+   "lantern",
+   "mortar"
+  ],
+  "nuts": [
+   "bean_sack",
+   "pickles",
+   "figs"
+  ],
+  "toys": [
+   "teddy",
+   "globe",
+   "pens"
+  ],
+  "soap": [
+   "candles",
+   "towels",
+   "sponge"
+  ],
+  "tailor": [
+   "shirt",
+   "cap",
+   "towels"
+  ],
+  "phones": [
+   "phone",
+   "camera",
+   "alarm_clock"
+  ],
+  "clothes": [
+   "shirt",
+   "cap",
+   "handbag"
+  ],
+  "shoes": [
+   "trainers"
+  ],
+  "east_books": [
+   "notebook",
+   "pens",
+   "globe"
+  ],
+  "east_sweets": [
+   "sweets",
+   "chocolate",
+   "cookies"
+  ],
+  "glasses": [
+   "watch",
+   "cap"
+  ],
+  "perfume": [
+   "candles",
+   "handbag"
+  ],
+  "silk": [
+   "cushion",
+   "prayer_mat"
+  ],
+  "baskets": [
+   "prayer_mat",
+   "cushion"
+  ],
+  "blades": [
+   "knives",
+   "cutting_board",
+   "hammer",
+   "screwdriver",
+   "spanner",
+   "padlock"
+  ],
+  "slippers": [
+   "cap",
+   "handbag"
+  ],
+  "tiles": [
+   "bowl",
+   "mug",
+   "vase",
+   "teapot",
+   "glasses"
+  ],
+  "timber": [
+   "hammer",
+   "screwdriver",
+   "spanner",
+   "bucket",
+   "padlock"
+  ],
+  "outdoor": [
+   "trainers",
+   "lantern",
+   "water_bottle"
+  ]
+ },
+ "outside": {
+  "shop": [
+   "watermelon",
+   "cola",
+   "bean_sack",
+   "bucket"
+  ],
+  "bakery": [
+   "baguette",
+   "flour"
+  ],
+  "household": [
+   "broom",
+   "bucket",
+   "mortar"
+  ],
+  "butcher": [
+   "bucket"
+  ],
+  "station": [
+   "jerrycan",
+   "water_bottle",
+   "soda",
+   "bucket"
+  ],
+  "outdoor": [
+   "tent",
+   "lantern"
+  ],
+  "gifts": [
+   "vase",
+   "globe"
+  ],
+  "herbs": [
+   "spice_sack",
+   "bean_sack",
+   "chillies"
+  ],
+  "binder": [
+   "book",
+   "notebook"
+  ],
+  "carpets": [
+   "carpet",
+   "prayer_mat"
+  ],
+  "sweets": [
+   "date_box",
+   "sweets"
+  ],
+  "antiques": [
+   "vase",
+   "lantern",
+   "radio"
+  ],
+  "coffee": [
+   "coffee_cup",
+   "teapot"
+  ],
+  "cafe": [
+   "coffee_cup",
+   "sapling"
+  ],
+  "barakah_cafe": [
+   "sapling",
+   "lemon"
+  ],
+  "kitchen": [
+   "pots",
+   "oil"
+  ],
+  "mall": [
+   "handbag",
+   "vase"
+  ],
+  "warehouse": [
+   "date_box",
+   "bean_sack",
+   "honey_crate"
+  ],
+  "farm": [
+   "pumpkin",
+   "melon",
+   "cabbage"
+  ],
+  "lamps": [
+   "lantern",
+   "candles"
+  ],
+  "copper": [
+   "kettle",
+   "pots"
+  ],
+  "nuts": [
+   "bean_sack",
+   "spice_sack"
+  ],
+  "toys": [
+   "toy_car",
+   "kite"
+  ],
+  "soap": [
+   "candles",
+   "flowers"
+  ],
+  "tailor": [
+   "cloth",
+   "cushion"
+  ],
+  "phones": [
+   "radio",
+   "alarm_clock"
+  ],
+  "clothes": [
+   "trainers",
+   "handbag"
+  ],
+  "shoes": [
+   "trainers",
+   "shoes"
+  ],
+  "east_books": [
+   "globe",
+   "book"
+  ],
+  "east_sweets": [
+   "date_box",
+   "cookies"
+  ],
+  "perfume": [
+   "flowers",
+   "vase"
+  ],
+  "flowers": [
+   "sapling",
+   "vase",
+   "bucket"
+  ],
+  "silk": [
+   "cloth",
+   "cushion"
+  ],
+  "baskets": [
+   "basket",
+   "broom"
+  ],
+  "blades": [
+   "mortar",
+   "bucket"
+  ],
+  "slippers": [
+   "slippers",
+   "leather"
+  ],
+  "tiles": [
+   "vase",
+   "bowl",
+   "plates"
+  ],
+  "cold_store": [
+   "bucket",
+   "fish"
+  ],
+  "timber": [
+   "paint",
+   "bucket",
+   "toolbox"
+  ]
+ },
+ "tables": [
+  "mug",
+  "plates",
+  "glasses",
+  "mint_tea",
+  "coffee_cup",
+  "bowl",
+  "cookies"
+ ],
+ "benches": [
+  "soda",
+  "cola",
+  "crisps",
+  "water_bottle",
+  "book",
+  "coffee_cup",
+  "banana",
+  "notebook"
+ ],
+ "bins": [
+  "soda",
+  "cola",
+  "coffee_cup",
+  "crisps",
+  "date_box",
+  "milk"
+ ]
+}

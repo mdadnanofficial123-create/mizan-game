@@ -6,6 +6,7 @@ uniform sampler2DArray skins : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float metres[16];
 uniform float rough = 0.6;
 uniform float fine = 2.6; // Small things have a smaller grain.
+global uniform vec3 wind;
 varying vec3 at;
 varying vec3 way;
 varying flat float code;
@@ -15,6 +16,16 @@ void vertex() {
 	at = VERTEX;
 	way = NORMAL;
 	code = floor(COLOR.a * 255.0 + 0.5);
+	if (INSTANCE_CUSTOM.a > 0.5 && abs(mod(code, 12.0) - 1.0) < 0.5) COLOR.rgb *= INSTANCE_CUSTOM.rgb; // One of many on a shelf, each with its own colour.
+	if (UV.x + UV.y > 0.0005) { // Free cloth: so many metres to the side and up, in a strong wind.
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float t = TIME * (0.8 + wind.y * 1.6);
+		float gust = 0.7 + 0.3 * sin(t * 0.55 + world.x * 0.06 + world.z * 0.05);
+		float wave = 0.45 + 0.40 * sin(t * 2.1 + world.x * 2.2 + world.z * 1.7 - world.y * 1.5) + 0.15 * sin(t * 5.3 + world.x * 7.0 - world.y * 5.0 + world.z * 6.0);
+		vec2 dir = normalize(wind.xz + vec2(0.001));
+		float push = min(wind.y, 1.5) * gust * wave;
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(dir.x * UV.x * push, UV.x * push * push * 0.4 + UV.y * min(wind.y, 1.5) * sin(t * 2.6 + world.x * 1.3 + world.z * 2.4), dir.y * UV.x * push);
+	}
 	tint = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), COLOR.rgb));
 }
 

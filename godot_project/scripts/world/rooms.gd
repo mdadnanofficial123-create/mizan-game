@@ -8,6 +8,7 @@ const Interiors := preload("res://scripts/world/interiors.gd")
 const H := 3.4
 
 static var shops: Dictionary = GameState.load_json("res://data/shops.json")
+static var shelves: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shelves.json"))  # What stands beside the things for sale.
 static var selling := []  # What the shop being built has for sale.
 
 ## `info`: {id, name, kind, color, sign, floors, high (whole height, instead of floors), plain (no sign or canopy), keeper (type), who, hours, sells}
@@ -135,7 +136,11 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		var kind: String = ["hills", "pattern", "sea", "flowers"][(luck + (1 if x > 0.0 else 0)) % 4]
 		Joinery.stamp(n, "picture %s" % kind, Vector3(x, 1.95, -hd + 0.135), 0.0, func(q: Node3D) -> void: Joinery.picture(q, Vector2(0.95, 0.65), kind))
 	var back := -hd + 2.0  # Where the counter stands, near the back wall.
-	selling = info.get("sells", shops.get(info["id"], {}).get("sells", []))
+	selling = info.get("sells", shops.get(info["id"], {}).get("sells", [])).duplicate()
+	Kit.shop = info["id"]
+	for id: String in shelves["also"].get(info["id"], []):
+		if not id in selling:
+			selling.append(id)
 	if info["kind"] in Interiors.KINDS:
 		Interiors.furnish(w, n, info, hw, hd, back, tone)
 	else:
@@ -143,6 +148,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	Interiors.fill(w, n, info["kind"], hw, hd, back, tone, selling, luck)
 	if selling.size() > 0:
 		Interiors.goods(n, selling, hw, hd, back, info["kind"])
+	Kit.shop = ""
 	var spot: Vector3 = at.call(0, back + 1.3)
 	venue(w, info["id"], info["name"], spot, at.call(0, hd + 1.8), info)
 	if info.has("keeper"):
@@ -162,6 +168,9 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 	var wood: Color = [Color("8a6748"), Color("a57a52"), Color("6f4d34"), Color("e4ddcc")][look]
 	var cloth: Color = [Color("b5552e"), Color("3f6f7a"), Color("7c2f3d"), Color("6f7a3c")][look]
 	Joinery.stamp(n, "round table %s" % wood, p + Vector3(0, 0.03, 0), 0.0, func(q: Node3D) -> void: Joinery.round_table(q, 0.46, 0.74, wood))
+	for i in 2:
+		var id: String = shelves["tables"][(look * 3 + i * 2 + int(absf(p.x) * 2.0)) % shelves["tables"].size()]
+		Interiors.single(n, id, Transform3D(Basis(Vector3.UP, i * 1.3 + look), p + Vector3(-0.2 if i == 0 else 0.02, 0.77, -0.16 + i * 0.05 if i == 0 else -0.24)))
 	for i in chairs:
 		var s := 1.0 if i % 2 == 0 else -1.0
 		var q := p + (Vector3(s * 0.75, 0, 0) if i < 2 else Vector3(0, 0, s * 0.75))

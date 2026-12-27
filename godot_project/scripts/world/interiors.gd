@@ -542,6 +542,10 @@ static func _flowers(n: Node3D, hw: float, hd: float, back: float, tone: Color) 
 static func shelf_mesh(id: String) -> Array:
 	if baked.has(id):
 		return baked[id]
+	if Things.has(id) and Things.table()[id].has("kinds"):
+		var bare := Things.light(Things.whole(id, Things.RAW).mesh)
+		baked[id] = [bare, bare.get_aabb()]
+		return baked[id]
 	Goods.fine = false
 	var thing := Goods.make(id)
 	Goods.fine = true
@@ -584,20 +588,61 @@ static func row(parent: Node3D, id: String, p: Vector3, long: float, high := 0.4
 	var each := maxf(box.size.x * k + 0.05, 0.1)
 	var many := clampi(int(long / each), 1, 7)
 	var lines := 2 if box.size.z * k < deep * 0.45 else 1
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = b[0]
-	mm.instance_count = many * lines
 	var mid := box.get_center()
+	var places := []
 	for i in many * lines:
 		var at := Vector3((i % many - (many - 1) / 2.0) * long / many, 0, 0.0 if lines == 1 else (0.09 if i < many else -0.09))
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * k), at - Vector3(mid.x, box.position.y, mid.z) * k))
+		places.append(Transform3D(Basis().scaled(Vector3.ONE * k), at - Vector3(mid.x, box.position.y, mid.z) * k))
+	set_out(parent, id, places, many).position = p
+
+## Many of one thing, drawn as one. Each can be taken, knocked down or broken by itself: see systems/stock.gd. The kinds that it comes in
+## stand side by side, `many` to a line.
+static func set_out(parent: Node3D, id: String, places: Array, many := 1, far := 24.0) -> MultiMeshInstance3D:
+	var kinds: Array = Things.kinds(id) if Things.has(id) else []
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = kinds.size() > 0
+	mm.mesh = shelf_mesh(id)[0]
+	mm.instance_count = places.size()
+	var tones := []
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+		if kinds.size() > 0:
+			var first := (id.length() + places.size()) % kinds.size() if many == 1 else 0
+			tones.append(kinds[(first + (i % many) * mini(kinds.size(), many) / many) % kinds.size()])
+			mm.set_instance_custom_data(i, tones[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.position = p
-	Kit.fade_far(node, 24.0, 5.0)
+	var one: AABB = shelf_mesh(id)[1]
+	var all: AABB = (places[0] as Transform3D) * one
+	for at: Transform3D in places:
+		all = all.merge(at * one)
+	node.set_meta("stock", {"id": id, "places": places, "tones": tones, "shop": Kit.shop, "box": all})
+	node.add_to_group("stock")
+	Kit.fade_far(node, far, 5.0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
+	return node
+
+## One single thing.
+static func single(parent: Node3D, id: String, at: Transform3D, far := 24.0) -> MultiMeshInstance3D:
+	var n := set_out(parent, id, [Transform3D(at.basis, Vector3.ZERO)], 1, far)
+	n.position = at.origin
+	return n
+
+## A tray or basket full of one thing, in layers.
+static func heap(parent: Node3D, id: String, area: Vector2, far := 24.0) -> MultiMeshInstance3D:
+	var box: AABB = shelf_mesh(id)[1]
+	var many := Vector2i(maxi(1, int(area.x / (box.size.x + 0.006))), maxi(1, int(area.y / (box.size.z + 0.006))))
+	var places := []
+	for y in maxi(1, ceili(0.15 / box.size.y)):
+		var less := Vector2i(y % 2 if many.x > 2 else 0, y % 2 if many.y > 2 else 0)
+		for x in many.x - less.x:
+			for z in many.y - less.y:
+				var off := Vector2(x - (many.x - 1 - less.x) * 0.5, z - (many.y - 1 - less.y) * 0.5) * area / Vector2(many)
+				var turn := Basis(Vector3.UP, (hash(x * 31 + z * 7 + y) % 100) * 0.0012 - 0.06)
+				places.append(Transform3D(turn, Vector3(off.x, y * box.size.y * 0.86, off.y) - turn * Vector3(box.get_center().x, box.position.y, box.get_center().z)))
+	return set_out(parent, id, places, 1, far)
 
 ## Goods set out in rooms that are not lined with shelves.
 static func goods(n: Node3D, ids: Array, hw: float, hd: float, back: float, kind: String) -> void:

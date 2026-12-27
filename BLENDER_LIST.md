@@ -16,6 +16,8 @@ material and weight per part and a collision shape as tight as what is seen. The
 small mismatches that `tests/collisions.gd` still names (ropes, wire fences, trim of aircraft). The same for the player, all
 people (body part by body part, in every pose) and all vehicles (panel by panel): checked against what is seen, for the player and for everybody else.
 
+After every change in Blender the collision is checked again, because places can shift (user, 27 December 2026): `AGAIN=1 -s tests/solids.gd`, then `tests/fit.gd`.
+
 Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella, the other finds in `director.gd` `_prop`, and the breaking by material.
 
 | Batch | Things | Where they are made now |
@@ -35,3 +37,6 @@ The user wants at the end one list of everything that was made in Blender and ev
 
 - Made in Blender, batch 1: walking stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, traffic cone, crate, football, tyre, barrel, wallet.
 - Corrected with them: tyre 9.9 kg and crates by the weight of their boards; heavy things thrown with both hands; parked vehicles no longer hop when taken; the door of a parked bus can be reached.
+- Made in Blender, market (`tools/blender/market.py`): market stall (wooden frame and boards, cloth roof and skirt that sway), trays of 2, 3 and 4, loose fruit.
+- Made in Blender, 153 goods (`tools/blender/goods.py`), most in several colours or kinds: alarm clock, apple, aubergine, baguette, bait, banana, basket, bean sack, bean tin, book, bowl, bread, broom, brush, bucket, bulb, butter, cabbage, camera, candles, cap, carpet, carrot, cat food, cereal, cheese, chicken, chicken rice, chillies, chocolate, cloth, coffee, coffee cup, cola, cookies, corn, crisps, cucumber, cushion, cutting board, date box, date cake, dates, detergent, eggs, figs, first aid, fish, fish rice, flour, flowers, fresh bread, garlic, glasses, globe, grapes, hammer, handbag, headphones, honey, honey crate, ice cream, jam, jerrycan, juice, kebab, kettle, kite, knives, lamb, lamb stew, lantern, leather, lemon, lentil soup, lentils, mango, melon, milk, mint tea, mortar, mug, notebook, oil, omelette, onion, orange, padlock, paint, pasta, pastry, pear, pens, pepper, perfume, phone, pickles, pineapple, plates, pomegranate, potato, pots, prayer mat, pumpkin, radio, rice, ring, rope, salad, salt, sandwich, sapling, scarf, screwdriver, screws, seeds, sesame rings, shakshuka, shirt, shoes, slippers, soap, soda, spanner, spice sack, spices, sponge, stolen watch, sugar, sunglasses, sweets, tape, tea, teapot, teddy, tent, tissues, tomato, tomato tin, toolbox, toothbrush, toothpaste, towels, toy car, trainers, tuna, tyre kit, vase, vinegar, watch, water bottle, watermelon, yogurt.
+- Corrected with them: the stall breaks by material; goods in shops and on stalls are the real things and no longer painted shapes; the hanging edge of shop blinds is free cloth; every good stands on its foot and is balanced over it (`tests/fit.gd`).

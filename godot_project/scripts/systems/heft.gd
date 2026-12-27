@@ -70,6 +70,8 @@ func _knock(b: RigidBody3D) -> void:
 	if change < 1.0:
 		return
 	b.set_meta("rang", time)
+	var way: Vector3 = -(b.was - b.linear_velocity).normalized()
+	game.city.stock.knocked.call_deferred(b, change, b.global_position - way * b.tall * 0.5, way)
 	var m := Ground.material(b.of)
 	game.sound.play(m["sound"], b.global_position, clampf(-16.0 + 7.0 * log(change * sqrt(b.mass)), -16.0, 3.0), float(m["pitch"]) * clampf(1.35 - 0.1 * sqrt(b.mass), 0.75, 1.3))
 

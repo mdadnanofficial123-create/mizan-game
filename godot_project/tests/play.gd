@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -218,6 +218,7 @@ func _initialize() -> void:
 		"street": await street()
 		"brawl": await brawl()
 		"lift": await lifts()
+		"stock": await stocks()
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -1082,6 +1083,129 @@ func brawl() -> void:
 	check(got > 90 and got < 195 and th.chance("toolbox", "household") < th.chance("bread", "shop"), "dear things are harder to slip away (%d of 200)" % got)
 
 ## Picking up, carrying, setting down and throwing loose things.
+## Goods: they stand in shops, on stalls and by the road, fall, roll, are dented, break, are eaten, thrown and put into the bag.
+func stocks() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var st: Node = g.city.stock
+	var l: Node = g.city.lift
+	g.city.director.gap = 1e9
+	var all := get_nodes_in_group("stock")
+	var many := 0
+	var ids := {}
+	var free := 0
+	for n: Node in all:
+		many += n.get_meta("stock")["places"].size()
+		ids[n.get_meta("stock")["id"]] = true
+		free += 1 if n.get_meta("stock")["shop"] == "" else 0
+	check(many > 3000 and ids.size() > 120, "%d goods of %d sorts are set out" % [many, ids.size()])
+	check(free > 25, "%d things stand on tables, benches and by the road" % free)
+	var lay := func(id: String, off: Vector3) -> MultiMeshInstance3D:
+		g.world.Kit.shop = ""
+		var n: MultiMeshInstance3D = load("res://scripts/world/interiors.gd").single(g.world, id, Transform3D(Basis(), LAWN + off))
+		st.look = -1.0
+		return n
+	p.global_position = LAWN + Vector3(0, 0.1, 6)
+	await wait(0.6)
+	# Weight and rolling.
+	var a: MultiMeshInstance3D = lay.call("apple", Vector3(0, 1.0, 0))
+	await wait(0.1)
+	var three: Array = st.wake(a, 0)
+	check(three.size() == 3, "three apples are three things (%d)" % three.size())
+	for b: RigidBody3D in three:
+		b.linear_velocity = Vector3(1.6, 0, 0)
+	await wait(2.0)
+	check(three.all(func(b: RigidBody3D) -> bool: return b.global_position.y < 0.3 and b.global_position.y > -0.05 and b.global_position.x - LAWN.x > 0.6), "they fall and roll on (%s)" % [three.map(func(b: RigidBody3D) -> float: return snappedf(b.global_position.x - LAWN.x, 0.1))])
+	# Dents and breaks.
+	var tin: RigidBody3D = st.wake(lay.call("bean_tin", Vector3(2, 0.1, 0)), 0)[0]
+	var was := _corners(tin)
+	st.knocked(tin, 6.5, tin.global_position + Vector3(0, 0, 0.05), Vector3(0, 0, -1))
+	await wait(0.6)
+	check(is_instance_valid(tin) and _moved(was, _corners(tin)) > 0.002, "a tin is dented, not broken (%.1f mm)" % (_moved(was, _corners(tin)) * 1000.0))
+	var before: int = g.city.breakage.pieces.size()
+	var vase: RigidBody3D = st.wake(lay.call("vase", Vector3(-2, 2.2, 0)), 0)[0]
+	vase.linear_velocity = Vector3(0, -3, 0)
+	await wait(1.5)
+	check(not is_instance_valid(vase) and g.city.breakage.pieces.size() > before + 3, "a vase breaks on the ground (%d pieces)" % (g.city.breakage.pieces.size() - before))
+	var jar: RigidBody3D = st.wake(lay.call("sweets", Vector3(-3, 0.05, 1)), 0)[0]
+	await wait(1.0)
+	check(is_instance_valid(jar), "a jar that is only set down stays whole")
+	# Eaten.
+	await calm_down()
+	var food := g.city.needs.c.get("food", 50.0) as float
+	g.city.needs.c["food"] = 40.0
+	lay.call("banana", Vector3(0, 0.0, 3.0))
+	p.global_position = LAWN + Vector3(0, 0.1, 3.7)
+	p.model.rotation.y = PI
+	await wait(0.8)
+	check(p.focus_prompt.begins_with("Take the banana"), "it offers itself (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(2.2)
+	check(l.held != null and l.held.get_meta("good", "") == "banana", "it is in the hand")
+	check(p.focus_prompt.begins_with("Eat it") and "throws" in p.focus_prompt and "bag" in p.focus_prompt, "eat, throw or bag (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(7.0)
+	check(l.held == null and float(g.city.needs.c["food"]) > 44.0 and not g.busy, "eaten (%.0f)" % g.city.needs.c["food"])
+	g.city.needs.c["food"] = food
+	# Into the bag, by its size.
+	for q: Array in [["soap", true], ["broom", false]]:
+		lay.call(q[0], Vector3(6, 0.0, 3.0))
+		p.global_position = LAWN + Vector3(6, 0.1, 3.7)
+		p.model.rotation.y = PI
+		await wait(0.8)
+		var had: int = g.city.bag.count(q[0])
+		await tap(KEY_E)
+		await wait(2.2)
+		check(l.held != null, "%s picked up" % q[0])
+		check(p.focus_prompt.begins_with("Throw it") and ("bag" in p.focus_prompt) == q[1], "%s: %s" % [q[0], p.focus_prompt])
+		await _press("bag")
+		await wait(1.2)
+		check((g.city.bag.count(q[0]) == had + 1) == q[1], "%s %s into the bag" % [q[0], "goes" if q[1] else "does not go"])
+	# Thrown.
+	var b: RigidBody3D = l.held
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.1)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(1.6)
+	check(l.held == null and (not is_instance_valid(b) or Vector2(b.global_position.x - p.global_position.x, b.global_position.z - p.global_position.z).length() > 1.5), "and is thrown")
+	# A blow sweeps a shelf.
+	var row := []
+	for i in 5:
+		row.append(lay.call("mug", Vector3(-6.4 + i * 0.2, 1.1, 2.75)))
+	p.global_position = LAWN + Vector3(-6, 0.1, 3.7)
+	p.model.rotation.y = PI
+	await wait(0.6)
+	st.swung("jab", 0.0)
+	check(row.filter(func(n: Node) -> bool: return n.has_meta("gone") and n.get_meta("gone").size() > 0).size() >= 2, "a fist sweeps mugs off")
+	await wait(2.0)
+	# In the morning.
+	st.morning()
+	await wait(0.2)
+	check(row.all(func(n: Node) -> bool: return n.get_meta("gone", []).is_empty()) and st.out.is_empty(), "in the morning everything stands in its place")
+
+func _press(action: String) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = down
+		Input.parse_input_event(e)
+		await wait(0.1)
+
+func _corners(b: Node) -> PackedVector3Array:
+	for c: Node in b.get_children():
+		if c is MeshInstance3D:
+			var out := PackedVector3Array()
+			for i in c.mesh.get_surface_count():
+				out.append_array(c.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+			return out
+	return PackedVector3Array()
+
+func _moved(a: PackedVector3Array, b: PackedVector3Array) -> float:
+	var most := 0.0
+	for i in mini(a.size(), b.size()):
+		most = maxf(most, a[i].distance_to(b[i]))
+	return most
+
 func lifts() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player

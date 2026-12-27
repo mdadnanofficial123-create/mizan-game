@@ -27,5 +27,9 @@ func _initialize() -> void:
 	var out := FileAccess.open(Fitted.FILE, FileAccess.WRITE)
 	out.store_string(JSON.stringify(all, "", true).replace("]],", "]],\n"))
 	out.close()
+	if OS.get_environment("AGAIN") == "1":
+		var mark := FileAccess.open(Fitted.MADE_FROM, FileAccess.WRITE)
+		mark.store_string(Fitted.models() + "\n")
+		mark.close()
 	print("SOLIDS %d new, %d in all, %.1f boxes each, city ready after %d ms" % [Fitted.fresh.size(), all.size(), many / maxf(1.0, all.size()), Time.get_ticks_msec() - t])
 	quit()

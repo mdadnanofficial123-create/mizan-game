@@ -631,5 +631,563 @@
   "price": 7,
   "weight": 0.5,
   "kind": "goods"
+ },
+ "aubergine": {
+  "name": "Aubergine",
+  "weight": 0.86,
+  "price": 1,
+  "kind": "food",
+  "days": 8,
+  "raw": true
+ },
+ "baguette": {
+  "name": "Baguette",
+  "weight": 0.74,
+  "price": 2,
+  "kind": "food",
+  "food": 18,
+  "days": 2
+ },
+ "banana": {
+  "name": "Bananas",
+  "weight": 0.64,
+  "price": 1,
+  "kind": "food",
+  "food": 10,
+  "water": 2,
+  "days": 5
+ },
+ "butter": {
+  "name": "Butter",
+  "weight": 0.25,
+  "price": 3,
+  "kind": "food",
+  "food": 8,
+  "days": 20
+ },
+ "cabbage": {
+  "name": "Cabbage",
+  "weight": 1.62,
+  "price": 1,
+  "kind": "food",
+  "days": 12,
+  "raw": true
+ },
+ "carrot": {
+  "name": "Carrots",
+  "weight": 0.19,
+  "price": 1,
+  "kind": "food",
+  "food": 6,
+  "water": 3,
+  "days": 14
+ },
+ "chocolate": {
+  "name": "Chocolate",
+  "weight": 0.1,
+  "price": 2,
+  "kind": "food",
+  "food": 12,
+  "days": 60
+ },
+ "coffee_cup": {
+  "name": "Coffee to go",
+  "weight": 0.26,
+  "price": 3,
+  "kind": "food",
+  "water": 10,
+  "days": 1,
+  "energy": 14
+ },
+ "cola": {
+  "name": "Cola",
+  "weight": 0.51,
+  "price": 2,
+  "kind": "food",
+  "food": 2,
+  "water": 18
+ },
+ "cookies": {
+  "name": "Cookies",
+  "weight": 0.05,
+  "price": 2,
+  "kind": "food",
+  "food": 12,
+  "days": 10
+ },
+ "corn": {
+  "name": "Corn",
+  "weight": 0.55,
+  "price": 1,
+  "kind": "food",
+  "days": 6,
+  "raw": true
+ },
+ "crisps": {
+  "name": "Crisps",
+  "weight": 0.19,
+  "price": 2,
+  "kind": "food",
+  "food": 8,
+  "days": 40
+ },
+ "cucumber": {
+  "name": "Cucumber",
+  "weight": 0.49,
+  "price": 1,
+  "kind": "food",
+  "food": 3,
+  "water": 7,
+  "days": 7
+ },
+ "figs": {
+  "name": "Figs",
+  "weight": 0.14,
+  "price": 3,
+  "kind": "food",
+  "food": 10,
+  "water": 3,
+  "days": 5
+ },
+ "garlic": {
+  "name": "Garlic",
+  "weight": 0.18,
+  "price": 1,
+  "kind": "food",
+  "days": 30,
+  "raw": true
+ },
+ "grapes": {
+  "name": "Grapes",
+  "weight": 0.2,
+  "price": 3,
+  "kind": "food",
+  "food": 8,
+  "water": 6,
+  "days": 6
+ },
+ "jam": {
+  "name": "Jam",
+  "weight": 0.41,
+  "price": 4,
+  "kind": "food",
+  "food": 6,
+  "days": 60
+ },
+ "lemon": {
+  "name": "Lemon",
+  "weight": 0.25,
+  "price": 1,
+  "kind": "food",
+  "food": 1,
+  "water": 3,
+  "days": 20
+ },
+ "mango": {
+  "name": "Mango",
+  "weight": 0.52,
+  "price": 2,
+  "kind": "food",
+  "food": 11,
+  "water": 6,
+  "days": 6
+ },
+ "melon": {
+  "name": "Melon",
+  "weight": 1.66,
+  "price": 3,
+  "kind": "food",
+  "food": 9,
+  "water": 12,
+  "days": 8
+ },
+ "pear": {
+  "name": "Pear",
+  "weight": 0.6,
+  "price": 1,
+  "kind": "food",
+  "food": 8,
+  "water": 5,
+  "days": 8
+ },
+ "pepper": {
+  "name": "Pepper",
+  "weight": 0.57,
+  "price": 1,
+  "kind": "food",
+  "food": 4,
+  "water": 4,
+  "days": 8
+ },
+ "pickles": {
+  "name": "Pickles",
+  "weight": 0.93,
+  "price": 3,
+  "kind": "food",
+  "food": 4,
+  "water": 1,
+  "days": 60
+ },
+ "pineapple": {
+  "name": "Pineapple",
+  "weight": 0.98,
+  "price": 4,
+  "kind": "food",
+  "food": 10,
+  "water": 9,
+  "days": 8
+ },
+ "pomegranate": {
+  "name": "Pomegranate",
+  "weight": 0.78,
+  "price": 2,
+  "kind": "food",
+  "food": 8,
+  "water": 7,
+  "days": 14
+ },
+ "potato": {
+  "name": "Potato",
+  "weight": 0.38,
+  "price": 1,
+  "kind": "food",
+  "days": 30,
+  "raw": true
+ },
+ "pumpkin": {
+  "name": "Pumpkin",
+  "weight": 3.48,
+  "price": 3,
+  "kind": "food",
+  "days": 40,
+  "raw": true
+ },
+ "sesame_rings": {
+  "name": "Sesame rings",
+  "weight": 0.16,
+  "price": 2,
+  "kind": "food",
+  "food": 15,
+  "days": 2
+ },
+ "soda": {
+  "name": "Fizzy drink",
+  "weight": 0.36,
+  "price": 2,
+  "kind": "food",
+  "food": 2,
+  "water": 16
+ },
+ "sweets": {
+  "name": "Sweets",
+  "weight": 0.27,
+  "price": 3,
+  "kind": "food",
+  "food": 6,
+  "days": 60
+ },
+ "yogurt": {
+  "name": "Yogurt",
+  "weight": 0.17,
+  "price": 1,
+  "kind": "food",
+  "food": 8,
+  "water": 4,
+  "days": 10
+ },
+ "watermelon": {
+  "name": "Watermelon",
+  "weight": 6.82,
+  "price": 4,
+  "kind": "food",
+  "food": 10,
+  "water": 22,
+  "days": 8
+ },
+ "chillies": {
+  "name": "Chillies",
+  "weight": 0.04,
+  "price": 1,
+  "kind": "food",
+  "days": 14,
+  "raw": true
+ },
+ "cereal": {
+  "name": "Cereal",
+  "weight": 0.46,
+  "price": 4,
+  "kind": "food",
+  "raw": true
+ },
+ "pasta": {
+  "name": "Pasta",
+  "weight": 0.53,
+  "price": 2,
+  "kind": "food",
+  "raw": true
+ },
+ "bean_tin": {
+  "name": "Tin of beans",
+  "weight": 0.48,
+  "price": 2,
+  "kind": "food",
+  "raw": true
+ },
+ "tomato_tin": {
+  "name": "Tin of tomatoes",
+  "weight": 0.48,
+  "price": 2,
+  "kind": "food",
+  "raw": true
+ },
+ "tuna": {
+  "name": "Tuna",
+  "weight": 0.21,
+  "price": 3,
+  "kind": "food",
+  "raw": true
+ },
+ "salt": {
+  "name": "Salt",
+  "weight": 0.51,
+  "price": 1,
+  "kind": "food",
+  "raw": true
+ },
+ "vinegar": {
+  "name": "Vinegar",
+  "weight": 0.5,
+  "price": 2,
+  "kind": "food",
+  "raw": true
+ },
+ "bean_sack": {
+  "name": "Sack of beans",
+  "weight": 6.22,
+  "price": 14,
+  "kind": "food",
+  "raw": true
+ },
+ "alarm_clock": {
+  "name": "Alarm clock",
+  "weight": 0.34,
+  "price": 9,
+  "kind": "gift"
+ },
+ "bowl": {
+  "name": "Bowl",
+  "weight": 0.3,
+  "price": 4,
+  "kind": "goods"
+ },
+ "broom": {
+  "name": "Broom",
+  "weight": 0.87,
+  "price": 5,
+  "kind": "tool"
+ },
+ "brush": {
+  "name": "Brush",
+  "weight": 0.17,
+  "price": 2,
+  "kind": "tool"
+ },
+ "bucket": {
+  "name": "Bucket",
+  "weight": 0.93,
+  "price": 5,
+  "kind": "tool"
+ },
+ "camera": {
+  "name": "Camera",
+  "weight": 0.97,
+  "price": 60,
+  "kind": "gift"
+ },
+ "candles": {
+  "name": "Candles",
+  "weight": 0.36,
+  "price": 3,
+  "kind": "tool"
+ },
+ "cap": {
+  "name": "Prayer cap",
+  "weight": 0.03,
+  "price": 6,
+  "kind": "gift"
+ },
+ "cushion": {
+  "name": "Cushion",
+  "weight": 1.87,
+  "price": 8,
+  "kind": "goods"
+ },
+ "cutting_board": {
+  "name": "Cutting board",
+  "weight": 0.84,
+  "price": 6,
+  "kind": "tool"
+ },
+ "detergent": {
+  "name": "Detergent",
+  "weight": 1.11,
+  "price": 4,
+  "kind": "tool"
+ },
+ "glasses": {
+  "name": "Drinking glasses",
+  "weight": 0.32,
+  "price": 5,
+  "kind": "goods"
+ },
+ "globe": {
+  "name": "Globe",
+  "weight": 0.47,
+  "price": 18,
+  "kind": "gift"
+ },
+ "hammer": {
+  "name": "Hammer",
+  "weight": 0.64,
+  "price": 9,
+  "kind": "tool"
+ },
+ "handbag": {
+  "name": "Handbag",
+  "weight": 0.81,
+  "price": 30,
+  "kind": "gift"
+ },
+ "kettle": {
+  "name": "Kettle",
+  "weight": 0.89,
+  "price": 14,
+  "kind": "tool"
+ },
+ "knives": {
+  "name": "Knife block",
+  "weight": 0.94,
+  "price": 22,
+  "kind": "tool"
+ },
+ "lantern": {
+  "name": "Lantern",
+  "weight": 5.71,
+  "price": 16,
+  "kind": "gift"
+ },
+ "mortar": {
+  "name": "Mortar and pestle",
+  "weight": 0.87,
+  "price": 12,
+  "kind": "tool"
+ },
+ "mug": {
+  "name": "Mug",
+  "weight": 0.23,
+  "price": 3,
+  "kind": "goods"
+ },
+ "notebook": {
+  "name": "Notebook",
+  "weight": 0.2,
+  "price": 2,
+  "kind": "gift"
+ },
+ "padlock": {
+  "name": "Padlock",
+  "weight": 0.27,
+  "price": 7,
+  "kind": "tool"
+ },
+ "pens": {
+  "name": "Pens",
+  "weight": 0.2,
+  "price": 3,
+  "kind": "gift"
+ },
+ "phone": {
+  "name": "Phone",
+  "weight": 0.11,
+  "price": 90,
+  "kind": "goods"
+ },
+ "prayer_mat": {
+  "name": "Prayer mat",
+  "weight": 1.7,
+  "price": 15,
+  "kind": "gift"
+ },
+ "screwdriver": {
+  "name": "Screwdriver",
+  "weight": 0.14,
+  "price": 5,
+  "kind": "tool"
+ },
+ "shirt": {
+  "name": "Folded shirt",
+  "weight": 0.86,
+  "price": 14,
+  "kind": "goods"
+ },
+ "spanner": {
+  "name": "Spanner",
+  "weight": 0.27,
+  "price": 7,
+  "kind": "tool"
+ },
+ "sponge": {
+  "name": "Sponge",
+  "weight": 0.07,
+  "price": 1,
+  "kind": "tool"
+ },
+ "teapot": {
+  "name": "Teapot",
+  "weight": 0.45,
+  "price": 20,
+  "kind": "goods"
+ },
+ "tissues": {
+  "name": "Tissues",
+  "weight": 0.16,
+  "price": 1,
+  "kind": "tool"
+ },
+ "toothbrush": {
+  "name": "Toothbrush",
+  "weight": 0.03,
+  "price": 1,
+  "kind": "tool"
+ },
+ "toothpaste": {
+  "name": "Toothpaste",
+  "weight": 0.1,
+  "price": 2,
+  "kind": "tool"
+ },
+ "towels": {
+  "name": "Towels",
+  "weight": 1.38,
+  "price": 9,
+  "kind": "goods"
+ },
+ "trainers": {
+  "name": "Trainers",
+  "weight": 1.18,
+  "price": 28,
+  "kind": "goods"
+ },
+ "vase": {
+  "name": "Vase",
+  "weight": 0.83,
+  "price": 14,
+  "kind": "gift"
+ },
+ "watch": {
+  "name": "Watch",
+  "weight": 0.09,
+  "price": 40,
+  "kind": "goods"
  }
 }

@@ -5,6 +5,7 @@ extends RefCounted
 const Bridges := preload("res://scripts/world/bridges.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Interiors := preload("res://scripts/world/interiors.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -229,11 +230,19 @@ static func _build_stall(n: Node3D, cloth: Color, goods: Array, apart: bool) -> 
 		n.add_child(Things.whole("stall", cloth, 1.0, ["cloth"]))
 	for i in goods.size():
 		var kind := "tray%d" % goods.size()
-		var tray: Node3D = Things.build(kind, goods[i]) if apart else Things.whole(kind, goods[i])
+		var id: String = goods[i]
+		var tone: Color = Things.kinds(id)[0]
+		var tray: Node3D = Things.build(kind, tone) if apart else Things.whole(kind, tone, 1.0, [], ["fruit"])
 		tray.position = Vector3(-1.5 + 3.0 * (i + 0.5) / goods.size(), 0.945, 0)
 		n.add_child(tray)
+		if apart:
+			tray.get_node("heap").set_meta("goods", id)
+			continue
+		Kit.shop = "market"
+		Interiors.heap(n, id, Vector2(3.0 / goods.size() - 0.13, 0.90), 45.0).position = tray.position + Vector3(0, 0.018, 0)
+		Kit.shop = ""
 	for m: Node in n.get_children():
-		if m is GeometryInstance3D:
+		if m is GeometryInstance3D and not m.has_meta("stock"):
 			Kit.fade_far(m, 170.0, 20.0)
 
 static func _market(w: Node3D) -> void:
@@ -246,12 +255,9 @@ static func _market(w: Node3D) -> void:
 		Skyline.building(w, Vector3(52, 0, 28.5), Vector3(12, 8, 9), Color("c6b8a6"))
 		_shopfront(w, Vector3(52, 0, 23.95), PI, 9.0, "Spices and tea", Color("b5552e"))
 		_shopfront(w, Vector3(75.5, 0, 23.95), PI, 9.0, "Household goods", Color("3f6f8c"))
-	var red := Color("c23b2e")
-	var green := Color("6f9a45")
-	var orange := Color("e08a2e")
-	for s: Array in [[Vector3(52, 0, 12), 0.0, Color("2f7d4f"), [red, green, orange]], [Vector3(58.5, 0, 12), 0.0, Color("b5552e"), [Color("6b3f22"), Color("8c5a33"), Color("a8743f")]],
-		[Vector3(65, 0, 12), 0.0, Color("3f6f8c"), [Color("e6c33a"), Color("d98a5a")]], [Vector3(71.5, 0, 12), 0.0, Color("8a5a80"), [Color("d9a441"), Color("a3263b"), Color("55803f"), Color("e6dcc0")]],
-		[Vector3(60, 0, 19), PI, Color("c98a2e"), [Color("d39a55"), Color("e0b070")]], [Vector3(67, 0, 19), PI, Color("1f7a78"), [Color("3f6f8c"), red, Color("f1eee6")]]]:
+	for s: Array in [[Vector3(52, 0, 12), 0.0, Color("2f7d4f"), ["tomato", "cucumber", "orange"]], [Vector3(58.5, 0, 12), 0.0, Color("b5552e"), ["dates", "spices", "garlic"]],
+		[Vector3(65, 0, 12), 0.0, Color("3f6f8c"), ["lemon", "mango"]], [Vector3(71.5, 0, 12), 0.0, Color("8a5a80"), ["banana", "pomegranate", "pear", "onion"]],
+		[Vector3(60, 0, 19), PI, Color("c98a2e"), ["bread", "sesame_rings"]], [Vector3(67, 0, 19), PI, Color("1f7a78"), ["aubergine", "apple", "cabbage"]]]:
 		_stall(w, s[0], s[1], s[2], s[3])
 	for i in 7:
 		var x := 48.0 + i * 5.2

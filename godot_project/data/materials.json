@@ -16,6 +16,12 @@
   "card": {"density": 120, "hard": 0.3, "friction": 0.55, "bounce": 0.08, "sound": "thud", "pitch": 1.3},
   "stone": {"density": 2400, "hard": 1.0, "friction": 0.75, "bounce": 0.05, "sound": "thud", "pitch": 0.7},
   "fruit": {"density": 900, "hard": 0.15, "friction": 0.55, "bounce": 0.12, "sound": "thud", "pitch": 1.5},
+  "grain": {"density": 780, "hard": 0.1, "friction": 0.70, "bounce": 0.02, "sound": "cloth", "pitch": 0.9},
+  "bread": {"density": 280, "hard": 0.1, "friction": 0.70, "bounce": 0.10, "sound": "cloth", "pitch": 1.2},
+  "meat": {"density": 1040, "hard": 0.1, "friction": 0.65, "bounce": 0.05, "sound": "cloth", "pitch": 0.8},
+  "liquid": {"density": 1000, "hard": 0.0, "friction": 0.10, "bounce": 0.00, "sound": "cloth", "pitch": 1.0},
+  "leather": {"density": 860, "hard": 0.2, "friction": 0.75, "bounce": 0.10, "sound": "cloth", "pitch": 0.9},
+  "ceramic": {"density": 2300, "hard": 0.9, "friction": 0.45, "bounce": 0.05, "sound": "bottle", "pitch": 0.9},
   "cloth": {"density": 300, "hard": 0.05, "friction": 0.80, "bounce": 0.02, "sound": "cloth", "pitch": 1.0}
  }
 }

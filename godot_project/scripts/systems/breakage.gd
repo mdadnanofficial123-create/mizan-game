@@ -356,6 +356,8 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 			planes = Shards.cracks(own, hit, (place.basis.inverse() * way).normalized(), clampi(int(hard / 7.0) + randi() % 2, 1, 2))
 		elif of == "cloth" and hard > 6.0:
 			planes = Shards.cracks(own, hit, (place.basis.inverse() * way).normalized(), 1)
+		elif m.has_meta("split") and of in ["glass", "ceramic", "fruit"] and own.size.length() > 0.05:
+			planes = Shards.cracks(own, hit, (place.basis.inverse() * way).normalized(), 2 if of == "fruit" else 3)
 		work.append([m, place, Shards.read(m.mesh) if not planes.is_empty() else [], planes, share, of])
 	var raw := Kit.mat(Color("c9a878"), 0.8)
 	var done := []
@@ -380,7 +382,10 @@ func _come_apart(made: Node3D, at: Vector3, way: Vector3, speed: float, state: D
 			var of: String = m.get_meta("of")
 			var kilos: float = m.get_meta("kilos")
 			var share: float = work[k][4]
-			if of == "fruit" and m.name != "body":
+			if of in ["liquid", "grain"]:
+				_spill(m, place, kilos)
+				continue
+			if of == "fruit" and m.name == "heap":
 				_roll(m, place, way, speed * share, state)
 				continue
 			var list := []  # [mesh, kilos]
@@ -468,6 +473,37 @@ static func _cloth_look() -> StandardMaterial3D:
 		_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _cloth
 
+## What was in it lies on the ground: a pool of tea, a pile of rice.
+func _spill(m: MeshInstance3D, place: Transform3D, kilos: float) -> void:
+	var paint: Variant = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var tone: Color = Color(paint[0], 1.0) if paint != null else Color("8a6748")
+	var from := place * m.get_aabb().get_center()
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 0.1, 0), from - Vector3(0, 3, 0), 1, [game.player.get_rid()]))
+	if hit.is_empty() or hit["normal"].y < 0.9:
+		return
+	var wet: bool = m.get_meta("of") == "liquid"
+	var r := clampf((0.24 if wet else 0.15) * sqrt(kilos), 0.05, 0.5)
+	var high := 0.003 if wet else r * 0.3
+	var turn := randf() * TAU
+	var t := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var edge := func(k: int, u: float) -> Vector3:
+		var a := TAU * k / 20.0
+		return Vector3(cos(a), 0, sin(a)) * r * u * (1.0 + 0.16 * sin(a * 2.0 + turn) + 0.10 * sin(a * 5.0 + turn * 2.0)) + Vector3(0, high * (1.0 - u * u) + 0.002, 0)
+	for k in 20:
+		for q: Array in [[edge.call(k, 0.0), edge.call(k, 0.55), edge.call(k + 1, 0.55)], [edge.call(k, 0.55), edge.call(k, 1.0), edge.call(k + 1, 1.0)], [edge.call(k, 0.55), edge.call(k + 1, 1.0), edge.call(k + 1, 0.55)]]:
+			for p: Vector3 in q:
+				t.append(p)
+				normals.append(Vector3(p.x * high * 2.0, r * r, p.z * high * 2.0).normalized())
+	var pool := Kit.put(game.world, Kit.shaped(t, normals), Kit.mat(tone, 0.08 if wet else 0.95), hit["position"])
+	(pool.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	game.city.stock.spills.append(pool)
+	if game.city.stock.spills.size() > 14:
+		var old: Variant = game.city.stock.spills.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+
 ## A heap is spilled: a dozen roll away, the rest is under the boards.
 func _roll(heap: MeshInstance3D, place: Transform3D, way: Vector3, speed: float, state: Dictionary) -> void:
 	var own := heap.get_aabb()
@@ -478,8 +514,16 @@ func _roll(heap: MeshInstance3D, place: Transform3D, way: Vector3, speed: float,
 		cs.shape = SphereShape3D.new()
 		(cs.shape as SphereShape3D).radius = 0.045
 		b.add_child(cs)
-		b.add_child(Things.whole("fruit", tone))
-		b.mass = Things.kilos("fruit")
+		var id: String = heap.get_meta("goods", "fruit")
+		if Things.has(id) and id != "fruit":
+			var sets := Things.groups(id)
+			var g: Dictionary = sets[i % sets.size()] if sets.size() > 0 else {}
+			cs.shape = Things.hull_of(g) if not g.is_empty() else Things.hull(id)
+			b.add_child(Things.whole(id, tone, 1.0, [], [], g.get("parts", [])))
+			b.mass = Things.kilos_of(id, g["parts"]) if not g.is_empty() else Things.kilos(id)
+		else:
+			b.add_child(Things.whole("fruit", tone))
+			b.mass = Things.kilos("fruit")
 		b.set_meta("of", "fruit")
 		b.set_meta("shard", true)
 		b.physics_material_override = Ground.physics("fruit")

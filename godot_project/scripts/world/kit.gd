@@ -1,6 +1,7 @@
 extends RefCounted
 ## Small modelling kit: faceted meshes that match the existing low-poly characters.
 
+static var shop := ""  # Whose goods are being set out just now.
 static var _mats := {}
 ## Tiles of the bigger world are built on a second thread. Whoever reads or fills a shared list of finished things holds this.
 static var lock := Mutex.new()

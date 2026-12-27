@@ -200,7 +200,8 @@ def shop(p, cloth):
         if p.plain: break
         p.tube([(x, 1.33, T + .10), (x, 1.40, T + .22), (x, 1.35, T + .32)], .009); p.turned([(.0, .05), (.03, .045), (.065, -.02), (.055, -.02), (.0, .02)], (x, 1.31, T + .33), IRON, sides=12)
     # The blind: stripes, a slope, and an edge that hangs in waves
-    n = 8; old = set(p.bm.faces); c1 = col; c2 = hexa("e9e4d6")
+    free = p.bm.verts.layers.int.new("free")  # The hanging edge swings in the wind, see surface.gdshader.
+    n = 8; c1 = col; c2 = hexa("e9e4d6")
     for i in range(n):
         xa, xb = -hx - .04 + (2 * hx + .08) * i / n, -hx - .04 + (2 * hx + .08) * (i + 1) / n; f0 = set(p.bm.faces); k = 1 if p.plain else 4
         for a, b in (((.80, T + .06), (.42, T + .88)),): p.bm.faces.new([p.bm.verts.new(q) for q in ((xa, a[0], a[1]), (xb, a[0], a[1]), (xb, b[0], b[1]), (xa, b[0], b[1]))])
@@ -208,6 +209,8 @@ def shop(p, cloth):
             u, v = j / k, (j + 1) / k; low = lambda t: .42 - .13 - (.045 * math.sin(math.pi * t) if not p.plain else .03)
             p.bm.faces.new([p.bm.verts.new(q) for q in ((xa + (xb - xa) * u, .42, T + .88), (xa + (xb - xa) * v, .42, T + .88), (xa + (xb - xa) * v, low(v), T + .885), (xa + (xb - xa) * u, low(u), T + .885))])
         p._own(set(p.bm.faces) - f0, c1 if i % 2 else c2, 8)
+        for q in p.bm.verts:
+            if q.co.z > T + .8825 and not q.link_faces[0][p.skin] != 8: q[free] = 1
     for s in (-1, 1): p.tube([(s * (hx + .03), .30, T), (s * (hx + .03), .43, T + .86)], .010, STEEL)
     p.tube([(-hx - .04, .415, T + .875), (hx + .04, .415, T + .875)], .013, STEEL)
 def low_window(p):

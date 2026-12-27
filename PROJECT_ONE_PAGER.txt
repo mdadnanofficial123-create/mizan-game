@@ -3,6 +3,12 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 27 December 2026
 
 NOW
+  Goods and loose things (27 December 2026): a market stall of wood and cloth that breaks by material, and 153 small goods,
+  many in several varieties, all from Blender with weight and solid shape. About 26,000 stand on shelves, stalls, tables, benches and by the road
+  (`world/interiors.gd` set_out). What is touched becomes a body of its own (`systems/stock.gd`): it falls, rolls, is dented (metal, plastic, card, fruit) or
+  breaks (glass, pottery, eggs, melons), spills what was in it, and can be eaten or drunk, thrown, or put into the bag if it is not longer than 50 cm.
+  In the morning all is back. Cloth of stalls and blinds sways in the wind. Bot `stock`. Not yet: the roof cloth of a stall lets one through; the new
+  goods on shelves cannot be bought yet unless the shop sold them before; books, pictures and things in homes are not loose yet.
   Blender batch 1 of 8 (27 December 2026): stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, cone, crate, ball, tyre, barrel and
   wallet are modelled in parts, each part of one real material; their weight is worked out from volume and density. Still from code in this batch: the open
   umbrella and the other finds of the director (fruit, cat, sheep, pot, carpet, trough, fire). Breaking them by material comes next. Mended on the way: a parked
