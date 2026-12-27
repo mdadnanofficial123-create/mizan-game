@@ -35,8 +35,6 @@ var state := {}  # Fuel, wear and paint. Empty for the family car of the story, 
 var driving := false:
 	set(yes):
 		driving = yes
-		if is_instance_valid(seated):
-			seated.visible = yes and not open_air()
 		if is_instance_valid(beam):
 			beam.visible = yes and lamps_work()
 var water := Callable()  # What water lies at a place.
@@ -70,7 +68,6 @@ var shape: CollisionShape3D
 var hull: Node3D
 var beam: MeshInstance3D
 var glazing: Node3D
-var seated: MeshInstance3D  # Who is seen at the wheel, in vehicles that are closed.
 var last_speed := 0.0
 var fall := 0.0
 var skid_wait := 0.0
@@ -110,9 +107,8 @@ func dress(color: Color) -> void:
 	var made := Car.build(spec["model"], color, true)
 	beam = made.get_node_or_null("beam")
 	beam.visible = driving and lamps_work()
-	seated = made.get_node_or_null("driver")
-	if seated:
-		seated.visible = driving and not open_air()
+	if made.has_node("driver"):
+		made.get_node("driver").visible = false  # Whoever drives it sits there in person, see drivers.gd.
 	glazing = made.get_node_or_null("body_glass")
 	hull.add_child(made)
 	windows()

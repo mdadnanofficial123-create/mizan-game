@@ -98,6 +98,18 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 
 const SHAPES := [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5, -0.2), Vector2(0.9, 0), Vector2(0.1, 0.7), Vector2(0.3, 0.3)]
 
+## The body and the clothes of somebody of this type: [model, look]. Always the same for the same number.
+func look_of(type: String, number: int) -> Array:
+	var t: Dictionary = info["types"][type]
+	var pick := func(v: Array, k: int) -> Variant: return v[absi(hash("%s %d %d" % [type, number, k])) % v.size()]
+	var look := {}
+	for key: String in t["look"]:
+		look[key] = pick.call(t["look"][key], look.size()) if t["look"][key] is Array else t["look"][key]
+	look["skin"] = pick.call(info["skins"], 50)
+	look["hair"] = pick.call(info["hairs"], 51)
+	look["shape"] = SHAPES[number % SHAPES.size()]
+	return [t["model"], look]
+
 func _person(type: String) -> Node3D:
 	var t: Dictionary = info["types"][type]
 	var n := Walker.new()

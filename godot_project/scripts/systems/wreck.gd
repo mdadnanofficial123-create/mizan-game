@@ -707,6 +707,7 @@ func climb_out(node: Node3D, car: Dictionary, runs: bool) -> void:
 	if car.has("empty") or car.get("rider", false):
 		return
 	car["empty"] = true
+	var sat: Dictionary = game.city.drivers.of(node)
 	var who := node.get_node_or_null("driver")
 	if who:
 		who.visible = false
@@ -715,7 +716,9 @@ func climb_out(node: Node3D, car: Dictionary, runs: bool) -> void:
 	if door != "" and node.global_basis.y.y > 0.8 and _apart(node, node, car["kind"], others.get(node, {}).get("marks", [])) and Panels.part(node, door):
 		Panels.swing(node, door, 0.85, 0.3)
 	for i in (3 if car["bus"] else 1):
-		var n: Node3D = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
+		var n: Node3D = game.city.drivers.double(sat) if i == 0 and not sat.is_empty() else null
+		if n == null:
+			n = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
 		if n == null:
 			return
 		side = (side * Vector3(1, 0, 1)).normalized() if absf(side.y) < 0.7 else node.global_basis.y.normalized() * -1.0

@@ -1,6 +1,7 @@
 extends Node3D
 ## Getting around: the bicycle, the bus, a lift from Father, and driving the family car.
 
+const Wheel := preload("res://scripts/world/wheel.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
@@ -364,7 +365,7 @@ func _at_door(side: float) -> Vector3:
 	return car.to_global(Vector3(side * (float(car.spec["wide"]) + 0.55), 0, hinge.z - 1.0))
 
 ## To the door, hand on the handle, it swings open, in, and shut again. Vehicles without doors are simply mounted.
-func get_in() -> void:
+func get_in(opened := false) -> void:
 	if stepping or mode != "":
 		return
 	var door := _door()
@@ -403,18 +404,20 @@ func get_in() -> void:
 	player.face(c.to_global(Vector3(0, 0, c.to_local(to).z + 0.2)))
 	if leaf:
 		player.touch(leaf.to_global(Vector3(0.05 * side, 0.85, -0.85)), 0.25)
-		await get_tree().create_timer(0.28, false, true).timeout
-		game.sound.play("car_door_open", c.global_position)
-		await Panels.swing(made, door[0], door[2], 0.38).finished
-	var seat_at := c.to_global(Vector3(side * float(c.spec["wide"]) * 0.45, -0.1, c.to_local(to).z))
-	player.Postures.apply(player.model, "drive", 0.3)
-	var t2 := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
-	t2.tween_property(player, "global_position", seat_at, 0.34)
-	t2.parallel().tween_property(player.model, "rotation:y", c.rotation.y, 0.3)
-	await t2.finished
-	player.Postures.release(player.model)
+		if not opened:
+			await get_tree().create_timer(0.28, false, true).timeout
+			game.sound.play("car_door_open", c.global_position)
+		await Panels.swing(made, door[0], door[2], 0.01 if opened else 0.38).finished
+	# One leg over the sill and the head under the roof, then down into the seat, and the other leg follows.
+	var kind: String = c.spec["model"]
+	var seat_at: Vector3 = Wheel.root(player.model, kind)
+	player.alive.feet_on = false
+	await Wheel.move(player.model, c.hull, Vector3(side * (float(c.spec["wide"]) + 0.10), minf(seat_at.y, 0.25), seat_at.z), 0.0, Wheel.half(side), 0.42).finished
+	if is_instance_valid(c):
+		await Wheel.move(player.model, c.hull, seat_at, 0.0, Wheel.pose(player.model, kind), 0.5, "sit_down").finished
 	stepping = false
 	if mode != "" or not is_instance_valid(c):
+		_stand_up()
 		player.set_frozen(false)
 		return
 	car = c
@@ -441,11 +444,25 @@ func get_out() -> void:
 	game.sound.play("car_door_open", c.global_position)
 	if Panels.part(made, door[0]):
 		await Panels.swing(made, door[0], door[2], 0.32).finished
-	stepping = false
 	if mode != "drive" or car != c:
+		stepping = false
 		_shut(made, door[0])
 		return
-	_stop_driving(door[1])
+	var at := _beside(door[1])
+	if at.is_empty() or signf(c.to_local(at[0]).x) != door[1]:
+		stepping = false
+		_stop_driving(door[1])
+	else:
+		# The way in, backwards: a leg out, up under the roof, and upright.
+		c.driving = false
+		Wheel.let_go(player.model)
+		var seat_at: Vector3 = Wheel.root(player.model, c.spec["model"])
+		await Wheel.move(player.model, c.hull, Vector3(door[1] * (float(c.spec["wide"]) + 0.10), minf(seat_at.y, 0.25), seat_at.z), 0.0, Wheel.half(door[1]), 0.42).finished
+		if mode == "drive" and car == c:
+			await Wheel.move(player.model, c.hull, c.hull.to_local(at[0] - Vector3(0, 0.1, 0)), 0.0, player.Postures.pose("stand"), 0.42, "stand_up").finished
+		stepping = false
+		if mode == "drive" and car == c:
+			release(at[0])
 	if mode == "":
 		await get_tree().create_timer(0.45, false, true).timeout
 	_shut(made, door[0])
@@ -469,7 +486,7 @@ func _drive() -> void:
 	car.driving = true
 	player.set_frozen(true)
 	var open_air: bool = car.open_air()
-	player.model.visible = open_air
+	player.model.visible = open_air or Wheel.has(car.spec["model"])
 	if open_air:
 		player.model.rotation = Vector3(0, car.rotation.y, 0)
 		player.anim.speed_scale = 1.0
@@ -506,7 +523,8 @@ func thrown_off(push: Vector3) -> void:
 	game.city.body.throw(push, 1.6)
 	game.city.body.hurt(push.length() * 2.2, "a fall from the motorbike")
 
-func _stop_driving(side := 1.0) -> void:
+## Free ground beside the car, the side of the door first: [place], or empty.
+func _beside(side: float) -> Array:
 	for off: Vector3 in [Vector3(1.6 * side, 0, 0.3), Vector3(-1.6 * side, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:
 		var at: Vector3 = car.global_position + car.basis * off + Vector3(0, 0.1, 0)
 		var q := PhysicsShapeQueryParameters3D.new()
@@ -515,9 +533,15 @@ func _stop_driving(side := 1.0) -> void:
 		q.shape = ball
 		q.transform.origin = at + Vector3(0, 0.8, 0)
 		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-			game.sound.play("car_door_close")
-			release(at)
-			return
+			return [at]
+	return []
+
+func _stop_driving(side := 1.0) -> void:
+	var at := _beside(side)
+	if not at.is_empty():
+		game.sound.play("car_door_close")
+		release(at[0])
+		return
 	game.hud.show_toast("There is no room to open the door here.")
 
 ## Out of whatever carries the player, at once and without conditions: for a faint, an arrest or the end of a life.
@@ -531,15 +555,21 @@ func let_go() -> void:
 		"train": game.city.trains.let_go()
 		"pilot", "chute": game.city.pilot.let_go()
 
+## Off the seat: the body stands on its own feet again, where the player is.
+func _stand_up() -> void:
+	Wheel.let_go(player.model)
+	player.Postures.release(player.model)
+	player.model.position = Vector3.ZERO
+	player.model.rotation = Vector3(0, car.rotation.y, 0)
+	player.model.reset_physics_interpolation()
+
 ## Lets go of the wheel and puts the driver at this place.
 func release(at: Vector3) -> void:
 	car.driving = false
 	mode = ""
 	game.sound.motor(-1.0)
 	game.hud.meter("", 0.0)
-	if car.open_air():
-		player.Postures.release(player.model)
-		player.model.rotation = Vector3(0, car.rotation.y, 0)
+	_stand_up()
 	if GameState.explore:
 		game.city.garage.left(car)
 	player.global_position = at
@@ -577,8 +607,8 @@ func _physics_process(delta: float) -> void:
 			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air(), car.rpm)
 		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
-		player.global_position = car.global_position + Vector3(0, 0.4 if not player.model.visible else 0.24, 0) - (car.basis.z * 0.2 if player.model.visible else Vector3.ZERO)
-		if player.model.visible:
+		player.global_position = car.global_position + Vector3(0, 0.4 if not car.open_air() else 0.24, 0) - (car.basis.z * 0.2 if car.open_air() else Vector3.ZERO)
+		if car.open_air():
 			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
 		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, float(car.spec["half"]) + 2.8 + absf(car.speed) * 0.09, minf(1.0, delta * 2.0))
 		if absf(car.speed) > 1.0 and not is_instance_valid(car.tumbling):

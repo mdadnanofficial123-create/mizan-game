@@ -37,7 +37,10 @@ var _kept := {}
 var _knees := {}
 var _dt := 0.0
 var grips := {}  # {".L": point, ".R": point}: hands that hold on to something in the world.
+var grips_on := Transform3D()  # What the points belong to, and where the skeleton was with it: so both move as one.
+var grips_by := Transform3D()
 var grip := 0.0  # How firmly, 0 to 1.
+var _held_world := Transform3D()
 var _held := 0.0
 var _last := {}
 # Feet. Whoever moves the body says that it stands or walks, how fast, and (for the player) what it stands on.
@@ -135,10 +138,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		_reach(delta)
 	if not grips.is_empty():
 		_last = grips
+	if grips_by != Transform3D():  # A step of the picture lies between two steps of the car.
+		_held_world = sk.global_transform * grips_by.affine_inverse()
 	_held = move_toward(_held, grip if not grips.is_empty() else 0.0, delta * 9.0)
 	if _held > 0.0:
 		for side: String in _last:
-			_hand(side, _last[side], _held)
+			_hand(side, _last[side] if grips_by == Transform3D() else _held_world * (grips_on * (_last[side] as Vector3)), _held)
 	_seen_fresh = _held > 0.0 or not solid.is_empty()
 	if _seen_fresh:
 		_seen.resize(sk.get_bone_count())

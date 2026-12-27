@@ -2,6 +2,8 @@ extends Node
 ## Taking what is not yours: cars with or without a driver, things out of people's hands and pockets, goods from a
 ## shelf. It can work. People remember, shops watch, owners report it, and what was gained that way carries no blessing.
 
+const Wheel := preload("res://scripts/world/wheel.gd")
+const Panels := preload("res://scripts/world/panels.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const MODELS := {"car": "hatch", "van": "van", "pickup": "pickup", "truck": "truck", "tuktuk": "tuktuk", "sport": "sport", "bus": "bus", "motorbike": "motorbike", "scooter": "scooter", "quad": "quad"}
@@ -151,28 +153,60 @@ func take_vehicle() -> void:
 	near = {}
 	p.set_frozen(false)
 	game.rides.car = c
-	game.rides._drive()
+	await game.rides.get_in(what.has("car"))
 	GameState.deed("people", "car_theft", "Stole a vehicle", -14.0, {"choice": "stole", "barakah": -10.0})
 	report("car_theft", 1.0 if what.has("car") else 0.35)
 
 ## Somebody was sitting there. They land in the road, and get up angry or afraid.
 func _drag_out(what: Dictionary, at: Vector3) -> void:
 	var p: CharacterBody3D = game.player
-	var n: Node3D = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
-	p.anim.play("clinch", 0.1)
+	var car: Node3D = what["node"]
+	var side: Vector3 = car.global_basis.x.normalized()
+	var sat: Dictionary = game.city.drivers.of(car)
+	var id := Panels.drivers_door(what["kind"])
+	if id != "" and Panels.split(car, what["kind"]) and Panels.part(car, id):
+		await Panels.swing(car, id, 0.95, 0.3).finished
+	var n: Node3D = game.city.drivers.double(sat) if not sat.is_empty() else null
+	if n == null:
+		n = game.city.director._actor(["man", "worker", "trader", "thobe", "student"], [])
+	what["car"]["empty"] = true
+	if car.has_node("driver"):
+		car.get_node("driver").visible = false
+	p.anim.play("clinch", 0.15)
 	if n == null:
 		await game.actions.wait(0.5)
 		return
-	var side: Vector3 = what["node"].global_basis.x.normalized()
 	n.busy = true
 	n.route = []
-	n.global_position = Vector3(at.x, p.global_position.y, at.z) - side * 0.3
-	n.rotation.y = atan2(side.x, side.z)
 	n.set_meta("down", true)
+	n.play("idle")
+	var out := Vector3(float(what["car"]["wide"]) + 0.38, 0.0, Wheel.AT[what["kind"]][0].z - 0.1 if Wheel.has(what["kind"]) else 0.0)
+	n.global_position = car.to_global(out)
+	n.global_position.y = p.global_position.y
+	n.rotation.y = atan2(side.x, side.z)
 	n.reset_physics_interpolation()
-	p.act("heave")
-	await game.actions.wait(0.25)
-	var fall := Tumble.fling(n, side * 3.2 + Vector3(0, 1.3, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
+	if not sat.is_empty():
+		# Both hands on their arm, a step back, and they come out sideways, bent and off balance.
+		Wheel.sit(n.model, car.global_transform, what["kind"])
+		n.model.reset_physics_interpolation()
+		var arm: Skeleton3D = n.model.get_meta("skeleton")
+		var hold := func(_k: float) -> void:
+			if is_instance_valid(arm):
+				p.alive.grips = {".L": arm.global_transform * arm.get_bone_global_pose(arm.find_bone("forearm.L")).origin, ".R": arm.global_transform * arm.get_bone_global_pose(arm.find_bone("upper_arm.L")).origin}
+		p.alive.grip = 1.0
+		var pull := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		pull.tween_method(hold, 0.0, 1.0, 0.25)
+		await pull.finished
+		var back := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+		back.tween_method(hold, 0.0, 1.0, 0.5)
+		back.parallel().tween_property(p, "global_position", p.global_position + side * 0.45, 0.5)
+		await Wheel.move(n.model, car, car.to_local(n.global_position), PI / 2.0, Wheel.HAULED, 0.5).finished
+		p.alive.grips = {}
+		n.model.transform = Transform3D(Basis.from_scale(n.model.scale), Vector3.ZERO)
+	else:
+		p.act("heave")
+		await game.actions.wait(0.25)
+	var fall := Tumble.fling(n, side * 2.6 + car.global_basis.z * -1.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
 	game.city.harm.hurt(n, 9.0, "palm_l", 0.3, true, "thrown")
 	GameState.change_trust(game.actions.id_of(n), -60.0)
 	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)
