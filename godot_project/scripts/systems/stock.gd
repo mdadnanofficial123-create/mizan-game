@@ -18,6 +18,9 @@ const HARD := {"crate": 9.5, "plank": 13.0, "honey_crate": 6.0, "radio": 7.5, "t
 
 var game: Node3D
 var rows: Array = []  # Those close by.
+var all: Array = []
+var near := {}  # The same, to look one up quickly.
+var at_ := 0  # How far the search through all of them has come.
 var out := []  # [node, which, body, since when]
 var broken := []  # Loose things of the street that lie in pieces until the morning.
 var spills: Array = []
@@ -37,8 +40,8 @@ func _physics_process(delta: float) -> void:
 	var p: CharacterBody3D = game.player
 	if look < 0.0:
 		look = 0.3
-		rows = get_tree().get_nodes_in_group("stock").filter(func(n: Node3D) -> bool: return n.global_position.distance_to(p.global_position) < NEAR and n.is_visible_in_tree())
 		_tidy()
+	_search(p.global_position)
 	if rows.is_empty():
 		before = p.velocity
 		return
@@ -63,6 +66,29 @@ func _physics_process(delta: float) -> void:
 			for bone: String in ["chest", "hips"]:
 				if n.bodies.has(bone):
 					jolt(n.bodies[bone].global_position, 0.38, n.bodies[bone].linear_velocity * 0.4, 4)
+
+## A few hundred each time, so that no single picture has to wait for it.
+func _search(here: Vector3) -> void:
+	if at_ >= all.size():
+		at_ = 0
+		all = get_tree().get_nodes_in_group("stock")
+		rows = rows.filter(func(n: Variant) -> bool: return is_instance_valid(n))
+		near.clear()
+		for n: Node3D in rows:
+			near[n] = true
+	var last := mini(at_ + 260, all.size())
+	for i in range(at_, last):
+		var n: Variant = all[i]
+		if is_instance_valid(n):
+			var close: bool = n.is_inside_tree() and n.global_position.distance_squared_to(here) < NEAR * NEAR and n.is_visible_in_tree()
+			if close != near.has(n):
+				if close:
+					rows.append(n)
+					near[n] = true
+				else:
+					rows.erase(n)
+					near.erase(n)
+	at_ = last
 
 ## Everything within `reach` of a place comes loose and gets this push. Returns how many.
 func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := false) -> int:
@@ -406,6 +432,8 @@ func reachable() -> Array:
 		if not is_instance_valid(n) or n.global_position.distance_to(from) > 4.0:
 			continue
 		var s: Dictionary = n.get_meta("stock")
+		if not (s["box"] as AABB).grow(1.15).has_point(n.global_transform.affine_inverse() * from):
+			continue
 		var mid: Vector3 = Interiors.shelf_mesh(s["id"])[1].get_center()
 		for i in s["places"].size():
 			if _gone(n, i):

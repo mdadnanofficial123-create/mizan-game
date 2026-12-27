@@ -543,8 +543,8 @@ static func shelf_mesh(id: String) -> Array:
 	if baked.has(id):
 		return baked[id]
 	if Things.has(id) and Things.table()[id].has("kinds"):
-		var bare := Things.light(Things.whole(id, Things.RAW).mesh)
-		baked[id] = [bare, bare.get_aabb()]
+		var bare := Things.whole(id, Things.RAW).mesh
+		baked[id] = [Things.plain(bare, 420), bare.get_aabb(), Things.plain(bare, 110)]
 		return baked[id]
 	Goods.fine = false
 	var thing := Goods.make(id)
@@ -602,7 +602,7 @@ static func set_out(parent: Node3D, id: String, places: Array, many := 1, far :=
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = kinds.size() > 0
-	mm.mesh = shelf_mesh(id)[0]
+	mm.mesh = shelf_mesh(id)[2 if places.size() > 30 and shelf_mesh(id).size() > 2 else 0]  # In a heap nobody sees the small edges.
 	mm.instance_count = places.size()
 	var tones := []
 	for i in places.size():
@@ -635,7 +635,7 @@ static func heap(parent: Node3D, id: String, area: Vector2, far := 24.0) -> Mult
 	var box: AABB = shelf_mesh(id)[1]
 	var many := Vector2i(maxi(1, int(area.x / (box.size.x + 0.006))), maxi(1, int(area.y / (box.size.z + 0.006))))
 	var places := []
-	for y in maxi(1, ceili(0.15 / box.size.y)):
+	for y in clampi(ceili(0.15 / box.size.y), 1, 3):
 		var less := Vector2i(y % 2 if many.x > 2 else 0, y % 2 if many.y > 2 else 0)
 		for x in many.x - less.x:
 			for z in many.y - less.y:

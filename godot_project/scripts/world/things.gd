@@ -202,6 +202,108 @@ static func light(mesh: Mesh) -> ArrayMesh:
 		out.surface_set_material(i, from.get_surface_material(i))
 	return out
 
+## For many copies side by side: everything but glass in one surface, with about `goal` triangles in all.
+static func plain(mesh: Mesh, goal: int) -> ArrayMesh:
+	var sets := {}
+	for i in mesh.get_surface_count():
+		var glass := mesh.surface_get_material(i) == material("glass")
+		sets.get_or_add(glass, []).append(i)
+	var out := ArrayMesh.new()
+	var all := 0
+	for i in mesh.get_surface_count():
+		all += (mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	for glass: bool in sets:
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var c := PackedColorArray()
+		var index := PackedInt32Array()
+		var most := 0
+		var stuff: Material
+		for i: int in sets[glass]:
+			var data := mesh.surface_get_arrays(i)
+			var first := v.size()
+			v.append_array(data[Mesh.ARRAY_VERTEX])
+			n.append_array(data[Mesh.ARRAY_NORMAL])
+			c.append_array(data[Mesh.ARRAY_COLOR])
+			for k: int in data[Mesh.ARRAY_INDEX]:
+				index.append(first + k)
+			if (data[Mesh.ARRAY_INDEX] as PackedInt32Array).size() > most:  # It shines like the biggest part of it.
+				most = data[Mesh.ARRAY_INDEX].size()
+				stuff = mesh.surface_get_material(i)
+		var data := []
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX] = v
+		data[Mesh.ARRAY_NORMAL] = n
+		data[Mesh.ARRAY_COLOR] = c
+		data[Mesh.ARRAY_INDEX] = index
+		var from := ImporterMesh.new()
+		from.add_surface(Mesh.PRIMITIVE_TRIANGLES, data)
+		from.generate_lods(25.0, 60.0, [])
+		var least := maxi(goal * (index.size() / 3) / maxi(all, 1), 12) * 3
+		for k in from.get_surface_lod_count(0):
+			var fewer := from.get_surface_lod_indices(0, k)
+			if fewer.size() >= least:
+				data[Mesh.ARRAY_INDEX] = fewer
+		if (data[Mesh.ARRAY_INDEX] as PackedInt32Array).size() > least * 3:  # Many small grains, which that cannot make fewer.
+			data = _coarse(data, least * 3)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		out.surface_set_material(out.get_surface_count() - 1, stuff)
+	return out
+
+## Corners that lie close together and look the same way become one, in wider and wider steps, until it is light enough.
+static func _coarse(data: Array, most: int) -> Array:
+	var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var box := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		box = box.expand(p)
+	var step := box.size.length() / 90.0
+	var out := data
+	for turn in 14:
+		var cells := {}
+		var which := PackedInt32Array()
+		which.resize(v.size())
+		var pv := PackedVector3Array()
+		var pn := PackedVector3Array()
+		var pc := PackedColorArray()
+		var many := PackedFloat32Array()
+		for i in v.size():
+			var q := Vector3i((v[i] - box.position) / step)
+			var key := [q, c[i].to_rgba32()]
+			if not cells.has(key):
+				cells[key] = pv.size()
+				pv.append(Vector3.ZERO)
+				pn.append(Vector3.ZERO)
+				pc.append(c[i])
+				many.append(0.0)
+			var k: int = cells[key]
+			which[i] = k
+			pv[k] += v[i]
+			pn[k] += n[i]
+			many[k] += 1.0
+		var next := PackedInt32Array()
+		for t in range(0, index.size(), 3):
+			var a := which[index[t]]
+			var b := which[index[t + 1]]
+			var d := which[index[t + 2]]
+			if a != b and b != d and d != a:
+				next.append_array(PackedInt32Array([a, b, d]))
+		for k in pv.size():
+			pv[k] /= many[k]
+			pn[k] = pn[k].normalized() if pn[k].length_squared() > 0.0001 else Vector3.UP
+		out = []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = pv
+		out[Mesh.ARRAY_NORMAL] = pn
+		out[Mesh.ARRAY_COLOR] = pc
+		out[Mesh.ARRAY_INDEX] = next
+		if next.size() <= most:
+			break
+		step *= 1.25
+	return out
+
 ## The solid outside, drawn tight around everything that can be seen.
 static func hull(id: String, size := 1.0) -> ConvexPolygonShape3D:
 	var key := "%s %.3f" % [id, size]
