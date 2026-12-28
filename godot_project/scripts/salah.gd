@@ -111,8 +111,7 @@ func _process(delta: float) -> void:
 	game.sound.calm = calm
 	game.hud.vignette(calm * 0.75)
 	if not game.scene.on:
-		game.player.spring_arm.spring_length = lerpf(far, far * 0.74, smoothstep(0.0, 1.0, calm))
-		game.player.yaw += delta * 0.006
+		game.player.spring_arm.change("scene", {"far": lerpf(far, far * 0.74, smoothstep(0.0, 1.0, calm))})
 	if game.hud.meter_box.visible:
 		game.hud.meter_bar.value = clampf(still / SETTLE, 0.0, 1.0)
 

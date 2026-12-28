@@ -92,7 +92,7 @@ func _free(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
 	return space.intersect_shape(q, 1).is_empty()
 
 func _look(near: Array, at: Vector3, far: float, label: String) -> void:
-	var from: Vector3 = at + g.player.spring_arm.position
+	var from: Vector3 = at + Vector3(0, 0.87 * g.player.tall, 0)
 	for a in 16:
 		for pitch: float in [-0.45, -0.1]:
 			var way := (Basis(Vector3.UP, a * TAU / 16) * Basis(Vector3.RIGHT, pitch)).z

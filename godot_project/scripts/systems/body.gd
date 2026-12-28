@@ -74,16 +74,7 @@ func heal(amount: float) -> void:
 
 ## Shakes the view for a moment.
 func shake(force: float) -> void:
-	if not Options.on("shake"):
-		return
-	var cam: Camera3D = game.player.spring_arm.get_child(0)
-	var t := create_tween()
-	for i in 6:
-		var k := force * (1.0 - i / 6.0) * 0.12
-		t.tween_property(cam, "h_offset", rng.randf_range(-k, k), 0.035)
-		t.parallel().tween_property(cam, "v_offset", rng.randf_range(-k, k), 0.035)
-	t.tween_property(cam, "h_offset", 0.0, 0.05)
-	t.parallel().tween_property(cam, "v_offset", 0.0, 0.05)
+	game.player.spring_arm.shake(force)
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:

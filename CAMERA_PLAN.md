@@ -1,6 +1,6 @@
 # Plan for the camera (foundation F2)
 
-Status: **shown to the user on 29 December 2026, waits for the yes.** Nothing of it is built. Mode 1. Findings: V1 to V12 in `docs/AUDIT_2026-12-28.md`; V1 and V9 were mended in step 1.
+Status: **approved whole by the user on 29 December 2026, steps 1 to 6 built on 29 December, waits for step 7: the user plays it.** Only then the full test and the push. Mode 1. Findings: V1 to V12 in `docs/AUDIT_2026-12-28.md`; V1 and V9 were mended in step 1.
 
 ## What is wrong today (read in the code)
 
@@ -56,6 +56,20 @@ The setting "Width of the view" stays and moves all of them together. New settin
 
 - New bot `view`, over a walk through market, houses, rooms and doors, a drive, a fight, a train: no turn without the mouse, no jump above 0.4 m in one picture except a cut, never inside something solid, player seen at least 95 % of the time, view given back after every way out.
 - Films before and after of V2 to V12, judged by eye. Cost at most 0.3 ms a picture, measured.
+
+## What turned out different
+
+- Not five feelers but two that look ahead: where the view will be in 0.28 s by the turn of the mouse and by the walk. Less work for the processor, and the films show no jump.
+- Fading is a rule in the shaders by the place alone (`assets/shaders/before.gdshaderinc`), not the stencil: no switching, so nothing can blink. It covers street furniture, signals, trees, leaves, bushes, awnings and goods.
+- Values after the films: walking 3.4 m, running 3.9 and 63 degrees, room 2.6, talking 2.5 and 50, fight 3.4 to 5.8, car half length + 3.7 m and just below the roof (higher, it stood on the edge of the picture).
+- With the back tight against a wall the player still fades away for that moment; there is no room for a camera.
+- If a corner would hide the player, the camera gives up the shoulder and stands straight behind.
+- The setting for the width has a new name in the file, so an old value (75) does not spoil the new views.
+
+## Result (29 December)
+
+19 bots clean, among them the new `view`; no jump above 0.4 m in any film; cost 0.02 to 0.07 ms a picture; drive through the city 85 and 85 pictures a second before, 96 and 85 after. Not yet: the full test, and a person who plays it.
+Not filmed: aircraft and parachute (bots `pilot` and steadiness test only), sport, the way out of a burning or overturned vehicle.
 
 ## Not in it
 

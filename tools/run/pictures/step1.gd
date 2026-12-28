@@ -99,7 +99,7 @@ func _camera() -> void:  # A person beside the player, and one right behind them
 	for off: Vector3 in [Vector3(0.6, 0, 0.3), Vector3(0, 0, 0.8), Vector3(0, 0, 1.8), Vector3(0.2, 0, 2.6)]:
 		n.global_position = p.global_position + off
 		await wait(0.5)
-		await shoot("person at %s arm %.2f of %.2f" % [off, p.spring_arm.shown, p.spring_arm.spring_length])
+		await shoot("person at %s arm %.2f of %.2f" % [off, p.spring_arm.shown, p.spring_arm.far])
 	n.busy = false
 
 func _room() -> void:
@@ -242,7 +242,7 @@ func _prayer() -> void:
 		p.yaw = v.x
 		p.pitch = v.y
 		p.set_frozen(true)
-		p.spring_arm.spring_length = v.z
+		p.spring_arm.far = v.z
 		await wait(1.6)
 		await shoot("prayer %s" % v)
 		p.set_frozen(false)

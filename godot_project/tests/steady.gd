@@ -27,7 +27,7 @@ func measure(label: String, n: Node3D, frames: int, act: Callable) -> void:
 			sum += jump
 			worst = maxf(worst, jump)
 			turn = maxf(turn, ((rot[-1] - rot[-2]) - (rot[-2] - rot[-3])).length())
-	print("STEADY %-22s mean jump %.4f m   worst %.4f m   view turn jump %.5f   arm %.2f" % [label, sum / frames, worst, turn, g.player.spring_arm.get_hit_length()])
+	print("STEADY %-22s mean jump %.4f m   worst %.4f m   view turn jump %.5f   arm %.2f" % [label, sum / frames, worst, turn, g.player.spring_arm.shown])
 
 func _initialize() -> void:
 	await process_frame

@@ -24,6 +24,9 @@ float pressed(vec4 load, vec3 p, float slack) {
 	return min(slack * 1.6, max(p.y - load.y + 0.004, 0.0)) * near * step(p.y - load.y, 0.5); // 1.6 is GIVE in canvas.gd.
 }
 
+global uniform vec3 walker_at;
+#include "res://assets/shaders/before.gdshaderinc"
+
 void vertex() {
 	at = VERTEX;
 	way = NORMAL;
@@ -44,6 +47,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && before_player(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) discard; // It stands between the camera and the player.
 	int k = int(floor(code / 12.0 + 0.01)) - 1;
 	bool across = mod(code, 12.0) > 1.5;
 	ALBEDO = tint;

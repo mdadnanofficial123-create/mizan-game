@@ -98,9 +98,8 @@ func _board(b: Dictionary) -> void:
 	p.set_frozen(true)
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	p.spring_arm.spare(b["node"].get_rid())
-	p.spring_arm.spring_length = 6.0
-	p.yaw = b["node"].rotation.y + PI
-	p.pitch = -0.3
+	var n: Node3D = b["node"]
+	p.spring_arm.ask("boat", {"yaw": n.rotation.y + PI, "pitch": -0.22, "behind": func() -> float: return n.rotation.y + PI, "as_long": func() -> bool: return not mine.is_empty()})
 	Postures.take(p.model, Postures.on_seat("tiller", 0.36, p.tall), 0.4)
 	game.sound.play("engine_start", null, -6.0, 1.4)
 	game.hud.comment("W and S for the motor, A and D to steer. E steps off near the bank, or into the water.", 6.0)
@@ -132,7 +131,7 @@ func _leave() -> void:
 	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
 	p.global_position = out
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.settle(p.zoom)
+	p.spring_arm.settle()
 	p.set_frozen(false)
 
 func _physics_process(delta: float) -> void:
@@ -159,7 +158,6 @@ func _physics_process(delta: float) -> void:
 			var p: CharacterBody3D = game.player
 			p.global_position = n.global_transform * Vector3(0, 0.0, -1.0) + Vector3(0, 0.02, 0)
 			p.model.rotation = Vector3(hull.rotation.x, n.rotation.y, hull.rotation.z)
-			game.rides._follow_behind(n.rotation.y, delta)
 
 func _steer(b: Dictionary, delta: float) -> void:
 	var n: CharacterBody3D = b["node"]

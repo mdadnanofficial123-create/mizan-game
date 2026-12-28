@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "taps", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -193,6 +193,7 @@ func _initialize() -> void:
 		"heaps": await heaps()
 		"taps": await taps()
 		"steady": await steady()
+		"view": await view()
 		"kindness": await kindness()
 		"keepers": await keepers()
 		"smash": await smash()
@@ -2423,6 +2424,129 @@ func wheels() -> void:
 	wall.queue_free()
 	await wait(6.0)
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
+
+## The camera (world/view.gd, CAMERA_PLAN.md): one owner, nothing that turns or jumps by itself, and every view given back.
+func view() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var arm: Node3D = p.spring_arm
+	var eye: Node = load("res://tests/view_watch.gd").new(p)
+	g.add_child(eye)
+	g.city.director.gap = 1e9
+	var writes := RegEx.create_from_string("(player|\\bp)\\.(yaw|pitch) *[-+]?= |spring_arm\\.(yaw|pitch|far|up|wide|side|shown|roll|rotation|position|closer|spring_length) *[-+]?= |spring_arm\\.cam\\.\\w+ *= ")
+	var others: Array[String] = []
+	for dir: String in ["", "systems/", "world/", "ui/"]:
+		for f: String in DirAccess.get_files_at("res://scripts/" + dir):
+			if f.ends_with(".gd") and f != "view.gd" and writes.search(FileAccess.get_file_as_string("res://scripts/" + dir + f)):
+				others.append(f)
+	check(others.is_empty(), "nobody but the camera itself writes where it looks %s" % [others])
+	# On foot, past stalls, lamps and corners.
+	for from: Array in [[Vector3(58, 0.1, 22), 0.0], [Vector3(6.2, 0.1, 40), 0.0], [Vector3(6.2, 0.1, 40), -PI / 2], [Vector3(-19, 0.1, -16), 1.2]]:
+		p.global_position = from[0]
+		p.yaw = from[1]
+		p.pitch = -0.2
+		arm.cut()
+		await wait(0.4)
+		eye.clear()
+		key(KEY_W, true)
+		await wait(1.6)
+		key(KEY_SHIFT, true)
+		await wait(1.6)
+		key(KEY_SHIFT, false)
+		key(KEY_W, false)
+		await wait(0.4)
+		check(eye.jumps.is_empty() and eye.turned < 0.001, "on foot from %s it neither jumps nor turns by itself: %s" % [from[0], eye.says()])
+		check(eye.hidden * 20 <= eye.pictures, "and the player is seen (%d of %d pictures without)" % [eye.hidden, eye.pictures])
+	# The mouse wins over any turn.
+	p.global_position = Vector3(6.2, 0.1, 40)
+	arm.look(0.0)
+	await wait(0.3)
+	arm.look(2.0, -0.2, 1.0)
+	await wait(0.3)
+	var before: float = arm.yaw
+	arm.by_hand(Vector2(0.1, 0))
+	await wait(0.6)
+	check(before > 0.05 and absf(arm.yaw - before + 0.1) < 0.2, "a hand on the mouse ends a turn (%.2f, then %.2f)" % [before, arm.yaw])
+	# Views are given back, however the thing ends.
+	arm.look(0.5, -0.25)
+	var goes := [true]
+	arm.ask("scene", {"yaw": 2.0, "pitch": -0.1, "turn": 0.0, "back": true, "as_long": func() -> bool: return goes[0]})
+	await wait(0.4)
+	check(arm.name_now == "scene" and absf(arm.yaw - 2.0) < 0.01, "a view that is asked for comes")
+	goes[0] = false
+	await wait(1.2)
+	check(arm.asked.is_empty() and absf(arm.yaw - 0.5) < 0.02 and absf(arm.pitch + 0.25) < 0.02, "and goes with its reason, back to the old angles (%.2f, %.2f)" % [arm.yaw, arm.pitch])
+	# A car: in, off, by hand, back behind, out.
+	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
+	arm.cut()
+	await wait(0.6)
+	eye.clear()
+	print("PROMPT ", p.focus_prompt, " ", g.rides.car.global_position, " ", p.global_position)
+	g.rides.get_in()
+	await wait(0.8)
+	var door: bool = arm.name_now == "door"
+	await wait(4.2)
+	check(door and g.rides.mode == "drive" and arm.name_now == "car" and eye.jumps.is_empty(), "getting in is seen from beside the door, then from behind: %s" % eye.says())
+	var car: CharacterBody3D = g.rides.car
+	car.global_position = Vector3(1.75, 0.02, 60)
+	car.rotation.y = PI
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	arm.cut()
+	await wait(0.3)
+	eye.clear()
+	key(KEY_W, true)
+	await wait(1.5)
+	for i in 20:
+		arm.by_hand(Vector2(0.04, 0))
+		await process_frame
+	await wait(1.0)
+	var off := absf(angle_difference(arm.yaw, car.rotation.y + PI))
+	await wait(2.4)
+	var back := absf(angle_difference(arm.yaw, car.rotation.y + PI))
+	check(off > 0.6 and back < 0.25, "it stays where the mouse put it, then comes back behind the car (%.2f, %.2f)" % [off, back])
+	own[1].set_flag("centre", false)
+	for i in 20:
+		arm.by_hand(Vector2(0.04, 0))
+		await process_frame
+	await wait(3.0)
+	check(absf(angle_difference(arm.yaw, car.rotation.y + PI)) > 0.6, "with that switched off it stays")
+	own[1].set_flag("centre", true)
+	key(KEY_W, false)
+	check(eye.jumps.is_empty() and eye.inside == 0, "and never jumps on the way: %s" % eye.says())
+	car.speed = 0.0
+	car.velocity = Vector3.ZERO
+	await wait(0.3)
+	eye.clear()
+	await tap(KEY_E)
+	await wait(5.0)
+	check(g.rides.mode == "" and arm.asked.is_empty() and eye.jumps.is_empty(), "out again it is the view on foot: %s" % eye.says())
+	# Settings.
+	var far_was: float = arm.far
+	var side_was: float = arm.side
+	own[1].set_value("distance", 1.4)
+	own[1].set_flag("left_side", true)
+	own[1].set_value("wide", 68.0)
+	await wait(1.5)
+	check(arm.far > far_was * 1.3 and arm.side < 0.0 and side_was > 0.0 and absf(arm.cam.fov - 68.0) < 1.0, "distance, shoulder and width follow the settings (%.1f m, %.2f, %.0f degrees)" % [arm.far, arm.side, arm.cam.fov])
+	own[1].set_value("distance", 1.0)
+	own[1].set_flag("left_side", false)
+	own[1].set_value("wide", 58.0)
+	# Two people in a fight are both in the picture.
+	p.global_position = Vector3(58, 0.1, 20)
+	arm.cut()
+	var n: Node3D = g.crowd.free_walkers(0.0, 400.0)[0]
+	n.busy = true
+	n.global_position = p.global_position + Vector3(0.3, 0, 1.3)
+	g.fight._engage(n, true, 1)
+	await wait(1.6)
+	var lens: Camera3D = arm.cam
+	var there := Vector3(0, 1.1, 0)
+	check(arm.name_now == "fight" and lens.is_position_in_frustum(p.global_position + there) and lens.is_position_in_frustum(n.global_position + there), "in a fight both are in the picture (%s)" % arm.name_now)
+	if g.fight.foe:
+		g.fight._end("left")
+	await wait(1.0)
+	check(arm.asked.is_empty(), "and afterwards the view is free again %s" % [arm.asked.keys()])
 
 ## What the audit of 28 December 2026 saw and no bot had asked: people taken for walls by the camera, running on the spot at a wall,
 ## standing upright in the air, a motorbike that stays up without a rider, a fight that never ends, a face hidden by the camera.

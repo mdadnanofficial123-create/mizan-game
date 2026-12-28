@@ -85,9 +85,7 @@ func _initialize() -> void:
 				p.yaw += 0.012 * sin(i * 0.03)
 				n += 1
 				var b: Node = p.spring_arm
-				lifted += int(b.raised > 0.05)
-				near += int(b.shown < b.spring_length - 0.3)
-				most = maxf(most, b.raised)
+				near += int(b.shown < b.far - 0.3)
 			key("move_forward", false)
 			print("CAM from %s pitch %.2f: pulled in %d%%, lifted %d%%, most %.2f" % [s, pitch, near * 100 / n, lifted * 100 / n, most])
 	print("PIC done")

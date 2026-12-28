@@ -215,11 +215,10 @@ func _begin(what: String) -> void:
 	p.model.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	p.spring_arm.spare((small.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
-	p.spring_arm.spring_length = 12.0
-	p.pitch = -0.2
 	small.position = Vector3(Airport.RUNWAY, 0, 172)
 	small.rotation = Vector3.ZERO
-	p.yaw = PI
+	p.spring_arm.ask("craft", {"yaw": PI, "pitch": -0.2, "turn": 0.0, "behind": func() -> float: return small.rotation.y + PI, "as_long": func() -> bool: return flying != ""})
+	p.spring_arm.cut()
 	hum.play()
 	await game.hud.fade_to(0.0)
 	if what == "tour":
@@ -245,7 +244,7 @@ func finish() -> void:
 	p.global_position = Airport.SMALL + Vector3(2.6, 0.1, 2.4)
 	p.model.visible = true
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.settle(p.zoom)
+	p.spring_arm.settle()
 	p.set_frozen(false)
 	await game.hud.fade_to(0.0)
 	PrayerClock.advance(0.25)
@@ -268,7 +267,6 @@ func _physics_process(delta: float) -> void:
 	hum.pitch_scale = 0.9 + speed * 0.02
 	var p: CharacterBody3D = game.player
 	p.global_position = small.position + Vector3(0, 1.6, 0)
-	game.rides._follow_behind(small.rotation.y, delta * 1.3)
 	game.hud.meter("%d km/h    Height %d m" % [int(speed * 3.6), int(small.position.y)], clampf(speed / 45.0, 0.0, 1.0))
 	if skip and (flying == "tour" or (not aloft and speed < 2.5)):
 		skip = false

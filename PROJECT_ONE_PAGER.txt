@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 28 December 2026, late night, step 1 of the audit pushed
+Last updated: 29 December 2026, camera built, waits for the user to play it
 
 NOW
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
@@ -12,8 +12,10 @@ NOW
   STEP 1 PUSHED as eef1445 (71 of 71 bots, 1498 checks, 86 pictures a second, 88 before in the same test): the 15 small faults of the audit, with A5, C9 and K9, and the cheap features of Godot (room reflections, ground marks, Doppler,
   own headlight with shadows, slider "Points worked out"). Seen on film and tested by bots, not played by a person yet. New bot `steady`;
   `tools/run/movie.sh` films every single picture and finds flicker. OPEN from this package: gamepad (N45), check before each shift (N10).
-  CAMERA: plan written (CAMERA_PLAN.md), shown on 29 December, waits for the yes. Nothing built.
-  NEXT: show the plans of the four foundations before starting: camera, walk and body, actions, vehicles.
+  CAMERA (F2) BUILT on 29 December, approved whole by the user: one owner (`world/view.gd`), gliding views, 58 instead of 75 degrees, thin things fade,
+  train from inside, new settings. 19 bots clean, new bot `view`, no frames lost. NOT PUSHED: the user plays it first, then full test and push.
+  NEW from the user: handlebar and front wheel of the bicycle do not turn (C16, belongs to the vehicles, F3).
+  NEXT: the user plays the camera; mend what they find; full test; push. Then the plans of walk and body, actions, vehicles.
   AUDIT DONE (asked for by the user): 60 play scripts filmed, 146 findings with proof and a proposed order: docs/AUDIT_2026-12-28.md.
   59 of the 60 scripts said "0 failures" while the faults were in plain sight. Nothing was changed in the game.
   GODOT LOOKED THROUGH: docs/GODOT_CAPABILITIES.md, 48 points. In the street measured the processor is the brake, not the graphics card:

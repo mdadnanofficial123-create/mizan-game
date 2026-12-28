@@ -75,7 +75,7 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 | N23 | `AreaLight3D`, new in 4.7 [10] | None | Shop windows and signs light the pavement | One or two near the player at night (dear, measured) | 2 | TRIAL |
 | N24 | Light with a picture (`light_projector`), colour by temperature, size of the source | Tried in step 1 and **not used**: when such a light goes out, 4.7.2 reports "projector_count==0 - BUG!". Own headlights are a `SpotLight3D` with shadows, the pattern on the road comes from `headlight.gdshader` | Headlights have a sharp upper edge | K9: real headlight on the road, lamps through leaves | 1 | USE |
 | N25 | Skin that lets light through (`SSS_STRENGTH`) | None in the person shader | GTA V marks skin apart in its picture data [9] | Ears, noses and hands in the sun, scenes from close by | 2 | TRIAL |
-| N26 | Stencil, new in 4.5 [11] | None | | See through what stands between camera and player (V6) without blinking | 2 | TRIAL |
+| N26 | Stencil, new in 4.5 [11] | None | | See through what stands between camera and player (V6) without blinking | 2 | NOT TAKEN: a rule by place in the shaders does it without any switching (`before.gdshaderinc`, 29 Dec) |
 | N27 | `PhysicalSkyMaterial` | Own sky shader with clouds | | Ours can do more | | NO |
 | N28 | HDR output to the screen, new in 4.7 [10] | Off | | This screen does not offer it. A switch for others | 3 | LATER |
 | N29 | Tracing of light rays (only the low-level tools) | None | Cyberpunk 2077 has it built in | No ready light in 4.7, a large work of its own, dear on this card | | NO |

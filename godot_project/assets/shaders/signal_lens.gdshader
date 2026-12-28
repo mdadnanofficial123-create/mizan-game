@@ -5,11 +5,15 @@ uniform float on = 0.0;
 varying vec3 at;
 varying flat float figure;
 
+global uniform vec3 walker_at;
+#include "res://assets/shaders/before.gdshaderinc"
+
 void vertex() {
 	at = VERTEX;
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && before_player(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) discard; // It stands between the camera and the player.
 	vec2 p = vec2(at.x + at.z, at.y) * 62.0;
 	float soft = fwidth(p.x) + fwidth(p.y);
 	vec2 c = fract(p) - 0.5;

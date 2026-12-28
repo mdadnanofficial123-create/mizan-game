@@ -71,16 +71,14 @@ func read() -> void:
 	p.velocity = Vector3.ZERO
 	game.hud.hide_prompt()
 	await game.hud.fade_to(1.0, 0.3)
-	var old := [p.yaw, p.pitch, p.spring_arm.spring_length]
 	game.clothes.cover()
 	Look.shoes(p.model, false)
 	p.global_position = _seat(at)
 	p.model.rotation.y = at.global_rotation.y
 	p.reset_physics_interpolation()
 	Postures.take(p.model, Postures.pose("stand"), 0.01)
-	p.yaw = p.model.rotation.y + 0.9
-	p.pitch = -0.30
-	p.spring_arm.spring_length = 2.0
+	p.spring_arm.ask("scene", {"far": 2.2, "yaw": p.model.rotation.y + 0.9, "pitch": -0.30, "turn": 0.0, "back": true})
+	p.spring_arm.cut()
 	scene.begin(p.model, [], first)
 	scene.shot(scene.both(SHOTS["sit"]), 5.0)
 	var leaf := _leaf(at)
@@ -92,9 +90,7 @@ func read() -> void:
 	leaf.queue_free()
 	Look.shoes(p.model, true)
 	Postures.release(p.model)
-	p.yaw = old[0]
-	p.pitch = old[1]
-	p.spring_arm.spring_length = old[2]
+	p.spring_arm.leave("scene", true)
 	p.set_frozen(false)
 	await get_tree().create_timer(0.35).timeout  # Until the body stands again.
 	await game.hud.fade_to(0.0, 0.3)

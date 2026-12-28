@@ -70,10 +70,6 @@ func _physics_process(delta: float) -> bool:
 		if was_cam != Vector3.INF and rel.distance_to(was_cam) > 0.7:
 			note("camera jumps", "%.2f m, mode '%s'" % [rel.distance_to(was_cam), mode])
 		was_cam = rel
-	var up: bool = p.spring_arm.raised > 0.25
-	if up and not was_up:
-		note("camera climbs", "at %s mode '%s'" % [body.snapped(Vector3.ONE * 0.1), mode])
-	was_up = up
 	if mode == "drive" and is_instance_valid(g.rides.car):
 		var v: float = g.rides.car.velocity.length()
 		if absf(v - was_v) > 2.5:

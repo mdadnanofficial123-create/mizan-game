@@ -222,6 +222,8 @@ func meet(n: Node3D, gap: float) -> bool:
 	var free: bool = p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 	var t := create_tween().set_parallel().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
 	var far := off.length()
+	if not n.has_meta("down"):
+		game.see_both(n)
 	if n.rest_pose == "" and not n.has_meta("down"):
 		t.tween_property(n, "rotation:y", n.rotation.y + angle_difference(n.rotation.y, atan2(off.x, off.z)), 0.3)
 	t.tween_property(p.model, "rotation:y", p.model.rotation.y + angle_difference(p.model.rotation.y, atan2(-off.x, -off.z)), 0.25)

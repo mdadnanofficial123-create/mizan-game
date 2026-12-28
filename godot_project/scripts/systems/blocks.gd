@@ -82,7 +82,8 @@ func _move(to: Vector3, yaw: float) -> void:
 	p.velocity = Vector3.ZERO
 	p.global_position = to
 	p.model.rotation.y = yaw
-	p.yaw = yaw + PI
+	p.spring_arm.look(yaw + PI)
+	p.spring_arm.cut()
 	moving = false
 	_place_on_map()
 	_label()

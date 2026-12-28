@@ -9,6 +9,9 @@ uniform vec3 tint : source_color = vec3(0.35, 0.5, 0.25);
 uniform float pin = -1.0;
 varying vec3 world;
 
+global uniform vec3 walker_at;
+#include "res://assets/shaders/before.gdshaderinc"
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float t = TIME * 0.7 + wind_way * 1.4;
@@ -22,6 +25,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && before_player(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) discard; // It stands between the camera and the player.
 	float shade = 0.92 + 0.16 * fract(sin(dot(floor(world * 2.3), vec3(12.9, 78.2, 37.7))) * 43758.5);
 	ALBEDO = tint * shade * mix(1.0, 0.75, wet);
 	ROUGHNESS = mix(0.9, 0.45, wet);

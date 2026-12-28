@@ -108,6 +108,7 @@ All paths are inside `godot_project/`.
 | Clothes | `data/outfits.json`, `scripts/clothes.gd` (wardrobe: camera before the person, tried on live, dyes kept in `GameState.body["dyes"]` by group and outfit), `scripts/ui/wardrobe_screen.gd`, `scripts/world/character_look.gd` |
 | Kitchen | `scripts/systems/kitchen.gd`, `scripts/ui/fridge_screen.gd` (shelves, how fresh), `scripts/ui/stove_screen.gd` (dishes, ingredients that are there or missing) |
 | Reading ordinary books | `scripts/systems/books.gd`: every bookcase (`Interiors.library` marks it), R on a seat near one, the schoolbooks, a book in the hand or in the bag. The animation is `phone.read()`. The Qur'an is left out, it gets one of its own. Bot `reading` |
+| The player's camera | `scripts/world/view.gd`, the only one that writes it. `VIEWS` holds distance, height, width and shoulder of every view; others `ask`, `change`, `leave`. Thin things before the player fade by `assets/shaders/before.gdshaderinc`. Settings: `wide`, `distance`, `left_side`, `centre`, `lean`, `shake`. On a train R looks from outside and back |
 | Scenes with a camera of their own | `scripts/world/cutscene.gd` (`game.scene`): shots, bars, soft light, E skips with the same result; as a lesson E goes on step by step. Used by `salah.gd`, `wudu.gd`, `systems/quran.gd`, `systems/books.gd` `library()`. The first time of an act of worship is the lesson. `hud.bare` hides the display. Pictures: `tools/run/pictures/scenes.gd`, `pray.gd` |
 | Held postures that live | `postures.gd` `take(..., lives)`: the sway of a recording on a posture that is held; `HANDS`: where hands go on recorded ways; `on_seat` and `at_water`: hands in running water |
 | Water one can use | `systems/taps.gd`: sink (a mug is filled and drunk), basin, tap at the masjid, rim of every fountain (`world.pools`). Bot `taps` |
@@ -282,6 +283,7 @@ All paths are inside `godot_project/`.
 - **Plants by themselves:** `--resolution 1280x720 -s tests/plants.gd` with `SHOT_DIR` set (`ONLY=olive,pine`, `NIGHT=1`, `LEVELS=near,mid,far`). `tests/look.gd` looks at them in the city.
 - **Planes and trains by themselves:** `--resolution 1600x900 -s tests/crafts.gd` with `SHOT_DIR` set (`ONLY=jet,train` for some).
 - **Aircraft:** `--resolution 1280x720 --fixed-fps 30 -s tests/aircraft.gd` takes pictures of all of them, the parachute and the cab.
+- **The camera:** bot `view`; `ONLY=foot,room,posts,car,bikes,heavy,bus,fight,talk,rail,craft,scene TAIL=/ bash ../tools/run/pic.sh views <folder>` films every view and prints what `tests/view_watch.gd` saw.
 - **Steadiness:** `--headless --fixed-fps 144 -s tests/steady.gd` measures how much aircraft jump in front of the camera (should be under 1 mm).
 - **Sinking car and end screen:** `--resolution 1280x720 --fixed-fps 30 -s tests/sink.gd` with `SHOT_DIR` set.
 - **Rooms and front doors:** `--resolution 1280x720 -s tests/places.gd` with `SHOT_DIR` set.
@@ -290,7 +292,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `steady` (camera, wall, fall, motorbike without rider, end of a fight), `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
+  `view`, `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `steady` (camera, wall, fall, motorbike without rider, end of a fight), `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. How many run at a time follows the free memory and the processor, up to six (`tools/run/mizan_run.sh`).
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

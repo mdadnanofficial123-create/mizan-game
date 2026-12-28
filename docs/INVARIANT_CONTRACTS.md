@@ -20,7 +20,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
 | [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them (two-wheelers topple by themselves since step 1) |
 | [Locomotion](#locomotion) | BROKEN | Walking speed is a running speed |
-| [CameraOwnership](#cameraownership) | PARTLY KEPT | No longer rises or takes people for walls (step 1); several scripts still set the view |
+| [CameraOwnership](#cameraownership) | KEPT, not played by a person yet | One owner (`world/view.gd`); bot `view` looks for anybody else in the code |
 
 ## PlayerControl
 
@@ -96,8 +96,10 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 ## CameraOwnership
 
 - **Must hold:** the mouse decides the angle; the camera never climbs or tips by itself.
-- **Today:** `player.gd` (`yaw`, `pitch`), `world/boom.gd` (distance; rises over the head when it is closer than 1.3 m), `rides.gd` `_follow_behind`, scenes in `world/cutscene.gd`.
-- **Broken (measured, `walks.gd`):** walking by the market stalls the camera was lifted in 7 to 18 % of the time, in the open never. While driving it was not measured.
+- **Owner:** `world/view.gd` alone writes angle, distance, width, shoulder, lean and shake. `player.yaw` and `player.pitch` only pass on. Scenes with a camera of their own stay in `world/cutscene.gd`.
+- **Way in and out:** `ask(name, {...})`, `change`, `leave`, `look` for one turn, `cut` only behind a dark screen. `as_long` gives a view back by itself, whatever ended the thing; `back` also the old angles.
+- **ABORT / INTERRUPT:** a hand on the mouse ends every turn at once and keeps the view still for 1.5 s.
+- **Proof:** bot `view` (source of all scripts, jumps, turning by itself, being hidden, mouse, settings, car, fight), `tests/view_watch.gd` looks at every picture, film `tools/run/pictures/views.gd`.
 
 ## DEFERRED
 

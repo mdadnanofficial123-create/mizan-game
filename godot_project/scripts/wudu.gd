@@ -44,7 +44,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	var player: CharacterBody3D = game.player
 	var tap := _tap(game, at_home)
 	player.set_frozen(true)
-	var old := [player.global_position, player.yaw, player.pitch, player.spring_arm.spring_length]
+	var old := player.global_position
 	player.velocity = Vector3.ZERO
 	await game.hud.fade_to(1.0, 0.25)
 	var lift: float = Postures.seated("bench", tap["high"], player.tall)[1]
@@ -52,9 +52,8 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	player.model.rotation.y = tap["yaw"]
 	player.reset_physics_interpolation()
 	# Seen from the open side, a little in front.
-	player.yaw = tap["yaw"] + (0.75 if at_home else -1.15)
-	player.pitch = -0.24
-	player.spring_arm.spring_length = 2.2
+	player.spring_arm.ask("scene", {"far": 2.4, "yaw": tap["yaw"] + (0.75 if at_home else -1.15), "pitch": -0.24, "turn": 0.0, "back": true})
+	player.spring_arm.cut()
 	var put := func(id: String, seconds: float) -> void:
 		Postures.take(player.model, Postures.on_seat(id, tap["high"], player.tall), seconds, "", RUB if id == "w_hands" else LIVES)
 	# The cap comes off and the sleeves go up. A scarf comes off only at home.
@@ -131,11 +130,9 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	scene.end()
 	Postures.release(player.model)
 	game.clothes.wear()
-	player.global_position = old[0]
+	player.global_position = old
 	player.reset_physics_interpolation()
-	player.yaw = old[1]
-	player.pitch = old[2]
-	player.spring_arm.spring_length = old[3]
+	player.spring_arm.leave("scene", true)
 	player.set_frozen(false)
 	await game.hud.fade_to(0.0, 0.25)
 

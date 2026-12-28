@@ -14,6 +14,7 @@ var game: Node3D
 var trains: Array[Dictionary] = []
 var riding := {}
 var skip := false
+var outside := false  # The traveller looks at the train from outside.
 var cab := false  # The player holds the handle.
 var closed := {}  # Crossing: 1 when its barriers are down.
 var bell := 0.0
@@ -113,7 +114,6 @@ func _physics_process(delta: float) -> void:
 			c = riding["cars"][0]
 		p.global_position = c.global_transform * (SEAT if not cab else Vector3(0.0, 0.55, 5.3))
 		p.model.rotation.y = c.rotation.y
-		game.rides._follow_behind(c.rotation.y + (0.9 if not cab else 0.0), delta)
 
 ## Whoever waits with a ticket hears that the train is in.
 func _call() -> void:
@@ -314,7 +314,7 @@ func _ride(t: Dictionary, from: Dictionary, to: Dictionary, paid: bool) -> void:
 	var stops := posmod(list.find(to) - list.find(from), list.size())
 	t["dwell"] = maxf(float(t["dwell"]), 4.0)
 	_board(t)
-	game.hud.show_lines("", "Ring line to " + str(to["name"]), "E skips the ride")
+	game.hud.show_lines("", "Ring line to " + str(to["name"]), "E skips the ride. R looks from outside")
 	if not paid:
 		_inspector.call_deferred()
 	var time := 0.0
@@ -352,17 +352,29 @@ func _board(t: Dictionary) -> void:
 	Postures.take(p.model, Postures.seated("bench", 0.45, p.tall)[0], 0.4)
 	for c: Node3D in t["cars"]:
 		p.spring_arm.spare((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
-	p.spring_arm.spring_length = 7.5
-	p.pitch = -0.22
-	p.yaw = t["cars"][1].rotation.y + PI + 0.9
+	outside = false
+	_see(true)
 	game.sound.play("cloth")
+
+## The driver sees the track. A traveller stands, as it were, in the aisle and sees the carriage and themselves; the key R goes outside and back.
+func _see(dark := false) -> void:
+	var c: Node3D = riding["cars"][0 if cab else 1]
+	var eye := Vector3(0.0, 2.05, 5.3) if cab else Vector3(0.25, 2.0, SEAT.z - 2.3)
+	var here := func() -> bool: return not riding.is_empty()
+	var arm: Node3D = game.player.spring_arm
+	arm.leave("inside")
+	arm.leave("train")
+	if outside:
+		arm.ask("train", {"at": func() -> Vector3: return c.get_global_transform_interpolated().origin, "behind": func() -> float: return c.rotation.y + PI + 0.9, "yaw": c.rotation.y + PI + 0.9, "pitch": -0.15, "turn": 0.0, "as_long": here})
+	else:
+		arm.ask("inside", {"at": func() -> Vector3: return c.get_global_transform_interpolated() * eye, "along": c, "yaw": c.rotation.y + PI + (0.0 if cab else -0.18), "pitch": -0.06 if cab else -0.25, "turn": 0.0, "as_long": here})
+	arm.cut()
 
 func _take_cab(t: Dictionary) -> void:
 	_board(t)
 	cab = true
 	game.player.model.visible = false
-	game.player.spring_arm.spring_length = 0.0
-	game.player.pitch = -0.06
+	_see(true)
 	t["dwell"] = minf(float(t["dwell"]), 5.0)
 	game.hud.comment("W gives power, S brakes. Stop at the marks of each platform. E gets out while the doors are open.", 8.0)
 
@@ -392,7 +404,7 @@ func let_go() -> void:
 	Postures.release(p.model)
 	p.anim.play("idle")
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.settle(p.zoom)
+	p.spring_arm.settle()
 	p.set_frozen(false)
 
 func _inspector() -> void:
@@ -407,6 +419,11 @@ func _inspector() -> void:
 		GameState.deed("people", "no_ticket", "Rode the train without a ticket", -2.0, {"choice": "no_ticket"})
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not riding.is_empty() and event.is_action_pressed("handle") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		outside = not outside
+		_see()
+		return
 	if not riding.is_empty() and event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		if cab:

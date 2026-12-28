@@ -233,5 +233,4 @@ func even(delta: float) -> void:
 	var off := clampf(smooth_y - at.y, -0.2, 0.2)
 	if absf(off) > 0.0005 or absf(p.hoist) > 0.0005:
 		p.model.position.y += off - p.hoist
-		p.spring_arm.position.y += off - p.hoist
 		p.hoist = off

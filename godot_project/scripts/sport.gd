@@ -96,8 +96,7 @@ func wrestle() -> void:
 	p.global_position = RING + Vector3(0, 0.06, half)
 	n.rotation.y = 0.0
 	p.model.rotation.y = PI
-	p.yaw = 1.1
-	p.pitch = -0.2
+	p.spring_arm.look(1.1, -0.2, 0.9)
 	await _shake(n)
 	p.anim.play("hold", 0.2)
 	n.anim.play("hold", 0.2)
@@ -193,7 +192,7 @@ func race() -> void:
 	p.set_frozen(true)
 	p.global_position = START + Vector3(-0.5, 0.06, 0.2)
 	p.model.rotation.y = PI
-	p.yaw = 0.0
+	p.spring_arm.look(0.0, -0.2, 0.9)
 	if with:
 		runner.busy = true
 		runner.global_position = START + Vector3(0.9, 0, 0.2)

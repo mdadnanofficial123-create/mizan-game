@@ -13,6 +13,9 @@ varying vec3 at;
 varying vec3 world;
 varying vec3 look;
 
+global uniform vec3 walker_at;
+#include "res://assets/shaders/before.gdshaderinc"
+
 void vertex() {
 #ifdef SOFT
 	share = share_at(distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, CAMERA_POSITION_WORLD));
@@ -34,6 +37,7 @@ vec4 skin(float layer, vec3 p, vec3 n, float metres, out vec3 t, out vec3 b) {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && before_player(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) discard; // It stands between the camera and the player.
 #ifdef SOFT
 	if (other_one(FRAGCOORD.xy, share)) discard;
 #endif

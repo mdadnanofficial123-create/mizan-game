@@ -407,6 +407,7 @@ func _engage(n: Node3D, they_began: bool, how_angry: int) -> void:
 		foe_thing = game.city.arms.hold(n.model, foe_arm)
 	game.player.stance = "guard"
 	game.player.lock = n
+	_see(n)
 	if GameState.steps.get("knows_defence", 0) == 0:
 		GameState.steps["knows_defence"] = 1
 		game.hud.comment("Left mouse strikes, and keeps a combination going. Hold right mouse to block. Raise the guard just in time and the blow is turned aside. Space steps away, E calms, V holds back. Or simply walk away.", 7.0)
@@ -430,6 +431,18 @@ func _physics_process(delta: float) -> void:
 	if foe and not GameState.explore:
 		game.hud.meter("Breath", breath / 5.0)
 
+## Both in the picture, from beside and behind the player. While two hold each other the view stands still: there it steers.
+func _see(n: Node3D) -> void:
+	var p: CharacterBody3D = game.player
+	p.spring_arm.ask("fight", {"as_long": func() -> bool: return foe == n and is_instance_valid(n) and game.rides.mode == "",
+		"at": func() -> Vector3: return p.get_global_transform_interpolated().origin + (n.global_position - p.global_position).limit_length(4.0) * 0.42,
+		"behind": func() -> float:
+			var line := p.global_position - n.global_position
+			if Vector2(line.x, line.z).length() < 0.2 or p.down or (GameState.explore and game.city.grapple.active()):
+				return NAN
+			var from := atan2(line.x, line.z)
+			return from + (0.7 if angle_difference(from, p.yaw) >= 0.0 else -0.7)})
+
 const LOST := 14.0  # Metres. Nobody fights over this distance.
 
 func _foe(delta: float) -> void:
@@ -437,6 +450,7 @@ func _foe(delta: float) -> void:
 	if foe.global_position.distance_to(p.global_position) > LOST or not foe.visible:
 		_end("left")
 		return
+	p.spring_arm.change("fight", {"far": 3.4 + minf(foe.global_position.distance_to(p.global_position), 6.0) * 0.4})
 	if game.busy or p.down or (GameState.explore and game.city.grapple.active()):
 		return
 	var n := foe

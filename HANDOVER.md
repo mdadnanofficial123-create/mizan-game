@@ -35,6 +35,8 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 28 December 2026
 
+**NEWEST (29 December 2026): the camera (F2) is built on branch `mechanics-fixes`, not pushed.** The user plays it first (their words: "then you play it before the full test and push"), then `ship2.sh`. Everything about it: `CAMERA_PLAN.md`; code `scripts/world/view.gd` (replaces `boom.gd`), `assets/shaders/before.gdshaderinc`, watcher `tests/view_watch.gd`, bot `view`, films `tools/run/pictures/views.gd`. Two copies must not start at the same time right after a shader was changed: both crash while they translate it; one start alone first.
+
 **NOW (28 December 2026, late night): the user chose Mode 1 and the order recommended by the audit.** Step 1 is built and out as `eef1445` (71 of 71 bots clean, 1498 checks): the 15 small faults, with A5, C9 and K9, and the cheap features of Godot. What was wrong and why: the last rows of `BUG_LOG.md`.
 New: `player.gd` `step_to` (the one way the game walks the player), `world/low_beam.gd`, `world/pour.gd`, `systems/stains.gd` (decals), `systems/mirrors.gd` (room reflections), bot `steady`, `tools/run/movie.sh` (every single picture, finds flicker), `pictures/step1.gd`.
 Open from that package: gamepad (N45), asking whether a body fits before each shift (N10).

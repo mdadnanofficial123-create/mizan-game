@@ -134,9 +134,9 @@ func take_off(c: Dictionary) -> void:
 	p.model.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	p.spring_arm.spare(c["body"].get_rid())
-	p.spring_arm.spring_length = k["zoom"]
-	p.pitch = -0.2
-	p.yaw = c["node"].rotation.y + PI
+	var n: Node3D = c["node"]
+	p.spring_arm.ask("craft", {"far": k["zoom"], "yaw": n.rotation.y + PI, "pitch": -0.2, "turn": 1.0, "behind": func() -> float: return n.rotation.y + PI,
+		"as_long": func() -> bool: return game.rides.mode == "pilot"})
 	c["hum"].play()
 	game.sound.play("car_door_close")
 	game.hud.comment("W forward, S back, A and D turn. Z and X slide sideways. Space goes up, Ctrl goes down. E gets out on the ground." if c["kind"] == "heli" else "W rolls. When it is fast enough, S lifts the nose. In the air: W down, S up, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down. Z and X rudder, F flaps. E jumps out.", 9.0)
@@ -162,7 +162,7 @@ func _on_foot(at: Vector3) -> void:
 	p.model.visible = true
 	p.model.rotation = Vector3(0, p.model.rotation.y, 0)
 	p.get_node("CollisionShape3D").set_deferred("disabled", false)
-	p.spring_arm.settle(p.zoom)
+	p.spring_arm.settle()
 
 # --- Flying ------------------------------------------------------------------
 
@@ -219,7 +219,6 @@ func _ride(delta: float) -> void:
 	var p: CharacterBody3D = game.player
 	p.global_position = n.position + Vector3(0, KINDS[c["kind"]]["eye"], 0)
 	c["spot"].global_position = n.position
-	game.rides._follow_behind(n.rotation.y, delta * 1.3)
 	c["hum"].pitch_scale = (0.8 + float(c["speed"]) * 0.018) if c["kind"] != "jet" else 1.3 + float(c["speed"]) * 0.014
 	var high := n.position.y - ground(n.position)
 	var more := ""
@@ -528,7 +527,7 @@ func jump() -> void:
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	game.rides.mode = "chute"
 	p.set_frozen(true)
-	p.spring_arm.spring_length = 5.5
+	p.spring_arm.ask("air", {"behind": func() -> float: return float(chute.get("yaw", NAN)) + PI, "as_long": func() -> bool: return game.rides.mode == "chute"})
 	p.alive.flow(0.5)
 	p.anim.play("skydive", 0.0)
 	p.model.rotation = Vector3(0, n.rotation.y, 0)
@@ -561,7 +560,6 @@ func _fall(delta: float) -> void:
 	# Flat on the belly, head down in a dive, one shoulder low in a turn. It takes a moment to get there after the jump.
 	var lie := clampf((-v.y - 4.0) / 14.0, 0.0, 1.0)
 	_hold_body(Vector3(lerpf(0.25, 1.35 + maxf(tilt, 0.0) * 0.75 + minf(tilt, 0.0) * 0.2, lie), lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), turn * -0.45 * lie))
-	game.rides._follow_behind(yaw, delta)
 	game.hud.meter("Height %d m   %d km/h" % [int(maxf(0.0, at.y - low)), int(-v.y * 3.6)], clampf((at.y - low) / 300.0, 0.0, 1.0))
 	if at.y <= low + 0.3:
 		_hit_ground(Vector3(at.x, low, at.z), v)
@@ -668,14 +666,13 @@ func _hang(delta: float) -> void:
 	if not game.get_world_3d().direct_space_state.intersect_ray(way).is_empty():  # A wall: slide down along it.
 		at = p.global_position + Vector3(0, (chute["v"] as Vector3).y * delta, 0)
 	p.global_position = at
-	p.spring_arm.spring_length = lerpf(p.spring_arm.spring_length, 12.5, minf(1.0, delta * 1.2))  # Far enough to see the whole cloth.
+	p.spring_arm.change("air", {"far": 12.5})  # Far enough to see the whole cloth.
 	# The body hangs from the shoulders like a weight on a string. The jerk pulls it upright, the legs swing through and settle.
 	var lean := clampf(((chute["v"] as Vector3) - was).dot(Vector3(sin(yaw), 0, cos(yaw))) / delta * -0.02, -0.3, 0.3)
 	chute["swing"] = float(chute["swing"]) + ((lean - p.model.rotation.x) * (2.0 + 9.0 * hold) * hold - float(chute["swing"]) * (0.5 + 1.0 * hold)) * delta
 	_hold_body(Vector3(p.model.rotation.x + float(chute["swing"]) * delta, lerp_angle(p.model.rotation.y, yaw, minf(1.0, delta * 4.0)), lerpf(p.model.rotation.z, turn * -0.25, minf(1.0, delta * 2.5))))
 	chute["up"] = (chute["up"] as Vector3).lerp(Vector3(sin(yaw) * 0.10, 1.0, cos(yaw) * 0.10) + Vector3(cos(yaw), 0, -sin(yaw)) * turn * 0.35, minf(1.0, delta * lerpf(0.6, 3.5, hold))).normalized()
 	chute["pull"] = (chute["pull"] as Vector2).lerp(Vector2(maxf(turn, 0.0) + maxf(-dive, 0.0) * 0.8, maxf(-turn, 0.0) + maxf(-dive, 0.0) * 0.8), minf(1.0, delta * 3.0))
-	game.rides._follow_behind(yaw, delta)
 	var low := ground(at)
 	game.hud.meter("Height %d m" % int(at.y - low), clampf((at.y - low) / 120.0, 0.0, 1.0))
 	if at.y <= low + 0.05:

@@ -9,7 +9,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Salah := preload("res://scripts/salah.gd")
 const Interactable := preload("res://scripts/interactable.gd")
-const Boom := preload("res://scripts/world/boom.gd")
+const View := preload("res://scripts/world/view.gd")
 
 const MASJID := Vector3(19, 0, -17)
 const ROWS := [Vector3(-2.1, 0, -1.0), Vector3(2.1, 0, -1.0), Vector3(-3.15, 0, -1.0), Vector3(3.15, 0, -1.0), Vector3(0, 0, 0.35), Vector3(-1.05, 0, 0.35), Vector3(1.05, 0, 0.35), Vector3(-2.1, 0, 0.35), Vector3(2.1, 0, 0.35)]
@@ -408,7 +408,7 @@ func _make_way(camera: Camera3D) -> void:
 	var own: bool = camera.get_parent() == player.spring_arm
 	var now := {}
 	for n: Node3D in around(camera.global_position) if own else []:
-		var k := Boom.near(camera.global_position, n.global_position, n.tall)
+		var k := View.near(camera.global_position, n.global_position, n.tall)
 		if k > 0.0 and not fading.has(n):
 			now[n] = k
 	for n: Node3D in near_eyes.keys():

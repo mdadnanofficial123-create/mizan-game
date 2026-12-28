@@ -57,9 +57,8 @@ func _physics_process(delta: float) -> void:
 	if under and not game.city.body.fainting:
 		air = maxf(0.0, air - delta)
 		# The view goes down with the car.
-		p.spring_arm.spring_length = lerpf(p.spring_arm.spring_length, 3.4, minf(1.0, delta * 8.0))
-		if game.rides.mouse_rest <= 0.0:
-			p.pitch = lerpf(p.pitch, 0.02, minf(1.0, delta * 1.5))
+		if not p.spring_arm.asked.has("sunk"):
+			p.spring_arm.ask("sunk", {"down": 0.02, "always": true, "behind": func() -> float: return p.yaw, "as_long": func() -> bool: return under and game.rides.mode == "drive"})
 		game.hud.meter("Air", air / AIR)
 		bubble -= delta
 		if bubble <= 0.0:

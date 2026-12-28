@@ -9,6 +9,8 @@ varying float own;
 varying vec3 paint;
 varying flat vec2 share;
 
+#include "res://assets/shaders/before.gdshaderinc"
+
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -21,6 +23,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (!IN_SHADOW_PASS && before_player(VERTEX, INV_VIEW_MATRIX, FRAGCOORD.xy)) discard; // It stands between the camera and the player.
 	vec4 c = texture(leaf, UV);
 	// Small pictures far away lose their thin parts. This keeps the crown full.
 	float far = max(textureQueryLod(leaf, UV).x, 0.0);

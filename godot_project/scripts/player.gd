@@ -10,7 +10,7 @@ signal stepped
 signal jumped
 signal tipped(way: Vector3)  # Lost the balance at an edge.
 
-const Boom := preload("res://scripts/world/boom.gd")
+const View := preload("res://scripts/world/view.gd")
 const Options := preload("res://scripts/options.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -26,7 +26,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 @export var turn_speed := 12.0
 @export var mouse_sensitivity := 0.003
 
-@onready var spring_arm: Boom = $SpringArm3D
+@onready var spring_arm: View = $SpringArm3D
 
 var model: Node3D
 var tall := 1.3
@@ -63,13 +63,17 @@ var landing := 0.0
 var push_off := -1.0  # Time until the feet leave the ground: the knees bend first.
 var rolling := 0.0
 var roll_way := PackedVector2Array()
-var yaw := 0.0
-var pitch := -0.3
+## Where the camera looks. It belongs to world/view.gd; in the game only that script writes it.
+var yaw: float:
+	get: return spring_arm.yaw if spring_arm else 0.0
+	set(v): if spring_arm: spring_arm.look(v)
+var pitch: float:
+	get: return spring_arm.pitch if spring_arm else -0.3
+	set(v): if spring_arm: spring_arm.look(spring_arm.yaw, v)
 var frozen := false
 var action_time := 0.0
 var focus: Node
 var focus_prompt := ""
-var zoom := 2.9
 var indoors := false
 var kind := "child"
 var ride: Node3D  # The bicycle, while riding.
@@ -266,13 +270,12 @@ func step_to(stand: Vector3, facing: float) -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * mouse_sensitivity * Options.value("look")
-		pitch = clampf(pitch - event.relative.y * mouse_sensitivity * Options.value("look") * (-1.0 if Options.on("invert") else 1.0), deg_to_rad(-70), deg_to_rad(15))
+		spring_arm.by_hand(event.relative * mouse_sensitivity * Options.value("look") * Vector2(1.0, -1.0 if Options.on("invert") else 1.0))
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = maxf(1.8, zoom - 0.3)
+			spring_arm.wheel(-1.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = minf(6.5, zoom + 0.3)
+			spring_arm.wheel(1.0)
 	elif event.is_action_pressed("interact") and not event.is_echo() and not frozen and ride:
 		get_viewport().set_input_as_handled()
 		got_off.emit()
@@ -290,7 +293,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	sprint = false
-	spring_arm.rotation = Vector3(pitch, yaw, 0)
 	# After a jump to another place nothing may glide across the city.
 	if global_position.distance_squared_to(was_at) > 6.0:
 		reset_physics_interpolation()
@@ -308,7 +310,6 @@ func _physics_process(delta: float) -> void:
 		return
 	if _swim(delta):
 		return
-	spring_arm.spring_length = lerpf(spring_arm.spring_length, minf(zoom, 2.4) if indoors else zoom, minf(1.0, delta * 6.0))
 	if ride:
 		_cycle(delta)
 		return

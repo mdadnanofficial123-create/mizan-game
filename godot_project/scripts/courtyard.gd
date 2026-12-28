@@ -474,10 +474,21 @@ func _talk(id: String) -> void:
 	var n: Node3D = people[id]
 	n.busy = true
 	n.play("talk")
+	see_both(n)
 	await _speak(id, n)
 	n.busy = false
 	if n.route.is_empty():
 		n.settle_down()
+
+## Two people who talk are both in the picture, seen from the side to which the camera has the shorter way.
+func see_both(n: Node3D) -> void:
+	var line := player.global_position - n.global_position
+	if Vector2(line.x, line.z).length() > 3.0:
+		return
+	var from := atan2(line.x, line.z)
+	var by := 0.75 if angle_difference(from, player.yaw) >= 0.0 else -0.75
+	player.spring_arm.ask("talk", {"at": func() -> Vector3: return player.get_global_transform_interpolated().origin.lerp(n.global_position, 0.45) if is_instance_valid(n) else Vector3.INF,
+		"yaw": from + by, "pitch": -0.08, "turn": 0.9, "as_long": func() -> bool: return busy and is_instance_valid(n)})
 
 func _speak(id: String, n: Node3D) -> void:
 	if await fight.sorry(n):
@@ -516,12 +527,13 @@ func _clear_view(yaw: float, pitch: float, wish := 2.7) -> Vector3:
 	var see := [at + Vector3(0, player.tall * 0.92, 0), at + Vector3(0, 0.25, 0), at + ahead * 0.75 + Vector3(0, 0.2, 0)]
 	var best := Vector3(deg_to_rad(yaw), deg_to_rad(pitch), wish)
 	var most := -1.0
+	var middle := at + Vector3(0, player.tall * 0.68, 0)
 	for far: float in [wish, wish * 0.82]:
 		for by: float in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0]:
 			for down: float in [pitch, pitch - 14.0]:
 				var way := Basis.from_euler(Vector3(deg_to_rad(down), deg_to_rad(yaw + by), 0)).z
-				var free: float = player.spring_arm.reach(player.spring_arm.global_position, way, far)
-				var eye: Vector3 = player.spring_arm.global_position + way * free
+				var free: float = player.spring_arm.reach(middle, way, far)
+				var eye := middle + way * free
 				var clear := 0.0
 				for p: Vector3 in see:
 					for off: Vector3 in [Vector3.ZERO, Vector3(0, -0.22, 0)]:  # The lower edge of the picture as well.
@@ -545,13 +557,11 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 	if carried:
 		carried.visible = false
 	var rows := _line_up(id)
-	var old := [player.yaw, player.pitch, player.spring_arm.spring_length]
 	# In the masjid from the front, between the imam and the row, so that nobody hides the player.
 	var front: bool = id == "carpet" and not GameState.is_girl()
 	var view := _clear_view(143.0 if front else 62.0, -15.0 if front else -20.0, 3.6 if front else 2.7)
-	player.yaw = view.x
-	player.pitch = view.y
-	player.spring_arm.spring_length = view.z
+	player.spring_arm.ask("scene", {"far": view.z, "yaw": view.x, "pitch": view.y, "turn": 0.0, "creep": 0.006, "back": true})
+	player.spring_arm.cut()
 	salah.far = view.z
 	player.anim.stop(true)
 	Look.shoes(player.model, false)
@@ -578,9 +588,7 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 			n.visible = n.get_meta("shown")
 			n.busy = false
 	crowd.rows_done()
-	player.yaw = old[0]
-	player.pitch = old[1]
-	player.spring_arm.spring_length = old[2]
+	player.spring_arm.leave("scene", true)
 	if carried:
 		carried.visible = true
 	player.set_frozen(false)
@@ -684,7 +692,8 @@ func begin_day() -> void:
 	player.set_frozen(false)
 	player.model.rotation.y = 0.6
 	player.model.scale = Vector3.ONE * (1.0 + GameState.day * float(GameState.stage()["growth_per_year"]))
-	player.yaw = 0.35
+	player.spring_arm.look(0.35)
+	player.spring_arm.cut()
 	show_carried(missions.carrying())
 	PrayerClock.start_day()
 	weather.new_day()

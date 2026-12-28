@@ -12,6 +12,9 @@ const FLAGS := {
 	"grain": ["picture", "Film grain", "", true],
 	"bloom": ["picture", "Soft glow of bright light", "Round lamps, headlights, fire and the sun on glass", true],
 	"shake": ["picture", "The view shakes", "After a blow or a crash", true],
+	"centre": ["mouse", "The view comes back behind vehicles", "By itself, a moment after you let go of the mouse", true],
+	"left_side": ["mouse", "Look over the left shoulder", "Off: over the right one", false],
+	"lean": ["mouse", "The view leans with motorbikes", "Very little", true],
 	"voices": ["voice", "People speak", "With the voices of this computer. Qur'an and prayers are never spoken by it", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
 	"easy_flying": ["mouse", "Easy flying", "The aeroplane levels itself when you let go. Off: it stays as you leave it, and you fly every bit of it", true],
@@ -22,7 +25,8 @@ const FLAGS := {
 	"animals": ["content", "Animals can be hurt", "Off: cats always get away from your wheels", true],
 	"remarks": ["view", "Small remarks", "A line of text for little things that happen. Speech, goals and warnings are always shown", false],
 	"blood": ["view", "Blood", "Off: only bruises are shown", true]}
-const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "voice": ["voice", "Voices of people", 0.0, 1.0, 0.8], "fov": ["picture", "Width of the view", 55.0, 95.0, 75.0],
+const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "voice": ["voice", "Voices of people", 0.0, 1.0, 0.8], "wide": ["picture", "Width of the view", 48.0, 80.0, 58.0],
+	"distance": ["picture", "Distance of the camera", 0.7, 1.4, 1.0],
 	"sharp": ["picture", "Points worked out", 0.5, 1.0, 1.0]}
 
 static var volumes := {}
@@ -84,9 +88,6 @@ static func apply(at: Node) -> void:
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if full_size else Viewport.SCALING_3D_MODE_FSR2
 	v.scaling_3d_scale = 1.0 if full_size else value("sharp")
 	v.msaa_3d = ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") if full_size else Viewport.MSAA_DISABLED
-	var p := at.get_tree().get_first_node_in_group("player")
-	if p:
-		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")
 
 static func set_volume(bus: String, v: float, keep := true) -> void:
 	volumes[bus] = clampf(v, 0.0, 1.0)

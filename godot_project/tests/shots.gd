@@ -163,7 +163,7 @@ func _initialize() -> void:
 		g.hud.toast_box.hide()
 		var p: CharacterBody3D = g.player
 		p.pitch = -0.15
-		p.zoom = 2.6
+		p.spring_arm.closer = 0.9
 		for a: Array in [["a_sofa", Vector3(-17.4, 0.1, -12.9), PI + 0.7], ["a_chair", Vector3(-16.6, 0.1, -17.9), 0.6 + PI], ["a_bench", Vector3(-19.4, 0.1, 12.0), PI + 0.8], ["a_free", Vector3(-13.6, 0.1, 24.4), PI / 2 + 0.8]]:
 			p.stand_up()
 			p.global_position = a[1]
@@ -431,14 +431,14 @@ func _initialize() -> void:
 		g.player.model.rotation.y = -PI / 2
 		g.player.yaw = 0.7
 		g.player.pitch = -0.15
-		g.player.zoom = 2.6
+		g.player.spring_arm.closer = 0.9
 		g.player.ride_speed = 5.0
 		for i in 40:
 			g.player.ride_speed = 5.0
 			await physics_frame
 		await snap("r_bike")
 		g.rides.leave_bike()
-		g.player.zoom = 2.2
+		g.player.spring_arm.closer = 0.75
 		g.player.pitch = -0.1
 		for o: String in ["everyday", "thobe", "sport", "eid"]:
 			gs.outfit = o

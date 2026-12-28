@@ -52,7 +52,6 @@ var step_began := 0
 var backs := false  # A step or E while getting in or out: one thinks better of it, or walks off at once. The door stays as it is then.
 var ajar := preload("res://scripts/world/ajar.gd").new()
 var leaving: Array[Dictionary] = []
-var mouse_rest := 0.0
 
 func setup(g: Node3D) -> void:
 	game = g
@@ -296,7 +295,6 @@ func _climb_on(s: RefCounted, on: Node3D, wide: float, half: float, first := Cal
 	await _walk_round(on, to, s.side, wide, half)
 	if not s.going.call():
 		return false
-	var turn: float = on.global_rotation.y
 	if first.is_valid():
 		player._play("idle")
 		player.face(on.global_position)
@@ -320,14 +318,9 @@ func _climb_on(s: RefCounted, on: Node3D, wide: float, half: float, first := Cal
 			return false
 	var from := player.global_position
 	var seat_ := Vector3.ZERO if how == "bike" else Vector3(0, 0.24, 0) - on.global_basis.z * 0.2  # Where the player is counted as being, as in _physics_process.
-	var looks := Vector3(player.yaw, player.pitch, player.spring_arm.spring_length)
 	if not await s.get_on(func(k: float) -> void:
 			var x := smoothstep(0.0, 1.0, k)
-			_carry_player(from.lerp(on.global_position + seat_, x))
-			if how != "bike":  # The camera comes round behind the machine meanwhile, or it would jump there at the end.
-				player.yaw = lerp_angle(looks.x, turn + PI, x)
-				player.pitch = lerpf(looks.y, -0.3, x)
-				player.spring_arm.spring_length = lerpf(looks.z, half + 3.4, x)):
+			_carry_player(from.lerp(on.global_position + seat_, x))):
 		return false
 	stepping = false
 	return true
@@ -341,9 +334,7 @@ func _climb_off(s: RefCounted, on: Node3D) -> bool:
 	var from := player.global_position
 	var to: Vector3 = s.off_at()
 	to.y = _ground_under(to)
-	var far: float = player.spring_arm.spring_length
 	if not await s.get_off(func(k: float) -> void:
-			player.spring_arm.spring_length = lerpf(far, player.zoom, smoothstep(0.0, 1.0, k))
 			_carry_player(from.lerp(to, smoothstep(0.0, 1.0, k)))):
 		return false
 	stepping = false
@@ -377,7 +368,7 @@ func _let_by(on: Node3D) -> void:
 	if is_instance_valid(solid):
 		player.remove_collision_exception_with(solid)
 		if mode == "":
-			player.spring_arm.settle(player.zoom)
+			player.spring_arm.settle()
 
 ## The player goes along under a body that is led by something else.
 func _carry_player(at: Vector3) -> void:
@@ -467,9 +458,11 @@ func _board(c: Dictionary, how: String) -> void:
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	var body: CollisionObject3D = c["node"].find_children("*", "AnimatableBody3D", true, false)[0]
 	player.spring_arm.spare(body.get_rid())
-	player.spring_arm.spring_length = 10.0 if how == "bus" else 7.0
-	player.yaw = c["node"].rotation.y + PI
-	player.pitch = -0.35
+	var n: Node3D = c["node"]
+	player.spring_arm.ask("coach", {"far": 10.0 if how == "bus" else 5.6, "up": 2.8 if how == "bus" else 1.7, "yaw": n.rotation.y + PI, "pitch": -0.22, "turn": 0.0,
+		"at": func() -> Vector3: return n.get_global_transform_interpolated().origin, "behind": func() -> float: return n.rotation.y + PI,
+		"as_long": func() -> bool: return is_instance_valid(n) and mode == how})
+	player.spring_arm.cut()
 
 func _get_out(at: Vector3) -> void:
 	await game.hud.fade_to(1.0)
@@ -480,13 +473,11 @@ func _get_out(at: Vector3) -> void:
 	player.global_position = Vector3(at.x, _ground_under(at), at.z)
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.settle(player.zoom)
+	player.spring_arm.settle()
 	player.set_frozen(false)
 	await game.hud.fade_to(0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		mouse_rest = 1.5
 	if stepping and Engine.get_physics_frames() - step_began > 15 and not event.is_echo() and ["interact", "move_left", "move_right", "move_forward", "move_back"].any(func(a: String) -> bool: return event.is_action_pressed(a)):
 		backs = true
 	if mode == "bike" and event.is_action_pressed("horn") and not event.is_echo():
@@ -692,7 +683,9 @@ func _board_front(c: Node3D, first: Callable) -> void:
 	player.set_frozen(true)
 	player.spring_arm.spare(c.get_rid())
 	var ground := player.global_position.y
-	await _walk_round(c, c.to_global(Aisle.before(kind)), -1.0)
+	var step: Vector3 = Aisle.before(kind)
+	_see_door(c, signf(step.x), step.z)
+	await _walk_round(c, c.to_global(step), -1.0)
 	player.face(player.global_position + c.global_basis.x)
 	player._play("idle")
 	var made := Panels.model(c)
@@ -700,9 +693,6 @@ func _board_front(c: Node3D, first: Callable) -> void:
 		game.sound.play("car_door_open", c.global_position)
 		await Aisle.swing(made, kind, 1.0).finished
 	if is_instance_valid(c) and mode == "":
-		var yaw: float = player.yaw
-		var turn := create_tween()
-		turn.tween_method(func(k: float) -> void: player.yaw = lerp_angle(yaw, c.rotation.y + PI, k), 0.0, 1.0, 2.6)
 		game.sound.later("car_door_close", 3.4)
 		await Aisle.enter(player.model, c.hull, made, kind, c.hull.to_local(Vector3(c.global_position.x, ground, c.global_position.z)).y, _goes_along(c, Vector3(0, 0.4, 0), Aisle.ENTERS))
 	var stays: bool = await first.call() if first.is_valid() and mode == "" and is_instance_valid(c) else true
@@ -724,6 +714,8 @@ func _leave_front(c: Node3D) -> void:
 	stepping = true
 	c.speed = 0.0
 	c.driving = false
+	var step: Vector3 = Aisle.before(kind)
+	_see_door(c, signf(step.x), step.z)
 	Wheel.let_go(player.model)
 	game.sound.play("car_door_open", c.global_position)
 	var spot: Vector3 = c.to_global(Aisle.before(kind) + Vector3(-0.12, 0, 0))
@@ -788,6 +780,7 @@ func get_in(opened := false, first := Callable()) -> void:
 	if opened and door[0] != Panels.drivers_door(c.spec["model"]):  # That one cannot be used, so the other one has to be opened first.
 		opened = false
 	var side: float = door[1]
+	_see_door(c, side)
 	var kind: String = c.spec["model"]
 	var begins := IN_OPEN if opened or door[0] == "" else IN
 	var seat_clip := Wheel.clip_root(player.model, kind, "car_in", IN_SAT) if side > 0.0 and Wheel.recorded(player.model, kind) else Vector3.INF
@@ -878,7 +871,7 @@ func _think_better(c: CharacterBody3D, made: Node3D, door: Array, open: float) -
 	player.alive.rebase(before)
 	player.reset_physics_interpolation()
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.settle(player.zoom)
+	player.spring_arm.settle()
 	player.set_frozen(false)
 	stepping = false
 	backs = false
@@ -891,7 +884,6 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 	var p := player
 	var ground: float = c.hull.to_local(p.global_position).y
 	var stood := p.global_position
-	var yaw: float = p.yaw
 	var kind: String = c.spec["model"]
 	var stood_open := 0.95
 	if opened and leaf:
@@ -930,7 +922,6 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 		elif leaf == null and ClimbIn.HOLDS.has(kind):  # By the post of the roof.
 			p.alive.grip = 1.0 if s > 1.85 and s < 3.1 else 0.0
 			p.alive.grips = {".L": c.hull.to_global(ClimbIn.HOLDS[kind])}
-		p.yaw = lerp_angle(yaw, c.rotation.y + PI, smoothstep(begins, IN_SAT, s))
 		var keep: Transform3D = p.model.global_transform
 		p.global_position = stood.lerp(c.global_position + Vector3(0, 0.4, 0), smoothstep(begins + 0.4, IN_SAT, s))
 		p.model.global_transform = keep
@@ -1071,6 +1062,7 @@ func get_out() -> void:
 	stepping = true
 	var made := Panels.model(c)
 	c.speed = 0.0
+	_see_door(c, door[1])
 	var leaf := Panels.part(made, door[0])
 	if leaf:
 		game.sound.play("car_door_open", c.global_position)
@@ -1149,9 +1141,7 @@ func _drive(seated := false) -> void:
 			saddle.rest()
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	player.spring_arm.spare(car.get_rid())
-	player.yaw = car.rotation.y + PI
-	player.pitch = -0.3
-	player.spring_arm.spring_length = float(car.spec["half"]) + 3.4
+	_see_vehicle()
 	if car.spec.has("badge"):
 		game.hud.show_place(car.spec["badge"], car.spec["name"])
 	if not GameState.explore or not GameState.city.get("drove", false):
@@ -1238,7 +1228,7 @@ func thrown_off(push: Vector3) -> void:
 	player.model.position = Vector3.ZERO
 	player.global_position = c.global_position + Vector3(0, 0.3, 0)
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.settle(player.zoom)
+	player.spring_arm.settle()
 	if GameState.explore:
 		game.city.garage.left(c)
 	player.Postures.release(player.model)
@@ -1301,11 +1291,10 @@ func release(at: Vector3) -> void:
 	player.global_position = at
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
-	player.spring_arm.settle(player.zoom)
+	player.spring_arm.settle()
 	player.set_frozen(false)
 
 func _physics_process(delta: float) -> void:
-	mouse_rest = maxf(mouse_rest - delta, 0.0)
 	_hold(delta)
 	bike_spot.global_position = player.global_position if mode == "bike" else bike.global_position
 	if mode == "" and fleet.size() > 1:
@@ -1321,7 +1310,6 @@ func _physics_process(delta: float) -> void:
 	marks.of_traffic(traffic.cars, player.global_position, delta)
 	if not seat.is_empty():
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
-		_follow_behind(seat["node"].rotation.y, delta)
 	elif mode == "drive":
 		marks.follow(car)
 		if game.world.get("edge"):
@@ -1335,10 +1323,10 @@ func _physics_process(delta: float) -> void:
 		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
 		if not (saddle and stepping):  # Then the way off it leads the player.
-			player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, float(car.spec["half"]) + 2.8 + absf(car.speed) * 0.09, minf(1.0, delta * 2.0))
+			var k := clampf(absf(car.speed) / 28.0, 0.0, 1.0)
+			for id: String in ["car", "bike", "heavy"]:
+				player.spring_arm.change(id, {"wide": 60.0 + 8.0 * k})
 			player.global_position = car.global_position + Vector3(0, 0.4 if not car.open_air() else 0.24, 0) - (car.basis.z * 0.2 if car.open_air() else Vector3.ZERO)
-		if absf(car.speed) > 1.0 and not is_instance_valid(car.tumbling):
-			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():
 		var far: float = c["node"].position.distance_to(player.global_position)
 		var camera := get_viewport().get_camera_3d()
@@ -1356,7 +1344,28 @@ func quick_trip(to: Vector3, minutes: float) -> void:
 	player.velocity = Vector3.ZERO
 	await game.hud.fade_to(0.0)
 
-## The camera swings back behind the vehicle when the mouse is still.
-func _follow_behind(turn: float, delta: float) -> void:
-	if mouse_rest <= 0.0:
-		player.yaw = lerp_angle(player.yaw, turn + PI, minf(1.0, delta * 2.0))
+## The view from behind the vehicle one drives. It comes back there by itself while one drives, not while one stands.
+func _see_vehicle() -> void:
+	var c := car
+	var kind: String = c.spec["model"]
+	var id := "bike" if Saddle.has(kind) else ("heavy" if kind in ["truck", "bus"] else "car")
+	var more := {"as_long": func() -> bool: return is_instance_valid(c) and mode == "drive" and car == c and not (saddle and stepping),
+		"at": func() -> Vector3: return c.get_global_transform_interpolated().origin,
+		"behind": func() -> float: return c.rotation.y + PI if absf(c.speed) > 1.0 and not is_instance_valid(c.tumbling) else NAN,
+		"yaw": c.rotation.y + PI, "pitch": -0.17 if id == "heavy" else -0.2, "turn": 1.0}
+	if id == "car":
+		more["far"] = float(c.spec["half"]) + 3.7
+		more["up"] = float(Car.SIZE[kind].y) - 0.1
+	elif id == "heavy":
+		more["far"] = float(c.spec["half"]) + 5.0
+		more["up"] = float(Car.SIZE[kind].y) + 0.7
+	else:
+		more["lean"] = func() -> float: return -c.hull.rotation.z if c.two_wheels() else 0.0
+	player.spring_arm.ask(id, more)
+
+## Getting in and out is seen from outside, from behind and beside the door. The hull never lies between.
+func _see_door(c: Node3D, side: float, along := 0.2) -> void:
+	var beside := side * (float(c.spec["wide"]) + 0.55)
+	player.spring_arm.ask("door", {"as_long": func() -> bool: return is_instance_valid(c) and stepping,
+		"at": func() -> Vector3: return c.get_global_transform_interpolated() * Vector3(beside, 0, along),
+		"yaw": c.rotation.y + PI - side * 0.85, "pitch": -0.18, "turn": 0.9, "far": 3.4 + float(c.spec["half"]) * 0.35})
