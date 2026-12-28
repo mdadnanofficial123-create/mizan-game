@@ -147,7 +147,9 @@ static func _walls(w: Node3D, c: Vector3, hx: float, hz: float) -> void:
 	w.add_child(l)
 	# Book stands.
 	for i in 2:
-		Joinery.stamp(w, "rehal", c + Vector3(6.4, 0.045, 0.4 + i * 0.9), PI, func(q: Node3D) -> void: Joinery.rehal(q)).set_meta("inside", true)
+		var stand := Joinery.stamp(w, "rehal", c + Vector3(6.4 - i * 1.0, 0.045, 0.4), PI, func(q: Node3D) -> void: Joinery.rehal(q))
+		stand.set_meta("inside", true)
+		stand.add_to_group("rehal")
 
 static func _writing(w: Node3D, pos: Vector3, text: String, size: Vector2) -> void:
 	Kit.box(w, Vector3(size.x + 0.1, size.y + 0.1, 0.03), pos, Kit.mat(GOLD, 0.35))

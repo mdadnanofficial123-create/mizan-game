@@ -13,6 +13,7 @@ const DRAWN := 0.56  # Seconds of "phone_out" until the hand comes out of the po
 const GONE := 0.44  # and of "phone_away" until it is in there again.
 const TURNS := Vector2(3.0, 4.5)  # When a page is turned, in seconds of "read_book".
 const PAGE := Vector3(0, -0.050, 0.215)  # The middle of the book from the chest, in body heights.
+const TABLE := Vector3(0, 0.062, 0.010)  # So much higher over a table, with the elbows at its edge.
 const TILT := 0.72  # How far the book is raised towards the eyes.
 
 ## The phone in the right hand. The place in it is told by `lies`, `in_palm` or `at_ear`.
@@ -73,9 +74,11 @@ static func phone_on_seat(model: Node3D, seat: Dictionary) -> String:
 # --- Reading -----------------------------------------------------------------
 
 ## The clip of somebody who reads. `seat`: the pose of a seat, or empty for somebody who stands.
-static func reading(model: Node3D, seat := {}) -> String:
+static func reading(model: Node3D, seat := {}, table := false) -> String:
 	var H := Look.height(model)
 	var id := "read_book" if seat.is_empty() else "read_book_%d" % roundi((seat["hips"] as Vector3).y * 1000.0)
+	if table:
+		id += "_table"
 	var done := Recorded.mixed(model, id, "idle", func(p: Dictionary, t: float) -> void:
 		if not seat.is_empty():
 			sat(p, seat)
@@ -91,7 +94,8 @@ static func reading(model: Node3D, seat := {}) -> String:
 				busy = smoothstep(0.0, 0.12, turned) * (1.0 - smoothstep(0.88, 1.0, turned))
 				var over := smoothstep(0.15, 0.80, turned)
 				at = at.lerp(Vector3(-0.15 * cos(over * PI * 0.72), -0.065, 0.055 + 0.085 * sin(over * PI)), busy)
-			var there := PAGE * H + _of_page(at)
+				at += Vector3(-0.085, 0.0, 0.0) * sin(busy * PI)  # Round the edge of the book, not through the paper.
+			var there := (PAGE + (TABLE if table else Vector3.ZERO)) * H + _of_page(at)
 			p["arm_l" if left else "arm_r"] = {"from": "chest", "to": there / H, "turns": true, "elbow": Vector3(m * 0.55, -1, -0.25),
 				"hand": Vector3(-m * 0.55, 0.45, 0.72).lerp(Vector3(-m * 0.45, -0.05, 0.9), busy), "palm": Vector3(-m * 0.30, 0.78, -0.55).lerp(Vector3(-m * 0.5, -0.75, 0.3), busy),
 				"curl": lerpf(0.34, 0.30, busy), "thumb": lerpf(0.75, 0.5, busy)}, 3)
@@ -115,7 +119,7 @@ static func book(model: Node3D, id: String, own := Color.WHITE) -> Node3D:
 	var chest := Recorded.bone_at(model, id, 1.0, "chest")
 	# The chest bone has turns of its own at rest; the arms are told as seen from the front.
 	var front := chest.basis.orthonormalized() * sk.get_bone_global_rest(sk.find_bone("chest")).basis.orthonormalized().inverse()
-	var there := Transform3D(front * Basis(up.cross(face), face, -up), chest.origin + front * (PAGE * Look.height(model)))
+	var there := Transform3D(front * Basis(up.cross(face), face, -up), chest.origin + front * ((PAGE + (TABLE if id.ends_with("_table") else Vector3.ZERO)) * Look.height(model)))
 	n.transform = Recorded.bone_at(model, id, 1.0, "hand.L").affine_inverse() * there
 	return n
 

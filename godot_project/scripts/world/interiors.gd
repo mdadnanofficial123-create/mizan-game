@@ -363,7 +363,7 @@ static func _madrasa(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: floa
 
 ## A folding stand with an open book, about knee high.
 static func stand(n: Node3D, p: Vector3, yaw: float) -> void:
-	Joinery.stamp(n, "rehal", p, yaw, func(q: Node3D) -> void: Joinery.rehal(q))
+	Joinery.stamp(n, "rehal", p, yaw, func(q: Node3D) -> void: Joinery.rehal(q)).add_to_group("rehal")
 
 # --- Gym ---------------------------------------------------------------------
 

@@ -39,6 +39,8 @@ const TABLE := {
 	# --- Sitting and riding ---
 	"bench": {"with": "SEAT", "spine": Vector3(4, 0, 0), "arm": ON_LAP},
 	"ground": {"hips": Vector3(0, 0.072, -0.06), "pelvis": Vector3(-6, 0, 0), "spine": Vector3(12, 0, 0), "leg_l": {"thigh": Vector3(0.75, 0.12, 0.8), "shin": Vector3(-1, -0.22, 0.10), "knee": Vector3(0.6, 0.5, 1), "foot": Vector3(-0.7, -0.1, 0.6)}, "leg_r": {"thigh": Vector3(-0.75, 0.10, 0.8), "shin": Vector3(1, -0.22, -0.30), "knee": Vector3(-0.6, 0.5, 1), "foot": Vector3(0.7, -0.1, 0.6)}, "arm": ON_LAP},
+	# At a folding stand with the Qur'an, on the floor. The right hand is free for the page: quran.gd.
+	"q_sit": {"like": "ground", "pelvis": Vector3(2, 0, 0), "spine": Vector3(22, 0, 0), "head": Vector3(22, 0, 0), "arm": {"from": "shin", "to": Vector3(-0.004, 0.050, -0.075), "elbow": Vector3(0.35, -0.8, -0.5), "hand": Vector3(-0.12, -0.25, 1), "palm": Vector3(0, -1, -0.2), "curl": 0.22}},
 	"sofa": {"with": "SEAT", "pelvis": Vector3(-14, 0, 0), "spine": Vector3(4, 0, 0), "head": Vector3(8, 0, 0), "arm": ON_LAP, "arm_l": {"to": Vector3(0.02, 0.055, -0.09)}},
 	"cycle": {"dip": Vector3(0, 0.040, 0), "pelvis": Vector3(14, 0, 0), "head": Vector3(-8, 0, 0), "leg": {"thigh": Vector3(0.1, -0.5, 0.8), "shin": Vector3(0, -1, -0.1)},
 		"arm": {"up": Vector3(0.18, -0.75, 0.6), "fore": Vector3(0.0, -0.1, 1), "world": true, "hand": Vector3(0, -0.15, 1), "palm": DOWN, "curl": 0.75}},
@@ -75,6 +77,7 @@ const TABLE := {
 	"w_hands": {"spine": Vector3(26, 0, 0), "head": Vector3(8, 0, 0), "arm_l": {"to": Vector3(0.030, 0, 0), "water": 0.44, "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.45, -0.15, 0.9), "palm": Vector3(-0.35, 0.9, 0.1), "curl": 0.34},
 		"arm_r": {"to": Vector3(-0.034, 0, 0), "water": 0.485, "elbow": Vector3(-0.9, -0.7, -0.3), "hand": Vector3(0.45, -0.20, 0.9), "palm": Vector3(0.25, -0.95, -0.1), "curl": 0.40}},
 	"w_cup": {"spine": Vector3(24, 0, 0), "head": Vector3(8, 0, 0), "arm": ON_LAP, "arm_r": {"from": "", "to": Vector3(-0.034, 0, 0), "water": 0.47, "elbow": Vector3(-0.8, -0.8, -0.3), "hand": Vector3(0.28, 0.12, 0.95), "palm": Vector3(0.15, 0.98, 0), "curl": 0.42}},
+	"w_fill": {"spine": Vector3(8, 0, 0), "head": Vector3(14, 0, 0), "arm_r": {"to": Vector3(-0.034, 0, 0), "water": 0.47, "ahead": 0.028, "elbow": Vector3(-0.8, -0.8, -0.3), "hand": Vector3(0.35, 0.05, 1), "palm": Vector3(1, 0, -0.3), "curl": 0.72}},
 	"w_cups": {"spine": Vector3(26, 0, 0), "head": Vector3(8, 0, 0), "arm": {"to": Vector3(0.036, 0, 0), "water": 0.47, "elbow": Vector3(0.8, -0.8, -0.3), "hand": Vector3(-0.22, 0.12, 0.95), "palm": Vector3(-0.35, 0.92, 0), "curl": 0.36}},
 	"w_mouth": {"spine": Vector3(14, 0, 0), "head": Vector3(12, 0, 0), "arm": ON_LAP,
 		"arm_r": {"from": "head", "turns": "head", "to": Vector3(-0.064, -0.053, 0.108), "elbow": Vector3(-0.7, -1, 0.0), "hand": Vector3(0.92, 0.10, -0.38), "palm": Vector3(0, 0.72, -0.69), "curl": 0.42, "thumb": 0.3}},
@@ -115,6 +118,8 @@ static func pose(id: String, base := "") -> Dictionary:
 	if _ready_poses.has(key):
 		return _ready_poses[key]
 	var p: Dictionary = TABLE[id].duplicate(true)
+	if p.has("like"):
+		p.merge(pose(p["like"]))
 	if p.has("mirror"):
 		p = mirrored(pose(p["mirror"]))
 	if p.has("with"):
@@ -137,6 +142,21 @@ static func on_seat(id: String, high: float, tall: float) -> Dictionary:
 		if p.has(side) and p[side].has("water"):
 			p[side]["to"] = Vector3(p[side]["to"].x, float(p[side]["water"]) / tall, STREAM / tall - 0.052)
 			p["spine"].x = maxf(p["spine"].x, 26.0 + (1.78 - tall) * 34.0)
+	return p
+
+## The same poses for somebody who stands at a tap, a basin or the rim of a fountain. `high`: where the hands meet the water, `ahead`: how far it is, in metres.
+static func at_water(id: String, high: float, ahead: float, tall: float) -> Dictionary:
+	var p: Dictionary = pose(id, "at_ease").duplicate(true)
+	for side: String in ["arm", "arm_l", "arm_r"]:
+		if p.has(side) and p[side].has("water"):
+			p[side]["to"] = Vector3(p[side]["to"].x, (high + float(p[side]["water"]) - 0.46) / tall, ahead / tall - 0.052 + float(p[side].get("ahead", 0.0)))
+	if p.has("arm") and p["arm"].get("from", "") == "shin":  # Nobody rests a hand on the knee while standing.
+		p["arm"] = {}
+	# The lower the water, the more the back and the hips bend.
+	var low := clampf(0.60 - high / tall, 0.0, 0.42)
+	p["pelvis"] = Vector3(low * 125.0, 0, 0)
+	p["spine"] = Vector3(12.0 + low * 60.0, 0, 0)
+	p["dip"] = Vector3(0, -0.02 - low * 0.16, -low * 0.16)
 	return p
 
 ## A sitting pose on a seat of this height, as [pose, how far the whole body must be lifted].

@@ -16,6 +16,10 @@ func use(p: Area3D) -> void:
 	var d: Dictionary = p.info
 	if game.city.on and await _in_the_city(p):
 		return
+	if p.place_id in ["sink", "basin", "fountain"] and not (d["kind"] == "wudu" and GameState.wudu_learned and not GameState.wudu):
+		await game.city.taps.use(p.place_id)
+		_say(p)
+		return
 	if d.get("sound", "") == "water" or d["kind"] == "wudu":
 		game.sound.water(true)
 		get_tree().create_timer(1.8).timeout.connect(func() -> void: game.sound.water(false))

@@ -3,6 +3,7 @@ extends Node
 ## The Qur'an is not among them: it gets an animation of its own. (User, 28 December 2026.)
 
 const Controls := preload("res://scripts/controls.gd")
+const Postures := preload("res://scripts/world/postures.gd")
 const KINDS := ["book", "novel", "thick_book", "notebook"]
 const REACH := 1.25  # From the front of a bookcase.
 const NEAR_SEAT := 7.0  # So far one has gone for a book before sitting down.
@@ -39,6 +40,54 @@ func read() -> void:
 	if game.actions.first_today("book"):
 		GameState.practise("knowledge", 1.0)
 		game.city.needs.add("stress", -5.0)
+
+## An hour in the city library is a scene of its own: at a table between the shelves, with a page that is turned.
+const SHOTS := [
+	[Vector3(1.35, 1.45, 1.75), Vector3(1.10, 1.35, 1.60), Vector3(0, 0.95, 0.15), 44.0],
+	[Vector3(-0.46, 1.72, -0.30), Vector3(-0.38, 1.64, -0.20), Vector3(0, 0.95, 0.42), 46.0],
+	[Vector3(-1.00, 1.34, 0.95), Vector3(-0.85, 1.34, 0.86), Vector3(0, 1.02, 0.18), 42.0]]
+
+func library() -> void:
+	var p: CharacterBody3D = game.player
+	var best := {}
+	var near := 20.0
+	for s: Dictionary in game.world.seats:
+		var far: float = (s["pos"] as Vector3).distance_to(game.world.places["library"]["pos"])
+		if is_equal_approx(float(s.get("high", 0.0)), 0.46) and far < near:
+			near = far
+			best = s
+	if best.is_empty():
+		await game.city.phone.read()
+		return
+	var scene: Node = game.scene
+	p.set_frozen(true)
+	await game.hud.fade_to(1.0, 0.35)
+	var old := [p.global_position, p.model.rotation.y]
+	p.seat = best
+	p.velocity = Vector3.ZERO
+	p.global_position = best["pos"] + Vector3(0, Postures.seated("bench", best["high"], p.tall)[1], 0)
+	p.model.rotation.y = best["yaw"]
+	p.reset_physics_interpolation()
+	Postures.take(p.model, Postures.seated("bench", best["high"], p.tall)[0], 0.01)
+	scene.begin(p.model, [])
+	scene.shot(scene.both(SHOTS[0]), 6.0)
+	var cut := func(i: int) -> void:
+		if scene.on and not scene.skipped:
+			scene.shot(scene.both(SHOTS[i]), 6.0)
+	get_tree().create_timer(4.6).timeout.connect(cut.bind(1))
+	get_tree().create_timer(9.0).timeout.connect(cut.bind(2))
+	get_tree().create_timer(0.5).timeout.connect(func() -> void: game.hud.fade_to(0.0, 0.5))
+	await game.city.phone.read(13.0)
+	await game.hud.fade_to(1.0, 0.35)
+	scene.end()
+	p.seat = {}
+	Postures.release(p.model)
+	p.global_position = old[0]
+	p.model.rotation.y = old[1]
+	p.reset_physics_interpolation()
+	p.set_frozen(false)
+	await get_tree().create_timer(0.35).timeout  # Until the body stands again.
+	await game.hud.fade_to(0.0, 0.35)
 
 ## The book that is carried is the one that is read, and is in the hands again afterwards.
 func read_held(b: RigidBody3D) -> void:

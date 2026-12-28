@@ -238,7 +238,7 @@ func read(seconds := 5.2) -> bool:
 		return false
 	var was: bool = p.frozen
 	p.set_frozen(true)
-	var id := Held.reading(p.model, {} if p.seat.is_empty() else _seat_pose())
+	var id := Held.reading(p.model, {} if p.seat.is_empty() else _seat_pose(), p.seat.has("table"))
 	if id != "":
 		var book := Held.book(p.model, id)
 		Postures.stop(p.model)
@@ -248,7 +248,7 @@ func read(seconds := 5.2) -> bool:
 		game.sound.play("cloth", null, -10.0)
 		var heard := false
 		var time := 0.0
-		while time < seconds and p.anim.current_animation == id:
+		while time < seconds and p.anim.current_animation == id and not (game.scene.on and game.scene.skipped):
 			await get_tree().process_frame
 			time += get_process_delta_time()
 			if time > 0.8 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3:

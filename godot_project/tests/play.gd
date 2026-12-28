@@ -88,6 +88,9 @@ func settle() -> void:
 			return
 		if popup.visible:
 			answer()
+		elif g.scene.on:  # A scene is skipped, as many players will.
+			if g.scene.since > 0.9 and not g.scene.skipped:
+				await tap(KEY_E)
 		elif g.salah.active:
 			if g.salah.still >= 1.4:
 				await tap(KEY_E)
@@ -163,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "taps", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -188,6 +191,7 @@ func _initialize() -> void:
 		"jumping": await jumping_out()
 		"crashes": await crashes()
 		"heaps": await heaps()
+		"taps": await taps()
 		"smash": await smash()
 		"smash_car": await smash()
 		"smash_truck": await smash()
@@ -613,8 +617,33 @@ func prayers() -> void:
 	await pick("Show the first and the last rak'ah")
 	await settle()
 	check(gs.prayed == ["fajr"] and gs.steps["short_salah"] and g.sound.calm == 0.0 and g.hud.calm_edge.modulate.a == 0.0 and not p.frozen, "it is written down, and the view goes back")
-	# In the masjid behind an imam. E too early does nothing.
+	# From the second time on it is a scene: it goes by itself, and skipped halfway it counts the same.
 	clock.hour = 12.4
+	g._guard(g._pray.bind("home_mat", clock.due()))
+	var ran := 0.0
+	var poses := {}
+	while not g.scene.on:
+		await process_frame
+	while g.scene.on and ran < 70.0:
+		await wait(0.4)
+		ran += 0.4
+		poses[g.hud.banner_tr.text] = true
+	check(gs.prayed.has("dhuhr") and poses.size() > 5 and ran > 12.0 and ran < 60.0, "the scene of the prayer goes by itself (%.0f s, %d lines)" % [ran, poses.size()])
+	await settle()
+	clock.hour = 15.7
+	g._guard(g._pray.bind("home_mat", clock.due()))
+	while not g.scene.on:
+		await process_frame
+	await wait(4.0)
+	await tap(KEY_E)
+	await wait(4.0)
+	check(gs.prayed.has("asr") and not g.scene.on and not p.frozen and p.get_viewport().get_camera_3d() == p.spring_arm.get_child(0), "skipped halfway it is prayed all the same, and the view is back")
+	await settle()
+	# In the masjid behind an imam, as taught the first time. E too early does nothing.
+	for k: String in gs.steps.keys():
+		if k.begins_with("salah_seen"):
+			gs.steps.erase(k)
+	clock.hour = 18.4
 	g._guard(g._pray.bind("carpet", clock.due()))
 	while not g.salah.active:
 		await process_frame
@@ -634,7 +663,7 @@ func prayers() -> void:
 	await wait(0.35)
 	check(imam.get_bone_pose_rotation(bone).angle_to(a0) > mine.get_bone_pose_rotation(bone).angle_to(b0), "the imam moves first")
 	await settle()
-	check(gs.prayed.has("dhuhr") and gs.prayer_total == 2, "Dhuhr is prayed behind him")
+	check(gs.prayed.has("maghrib") and gs.prayer_total == 4, "Maghrib is prayed behind him (%s)" % [gs.prayed])
 	# The congregation prays by itself too.
 	g.crowd.call_to_prayer()
 	var crowd: Node3D = g.crowd
@@ -2240,6 +2269,90 @@ func wheels() -> void:
 	await wait(6.0)
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
 
+## Water one can use at the sink, the basin, the masjid and every fountain; reading the Qur'an and in the library.
+func taps() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var sk: Skeleton3D = g.Look.skeleton_of(p.model)
+	clock.hour = 10.0
+	gs.wudu = true
+	var pool: Array = g.world.pools[0]
+	var spots := {"sink": [Vector3(-15.8, 0.1, -18.3), Vector3(-16.07, 1.0, -19.516)], "basin": [Vector3(-8.9, 0.1, -18.4), Vector3(-8.9, 0.95, -19.649)],
+		"fountain": [Vector3(22.0, 0.1, 8.0), null], "pool": [pool[0] + Vector3(pool[1] + 0.6, 0.1, 0), pool[0] + Vector3(pool[1] - 0.42, 0.36, 0)]}
+	for what: String in spots:
+		p.global_position = spots[what][0]
+		await wait(0.8)
+		check(p.focus_prompt != "", what + ": can be used (%s)" % p.focus_prompt)
+		await tap(KEY_E)
+		var near := 9.0
+		var time := 0.0
+		while time < 0.5 or g.busy and time < 16.0:
+			await wait(0.1)
+			time += 0.1
+			if spots[what][1] != null:
+				near = minf(near, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("fingers1.R"))).origin.distance_to(spots[what][1]))
+		check(not g.busy and not p.frozen and time > 2.0, "%s: over after %.1f s" % [what, time])
+		check(spots[what][1] == null or near < 0.17, "%s: the hand is in the water (%.2f m)" % [what, near])
+	# Walking on ends it at once.
+	p.global_position = spots["basin"][0]
+	await wait(0.8)
+	await tap(KEY_E)
+	await wait(1.5)
+	key(KEY_S, true)
+	await wait(1.0)
+	key(KEY_S, false)
+	check(not g.busy and not p.frozen, "whoever wants to go on may")
+	# The Qur'an: not without wudu, taught the first time, a scene from then on.
+	var q: Node = g.city.quran
+	var stands := get_nodes_in_group("rehal")
+	check(stands.size() > 3, "%d stands" % stands.size())
+	for n: Node3D in stands:
+		if not n.is_visible_in_tree():
+			continue
+		p.global_position = q._seat(n) + Vector3(0, 0.05, 0)
+		await wait(0.6)
+		check(q.stand != null and q.stand.global_position.distance_to(n.global_position) < 1.2, "the stand at %s can be used" % n.global_position.snapped(Vector3.ONE * 0.1))
+	p.global_position = q._seat(stands[0]) + Vector3(0, 0.05, 0)
+	gs.wudu = false
+	await wait(0.6)
+	await tap(KEY_E)
+	await wait(0.5)
+	check(not g.busy, "wudu comes first")
+	gs.wudu = true
+	await tap(KEY_E)
+	await wait(1.5)
+	check(g.busy and not g.scene.on, "the first time it is taught")
+	var took := 1.5
+	while g.busy and took < 60.0:
+		await tap(KEY_E)
+		await wait(0.8)
+		took += 0.8
+	check(not g.busy and not p.frozen, "the lesson ends (%.0f s)" % took)
+	await wait(0.6)
+	await tap(KEY_E)
+	await wait(1.5)
+	check(g.scene.on, "the second time it is a scene")
+	took = 1.5
+	while g.scene.on and took < 60.0:
+		await wait(0.5)
+		took += 0.5
+	check(took > 18.0 and took < 45.0, "it goes by itself (%.0f s)" % took)
+	await wait(1.4)
+	await tap(KEY_E)
+	await wait(5.0)
+	await tap(KEY_E)
+	await wait(2.5)
+	check(not g.busy and not p.frozen and not g.scene.on, "skipped halfway")
+	# The library.
+	var from := p.global_position
+	g._guard(g.city.books.library)
+	await wait(3.0)
+	check(g.scene.on and p.seat.has("table") and p.anim.current_animation.ends_with("_table"), "at a table of the library (%s)" % p.anim.current_animation)
+	await tap(KEY_E)
+	await wait(2.5)
+	check(not g.busy and p.seat.is_empty() and not p.frozen and p.global_position.distance_to(from) < 0.5, "skipped, one stands where one stood")
+	check(ear.errors.is_empty(), "no script errors %s" % [ear.errors.slice(0, 3)])
+
 ## Lamps, signs and fences: a slow touch is stopped, a harder one leaves them leaning, a hard one breaks them.
 ## What came apart leaves the physics once it lies still, and is solid again before anybody reaches it.
 func heaps() -> void:
@@ -3721,6 +3834,7 @@ func park_life() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
 	gs.wudu_learned = true
+	gs.steps["wudu_seen"] = true
 	for place: String in ["taps", "home"]:
 		gs.wudu = false
 		p.global_position = g.world.places["wudu_area"]["pos"] + Vector3(-0.5, 0.1, 0) if place == "taps" else Vector3(-8.9, 0.1, -18.2)
@@ -3731,10 +3845,12 @@ func park_life() -> void:
 		check(absf(angle_difference(p.model.rotation.y, tap["yaw"])) < 0.05, place + ": you face the tap")
 		check(tap["stream"].visible and p.frozen and p.global_position.distance_to(tap["seat"]) < 0.3, place + ": water runs and you sit or stand at it")
 		var time := 1.0
-		while g.busy and time < 40.0:
+		while g.busy and time < 60.0:
 			await wait(0.2)
 			time += 0.2
-		check(gs.wudu and not p.frozen and not tap["stream"].visible and time > 12.0 and time < 32.0, "%s: wudu takes %.0f s" % [place, time])
+			if place == "home" and time > 6.0 and g.scene.on and not g.scene.skipped:
+				await tap(KEY_E)
+		check(gs.wudu and not p.frozen and not tap["stream"].visible and not g.scene.on and (time > 20.0 and time < 55.0 if place == "taps" else time < 11.0), "%s: wudu takes %.0f s" % [place, time])
 	# An errand.
 	clock.hour = 9.0
 	p.global_position = g.world.places["shop"]["pos"] + Vector3(-0.3, 0.1, 0)

@@ -43,7 +43,7 @@ func thing(id: String, item: Dictionary) -> Node3D:
 	return n
 
 ## Plays one meal and returns when the hands are free again.
-func have(id: String, item: Dictionary) -> void:
+func have(id: String, item: Dictionary, first := Callable()) -> void:  # `first` is done with the thing in the hand, such as filling a mug.
 	var p: CharacterBody3D = game.player
 	if p.swimming or p.ride or game.rides.mode == "drive" or p.down or not p.ladder.is_empty():
 		return
@@ -66,7 +66,10 @@ func have(id: String, item: Dictionary) -> void:
 			Postures.apply(p.model, what, seconds, str(p.seat.get("pose", "bench")))
 		else:
 			Postures.apply(p.model, what, seconds, "at_ease")
-	game.sound.play("bag", null, -4.0)
+	if first.is_valid():
+		await first.call()
+	else:
+		game.sound.play("bag", null, -4.0)
 	pose.call("drink_hold" if drink else "eat_hold", 0.5)
 	await _wait(0.6)
 	for turn in 3:

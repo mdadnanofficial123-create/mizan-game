@@ -63,6 +63,7 @@ var traffic: Node3D
 var map_shapes: Array[Dictionary] = []
 var taps: Array[Dictionary] = []  # Wudu taps: seat, its height, the way it faces, stream of water, and which side.
 var home_tap := {}
+var pools: Array = []  # Fountains: [middle, radius].
 var landmarks := {"home": Vector2(-18, -14.5), "masjid": Vector2(19, -17), "shop": Vector2(13, 12), "water": Vector2(23, 8.6)}
 ## Names on the full-screen map.
 var names := {"Home": Vector2(-18, -14.5), "Masjid An-Noor": Vector2(19, -17), "Shop": Vector2(13, 12), "Small park": Vector2(-19.5, 22), "School": Vector2(-63.7, -20), "Clinic": Vector2(19.7, -66),

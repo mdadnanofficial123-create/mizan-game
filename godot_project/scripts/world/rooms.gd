@@ -178,7 +178,7 @@ static func _table(n: Node3D, p: Vector3, chairs := 2) -> void:
 		var way := p - q
 		Joinery.stamp(n, "chair %s %s" % [wood, cloth], q + Vector3(0, 0.03, 0), atan2(way.x, way.z), func(d: Node3D) -> void: Joinery.chair(d, Vector3(0.43, 0.92, 0.42), wood.darkened(0.1), cloth))
 		if w and "seats" in w:
-			w.seats.append({"pos": n.transform * (q + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + atan2(way.x, way.z), "high": 0.46})
+			w.seats.append({"pos": n.transform * (q + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + atan2(way.x, way.z), "high": 0.46, "table": true})
 	Interiors.single(n, "flower_vase", Transform3D(Basis(), p + Vector3(0.12, 0.77, 0.1)), 24.0, look)
 
 ## Shelves along a wall: with what is sold here, or with books.
@@ -213,7 +213,7 @@ static func _furnish(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, b
 						var way := 0.0 if i < 3 else PI
 						var c := Vector3(x - 0.95 + (i % 3) * 0.95, 0.03, z + (-0.78 if i < 3 else 0.78))
 						Joinery.stamp(n, "reading chair", c, way, func(q: Node3D) -> void: Joinery.chair(q, Vector3(0.43, 0.92, 0.42), Joinery.WALNUT, Color("7c2f3d")))
-						w.seats.append({"pos": n.transform * c, "yaw": n.rotation.y + way, "high": 0.46})
+						w.seats.append({"pos": n.transform * c, "yaw": n.rotation.y + way, "high": 0.46, "table": true})
 		"cafe":
 			_counter(n, back, minf(hw * 1.1, 4.0), tone, true)
 			_shelves(n, Vector3(0, 0, -hd + 0.4), minf(hw * 1.2, 4.0), 0.0)

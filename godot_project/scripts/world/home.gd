@@ -155,6 +155,7 @@ static func _prayer_corner(w: Node3D) -> void:
 	# Folding stand with a Qur'an.
 	var stand := Joinery.stamp(w, "rehal", Vector3(-23.6, 0.03, -12.6), PI, func(q: Node3D) -> void: Joinery.rehal(q))
 	stand.set_meta("inside", true)
+	stand.add_to_group("rehal")  # One can read here: quran.gd.
 
 static func _bedroom(w: Node3D) -> void:
 	w.set_meta("bed", {"edge": Vector3(-23.62, 0.03, -18.55), "middle": Vector3(-24.1, 0.03, -18.55), "out": PI / 2.0, "feet": 0.0})

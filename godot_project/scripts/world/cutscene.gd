@@ -78,6 +78,7 @@ func begin(model: Node3D, people := []) -> void:
 	hint.text = Controls.words("E  Skip")
 	layer.visible = true
 	game.hud.bare(true)
+	game.hud.toast_box.visible = false  # What was said before the scene does not stand in it.
 	game.hud.hide_prompt()
 
 func end() -> void:
@@ -120,7 +121,7 @@ func clear(v: Array) -> bool:
 		if hit and hit["position"].distance_to(to) > 0.45:  # A mat, a stool or a desk close to the person belongs to the picture.
 			return false
 		for n: Node3D in others:
-			if n == who or not n.is_visible_in_tree():
+			if n == who or n.is_ancestor_of(who) or not n.is_visible_in_tree():
 				continue
 			for ahead: float in [0.0, 0.4, 0.8]:  # Whoever bows or prostrates reaches forward.
 				var body := n.global_position + n.global_basis.z.normalized() * ahead

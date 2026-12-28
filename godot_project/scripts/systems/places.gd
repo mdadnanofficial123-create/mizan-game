@@ -57,7 +57,9 @@ func visit(id: String) -> void:
 	if w.has("special"):
 		await call("_" + str(w["special"]))
 		return
-	if w["id"] == "read":
+	if w["id"] == "read" and id == "library":
+		await game.city.books.library()
+	elif w["id"] == "read":
 		await game.city.phone.read()
 	await game.city.director.take({"id": "place_" + id, "where": ["phone"]}, w, keeper(id))
 
