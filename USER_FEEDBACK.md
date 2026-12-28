@@ -11,6 +11,7 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 
 | When | What the user said | Status |
 |---|---|---|
+| 28 Dec 12:17 | Make the game in a very smart way. And give me the exact priority order list in which you are going to work on all the tasks, and which all will be bundled in one go | order and bundles at the top of TASK_QUEUE.md |
 | 28 Dec 12:15 | Always keep all feedback in some file so that all the context remains and we can build and enhance on top of the initial feedback nothing should be lost at all | this file |
 | 28 Dec 12:14 | Tell me the whole list of tasks and what all you are working on together and what are the next ones | THE COMPLETE LIST in TASK_QUEUE.md |
 | 28 Dec 12:13 | Out of map and world design should have a realistic background which copies the nearby world but have an invisible wall so that people cant go out of bound | open, list G3 |

@@ -8,6 +8,20 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## ORDER AND BUNDLES (28 December 2026, shown to the user, who may still change it). Each bundle is built together, gets one full test, then a push
+
+The letters are those of THE COMPLETE LIST below. "Smart" means: the cheapest way that looks and feels the same, measured before and after each bundle.
+
+1. **Second push (now):** all of A, with B1 (cheaper stall break).
+2. **Quick wins:** B2 to B5.
+3. **Base of the bustling city:** C1 to C4.
+4. **Smarter people:** D1, D2.
+5. **Damage and fighting:** E1 to E4.
+6. **Variety and life:** C5 to C7.
+7. **Blender assets:** all of F.
+8. **Bigger world:** all of G.
+9. **Later phases, each after a yes:** D3 (police, witnesses, court, prison) and all of H.
+
 ## THE COMPLETE LIST (28 December 2026, 12:20; asked for by the user). This order counts, the lists below keep the details
 
 **A. Being worked on together (second push):** speed (fewer needless checks, 10 goods of a stall with physics, hidden things behind buildings not drawn), cloth and plants, vehicles, phone and reading, exact solid shapes, kitchen, homes and offices, faults found on the way.
