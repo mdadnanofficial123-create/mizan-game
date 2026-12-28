@@ -27,7 +27,7 @@ NOW
   GODOT LOOKED THROUGH: docs/GODOT_CAPABILITIES.md, 48 points. In the street measured the processor is the brake, not the graphics card:
   upscaling brings nothing there, drawing on its own thread 78 to 98 pictures a second, but the manual calls it experimental. No gamepad support yet.
   New rules of work: two modes, "fix and perfect" and "new feature right the first time" (CLAUDE.md, .claude/skills).
-  The whole story and the way ahead: JOURNEY.md. Order of all work: "THE ORDER" (T1 to T38) at the top of TASK_QUEUE.md.
+  The whole story and the way ahead: JOURNEY.md. Order of all work: "THE ORDER" (T1 to T38) at the top of TASK_QUEUE.md; plans of T1 to T4: NEXT_PUSH_PLAN.md.
 
 THE GAME
 A 3D Islamic life simulation for adults, set in a fictional modern city, made in

@@ -16,6 +16,8 @@ Asked for by the user: "highest ROI and priority for the game, then on quicker i
 But nothing stands before what it needs (**Needs**): work on a weak base would be done twice. **Beside** means: touches other files and can run at the same time.
 **Yes first** = starts only after its plan was shown and the user said yes. Everything else follows from yeses already given.
 
+**Mode** (user, 29 December): 1 = mend and perfect what exists (`mizan-fix-perfect`), 2 = new, right the first time (`mizan-feature-first-go`). Tasks with both use each for its part. Plans of T1 to T4: `NEXT_PUSH_PLAN.md`.
+
 **What holds up what**
 
 | This | is only good after | because |
@@ -24,7 +26,7 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 | Everyday moves (doors, sitting, picking up) | walk and body, actions | They begin and end in standing and walking, and the hand must hold the thing |
 | Umbrella, water, things in the hand, getting into vehicles | actions (one runner, one owner of the hand) | The same fault in many places, mended once |
 | Damage, driving moves, chases | the one vehicle body | Dents and tyres would hang on a body that is replaced |
-| More people, more traffic, larger map | hiding what stands behind houses, stages by distance | Otherwise pictures per second fall |
+| More people, more traffic, larger map | smooth streets, stages by distance | Otherwise pictures per second fall |
 | Smarter people | stages by distance, actions | They think only near by, and act through the same runner |
 | Police, court | smarter people (witnesses), vehicles | Nobody could report anything |
 | New shop fronts everywhere | one finished street corner | Otherwise a whole city in the wrong style |
@@ -38,73 +40,78 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
-| **T1** | **Walk and body (F1).** Real speed, start, stop, turn, stairs, falling, getting up; old and young; trial of the engine's animation tree and of matched motion (33). Audit A, E18 | 5 | L | camera (done) | A walk that looks like a person. **Yes first: the plan comes next** |
-| T2 | Beside T1: **not drawing what stands behind houses** | 4 | M | | More pictures per second in streets, room for all that follows |
-| T3 | Beside T1: **names, map, shop names, also in the plan of the island** (W5, W6, W8, W14, W16, W23) | 3 | S | | Quiet map that shows what one can enter, "Neighbour" instead of names |
-| T4 | Beside T1: **shops with real doors that lock at night** (W24), light from shops on the pavement (W20), nights and rain one can see in (K3, K12) | 4 | M | | Shops that open and close, evening streets that look alive |
-| **T5** | **Actions (F4).** One runner, one owner of the hand; can be stopped at any time. Umbrella, water, shoes, sink, getting in and out, people who are shifted aside (audit B, D, E5, H13, H14, L2; N10) | 5 | L | T1 | No gliding, nothing floats, no walking through cars |
-| T6 | Beside T5: **game controller** (N45) | 3 | S | | Playable with sticks |
-| **T7** | **Vehicles (F3).** One body with springs and tyres; bars, forks and front wheels that turn, also on the bicycle (C16); side stand; boat at the bank | 5 | XL | T5 for getting in and out | Driving with weight, no jerk when tipping |
-| T8 | Beside T7: **everyday moves from recordings**: doors, sitting, picking up, giving, carrying, phone, for player and people, men and women, old and young | 5 | L | T1, T5 | Hands and bodies one believes |
+| **T1** | [Mode 1] **Walk and body (F1).** Real speed, start, stop, turn, stairs, falling, getting up; old and young; trial of the engine's animation tree and of matched motion (33). Audit A without A14, A15; E18 | 5 | L | camera (done) | A walk that looks like a person. **Yes first: the plan comes next** |
+| T2 | [Mode 1] Beside T1: **smooth streets**: our own scripts are the brake (N30, N31), stutters (K1). Hiding what stands behind houses is built already | 4 | M | | Fewer stutters, room for all that follows |
+| T3 | [Mode 1, map 2] Beside T1: **names, map, shop names, also in the plan of the island** (W5, W6, W8, W14, W16, W23) | 3 | S | | Quiet map that shows what one can enter, "Neighbour" instead of names |
+| T4 | [Mode doors 2, nights 1] Beside T1: **shops with real doors that lock at night** (W24), light from shops on the pavement (W20), nights and rain one can see in (K3, K12) | 4 | M | | Shops that open and close, evening streets that look alive |
+| T4a | [Mode 1] Beside T1, **from the audit: plain faults one sees at once**: people walk through cars parked on the pavement (E4), city missing for a moment after a jump to another place (K4), people fading as dots close by (E15), cars set down in sight at speed (J3), rain under water (K11), car that brakes for children without a sign why (C6), small fight prompts (G6) | 4 | S | T3 (same file) | Fewer moments that break the picture |
+| **T5** | [Mode 1] **Actions (F4).** One runner, one owner of the hand; can be stopped at any time. Umbrella, water, shoes, sink, getting in and out, people who are shifted aside (audit B; D1 to D8, D11, D12; E2, E5, H13, H14, L2; N10) | 5 | L | T1 | No gliding, nothing floats, no walking through cars |
+| T6 | [Mode 2] Beside T5: **game controller** (N45, L1) | 3 | S | | Playable with sticks |
+| **T7** | [Mode 1] **Vehicles (F3).** One body with springs and tyres; bars, forks and front wheels that turn, also on the bicycle (C16); side stand; boat at the bank; crash by weight (C1 to C5, C7, C10, C14, J5, J6) | 5 | XL | T5 for getting in and out | Driving with weight, no jerk when tipping |
+| T8 | [Mode 1] Beside T7: **everyday moves from recordings**: doors, sitting, picking up, giving, carrying, phone, for player and people, men and women, old and young (E19, H4, H5) | 5 | L | T1, T5 | Hands and bodies one believes |
+| T8a | [Mode 1] **From the audit: wudu, prayer and Qur'an look right**: movement, sleeves, hands and page, view, close straight rows (I1 to I4, I7). Order and wording wait for a person of knowledge | 5 | M | T1, T8 | The heart of the game without stiff moves |
+| T8b | [Mode 1] **From the audit: rides without a black screen**: bus, train, lift, passengers one sees; the other dark screens that hide something (D9, D10, J4, L3) | 3 | M | T5, T8 | One gets in, sits, looks out |
+| T8c | [Mode 1] Beside T8b, **from the audit: clothes that sit**: apron, scarf, hems, gown in the vault (K6) | 3 | M | T1 | Nothing passes through clothes |
 | | **You play the test street. Only when it feels right does stage B begin** | | | | |
 
 ### Stage B. The living city
 
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
-| T9 | **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
-| T10 | **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, shutters by the hour (W4, W9, W10, W13, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
-| T11 | Beside T10: **sounds of the city** (L4, part of 61): engines, steps, market, birds, sirens. Free recordings. **Yes first: downloads** | 4 | M | | A city one hears |
-| T12 | **Smarter people** (21 to 24, audit E, M9, M11, M23, W7): theft, ramming, attack first, then more rows | 5 | L | T5, T9 | People who react like people |
-| T13 | **Kits for many people and vehicles, clothes**, then higher numbers, rhythm of the day (32, 34 to 37, 40; J1, J2, E17) | 4 | L | T9 | Full streets, nobody looks twice the same |
-| T14 | **The new fronts over the whole present city** | 4 | M | T10 approved | Each shop known by its front |
-| T15 | **Damage that looks real** (26 to 28, M7, M20, M21) | 4 | L | T7 | Metal bends where it was hit |
+| T9 | [Mode 1] **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
+| T10 | [Mode 2] **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, shutters by the hour (W4, W9, W10, W13, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
+| T11 | [Mode 2] Beside T10: **sounds of the city** (L4, C8, part of 61): engines, steps, market, birds, sirens. Free recordings. **Yes first: downloads** | 4 | M | | A city one hears |
+| T12 | [Mode 1, new cases 2] **Smarter people** (21 to 24, audit E3, E6, E8, E10, E11, E20, C13, G7, G8, M9, M11, M23, W7): theft, ramming, attack first, then more rows | 5 | L | T5, T9 | People who react like people |
+| T13 | [Mode 2] **Kits for many people and vehicles, clothes**, then higher numbers, rhythm of the day (32, 34 to 37, 40; J1, J2, E17) | 4 | L | T9 | Full streets, nobody looks twice the same |
+| T14 | [Mode 2] **The new fronts over the whole present city** | 4 | M | T10 approved | Each shop known by its front |
+| T15 | [Mode 1] **Damage that looks real** (26 to 28, M7, M20, M21) | 4 | L | T7 | Metal bends where it was hit |
 
 ### Stage C. The tools of the story
 
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
-| T16 | **Story plan approved, story bible, dialogue of the first missions** (25). Only text, can run beside everything from now on. **Yes first** | 5 | M | your yes | Texts to read |
-| T17 | **Missions as data, deeds over decades, trust, the ledger, quiet markers** (57 in part, W17, W18). Beside stage B | 5 | M | T16 | The ledger in your hand |
-| T18 | **Talks**: faces, gestures, camera, no window with a question for each talk (59 in part, E12, E14, E16) | 5 | L | T1, T8 | People who look at you and speak with their hands |
-| T19 | **Ages of one hero**: child, student, man, grey, old | 4 | L | T1, T13 | One face that grows older |
-| T20 | **Large cutscenes**: rooms only for scenes (W3), storm, crowd, time jumps | 4 | M | T8, T18, T19 | First scenes of the story |
+| T16 | [text] **Story plan approved, story bible, dialogue of the first missions** (25). Only text, can run beside everything from now on. **Yes first** | 5 | M | your yes | Texts to read |
+| T17 | [Mode 2] **Missions as data, deeds over decades, trust, the ledger, quiet markers** (57 in part, W17, W18). Beside stage B | 5 | M | T16 | The ledger in your hand |
+| T18 | [Mode 1] **Talks**: faces, gestures, camera, no window with a question for each talk (59 in part, E12, E14, E16, H12) | 5 | L | T1, T8 | People who look at you and speak with their hands |
+| T19 | [Mode 2] **Ages of one hero**: child, student, man, grey, old | 4 | L | T1, T13 | One face that grows older |
+| T20 | [Mode 2] **Large cutscenes**: rooms only for scenes (W3), storm, crowd, time jumps | 4 | M | T8, T18, T19 | First scenes of the story |
 
 ### Stage D. The first two hours of the story
 
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
-| T21 | **The village Qasr Rimal** with a piece of desert and farm (W1, W11, W22; 45 to 47 in part). One corner first | 5 | XL | T9, T10 | A place of its own, not the city in brown |
-| T22 | Beside T21: **goat, donkey, archery** (43 in part, 54 in part) | 3 | M | T8 | Needed by missions 3 and 5 |
-| T23 | **Missions 1, 2, 3, 5, 7, 9 and two side missions.** Wudu and prayer reviewed | 5 | L | T16 to T22 | **You play the first two hours. Only if they are good does the rest follow** |
+| T21 | [Mode 2] **The village Qasr Rimal** with a piece of desert and farm (W1, W11, W22; 45 to 47 in part). One corner first | 5 | XL | T9, T10 | A place of its own, not the city in brown |
+| T22 | [Mode 2] Beside T21: **goat, donkey, archery** (43 in part, 54 in part) | 3 | M | T8 | Needed by missions 3 and 5 |
+| T23 | [Mode 2] **Missions 1, 2, 3, 5, 7, 9 and two side missions.** Wudu and prayer reviewed | 5 | L | T16 to T22 | **You play the first two hours. Only if they are good does the rest follow** |
 
 ### Stage E. Act by act (each act: yes first, you play it at the end)
 
 | | Task | Worth | Size | Needs | Brings along |
 |---|---|---|---|---|---|
-| T24 | Act I complete | 5 | L | T23 | horse and riding (44), black car at night, following unseen, distracting (M3, M4, M32, M33) |
-| T25 | Act II, the present city as student city | 5 | XL | T24, T14 | School, university, student flat, homes of friends (W2, W15), sport halls (W12, 53, 54), Blender batches 3, 5, 6 |
-| T26 | **Fighting and climbing** (29, 30, 31, M5, M6, M14 to M16, M30, M47, M48), beside T25 | 4 | L | T1, T5, T12 | Missions 11, 19, 32 |
-| T27 | **Witnesses, police, court** (50 to 52, M2, M8, M12, E6 to E9) | 4 | XL | T12, T7 | Missions 32, 38, 43 |
-| T28 | Act III: Glass Bay, Lantern Mile, airport, forest, one after the other | 5 | XL | T25, T27 | Work, salary, homes one can buy (55, 58 in part), towers and stations (41, 42), forest |
-| T29 | Act IV, the last page | 5 | L | T28 | Marriage, children, parents (58) |
-| T30 | Makkah and Madinah, act V, closing (49, 56, 59) | 5 | L | T29, review | |
+| T24 | [Mode 2] Act I complete | 5 | L | T23 | horse and riding (44), black car at night, following unseen, distracting (M3, M4, M32, M33) |
+| T25 | [Mode 2] Act II, the present city as student city | 5 | XL | T24, T14 | School, university, student flat, homes of friends (W2, W15, H10), sport halls (W12, 53, 54), Blender batches 3, 5, 6 |
+| T26 | [Mode 1, new moves 2] **Fighting and climbing** (29, 30, 31, G1 to G3, G5, A14, A15, M5, M6, M14 to M16, M30, M47, M48), beside T25 | 4 | L | T1, T5, T12 | Missions 11, 19, 32 |
+| T27 | [Mode 2] **Witnesses, police, court** (50 to 52, M2, M8, M12, E6 to E9) | 4 | XL | T12, T7 | Missions 32, 38, 43 |
+| T28 | [Mode 2] Act III: Glass Bay, Lantern Mile, airport, forest, one after the other | 5 | XL | T25, T27 | Work, salary, homes one can buy (55, 58 in part), towers and stations (41, 42), forest |
+| T29 | [Mode 2] Act IV, the last page | 5 | L | T28 | Marriage, children, parents (58) |
+| T30 | [Mode 2] Makkah and Madinah, act V, closing (49, 56, 59) | 5 | L | T29, review | |
 
 ### Stage F. Fill and finish
 
 | | Task | Worth | Size | Needs |
 |---|---|---|---|---|
-| T31 | Background beyond the edge and from the air (46, K10) | 3 | M | T21; earlier if one flies much |
-| T32 | Touch and use everything (10, M27 to M29, M43 to M46, M49, M50, things with several uses) | 3 | L | T5 |
-| T33 | Driving extras (M10, M22, M31, M34 to M42, M45), radio | 3 | L | T7 |
-| T34 | Free time (M13, M19, M51 to M57), further animals, races (M18, M24) | 2 | L | T8 |
-| T35 | Remaining districts, larger map, new layout of Noor Quarter (47, 48) | 3 | XL | T28; plan first |
-| T36 | Surface relief (39), what is left of Blender batches 1 and 8 (38) | 3 | L | T10 |
-| T37 | Voices and music (60, 61, M17). **Yes first** | 4 | L | final text of an act; adhan and Qur'an only recorded from people |
-| T38 | Whole play-through, weak computers, release (62) | 5 | L | all |
+| T31 | [Mode 2] Background beyond the edge and from the air (46, K10) | 3 | M | T21; earlier if one flies much |
+| T32 | [Mode 1 and 2] Touch and use everything (10, M27 to M29, M43 to M46, M49, M50, H7 to H9, H11, things with several uses) | 3 | L | T5 |
+| T33 | [Mode 2] Driving extras (M10, M22, M31, M34 to M42, M45, D13, J7), radio | 3 | L | T7 |
+| T34 | [Mode 2] Free time (M13, M19, M51 to M57), further animals (H6), races (M18, M24) | 2 | L | T8 |
+| T35 | [Mode 2] Remaining districts, larger map, new layout of Noor Quarter (47, 48, K7) | 3 | XL | T28; plan first |
+| T36 | [Mode 1] Surface relief (39), what is left of Blender batches 1 and 8 (38) | 3 | L | T10 |
+| T37 | [Mode 2] Voices and music (60, 61, M17, E13, I5). **Yes first** | 4 | L | final text of an act; adhan and Qur'an only recorded from people |
+| T38 | [Mode 1] Whole play-through, weak computers, release (62, K8) | 5 | L | all |
 
-**Goes along with everything, no task of its own:** exact solid shape for each new or touched thing (12 to 16, K5), faults on the way, films that count as tests (L5, L6), speed measured before and after, documents, review of religious things.
-**Next three pushes:** T1 with T2, T3 and T4; T5 with T6; T7 with T8. T16 can start at once as text.
+**Goes along with everything, no task of its own:** exact solid shape for each new or touched thing (12 to 16, K5), faults on the way, films that count as tests (L5 to L7), speed measured before and after, documents, review of religious things.
+**Audit checked against the order (29 December):** every finding that is not mended stands at a task; four tasks were added for what had none (T4a, T8a, T8b, T8c). T1 to T38 keep their numbers.
+**Next three pushes:** T1 with T2, T3, T4 and T4a; T5 with T6; T7 with T8, T8a, T8b and T8c. T16 can start at once as text.
 **Against the order of before:** the four foundations stay in front, but actions now come before vehicles, because getting in and out hangs on them. One finished street corner comes before many people. The story gets its tools early and is tried with two hours before large districts are built. Fighting moves back to where missions need it.
 
 ## AFTER PUSH 3: BRAINSTORM (28 December 2026, night). Order replaced by THE ORDER above
@@ -320,7 +327,7 @@ User, same day, a requirement for later stages: many more people (faces, body sh
 - Damage (user, same day: distortion and damage more real, and parts that fall off should look good): every vehicle of the kit is planned with it from the start. Near by, metal gives way where it was hit and as hard as it was hit;
   doors, bumpers, bonnet, mirrors, wheels and glass come off as parts of their own with weight, torn edges and paint, and lie there with an exact solid shape. In the middle distance a ready-made bent version, far away only smoke and a stop.
 - A check in the bots that a new person or vehicle stays inside its budget of triangles, parts and memory, so that variety cannot slow the game down unnoticed.
-Found on the way: nothing that stands behind houses is left out of the drawing (no occluders in the project). Probably the largest single gain in the streets; to be tried and measured first.
+(Built on 28 December, `massing.gd` `_hides`.) Found on the way: nothing that stands behind houses is left out of the drawing (no occluders in the project). Probably the largest single gain in the streets; to be tried and measured first.
 APPROVED by the user, 28 December 2026 ("These are all in the plans and I want you to work on these and keep them in plan"): people, vehicles, damage and the bustling city. Not started; begins after the second push, first with not
 drawing what stands behind buildings, then the distance stages. The result is shown at each stage. Each step is measured with `costs.gd` and `clock.gd`:
 1. Three stages for each person and vehicle. Near: everything as today. Middle: calculated movement, simple contact, half as many decisions. Far: only a place on a route, drawn as one of many. It changes stage unseen or softly.
