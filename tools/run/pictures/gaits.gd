@@ -42,7 +42,7 @@ func _initialize() -> void:
 			p.yaw = PI
 			p.model.rotation.y = 0.0
 			p.walk_speed = float(pace)
-			await create_timer(0.5).timeout
+			await create_timer(0.9).timeout
 			Input.action_press("move_forward")
 			var left: float = [5.0, 3.0, 3.0][k]
 			print("PART view %d pace %s frame %d" % [v, pace, Engine.get_process_frames()])
@@ -51,9 +51,18 @@ func _initialize() -> void:
 				left -= 1.0 / 60.0
 				p.yaw = PI  # The real mouse moves over the window too.
 				_aim()
+				if absf(left - 1.0) < 0.009 and OS.has_environment("JUMP"):
+					print("JUMP frame %d" % Engine.get_process_frames())
+					Input.action_press("jump")
+					Input.action_release.call_deferred("jump")
 				if absf(left - 1.0) < 0.009:
 					print("AT pace %s: %s x%.2f, %.2f m/s, z %.1f" % [pace, p.anim.current_animation, p.anim.speed_scale, Vector2(p.velocity.x, p.velocity.z).length(), p.global_position.z])
 			Input.action_release("move_forward")
+			print("STOP frame %d" % Engine.get_process_frames())
+			for n in 60:
+				await process_frame
+				p.yaw = PI
+				_aim()
 			k += 1
 	print("FILM ends %d" % Engine.get_process_frames())
 	quit()

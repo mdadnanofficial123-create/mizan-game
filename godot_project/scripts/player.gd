@@ -60,6 +60,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
 var was_on_floor := true
 var landing := 0.0
+var asked := 0.0  # Time for which a press of the jump key still counts.
+var in_air := 0.0  # Time since the ground was left.
 var push_off := -1.0  # Time until the feet leave the ground: the knees bend first.
 var rolling := 0.0
 var roll_way := PackedVector2Array()
@@ -325,12 +327,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * (1.0 - minf(1.0, velocity.y * velocity.y / 2800.0) * (1.0 if velocity.y < 0.0 else -1.0)) * delta  # The air holds against it.
 	if not is_on_floor() and push_off < 0.0 and Input.is_action_pressed("jump") and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1 and velocity.y < 1.2 and mantle(true):
 		return  # An edge within reach, out of a jump or a fall.
+	# A key pressed a moment too early or too late counts as well: just before landing, just after an edge.
+	asked = 0.12 if Input.is_action_just_pressed("jump") else maxf(0.0, asked - delta)
+	in_air = 0.0 if is_on_floor() and velocity.y <= 0.0 else in_air + delta
 	if stance != "" and Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0:
 		dodge()
 	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0 and mantle():
 		return
-	elif Input.is_action_just_pressed("jump") and is_on_floor() and action_time <= 0.0 and push_off < 0.0:
-		var runs := Vector2(velocity.x, velocity.z).length() > 2.6
+	elif asked > 0.0 and action_time <= 0.0 and push_off < 0.0 and (is_on_floor() or (in_air < 0.12 and velocity.y <= 0.0)):
+		asked = 0.0
+		var runs := Vector2(velocity.x, velocity.z).length() > 1.2  # Out of a walk too one jumps off one foot. The squat is for whoever stands.
 		push_off = 0.06 if runs else 0.21  # As in the clips.
 		anim.speed_scale = 1.0
 		alive.flow(0.10)
@@ -338,7 +344,8 @@ func _physics_process(delta: float) -> void:
 		anim.play("jump_run" if runs else "jump", 0.0)
 	if push_off >= 0.0:
 		push_off -= delta
-		if push_off < 0.0 and is_on_floor():
+		if push_off < 0.0 and in_air < 0.2:
+			in_air = 1.0
 			velocity.y = jump_velocity
 			jumped.emit()
 

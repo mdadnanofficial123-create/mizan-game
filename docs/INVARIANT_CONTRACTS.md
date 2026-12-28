@@ -19,7 +19,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
 | [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
 | [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them (two-wheelers topple by themselves since step 1) |
-| [Locomotion](#locomotion) | BROKEN | Walking speed is a running speed |
+| [Locomotion](#locomotion) | PARTLY | Three scripts share it; elders and children lack recordings of their own |
 | [CameraOwnership](#cameraownership) | KEPT, not played by a person yet | One owner (`world/view.gd`); bot `view` looks for anybody else in the code |
 
 ## PlayerControl
@@ -90,8 +90,11 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 ## Locomotion
 
 - **Must hold:** speed and stride fit a real person; start, stop and turn have weight.
-- **Today:** `player.gd` `walk_speed` is 2.15 m/s; people change to running at about 2.0. So the clip `brisk` plays all the time, and the first step (`go`) at twice its speed (measured with `tools/run/pictures/walks.gd`). On the film: knees stay bent, body leans forward, steps too long, arms hang.
-- **Goal:** real walking speed, one set of recordings of one person that belong together, trial of motion matching (proposal, not decided).
+- **Chosen by the user, 29 December 2026:** the walk of today (2.15 m/s) stays, upright and with room for the arms; jog and run come from one person (CMU subject 16).
+- **First step:** `paces.gd` `_set_off`: the coming gait from where a foot leaves the ground, 5 m/s for each second; from a walk into a run 10. No recording of its own.
+- **Feet:** `alive.gd` `_plant` holds a standing foot by at most a tenth of the height; one that got out of reach is lifted before it is held again.
+- **Bearing:** lean and distance of the arms are numbers in `tools/motion/recipes.json` ("upright", "room", "even"), measured with `tools/motion/posture.py`.
+- **Open:** still one owner too many (`player.gd`, `paces.gd`, `alive.gd`); step 3 of T1. Elders and children walk with recordings of adults.
 
 ## CameraOwnership
 

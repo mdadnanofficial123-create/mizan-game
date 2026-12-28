@@ -8,8 +8,9 @@ Order of T1 to T38: `TASK_QUEUE.md`. "Today" was read from the code and the audi
 # T1. Walk and body (Mode 1)
 
 **Trial, 29 December 2026.** 100STYLE (Zenodo record 8127870, CC BY 4.0, 1.47 GB, checksum right) was fetched. Its "Neutral" person walks at 0.8 to 1.0 m/s in a small room and "runs" at 1.9 m/s at most, so only the walk is of use (sped up to 1.5).
-Subject 16 of CMU does everything as one person: 1.02 (16_34), 1.36 (16_58), 1.75 (16_21), 2.98 (16_35), 4.32 m/s (16_46), besides turns, veering, sudden stops and jumps. Film: `tools/run/pictures/gaits.gd` on a track with a line at every metre; today beside A (100STYLE walk, jog and run of B) and B (subject 16). **The user chooses.** Recommended: B.
-If A is taken, 100STYLE needs a row in `data/credits.json`.
+Subject 16 of CMU does everything as one person: 1.02 (16_34), 1.36 (16_58), 1.75 (16_21), 2.98 (16_35), 4.32 m/s (16_46), besides turns, veering, sudden stops and jumps. Film: `tools/run/pictures/gaits.gd` on a track with a line at every metre; today beside A (100STYLE walk, jog and run of B) and B (subject 16). **The user chose today's walk (2.15 m/s), mended, and jog and run of B.** 100STYLE is not used.
+**Built:** first step out of the gait itself, lean and arms by recipe, no dragged foot, softer change into a run, jump out of a walk, forgiving jump key, upright stop, relaxed hands. Judged on film from the side and the front, man and woman.
+**Still open in T1:** one owner `gait.gd` (step 3), getting up without sliding (A10), elders and children, crouch speed, swimming under water, trials of the engine's animation tree and joint limits.
 
 ## What is wrong, and why
 

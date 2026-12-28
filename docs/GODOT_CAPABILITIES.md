@@ -140,7 +140,7 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 | T4 doors | `HingeJoint3D` (N13) | **Not taken for shops:** Jolt has no soft limits, and `hinged.gd` already stops for people and stays solid |
 | T4 nights | SDFGI (N21, +2.0 ms and 530 MB) | **Tried and not taken:** 16 pictures side by side (`tools/run/pictures/nights.gd`). Hardly more to see than without; the true glow of the city sky as light of the surroundings shows people and road, for nothing |
 | T4 nights | Brightness that adapts (N17) | Not taken now: with the glow of the sky nothing is too dark any more, and it can pump |
-| T1 walk | `AnimationTree` with blend by speed and abort (N1), root motion (N2) | To be tried with the walk the user picks |
+| T1 walk | `AnimationTree` with blend by speed and abort (N1), root motion (N2) | Not tried yet. The faults of the walk were in our own data and foot holding, a tree would have shown the same; comes with `gait.gd` |
 | T1 feet and hands | `TwoBoneIK3D` (N4), `LimitAngularVelocityModifier3D` (N5) | To be compared with `alive.gd` for look and for cost with many people |
 | T2 speed | `WorkerThreadPool` (N31), drawing thread (N32), `VisibleOnScreenNotifier3D` (N37), no node per thing (N30) | N31 first, on traffic and people; N32 only as a switch after a long test for crashes |
 

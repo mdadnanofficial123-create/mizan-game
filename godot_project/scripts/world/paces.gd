@@ -118,7 +118,8 @@ func step(delta: float, was: Vector2, wish: Vector2, flat: Vector2, plain: bool)
 		return flat
 	gone += delta * rate
 	p.anim.speed_scale = rate
-	if gone >= long * 0.99 or was.length() < 0.02 and gone > long * 0.8:
+	# The recorded person comes to rest with bent knees and the hips ahead of the feet. As soon as the way is done one stands as one stands.
+	if gone >= long * 0.99 or was.length() < 0.25 and gone > long * 0.55:
 		id = ""
 		return Vector2.ZERO
 	return dir * maxf(0.0, _pace(gone)) * rate * gain
