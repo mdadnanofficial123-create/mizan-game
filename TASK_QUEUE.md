@@ -8,7 +8,106 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## AFTER PUSH 3: BRAINSTORM, NOTHING IS DECIDED (28 December 2026, night). This comes before all lists below
+## THE ORDER (29 December 2026). This one counts; every list below only keeps the details
+
+Asked for by the user: "highest ROI and priority for the game, then on quicker implementation and then also on dependency". A proposal of Claude, shown to the user; they may change it.
+
+**How it was sorted.** First what brings the game most (**Worth**, 5 is most: what somebody notices who is shown the game, and what the story needs). Among equals the quicker one (**Size**: S, M, L, XL compared with each other, no promise of time).
+But nothing stands before what it needs (**Needs**): work on a weak base would be done twice. **Beside** means: touches other files and can run at the same time.
+**Yes first** = starts only after its plan was shown and the user said yes. Everything else follows from yeses already given.
+
+**What holds up what**
+
+| This | is only good after | because |
+|---|---|---|
+| Cutscenes, talks, story missions | walk and body, actions, everyday moves | A scene shows bodies from close by; every bad move would be filmed again |
+| Everyday moves (doors, sitting, picking up) | walk and body, actions | They begin and end in standing and walking, and the hand must hold the thing |
+| Umbrella, water, things in the hand, getting into vehicles | actions (one runner, one owner of the hand) | The same fault in many places, mended once |
+| Damage, driving moves, chases | the one vehicle body | Dents and tyres would hang on a body that is replaced |
+| More people, more traffic, larger map | hiding what stands behind houses, stages by distance | Otherwise pictures per second fall |
+| Smarter people | stages by distance, actions | They think only near by, and act through the same runner |
+| Police, court | smarter people (witnesses), vehicles | Nobody could report anything |
+| New shop fronts everywhere | one finished street corner | Otherwise a whole city in the wrong style |
+| Districts | windows, signs, fronts as sets of pieces | They are built from these pieces |
+| Story missions | their place, talks, missions as data, ages of the hero | |
+| Acts II to V | the first village missions, played by the user | They prove how long and how good a mission is |
+| Prayer, burial, sacred maps | a person of knowledge | |
+| Voices | final text of an act | Each changed line is recorded again |
+
+### Stage A. The base: it moves right
+
+| | Task | Worth | Size | Needs | What you will see |
+|---|---|---|---|---|---|
+| **T1** | **Walk and body (F1).** Real speed, start, stop, turn, stairs, falling, getting up; old and young; trial of the engine's animation tree and of matched motion (33). Audit A, E18 | 5 | L | camera (done) | A walk that looks like a person. **Yes first: the plan comes next** |
+| T2 | Beside T1: **not drawing what stands behind houses** | 4 | M | | More pictures per second in streets, room for all that follows |
+| T3 | Beside T1: **names, map, shop names, also in the plan of the island** (W5, W6, W8, W16, W23) | 3 | S | | Quiet map, "Neighbour" instead of names |
+| T4 | Beside T1: **nights and rain one can see in** (K3, K12), light from shops on the pavement (W20) | 4 | S | | Evening streets that look alive |
+| **T5** | **Actions (F4).** One runner, one owner of the hand; can be stopped at any time. Umbrella, water, shoes, sink, getting in and out, people who are shifted aside (audit B, D, E5, H13, H14, L2; N10) | 5 | L | T1 | No gliding, nothing floats, no walking through cars |
+| T6 | Beside T5: **game controller** (N45) | 3 | S | | Playable with sticks |
+| **T7** | **Vehicles (F3).** One body with springs and tyres; bars, forks and front wheels that turn, also on the bicycle (C16); side stand; boat at the bank | 5 | XL | T5 for getting in and out | Driving with weight, no jerk when tipping |
+| T8 | Beside T7: **everyday moves from recordings**: doors, sitting, picking up, giving, carrying, phone, for player and people, men and women, old and young | 5 | L | T1, T5 | Hands and bodies one believes |
+| | **You play the test street. Only when it feels right does stage B begin** | | | | |
+
+### Stage B. The living city
+
+| | Task | Worth | Size | Needs | What you will see |
+|---|---|---|---|---|---|
+| T9 | **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
+| T10 | **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, readable doors, shutters by the hour (W4, W9, W10, W13, W14, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
+| T11 | Beside T10: **sounds of the city** (L4, part of 61): engines, steps, market, birds, sirens. Free recordings. **Yes first: downloads** | 4 | M | | A city one hears |
+| T12 | **Smarter people** (21 to 24, audit E, M9, M11, M23, W7): theft, ramming, attack first, then more rows | 5 | L | T5, T9 | People who react like people |
+| T13 | **Kits for many people and vehicles, clothes**, then higher numbers, rhythm of the day (32, 34 to 37, 40; J1, J2, E17) | 4 | L | T9 | Full streets, nobody looks twice the same |
+| T14 | **The new fronts over the whole present city** | 4 | M | T10 approved | Each shop known by its front |
+| T15 | **Damage that looks real** (26 to 28, M7, M20, M21) | 4 | L | T7 | Metal bends where it was hit |
+
+### Stage C. The tools of the story
+
+| | Task | Worth | Size | Needs | What you will see |
+|---|---|---|---|---|---|
+| T16 | **Story plan approved, story bible, dialogue of the first missions** (25). Only text, can run beside everything from now on. **Yes first** | 5 | M | your yes | Texts to read |
+| T17 | **Missions as data, deeds over decades, trust, the ledger, quiet markers** (57 in part, W17, W18). Beside stage B | 5 | M | T16 | The ledger in your hand |
+| T18 | **Talks**: faces, gestures, camera, no window with a question for each talk (59 in part, E12, E14, E16) | 5 | L | T1, T8 | People who look at you and speak with their hands |
+| T19 | **Ages of one hero**: child, student, man, grey, old | 4 | L | T1, T13 | One face that grows older |
+| T20 | **Large cutscenes**: rooms only for scenes (W3), storm, crowd, time jumps | 4 | M | T8, T18, T19 | First scenes of the story |
+
+### Stage D. The first two hours of the story
+
+| | Task | Worth | Size | Needs | What you will see |
+|---|---|---|---|---|---|
+| T21 | **The village Qasr Rimal** with a piece of desert and farm (W1, W11, W22; 45 to 47 in part). One corner first | 5 | XL | T9, T10 | A place of its own, not the city in brown |
+| T22 | Beside T21: **goat, donkey, archery** (43 in part, 54 in part) | 3 | M | T8 | Needed by missions 3 and 5 |
+| T23 | **Missions 1, 2, 3, 5, 7, 9 and two side missions.** Wudu and prayer reviewed | 5 | L | T16 to T22 | **You play the first two hours. Only if they are good does the rest follow** |
+
+### Stage E. Act by act (each act: yes first, you play it at the end)
+
+| | Task | Worth | Size | Needs | Brings along |
+|---|---|---|---|---|---|
+| T24 | Act I complete | 5 | L | T23 | horse and riding (44), black car at night, following unseen, distracting (M3, M4, M32, M33) |
+| T25 | Act II, the present city as student city | 5 | XL | T24, T14 | School, university, student flat, homes of friends (W2, W15), sport halls (W12, 53, 54), Blender batches 3, 5, 6 |
+| T26 | **Fighting and climbing** (29, 30, 31, M5, M6, M14 to M16, M30, M47, M48), beside T25 | 4 | L | T1, T5, T12 | Missions 11, 19, 32 |
+| T27 | **Witnesses, police, court** (50 to 52, M2, M8, M12, E6 to E9) | 4 | XL | T12, T7 | Missions 32, 38, 43 |
+| T28 | Act III: Glass Bay, Lantern Mile, airport, forest, one after the other | 5 | XL | T25, T27 | Work, salary, homes one can buy (55, 58 in part), towers and stations (41, 42), forest |
+| T29 | Act IV, the last page | 5 | L | T28 | Marriage, children, parents (58) |
+| T30 | Makkah and Madinah, act V, closing (49, 56, 59) | 5 | L | T29, review | |
+
+### Stage F. Fill and finish
+
+| | Task | Worth | Size | Needs |
+|---|---|---|---|---|
+| T31 | Background beyond the edge and from the air (46, K10) | 3 | M | T21; earlier if one flies much |
+| T32 | Touch and use everything (10, M27 to M29, M43 to M46, M49, M50, things with several uses) | 3 | L | T5 |
+| T33 | Driving extras (M10, M22, M31, M34 to M42, M45), radio | 3 | L | T7 |
+| T34 | Free time (M13, M19, M51 to M57), further animals, races (M18, M24) | 2 | L | T8 |
+| T35 | Remaining districts, larger map, new layout of Noor Quarter (47, 48) | 3 | XL | T28; plan first |
+| T36 | Surface relief (39), what is left of Blender batches 1 and 8 (38) | 3 | L | T10 |
+| T37 | Voices and music (60, 61, M17). **Yes first** | 4 | L | final text of an act; adhan and Qur'an only recorded from people |
+| T38 | Whole play-through, weak computers, release (62) | 5 | L | all |
+
+**Goes along with everything, no task of its own:** exact solid shape for each new or touched thing (12 to 16, K5), faults on the way, films that count as tests (L5, L6), speed measured before and after, documents, review of religious things.
+**Next three pushes:** T1 with T2, T3 and T4; T5 with T6; T7 with T8. T16 can start at once as text.
+**Against the order of before:** the four foundations stay in front, but actions now come before vehicles, because getting in and out hangs on them. One finished street corner comes before many people. The story gets its tools early and is tried with two hours before large districts are built. Fighting moves back to where missions need it.
+
+## AFTER PUSH 3: BRAINSTORM (28 December 2026, night). Order replaced by THE ORDER above
 
 The user: "Don't just start working let's just do a brainstorm here first". Causes: `docs/INVARIANT_CONTRACTS.md`. The story behind it: `JOURNEY.md`.
 
@@ -68,11 +167,11 @@ Whole wording: `USER_FEEDBACK.md`. Comes after the four foundations (F1 to F4). 
 | W22 | **Interiors loaded on approach** and let go again, with a fixed limit of memory; from outside the window picture (W4) matches the real room | Keeps the big map smooth; no jump at the door |
 | W23 | **One look at the names of all shops in the island plan** (`plots.json`) at once, not only in the present city | The same fault would otherwise be built 165 times |
 
-**Order proposed:** W5, W6, W8 (data and code, small, need no new models; old saves must keep trust in people whose names go) → W9 and W10 for the present city → W4 → W21 with the village → W1 district by district, each with W2, W11 and W14 → W7 with the talks of the story → W3 with each act.
+**Order:** see THE ORDER at the top. Inside this list: W5, W6, W8 (data and code, small, need no new models; old saves must keep trust in people whose names go) → W9 and W10 for the present city → W4 → W21 with the village → W1 district by district, each with W2, W11 and W14 → W7 with the talks of the story → W3 with each act.
 **Goes with:** shops in `BLENDER_LIST.md` batch 4 and 7, sets of pieces in `BIGGER_WORLD_PLAN.md`, F4 for doors, smarter people for W7 and W17. **Not to be built twice:** new interiors planned in step 4 of the bigger world are held against W2 first.
 **To be tested:** no shop shows a person's name; nobody without a mission stands on the map; saves of before still know whom one has wronged; pictures per second in the densest street with the new windows and fronts.
 
-## PUSHES (28 December 2026, fourth order; this order counts after the choice above)
+## PUSHES (28 December 2026, fourth order; replaced by THE ORDER at the top, kept for the details)
 
 User: "highest ROI ... means overall game experience for someone who I show the game too - What are the things that he will notice first when he starts". So: first what one notices in the first minutes (picture, smooth play, how the
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
