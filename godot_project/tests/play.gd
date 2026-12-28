@@ -4924,6 +4924,23 @@ func settings() -> void:
 		s.show_page(page)
 		await process_frame
 		check(s.body.get_child_count() > 1, "page %s has something on it" % page)
+	# Haze, glow, blur and grain: each goes off and on by itself.
+	var day: Node = get_first_node_in_group("sun").get_meta("day")
+	var lens: CompositorEffect = load("res://scripts/world/lens.gd").new()
+	var shown := func() -> Array:
+		lens.choose(Options.on("motion"), Options.on("grain"))
+		return [day.env.volumetric_fog_enabled, lens.blurs and lens.enabled, lens.grains and lens.enabled, day.env.glow_enabled]
+	var ids := ["fog", "motion", "grain", "bloom"]
+	for i in 4:
+		for yes: bool in [false, true]:
+			for id: String in ids:
+				Options.set_flag(id, yes if id == ids[i] else not yes)
+			Options.apply(g)
+			var now: Array = shown.call()
+			check(range(4).all(func(k: int) -> bool: return now[k] == (yes if k == i else not yes)), "%s alone is %s (%s)" % [ids[i], "on" if yes else "off", now])
+	for id: String in ids:
+		Options.set_flag(id, true)
+	Options.apply(g)
 	# The screen stays free of small remarks and of keys.
 	g.hud.toast_box.hide()
 	g.hud.comment("A small thing happened.")
