@@ -4,7 +4,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const PLACE := "res://assets/ready/gear/"
-const SETS := ["things", "market", "goods", "reading"]  # A .glb and a .json each, from the script of that name in tools/blender.
+const SETS := ["things", "market", "goods", "reading", "outdoors"]  # A .glb and a .json each, from the script of that name in tools/blender.
 const ROUGH := {"wood": 0.62, "steel": 0.38, "glass": 0.08, "plastic": 0.5, "rubber": 0.9, "card": 0.85, "cloth": 0.95, "stone": 0.9, "fruit": 0.4,
 	"grain": 0.9, "bread": 0.85, "meat": 0.5, "liquid": 0.12, "leather": 0.55, "ceramic": 0.22}
 

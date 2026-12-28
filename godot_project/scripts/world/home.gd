@@ -114,6 +114,7 @@ static func _living(w: Node3D) -> void:
 	Furnish.put(w, "pottedPlant", Vector3(-24.5, 0.03, -9.6), 0.0, 0.5)
 	Furnish.put(w, "coatRackStanding", Vector3(-11.5, 0.03, -10.1), 0.0, 0.5, {}, true, 1.7)
 	Joinery.stamp(w, "home doormat", Vector3(-14, 0.031, -9.7), 0.0, func(d: Node3D) -> void: Joinery.Indoor.model(d, "doormat", [Color("6d5a45")]))
+	Joinery.stamp(w, "shoe rack 1.6", Vector3(-15.65, 0.03, -9.33), PI, func(q: Node3D) -> void: Joinery.shoe_rack(q, 1.6))  # The middle place is free: systems/shoes.gd.
 	# Television.
 	var unit := Furnish.put(w, "cabinetTelevision", Vector3(-17.5, 0.03, -9.45), PI, 1.9, {}, true, 0.55)
 	Furnish.put(w, "speaker", Vector3(-18.8, 0.03, -9.4), PI, 0.24, {}, true, 0.95)

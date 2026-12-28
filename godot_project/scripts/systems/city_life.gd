@@ -6,7 +6,7 @@ const Sheet := preload("res://scripts/ui/sheet.gd")
 const Hands := preload("res://scripts/ui/hands.gd")
 const Wires := preload("res://scripts/ui/wires.gd")
 const SKILLS := {"trade": "Trade", "mechanics": "Mechanics", "cooking": "Cooking", "driving": "Driving", "calm": "Calming people", "aid": "First aid", "fitness": "Fitness", "defence": "Self-defence", "knowledge": "Knowledge", "photography": "Photography", "fishing": "Fishing", "archery": "Archery", "flying": "Flying", "riding": "Riding", "growing": "Growing things", "sleight": "Quick hands"}
-const PARTS := {"banter": "banter", "needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "books": "books", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "belongings": "belongings", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "footing": "footing", "water": "water", "gusts": "gusts", "breakage": "breakage", "stock": "stock", "tumble": "tumble", "rollover": "rollover", "stick": "stick", "drivers": "drivers"}
+const PARTS := {"banter": "banter", "needs": "needs", "bag": "bag", "trade": "trade", "kitchen": "kitchen", "promises": "promises", "phone": "phone", "books": "books", "repairs": "repairs", "garage": "garage", "law": "law", "atlas": "atlas", "folk": "folk", "works": "works", "director": "director", "body": "body", "meals": "meals", "impact": "impact", "wreck": "wreck", "nerve": "nerve", "gym": "gym", "harm": "harm", "homes": "homes", "trains": "trains", "flights": "flights", "boats": "boats", "arms": "arms", "belongings": "belongings", "grapple": "grapple", "theft": "theft", "guide": "guide", "physique": "physique", "pilot": "pilot", "places": "places", "blocks": "blocks", "peril": "peril", "service": "service", "pursuit": "pursuit", "lift": "lift", "heft": "heft", "footing": "footing", "water": "water", "gusts": "gusts", "breakage": "breakage", "stock": "stock", "tumble": "tumble", "rollover": "rollover", "stick": "stick", "drivers": "drivers", "shoes": "shoes", "washing": "washing", "feeding": "feeding"}
 const MONTHS := ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhirah", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah"]
 const WEEK := ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -17,6 +17,9 @@ var belongings: Node
 var footing: Node
 var stick: Node
 var drivers: Node
+var shoes: Node
+var washing: Node
+var feeding: Node
 var grapple: Node
 var theft: Node
 var guide: Node

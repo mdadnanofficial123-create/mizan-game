@@ -15,6 +15,8 @@ var time := 0.0
 var strokes := 0
 var fine := true  # Not lying hurt.
 var scared := false
+var bite: Node3D  # A piece of bread that lies there for it: systems/feeding.gd.
+var eating := 0.0
 
 func setup(at: Vector3, fur: Color, patch: Color) -> void:
 	place_id = "cat"
@@ -89,6 +91,9 @@ func _physics_process(delta: float) -> void:
 	var far := player.global_position.distance_to(global_position) if player else 99.0
 	if far > 60.0:
 		return
+	if is_instance_valid(bite):
+		_eat(delta)
+		return
 	var to := goal - position
 	to.y = 0.0
 	if to.length() < 0.1 or far < 1.6:
@@ -105,3 +110,27 @@ func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), delta * 5.0)
 	for i in 4:
 		legs[i].rotation.x = sin(time * 9.0 + (0.0 if i in [0, 3] else PI)) * 0.5
+
+## Goes to the bread, and eats with its head down.
+func _eat(delta: float) -> void:
+	var to := bite.global_position - global_position
+	to.y = 0.0
+	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), delta * 6.0)
+	var far := to.length() - 0.27  # The mouth is that far ahead.
+	if absf(far) > 0.05:
+		eating = 0.0
+		body.rotation.x = lerpf(body.rotation.x, 0.0, delta * 6.0)
+		position += to.normalized() * clampf(far * 3.0, -0.3, 0.75) * delta
+		for i in 4:
+			legs[i].rotation.x = sin(time * 11.0 + (0.0 if i in [0, 3] else PI)) * 0.5
+		return
+	eating += delta
+	body.rotation.x = lerpf(body.rotation.x, 0.42 + sin(time * 14.0) * 0.05, delta * 9.0)
+	for l in legs:
+		l.rotation.x = -body.rotation.x  # The legs stay upright.
+	if eating > 0.9:
+		eating = 0.0
+		bite.set_meta("eaten", true)
+		bite = null
+		goal = position
+		wait_time = 3.0

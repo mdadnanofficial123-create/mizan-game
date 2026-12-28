@@ -184,8 +184,18 @@ static func skeleton_of(model: Node3D) -> Skeleton3D:
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	return found[0] if found.size() > 0 else null
 
-## Shoes come off for wudu and in the masjid.
+## The shoes that go with these clothes, as a thing that can stand by the door: [name, colour].
+static func footwear(model: Node3D) -> Array:
+	var look: Dictionary = (model.get_meta("look") as Dictionary).duplicate()
+	look.erase("barefoot")
+	for l: Array in layers(model.get_meta("kind"), look):
+		if l[0] in ["shoe_L", "sneaker_L"]:
+			return ["shoes" if l[0] == "shoe_L" else "trainers", l[1]]
+	return ["shoes", Color("241f1c")]
+
+## Shoes come off for wudu and in the masjid. Where they stand at the door ("unshod", see systems/shoes.gd) nobody gets them on again.
 static func shoes(model: Node3D, on: bool) -> void:
+	on = on and not model.get_meta("unshod", false)
 	var look: Dictionary = (model.get_meta("look") as Dictionary).duplicate()
 	if look.get("barefoot", false) == on:
 		look["barefoot"] = not on

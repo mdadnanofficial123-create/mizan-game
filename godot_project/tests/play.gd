@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -188,6 +188,7 @@ func _initialize() -> void:
 		"jumping": await jumping_out()
 		"crashes": await crashes()
 		"heaps": await heaps()
+		"kindness": await kindness()
 		"smash": await smash()
 		"smash_car": await smash()
 		"smash_truck": await smash()
@@ -2242,6 +2243,144 @@ func wheels() -> void:
 
 ## Lamps, signs and fences: a slow touch is stopped, a harder one leaves them leaning, a hard one breaks them.
 ## What came apart leaves the physics once it lies still, and is solid again before anybody reaches it.
+## Shoes at the door, washing taken in before the rain, bread for ducks and cats.
+func kindness() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var s: Node = g.city.shoes
+	var bare := func() -> bool: return p.model.get_meta("look").get("barefoot", false)
+	clock.hour = 10.0
+	g.weather.set_process(false)
+	g.nature.rain = 0.0
+	g.nature.wet = 0.0
+	var go := func(to: Vector3) -> void:  # On foot, in steps too small for a jump to another place.
+		var from := p.global_position
+		var steps := ceili(from.distance_to(to) / 0.1)
+		for i in steps:
+			p.global_position = from.lerp(to, (i + 1.0) / steps)
+			await physics_frame
+		await wait(0.25)
+	await wait(0.4)
+	check(s.off and bare.call() and is_instance_valid(s.pair) and s.on_rack, "at home the shoes stand on the rack")
+	g.clothes.wear()
+	check(bare.call(), "other clothes do not bring the shoes back on")
+	await wait(0.3)
+	g.world.doors.values().map(func(d: Node3D) -> void: if d.global_position.distance_to(Vector3(-14, 0, -9)) < 2.0 and not d.is_open: d._move(true, 1.0))
+	p.global_position = Vector3(-14, 0.1, -10.4)
+	await wait(0.3)
+	await go.call(Vector3(-14, 0.1, -7.0))
+	check(not s.off and not bare.call(), "outside they are worn again")
+	await go.call(Vector3(-14, 0.1, -10.2))
+	await wait(1.6)
+	check(s.off and bare.call() and not s.on_rack and not p.frozen, "whoever walks in leaves them beside the door")
+	p.global_position = Vector3(-13.3, 0.1, -10.1)
+	await wait(0.5)
+	check(p.focus_prompt == "Put your shoes on the rack", "they can be put on the rack (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(1.2)
+	check(s.on_rack and s.off, "and then stand there")
+	# The masjid: at the rack with E, then in and out.
+	p.global_position = Vector3(16.9, 0.1, -10.0)
+	await wait(0.6)
+	check(not s.off and not bare.call(), "away from home in one step, the shoes come along")
+	check(p.focus_prompt == "Take your shoes off", "the rack of the masjid asks for them (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(0.9)
+	check(s.off and bare.call() and s.pair.global_position.distance_to(Vector3(16.5, 0.47, -10.95)) < 0.1, "the pair stands on the rack")
+	check(p.action_time <= 0.45 and not p.frozen, "that holds nobody up")
+	await go.call(Vector3(18.6, 0.1, -10.4))
+	await go.call(Vector3(18.6, 0.1, -13.0))
+	check(s.off and bare.call(), "barefoot on the carpet")
+	load("res://scripts/world/character_look.gd").shoes(p.model, true)
+	check(bare.call(), "nobody puts them on in the hall, not after a prayer either")
+	await go.call(Vector3(18.6, 0.1, -10.4))
+	check(p.focus_prompt == "" or s.off, "at the door there is time to go to the rack")
+	await go.call(Vector3(19.0, 0.1, -6.0))
+	check(not s.off and not bare.call() and s.pair == null, "whoever walks off wears them")
+	await go.call(Vector3(18.6, 0.1, -13.0))
+	check(s.off, "in at a run")
+	p.global_position = Vector3(40, 0.1, 5)
+	await wait(0.4)
+	check(not s.off and not bare.call(), "and gone at once: the shoes are on")
+	var guest: Node3D = g.crowd.strangers.filter(func(n: Node3D) -> bool: return not n.has_meta("post") and n.crossing == null)[0]
+	p.global_position = Vector3(19, 0.1, -6)
+	guest.busy = true
+	guest.route = []
+	guest.global_position = Vector3(19, 0.05, -14)
+	await wait(2.5)
+	check(guest.model.get_meta("look").get("barefoot", false), "visitors are barefoot in the hall")
+	guest.global_position = Vector3(22, 0.0, -5)
+	await wait(2.5)
+	check(not guest.model.get_meta("look").get("barefoot", false), "and wear shoes in the street")
+	guest.busy = false
+	# Washing.
+	var lines := get_nodes_in_group("washing")
+	check(lines.size() > 3 and lines.all(func(l: Node3D) -> bool: return l.out), "washing hangs on %d lines" % lines.size())
+	var mine: Node3D = lines.filter(func(l: Node3D) -> bool: return l.global_position.distance_to(Vector3(-63, 2, -69)) < 1.0)[0]
+	p.global_position = Vector3(-63, 0.1, -62)
+	p.yaw = 0.0
+	g.nature.rain = 0.5
+	g.nature.wet = 0.6
+	await wait(3.0)
+	check(mine.out and lines.all(func(l: Node3D) -> bool: return l == mine or not l.out), "in the rain it is taken in, but not before one's eyes")
+	p.yaw = PI
+	await wait(1.6)
+	check(not mine.out and not mine.get_child(0).visible, "as soon as one looks away it is gone")
+	g.nature.rain = 0.0
+	await wait(1.6)
+	check(not mine.out, "it stays in while everything is wet")
+	g.nature.wet = 0.0
+	await wait(1.6)
+	check(mine.out and mine.get_child(0).visible and mine.get_child(0).get_child(0).transparency == 0.0, "and hangs there again when it is dry")
+	# Ducks.
+	var f: Node = g.city.feeding
+	var ducks := get_nodes_in_group("ducks")
+	p.global_position = Vector3(-24.2, 0.3, 57.4)
+	await wait(0.6)
+	while g.city.bag.take("bread"):
+		pass
+	await wait(0.4)
+	check(ducks.size() == 5 and p.focus_prompt == "Watch the ducks", "without bread one watches the ducks (%s)" % p.focus_prompt)
+	g.city.bag.add("bread", 3)
+	await wait(0.4)
+	check(p.focus_prompt == "Throw some bread to the ducks", "with bread one can feed them (%s)" % p.focus_prompt)
+	var was: float = gs.barakah
+	await tap(KEY_E)
+	await wait(1.6)
+	check(g.city.bag.count("bread") == 2 and f.crumbs.size() >= 4, "one bread is torn up (%d pieces)" % f.crumbs.size())
+	check(gs.barakah > was, "a small kindness counts")
+	var took := 0.0
+	while not f.crumbs.is_empty() and took < 30.0:
+		await wait(0.5)
+		took += 0.5
+	check(f.crumbs.is_empty(), "the ducks come and eat it all (%.1f s)" % took)
+	check(ducks.all(func(d: Node3D) -> bool: return Vector2(d.global_position.x + 20.0, d.global_position.z - 66.0).length() < 7.8), "and stay on the water")
+	was = gs.barakah
+	await tap(KEY_E)
+	await wait(1.0)
+	check(gs.barakah == was, "it counts once a day")
+	# A cat.
+	var cat: Area3D = get_nodes_in_group("animals")[0]
+	p.global_position = cat.global_position + Vector3(0.9, 0.1, 0)
+	await wait(0.5)
+	check(p.focus_prompt == "Give the cat some bread", "a cat takes bread too (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(1.4)
+	check(g.city.bag.count("bread") == 0 and not f.crumbs.is_empty(), "it lies on the ground")
+	took = 0.0
+	while f.crumbs.any(func(c: Node3D) -> bool: return not c.get_meta("water")) and took < 30.0:
+		await wait(0.5)
+		took += 0.5
+	check(took < 30.0, "the cat eats it (%.1f s)" % took)
+	g.city.bag.add("bread")
+	p.global_position = cat.global_position + Vector3(0.7, 0.1, 0)
+	await wait(0.4)
+	check(p.focus_prompt == "Stroke the cat", "and is full (%s)" % p.focus_prompt)
+	p.global_position = Vector3(150, 0.2, 0)
+	await wait(0.6)
+	check(not ducks[0].is_processing(), "far from the pond the ducks cost nothing")
+	check(ear.errors.is_empty(), "no script errors %s" % [ear.errors.slice(0, 3)])
+
 func heaps() -> void:
 	var g := await quiet()
 	var b: Node = g.city.breakage
