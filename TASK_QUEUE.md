@@ -65,6 +65,25 @@ drawing what stands behind buildings, then the distance stages. The result is sh
 5. New vehicle kinds and people from shared Blender parts and shared materials, so that variety costs little memory. Then raise the numbers in steps, with the lag test as the limit.
 Order: before the bigger map and before more traffic, because both build on it.
 
+## Smarter people and their reactions (user, 28 December 2026, midday): in the plan. Design below is a proposal, shown before it is built
+
+User: people should react like people, with something like a hundred cases in every kind of situation. Examples: whoever takes or steals something in a shop has the shopkeeper after them, who attacks; whoever rams a vehicle meets
+drivers who just leave, who keep out of the way, or who get angry and ram back; when somebody is attacked some run and some do something. Later, when the police and the rest are in action, a really high level: people report the player,
+are witnesses, get scared, and much more.
+
+There already, each written by itself: angry drivers, struck people who fight, flee or call for help (`nerve.gd`), robbed people who give chase (`pursuit.gd`, `theft.gd`), witnesses counted (`director.gd`), fines and patrols (`law.gd`).
+
+Proposal: one way for all of it, `mind.gd`, instead of a script for every case.
+1. **Something happens**: every deed is announced once with its place, kind, strength and who did it (theft, blow, crash, horn, scream, weapon in the hand, fire, kindness, call to prayer). Only who is near and could see or hear it is told.
+2. **Who am I**: each person has a few traits (courage, temper, honesty, care for others, haste), a role (shopkeeper, driver, guard, elder, parent) and a relation to those involved (own goods, own child, friend, trust in the player).
+3. **What do I do**: a table of answers per kind of event (stare, step back, shout, film, help, call for help, block the way, chase, strike, flee, hide, forgive, report). Each gets a score from traits, role, relation, danger and numbers;
+   the highest is taken, with a little chance. New cases are new rows, not new code: 20 events by 13 answers by 10 roles gives far more than a hundred cases in each situation.
+4. **It spreads and passes**: fear and anger jump to neighbours and fade; one brave person draws others along; a crowd gathers and breaks up. After it people go on with their day.
+5. **They remember**: who saw what, how sure they are, and whether they saw the face. Later that is what witnesses tell the police and what rumours are made of (phase with police and rumours in PHASES_3_TO_13_PLAN.md).
+6. **It costs little**: people think when something happens, not in every step; full minds only near the player, farther off a crowd reacts as a group (the stages of "A bustling city").
+Limits that stay: nobody can hurt a child and children never fight, they run to an adult; nothing at a mosque that mocks prayer; most people are decent, so help and calming down are as common as anger; walking away and making good always work.
+Order: after the distance stages, because the mind uses them. First three situations as a trial: theft in a shop, ramming a car, a fight in the street. Then more rows. Police, reports and testimony with their own phase.
+
 ## GO ON HERE (28 December 2026, 01:35, written before the usage limit was reached)
 
 1. Stage 1 (`1001d2d` and one corrected line in the glass bot) was in its full test. `.run/finish2.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
