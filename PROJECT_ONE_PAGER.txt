@@ -4,7 +4,7 @@ Last updated: 28 December 2026
 
 NOW
   28 December 2026, later: all parts of the stalls are in push 2. At the hit 44 to 50 pictures a second (39 to 43 before), worst picture 36 ms (54), physics 10 ms (28); wreckage that lies still leaves the physics; piles of crates
-  come to rest. Floors of all rooms and the sofas in the library mended. Still slower at the hit than on a quiet drive (64 to 66).
+  come to rest. Floors of all rooms and the sofas in the library mended. New settings page "Credits". Still slower at the hit than on a quiet drive (64 to 66).
   28 December 2026, afternoon: 4f2f5ea is on GitHub. Built and in test for push 2: four joined jobs (cloth and plants; bus, truck, phone, reading; exact solid shapes; kitchen, homes and offices from Blender), more speed,
   umbrella and torch with two states (R), a wardrobe where clothes are tried on live, fridge and stove with pictures, jumping out of a moving vehicle (hold E), vehicle doors that stay as they were left.
   Next small update: every ordinary book can be read where it stands (not the Qur'an, which gets its own animation); the full test runs up to six bots at a time as memory and processor allow.
@@ -343,7 +343,7 @@ WHAT WORKS TODAY
   separate parts, because barber shops and clothing shops will come where the player changes them.
   Asset packs (user, 27 December 2026): the MakeHuman asset packs are the base for skins, eyes, hair, beards and ordinary clothes, and we make new
   variations from them. More packs from that site may be downloaded. They lie in third_party/makehuman_packs (not on GitHub). Used: only pieces that
-  are CC0 in the pack list and in their own files; some name AGPL in their own files and are left out. CC-BY packs wait for a yes to a credits page.
+  are CC0 in the pack list and in their own files; some name AGPL in their own files and are left out. CC-BY is allowed since 28 December 2026, named on the page "Credits" (data/credits.json).
   Better people (user, 27 December 2026): skin with pores and uneven shine, soft-edged dull hair, no pure white cloth, wet eyes with a lid shadow, and the
   nose, cheek, ear, hand and arm shape packs. Done in the shared materials, not as 2K pictures per character. Weave is our own; Poly Haven waits.
   Release rule (user, 27 December 2026): small cloth faults in motion do not hold back the new people; they are refined later. Only serious ones do, such

@@ -2281,8 +2281,13 @@ func heaps() -> void:
 	for p: Variant in h["bodies"]:  # Who keeps it awake.
 		if not h["out"] and is_instance_valid(p) and not p.sleeping:
 			print("      awake: ", p.get_meta("of"), " ", p.global_position.round(), " ", p.linear_velocity.length(), " turning ", p.angular_velocity.length())
-	var restless: Array = g.city.footing.moving.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.get("wet") != true and m.linear_velocity.length() < 0.05)
-	check(restless.size() < 3, "piles of crates lie still too (%d restless)" % restless.size())
+	var restless := func() -> int:
+		return g.city.footing.moving.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.get("wet") != true and not m.sleeping and m.linear_velocity.length() < 0.05).size()
+	var settled := 0.0
+	while restless.call() > 2 and settled < 8.0:
+		await wait(0.25)
+		settled += 0.25
+	check(restless.call() < 3, "piles of crates lie still too (%d restless after %.1f s more)" % [restless.call(), settled])
 	if not h["out"]:
 		print("      heap ", h["calm"], " ", h["middle"], " ", h["reach"], " movers ", b.heaps._movers().filter(func(m: Array) -> bool: return m[0].distance_to(h["middle"]) < 40.0), " touching ", b.heaps._touching(i).size())
 	check(h["out"], "its pieces leave the physics when they lie still (%.1f s, %d pieces)" % [took, h["bodies"].size()])

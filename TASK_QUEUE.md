@@ -14,9 +14,9 @@ User: "highest ROI ... means overall game experience for someone who I show the 
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
 Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` (the batch numbers there are the old ones; the push here counts).
 
-**Push 2, all built, in the full test.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+**Push 2, all built, in the full test.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; settings page "Credits"; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
 
-**IDEAS FOR THE USER** (found by Claude unasked; nothing of it is built before a yes; the first are the ones recommended most):
+**IDEAS FOR THE USER** (found by Claude unasked; since 28 December 2026 obvious ones are a yes by themselves if they work properly and cost no frames; 1 goes into push 3 with wudu, 2 with the reactions of people, 3 to 7 where their files are open anyway):
 1. Water one can use: sinks, taps and the fountain only show a text. Hands under the water, a sound, drops; the same moves serve wudu and washing up. Recommended with push 3, because wudu needs it.
 2. The keeper of a broken stall: today he stands in his wreckage and does nothing. He should shout, gather his fruit, and one can help him or pay; that is the game's own subject, making good what one did. Recommended with the smarter reactions.
 3. Kneeling to pick up, repair or plant: the recorded move `kneel_work` lies in the game and is never used. Quick.
@@ -33,7 +33,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
   Islamic acts: the very first time in the game teaches step by step; from the second time on it is the cutscene. Skipping gives the same result as watching. Order and form of each act go to a person of knowledge before they count as finished. No voice made by a computer. (User, 28 December 2026.)
   Recorded movement, hands and things checked from close by in pictures.
   Recordings: namaz from the database of the university in Izmir (IYTE, CC BY 4.0, 10 people as BVH, `third_party/motion/iyte_adl`): SJD prostration from sitting and back, RAI bow with hands on the knees, RTS down into the sitting of the prayer and up,
-  CLS sitting down cross-legged. Needs a yes to a page of credits. Mixamo has nothing for wudu, reading or namaz (searched 28 December: praying, wash, wipe, reading, book, face); CMU has 02_10 "wash self" and 79_90 "washing". `tools/motion/sheet.py` draws recordings.
+  CLS sitting down cross-legged. The user said yes to a page of credits (28 December 2026): `data/credits.json`, settings page "Credits"; take the mark "waits" off the row when the recordings are in the game. Mixamo has nothing for wudu, reading or namaz (searched 28 December: praying, wash, wipe, reading, book, face); CMU has 02_10 "wash self" and 79_90 "washing". `tools/motion/sheet.py` draws recordings.
 - Vehicles (`rides.gd`, `drive_car.gd`): 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand, M30 slide over the bonnet.
 
 **Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.
@@ -564,7 +564,7 @@ Check the simulation's time and size on a small one first.
 
 1. List what the game has (cats, birds and others are built from code) and what each place needs: cats, stray and herding dogs, sheep, goats, cows, donkeys, horses, camels in the desert, chickens, doves, gulls, storks, fish.
 2. Look for free realistic models with bones and movements whose licence allows use in a sold game. Show the user the list with pictures and licences and **ask before any download**. No money is spent.
-   Credits pages: CC0 first; CC-BY needs the credits page the user has not yet agreed to.
+   Credits pages: CC0 first; CC-BY is allowed since 28 December 2026 with a row in `data/credits.json`.
 3. What is not found is made in Blender: body with fur or feathers, bones, walk, run, eat, rest, look, flee. Several colours and sizes of each, simpler forms for the distance.
 4. Horse riding, asked for earlier, builds on the horse. Animals are treated kindly in the game; no scenes of cruelty.
 

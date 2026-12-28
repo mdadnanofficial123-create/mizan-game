@@ -81,6 +81,7 @@ All paths are inside `godot_project/`.
 | Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, how hard, friction, bounce, sound). Every module that needs such numbers takes them from here |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
 | Movement layer on every body | `scripts/world/alive.gd` |
+| Whose work is in the game | `data/credits.json`, shown on the settings page "Credits"; every new source gets a row |
 | Sound files, volumes | `assets/audio/sfx/`, `tools/make_audio.py`, `assets/audio/CREDITS.md`, `scripts/options.gd` |
 | Items, shops, recipes, repairs | `data/items.json`, `shops.json`, `recipes.json`, `repairs.json` (same folder) |
 | List window, hand tasks | `scripts/ui/sheet.gd`, `scripts/ui/hands.gd` |

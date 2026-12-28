@@ -1,5 +1,5 @@
 extends Control
-## The settings, on pages of their own: sound, picture, keys, game and content. Opened from the pause menu and from
+## The settings, on pages of their own: sound, picture, keys, game, content and credits. Opened from the pause menu and from
 ## the title screen. `await open(game)` returns when it is closed.
 
 signal closed
@@ -7,7 +7,7 @@ signal closed
 const Style := preload("res://scripts/ui/style.gd")
 const Options := preload("res://scripts/options.gd")
 const Controls := preload("res://scripts/controls.gd")
-const PAGES := ["Sound", "Picture", "Keys", "Game", "Content"]
+const PAGES := ["Sound", "Picture", "Keys", "Game", "Content", "Credits"]
 
 var game: Node3D  # Null on the title screen.
 var page := "Sound"
@@ -133,6 +133,20 @@ func show_page(p: String) -> void:
 			_flags("content")
 			_flags("view")
 			foot.text = "Children are never hurt, whatever is chosen here. Wrongs still count: the game does not hide what a deed costs."
+		"Credits":
+			_credits()
+
+## Whose work is in the game: `data/credits.json`. A row marked "waits" is agreed but not used in the game yet.
+func _credits() -> void:
+	foot.text = "With thanks to everybody whose work is in this game."
+	for part: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/credits.json")):
+		_heading(part["title"])
+		for r: Array in part["rows"]:
+			if r.size() < 3:
+				_row(r[0], r[1])
+	_heading("Game engine")
+	_row("Godot Engine", Engine.get_license_text().strip_edges())
+	_row("Parts of the engine", ", ".join(Engine.get_copyright_info().map(func(c: Dictionary) -> String: return c["name"])))
 
 func _heading(text: String) -> void:
 	body.add_child(Style.label(text, 13, Style.BRASS))

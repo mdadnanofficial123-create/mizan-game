@@ -135,7 +135,7 @@ old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
 | CMU, github.com/una-dinosauria/cmu-mocap | free for games, not to be sold as data | yes |
 | Quaternius Universal Animation Library 1 and 2 | CC0 | yes |
 | Cinevva, app.cinevva.com/tools/animations (260 clips) | CC0 | looked at, nothing for cars, vaults or falling |
-| ACCAD, 100STYLE (also through kinemiq.app) | CC BY | only once the game has a page of credits |
+| ACCAD, 100STYLE (also through kinemiq.app) | CC BY | allowed, with a row in `data/credits.json` |
 | Bandai Namco, LAFAN1, SFU | not for commercial use | no |
 | LAAS parkour | no licence stated | no |
 

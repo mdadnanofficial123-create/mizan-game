@@ -103,7 +103,7 @@ Their words are in `TASK_QUEUE.md`; `CLAUDE.md` has the rules. The most importan
 - Every movement from real recordings (Mixamo first); by hand only when none exists. Raw Mixamo files never go into git. They are downloaded one by one with the ordinary button on the site, signed in by the user; no scraping, never type a password, never sign out.
 - Build 5 to 6 things, one complete test, mend, push, short note with what was pushed. Each push has to be stable: "no errors or issues or bugs". Small changes (up to 120 lines) go faster.
 - One task at a time, the parallel sessions stay paused. Save tokens: read only what is needed, print only failures.
-- No money is spent. Licences must allow use in a game; CC-BY only after a yes to a credits page. Downloads need a yes (free motion recordings have it; Microsoft Rocketbox people and Poly Haven do not yet).
+- No money is spent. Licences must allow use in a game; CC-BY needs a row in `data/credits.json` (settings page "Credits", agreed by the user on 28 December 2026). Downloads need a yes (free motion recordings have it; Microsoft Rocketbox people and Poly Haven do not yet).
 - Screen: small texts, subtitles as "Name: words" without a box, no names above heads, the plum colours stay, money always shown, no more HUD work unless asked.
 - New phases (8 and later), the story, new district layouts and the use of Mecca are explained first and wait for a yes.
 - Never change the `id` of a choice or mission; old saves must open.

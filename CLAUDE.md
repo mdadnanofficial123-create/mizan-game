@@ -55,6 +55,9 @@ Write what is not tested or not finished as plainly as what is.
 - Look at the game as somebody who plays it for the first time, and bring gaps and ideas unasked: a move that nothing sets off, a thing that only shows text, a scene that deserves more. A short list with a recommendation for each;
   it stands in `TASK_QUEUE.md` under IDEAS FOR THE USER, and the user decides. (User, 28 December 2026.)
 
+- An obvious addition is always a yes and is built without asking, provided that it is implemented correctly, makes the game as a whole better, costs no frames and makes nothing worse in any way.
+  Still asked first: what is not obvious, new phases, downloads, money, licences with new conditions, and what religious content says. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of
