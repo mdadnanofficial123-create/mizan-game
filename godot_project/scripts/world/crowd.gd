@@ -37,6 +37,7 @@ var last_hour := -1.0
 var jamaah: Array[Node3D] = []  # Strangers on their way to the masjid or praying there.
 var prayer_step := -1
 var prayer_time := 0.0
+var prayer_long := 0.0  # What the way into this posture takes longer than usual.
 var player_prays := false
 var praying := {}  # The prayer the congregation is in.
 var doors_open := {}
@@ -516,8 +517,9 @@ func _masjid(delta: float) -> void:
 			prayer_step = 0
 			prayer_time = 3.0
 		return
-	if prayer_time >= 1.9:
+	if prayer_time >= 1.9 + prayer_long:
 		prayer_time = 0.0
+		prayer_long = 0.0
 		var order: Array = Salah.order(praying.get("id", "dhuhr"), int(praying.get("rakat", 4)))
 		if prayer_step >= order.size():
 			_leave_masjid()
@@ -529,7 +531,7 @@ func _masjid(delta: float) -> void:
 			n.rotation.y = PI
 			Look.show_stick(n.model, false)
 			if n.get_meta("seat") == carpet() + IMAM:
-				Postures.apply(n.model, order[prayer_step][0], 0.75)
+				prayer_long = maxf(prayer_long, Salah.go(n.model, order[prayer_step][0]) - 0.75)
 			else:
 				_after_imam(n, order[prayer_step][0])
 		prayer_step += 1
@@ -538,7 +540,7 @@ func _masjid(delta: float) -> void:
 func _after_imam(n: Node3D, pose: String) -> void:
 	await get_tree().create_timer(rng.randf_range(0.35, 0.55), false).timeout
 	if is_instance_valid(n) and n.busy and n in jamaah and not player_prays:
-		Postures.apply(n.model, pose, 0.75)
+		prayer_long = maxf(prayer_long, Salah.go(n.model, pose) - 0.75)
 
 func _leave_masjid() -> void:
 	var leaving := jamaah.duplicate()

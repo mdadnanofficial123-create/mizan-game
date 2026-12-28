@@ -1,24 +1,43 @@
 extends RefCounted
 ## Wudu, step by step, at the taps or at the basin at home. Every part is washed the full number of times.
-## E moves on sooner. The first wudu of a life is slower, so there is time to read.
+## The first wudu of a life is taught: slower, with time to read, and E moves on sooner. After that it is a scene (world/cutscene.gd) that E skips;
+## whoever skips it has made wudu just the same.
 
 const Postures := preload("res://scripts/world/postures.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
-## [poses of one wash, line, detail, times, bone the water runs from]
+## [poses of one wash, line, detail, times, bone the water runs from, how the hands get their water]
 const STEPS := [
-	[["w_hands"], "Bismillah. Both hands", "To the wrists, and between the fingers", 3, "hand.R"],
-	[["w_mouth"], "The mouth", "Rinse it with water from the right hand", 3, "jaw"],
-	[["w_nose"], "The nose", "Draw in a little water and blow it out", 3, "jaw"],
-	[["w_face", "w_face_low"], "The face", "From the hairline to the chin, and from ear to ear", 3, "head"],
-	[["w_right", "w_right_up"], "The right arm", "From the fingertips up to and with the elbow", 3, "hand.R"],
-	[["w_left", "w_left_up"], "The left arm", "From the fingertips up to and with the elbow", 3, "hand.L"],
-	[["w_head", "w_head_back", "w_head"], "The head", "Wipe once with wet hands, to the back and forward again", 1, ""],
-	[["w_ears"], "The ears", "Inside and behind, with the same water", 1, ""],
-	[["w_foot_right"], "The right foot", "Up to and with the ankle, and between the toes", 3, "foot.R"],
-	[["w_foot_left"], "The left foot", "Up to and with the ankle, and between the toes", 3, "foot.L"],
+	[["w_hands"], "Bismillah. Both hands", "To the wrists, and between the fingers", 3, "hand.R", ""],
+	[["w_mouth"], "The mouth", "Rinse it with water from the right hand", 3, "jaw", "w_cup"],
+	[["w_nose"], "The nose", "Draw in a little water and blow it out", 3, "jaw", "w_cup"],
+	[["w_face", "w_face_low"], "The face", "From the hairline to the chin, and from ear to ear", 3, "head", "w_cups"],
+	[["w_right", "w_right_up"], "The right arm", "From the fingertips up to and with the elbow", 3, "forearm.R", ""],
+	[["w_left", "w_left_up"], "The left arm", "From the fingertips up to and with the elbow", 3, "forearm.L", ""],
+	[["w_head", "w_head_back", "w_head"], "The head", "Wipe once with wet hands, to the back and forward again", 1, "", "w_cups"],
+	[["w_ears"], "The ears", "Inside and behind, with the same water", 1, "", ""],
+	[["w_foot_right", "w_foot_right_toes"], "The right foot", "Up to and with the ankle, and between the toes", 3, "foot.R", ""],
+	[["w_foot_left", "w_foot_left_toes"], "The left foot", "Up to and with the ankle, and between the toes", 3, "foot.L", ""],
 ]
+
+## The body and the small work of the hands are those of somebody recorded while washing (clip "wash"), round the right place for each step.
+const LIVES := {"clip": "wash", "back": 0.8, "head": 0.6, "rub": 0.5}
+const RUB := {"clip": "wash", "back": 0.8, "head": 0.6, "rub": 1.0}
+
+## Shots of the scene for each step: left, up and ahead of the person, who sits facing the wall with the tap. Hands and face are both in the picture.
+const SHOTS := [
+	[Vector3(1.45, 1.20, 0.30), Vector3(1.30, 1.12, 0.40), Vector3(0, 0.80, 0.28), 44.0],
+	[Vector3(-1.20, 1.26, 0.50), Vector3(-1.05, 1.22, 0.50), Vector3(0, 0.90, 0.22), 40.0],
+	[],
+	[Vector3(1.20, 1.24, 0.52), Vector3(1.05, 1.20, 0.50), Vector3(0, 0.92, 0.20), 39.0],
+	[Vector3(-1.40, 1.20, 0.40), Vector3(-1.25, 1.14, 0.46), Vector3(0, 0.80, 0.26), 45.0],
+	[Vector3(1.40, 1.20, 0.40), Vector3(1.25, 1.14, 0.46), Vector3(0, 0.80, 0.26), 45.0],
+	[Vector3(1.20, 1.36, 0.42), Vector3(1.10, 1.34, 0.50), Vector3(0, 1.06, 0.08), 40.0],
+	[],
+	[Vector3(-1.45, 0.86, 0.46), Vector3(-1.30, 0.78, 0.52), Vector3(0, 0.55, 0.28), 48.0],
+	[Vector3(1.45, 0.86, 0.46), Vector3(1.30, 0.78, 0.52), Vector3(0, 0.55, 0.28), 48.0],
+	[Vector3(1.15, 1.16, 0.50), Vector3(1.05, 1.20, 0.50), Vector3(0, 1.0, 0.08), 40.0]]
 
 static func perform(game: Node3D, at_home: bool) -> void:
 	var player: CharacterBody3D = game.player
@@ -36,7 +55,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	player.pitch = -0.24
 	player.spring_arm.spring_length = 2.2
 	var put := func(id: String, seconds: float) -> void:
-		Postures.take(player.model, Postures.on_seat(id, tap["high"], player.tall), seconds)
+		Postures.take(player.model, Postures.on_seat(id, tap["high"], player.tall), seconds, "", RUB if id == "w_hands" else LIVES)
 	# The cap comes off and the sleeves go up. A scarf comes off only at home.
 	var look: Dictionary = (player.model.get_meta("look") as Dictionary).duplicate()
 	look["barefoot"] = true
@@ -44,50 +63,69 @@ static func perform(game: Node3D, at_home: bool) -> void:
 		look["bare"] = true
 	if not GameState.is_girl() and not look.has("thobe") and look.get("wear", "shirt") == "shirt":
 		look["wear"] = "tee"
+	elif GameState.is_girl() and at_home:  # Among herself the arms are bare for the water, as they have to be.
+		look["wear"] = "tee"
+		look["top"] = look.get("top", "#6b5a45")
 	Look.apply(player.model, player.model.get_meta("kind"), look)
 	put.call("bench", 0.05)
 	tap["stream"].visible = true
-	await game.hud.fade_to(0.0, 0.25)
 	var known: bool = GameState.steps.get("wudu_seen", false)
 	GameState.steps["wudu_seen"] = true
-	var pace := 0.72 if known else 1.0
+	var pace := 0.80 if known else 1.0
+	var scene: Node = game.scene
+	if known:
+		scene.begin(player.model)
+		scene.shot(scene.both(SHOTS[0]), 7.0)
+	await game.hud.fade_to(0.0, 0.25)
 	var wet := _drops(player.model)
 	var sk := Look.skeleton_of(player.model)
-	for s: Array in STEPS:
+	for i in STEPS.size():
+		var s: Array = STEPS[i]
+		if scene.skipped and known:
+			break
+		if known and i > 0 and not (SHOTS[i] as Array).is_empty():
+			scene.shot(scene.both(SHOTS[i]), 4.0 if s[3] > 1 else 3.0)
 		var washed: bool = s[4] != ""
 		tap["stream"].visible = washed
 		for n: int in s[3]:
 			game.sound.water(washed)
-			game.hud.show_lines("", s[1], s[2] + "      E to continue")
-			game.hud.meter("%d of %d" % [n + 1, s[3]] if s[3] > 1 else "Once", (n + 1.0) / s[3])
+			game.hud.show_lines("", s[1], s[2] + ("" if known else "      E to continue"))
+			if not known:
+				game.hud.meter("%d of %d" % [n + 1, s[3]] if s[3] > 1 else "Once", (n + 1.0) / s[3])
 			var skip := false
+			if s[5] != "":  # First the hand is filled.
+				wet.emitting = false
+				put.call(s[5], 0.46 * pace)
+				if await _pause(game, 0.62 * pace):
+					break
 			for p: String in s[0]:
-				put.call(p, 0.30 * pace)
-				if await _pause(game, 0.42 * pace if washed else 0.52 * pace):
+				var arrives := (0.46 if s[0].size() == 1 else 0.52) * pace
+				put.call(p, arrives)
+				if await _pause(game, arrives * 0.9):
 					skip = true
 					break
 				if washed:
 					var at: Vector3 = sk.get_bone_global_pose(sk.find_bone(s[4])).origin
 					wet.position = player.model.to_local(sk.global_transform * at) + Vector3(0, -0.02, 0.03)
 					wet.emitting = true
-			if skip or await _pause(game, 0.26 * pace):
-				break
-			# Back to the water for the next handful.
-			if n < s[3] - 1:
-				wet.emitting = false
-				put.call("w_hands", 0.26 * pace)
-				if s[0][0] != "w_hands" and await _pause(game, 0.3 * pace):
+				if await _pause(game, (0.34 if s[0].size() > 1 else 0.62) * pace):
+					skip = true
 					break
+			if skip:
+				break
 		wet.emitting = false
 	tap["stream"].visible = false
 	game.sound.water(false)
 	wet.queue_free()
 	game.hud.meter("", 0.0)
 	put.call("w_dua", 0.5)
+	if known:
+		scene.shot(scene.both(SHOTS[10]), 2.5)
 	game.hud.show_lines("", "Ashhadu an la ilaha illa-llah", "wa ashhadu anna Muhammadan 'abduhu wa rasuluh")
 	await _pause(game, 1.9)
 	game.hud.hide_lines()
 	await game.hud.fade_to(1.0, 0.25)
+	scene.end()
 	Postures.release(player.model)
 	game.clothes.wear()
 	player.global_position = old[0]
@@ -113,6 +151,8 @@ static func _tap(game: Node3D, at_home: bool) -> Dictionary:
 
 ## Waits, and returns true at once if E is pressed.
 static func _pause(game: Node3D, seconds: float) -> bool:
+	if game.scene.on:
+		return await game.scene.wait(seconds)
 	var left := seconds
 	while left > 0.0:
 		await game.get_tree().process_frame

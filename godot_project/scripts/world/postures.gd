@@ -16,6 +16,8 @@ const KNEEL := {"hips": Vector3(0, 0.128, -0.03),
 const SEAT := {"hips": Vector3(0, 0.305, 0), "leg": {"to": Vector3(0.062, 0.045, 0.225), "knee": Vector3(0.15, 1, 1)}}
 const ON_LAP := {"from": "shin", "to": Vector3(-0.012, 0.052, -0.055), "elbow": Vector3(0.7, -0.3, -0.7), "hand": Vector3(-0.05, -0.12, 1), "palm": Vector3(0, -1, -0.1), "curl": 0.16}
 
+const STREAM := 0.595  # See tap() in masjid.gd.
+
 const TABLE := {
 	"stand": {},
 	# --- Salah ---
@@ -23,7 +25,7 @@ const TABLE := {
 	"qiyam": {"head": Vector3(16, 0, 0), "arm_l": {"to": Vector3(0.050, 0.715, 0.103), "elbow": Vector3(1, -0.8, -0.2), "hand": Vector3(-1, 0.10, 0.12), "palm": Vector3(0, 0, -1), "curl": 0.12},
 		"arm_r": {"to": Vector3(-0.030, 0.722, 0.128), "elbow": Vector3(-1, -0.8, -0.2), "hand": Vector3(1, 0.02, 0.0), "palm": Vector3(0, 0, -1), "curl": 0.3}},
 	"ruku": {"dip": Vector3(0, -0.006, -0.075), "pelvis": Vector3(78, 0, 0), "spine": Vector3(9, 0, 0), "head": Vector3(-8, 0, 0),
-		"arm": {"from": "shin", "to": Vector3(0.004, 0.040, 0.043), "elbow": Vector3(1, 0.3, 0.2), "hand": Vector3(0.05, -1, 0.12), "palm": Vector3(0, -0.1, -1), "curl": 0.14}},
+		"arm": {"from": "shin", "to": Vector3(0.012, 0.040, 0.043), "elbow": Vector3(1, 0.3, 0.2), "hand": Vector3(0.05, -1, 0.12), "palm": Vector3(0, -0.1, -1), "curl": 0.14}},
 	"sujud": {"hips": Vector3(0, 0.268, -0.055), "pelvis": Vector3(106, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(-14, 0, 0),
 		"leg": {"to": Vector3(0.056, 0.104, -0.245), "knee": Vector3(0.05, -1, 1), "foot": Vector3(0, -1, -0.12), "top": AHEAD, "toes": Vector3(0, -0.05, 1), "toe_top": Vector3(0, 1, 0)},
 		"arm": {"to": Vector3(0.135, 0.030, 0.215), "elbow": Vector3(0.9, 0.0, -0.9), "hand": Vector3(-0.06, -0.06, 1), "palm": DOWN, "curl": 0.02, "thumb": 0.0}},
@@ -68,30 +70,42 @@ const TABLE := {
 		"arm": {"up": Vector3(0.95, -0.08, 0.35), "fore": Vector3(-0.25, -0.08, 1), "world": true, "palm": Vector3(0, -1, 0), "curl": 0.1}},
 	"sit_up": {"hips": Vector3(0, 0.075, -0.16), "pelvis": Vector3(-26, 0, 0), "spine": Vector3(20, 0, 0), "head": Vector3(12, 0, 0), "leg_l": {"to": Vector3(0.07, 0.045, 0.14), "knee": Vector3(0.2, 1, 0.3)}, "leg_r": {"to": Vector3(-0.08, 0.045, 0.23), "knee": Vector3(-0.3, 1, 0.2)},
 		"arm": {"to": Vector3(0.15, 0.03, -0.27), "elbow": Vector3(0.6, 0.2, -1), "hand": Vector3(0.3, 0, -1), "palm": Vector3(0, -1, 0), "curl": 0.05}},
-	# --- Wudu. The legs come from the base pose, seated at the taps or standing at a basin ---
-	"w_hands": {"spine": Vector3(16, 0, 0), "head": Vector3(16, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.055, -0.090, 0.165), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.75, -0.1, 0.65), "palm": Vector3(-0.2, 0.9, 0.1), "curl": 0.3},
-		"arm_r": {"from": "chest", "to": Vector3(-0.050, -0.070, 0.165), "elbow": Vector3(-0.9, -0.7, -0.3), "hand": Vector3(0.75, -0.1, 0.65), "palm": Vector3(-0.1, -1, 0.1), "curl": 0.35}},
-	"w_mouth": {"spine": Vector3(14, 0, 0), "head": Vector3(14, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.060, -0.100, 0.150), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.5, 0, 0.8), "palm": Vector3(-0.3, 0.9, 0)},
-		"arm_r": {"from": "head", "to": Vector3(-0.060, -0.052, 0.108), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.85, 0.42, -0.10), "palm": Vector3(0, 0.55, -0.85), "curl": 0.35}},
-	"w_nose": {"spine": Vector3(14, 0, 0), "head": Vector3(12, 0, 0), "arm_l": {"from": "chest", "to": Vector3(0.060, -0.100, 0.150), "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.5, 0, 0.8), "palm": Vector3(-0.3, 0.9, 0)},
-		"arm_r": {"from": "head", "to": Vector3(-0.056, -0.028, 0.112), "elbow": Vector3(-0.8, -1, 0.1), "hand": Vector3(0.80, 0.52, -0.10), "palm": Vector3(0, 0.45, -0.9), "curl": 0.45}},
-	"w_face": {"spine": Vector3(16, 0, 0), "head": Vector3(12, 0, 0), "arm": {"from": "head", "to": Vector3(0.048, -0.035, 0.090), "elbow": Vector3(0.9, -0.9, 0.2), "hand": Vector3(-0.12, 1, 0.02), "palm": Vector3(-0.25, 0, -1), "curl": 0.12}},
-	"w_face_low": {"spine": Vector3(16, 0, 0), "head": Vector3(8, 0, 0), "arm": {"from": "head", "to": Vector3(0.060, -0.080, 0.080), "elbow": Vector3(0.9, -0.9, 0.2), "hand": Vector3(-0.22, 1, 0.06), "palm": Vector3(-0.4, 0, -1), "curl": 0.2}},
-	"w_right": {"spine": Vector3(12, -6, 0), "head": Vector3(16, -14, 0), "arm_r": {"from": "chest", "to": Vector3(-0.055, -0.030, 0.215), "elbow": Vector3(-0.8, -1, 0), "hand": Vector3(0.1, 0.35, 1), "palm": Vector3(0.7, 0.6, 0), "curl": 0.15},
-		"arm_l": {"from": "forearm!", "to": Vector3(0.050, 0.020, 0.075), "elbow": Vector3(0.9, -0.7, 0), "hand": Vector3(-0.95, -0.05, -0.35), "palm": Vector3(-0.2, -1, -0.1), "curl": 0.55}},
-	"w_right_up": {"spine": Vector3(12, -6, 0), "head": Vector3(16, -14, 0), "arm_r": {"from": "chest", "to": Vector3(-0.055, -0.030, 0.215), "elbow": Vector3(-0.8, -1, 0), "hand": Vector3(0.1, 0.35, 1), "palm": Vector3(0.7, 0.6, 0), "curl": 0.15},
-		"arm_l": {"from": "forearm!", "to": Vector3(0.058, 0.025, 0.025), "elbow": Vector3(0.9, -0.7, 0), "hand": Vector3(-0.95, -0.2, -0.25), "palm": Vector3(-0.3, -1, -0.1), "curl": 0.55}},
+	# --- Wudu. The legs come from the base pose, on the stool at the taps. "water" puts a hand so that the stream falls on it ("water": how high, in metres);
+	# "turns": "head" tells a place and the way of a hand from the face, which is where the skin was measured. ---
+	"w_hands": {"spine": Vector3(26, 0, 0), "head": Vector3(8, 0, 0), "arm_l": {"to": Vector3(0.030, 0, 0), "water": 0.44, "elbow": Vector3(0.9, -0.7, -0.3), "hand": Vector3(-0.45, -0.15, 0.9), "palm": Vector3(-0.35, 0.9, 0.1), "curl": 0.34},
+		"arm_r": {"to": Vector3(-0.034, 0, 0), "water": 0.485, "elbow": Vector3(-0.9, -0.7, -0.3), "hand": Vector3(0.45, -0.20, 0.9), "palm": Vector3(0.25, -0.95, -0.1), "curl": 0.40}},
+	"w_cup": {"spine": Vector3(24, 0, 0), "head": Vector3(8, 0, 0), "arm": ON_LAP, "arm_r": {"from": "", "to": Vector3(-0.034, 0, 0), "water": 0.47, "elbow": Vector3(-0.8, -0.8, -0.3), "hand": Vector3(0.28, 0.12, 0.95), "palm": Vector3(0.15, 0.98, 0), "curl": 0.42}},
+	"w_cups": {"spine": Vector3(26, 0, 0), "head": Vector3(8, 0, 0), "arm": {"to": Vector3(0.036, 0, 0), "water": 0.47, "elbow": Vector3(0.8, -0.8, -0.3), "hand": Vector3(-0.22, 0.12, 0.95), "palm": Vector3(-0.35, 0.92, 0), "curl": 0.36}},
+	"w_mouth": {"spine": Vector3(14, 0, 0), "head": Vector3(12, 0, 0), "arm": ON_LAP,
+		"arm_r": {"from": "head", "turns": "head", "to": Vector3(-0.064, -0.053, 0.108), "elbow": Vector3(-0.7, -1, 0.0), "hand": Vector3(0.92, 0.10, -0.38), "palm": Vector3(0, 0.72, -0.69), "curl": 0.42, "thumb": 0.3}},
+	"w_nose": {"spine": Vector3(13, 0, 0), "head": Vector3(8, 0, 0), "arm": ON_LAP,
+		"arm_r": {"from": "head", "turns": "head", "to": Vector3(-0.058, -0.040, 0.117), "elbow": Vector3(-0.7, -1, 0.0), "hand": Vector3(0.80, 0.45, -0.38), "palm": Vector3(-0.3, 0.25, -0.92), "curl": 0.55, "thumb": 0.3}},
+	"w_face": {"spine": Vector3(22, 0, 0), "head": Vector3(14, 0, 0), "arm": {"from": "head", "turns": "head", "to": Vector3(0.036, -0.038, 0.090), "elbow": Vector3(0.7, -1, 0.1), "hand": Vector3(-0.14, 1, -0.10), "palm": Vector3(-0.25, 0, -1), "curl": 0.14, "thumb": 0.0}},
+	"w_face_low": {"spine": Vector3(20, 0, 0), "head": Vector3(10, 0, 0), "arm": {"from": "head", "turns": "head", "to": Vector3(0.050, -0.078, 0.070), "elbow": Vector3(0.7, -1, 0.1), "hand": Vector3(-0.10, 1, -0.12), "palm": Vector3(-0.62, 0.05, -0.8), "curl": 0.2, "thumb": 0.0}},
+	"w_right": {"spine": Vector3(24, 6, 0), "head": Vector3(8, -8, 0), "arm_r": {"to": Vector3(-0.020, 0, 0), "water": 0.45, "elbow": Vector3(-0.6, -1, -0.1), "hand": Vector3(0.12, -0.05, 1), "palm": Vector3(0.75, 0.6, 0), "curl": 0.22},
+		"arm_l": {"along": ["forearm!", "hand!", 1.12], "to": Vector3(0.046, 0.032, -0.018), "elbow": Vector3(0.9, -0.5, 0.1), "hand": Vector3(-0.85, -0.1, 0.32), "palm": Vector3(-0.15, -1, 0), "curl": 0.5}},
+	"w_right_up": {"spine": Vector3(20, 6, 0), "head": Vector3(10, -14, 0), "arm_r": {"to": Vector3(-0.020, 0, 0), "water": 0.47, "elbow": Vector3(-0.6, -1, -0.1), "hand": Vector3(0.12, 0.10, 1), "palm": Vector3(0.75, 0.6, 0), "curl": 0.22},
+		"arm_l": {"along": ["forearm!", "hand!", 0.06], "to": Vector3(0.050, 0.034, -0.004), "elbow": Vector3(0.9, -0.5, 0.1), "hand": Vector3(-0.90, -0.15, 0.10), "palm": Vector3(-0.2, -1, 0), "curl": 0.6}},
 	"w_left": {"mirror": "w_right"},
 	"w_left_up": {"mirror": "w_right_up"},
-	"w_head": {"spine": Vector3(6, 0, 0), "head": Vector3(14, 0, 0), "arm": {"from": "head", "to": Vector3(0.062, 0.095, 0.050), "elbow": Vector3(1, 0.1, 0.3), "hand": Vector3(-0.55, 0.45, -0.55), "palm": Vector3(-0.3, -1, -0.4), "curl": 0.15}},
-	"w_head_back": {"spine": Vector3(6, 0, 0), "head": Vector3(10, 0, 0), "arm": {"from": "head", "to": Vector3(0.088, 0.080, -0.040), "elbow": Vector3(1, 0.2, 0.4), "hand": Vector3(-0.75, 0.15, -0.65), "palm": Vector3(-0.6, -0.4, 0.8), "curl": 0.25}},
-	"w_ears": {"spine": Vector3(6, 0, 0), "head": Vector3(6, 0, 0), "arm": {"from": "head", "to": Vector3(0.108, -0.030, 0.035), "elbow": Vector3(1, -0.4, 0.3), "hand": Vector3(-0.22, 1, -0.22), "palm": Vector3(-1, -0.2, 0), "curl": 0.6, "index": 0.1}},
-	"w_foot_right": {"with": "SEAT", "spine": Vector3(40, -10, 0), "pelvis": Vector3(22, 0, 0), "head": Vector3(2, 0, 0), "leg_r": {"to": Vector3(-0.045, 0.110, 0.235), "knee": Vector3(-0.35, 1, 0.8), "foot": Vector3(0, -0.15, 1)},
-		"arm_l": {"from": "foot!", "to": Vector3(0.055, 0.045, 0.040), "elbow": Vector3(1, 0, -0.3), "hand": Vector3(-0.7, -0.6, 0.45), "palm": Vector3(-0.4, -0.9, -0.2), "curl": 0.5},
-		"arm_r": {"from": "foot", "to": Vector3(-0.045, 0.085, 0.005), "elbow": Vector3(-1, 0, -0.3), "hand": Vector3(0.45, -0.85, 0.35), "palm": Vector3(0.6, -0.5, -0.2), "curl": 0.4}},
+	"w_head": {"spine": Vector3(8, 0, 0), "head": Vector3(14, 0, 0), "arm": {"from": "head", "turns": "head", "to": Vector3(0.069, 0.092, 0.066), "elbow": Vector3(1, -0.1, 0.4), "hand": Vector3(-0.72, 0.26, -0.62), "palm": Vector3(-0.2, -1, -0.15), "curl": 0.16}},
+	"w_head_back": {"spine": Vector3(8, 0, 0), "head": Vector3(18, 0, 0), "arm": {"from": "head", "turns": "head", "to": Vector3(0.080, 0.030, -0.060), "elbow": Vector3(1, 0.05, 0.5), "hand": Vector3(-0.86, -0.06, -0.42), "palm": Vector3(-0.35, -0.1, 0.9), "curl": 0.26}},
+	"w_ears": {"spine": Vector3(8, 0, 0), "head": Vector3(8, 0, 0), "arm": {"from": "head", "turns": "head", "to": Vector3(0.068, -0.054, 0.056), "elbow": Vector3(1, -0.7, 0.3), "hand": Vector3(-0.10, 0.75, -0.65), "palm": Vector3(-1, 0, 0), "curl": 0.7, "index": 0.08, "thumb": 0.2}},
+	"w_foot_right": {"with": "SEAT", "spine": Vector3(38, -8, 0), "pelvis": Vector3(22, 0, 0), "head": Vector3(0, 0, 0), "leg_r": {"to": Vector3(-0.045, 0.110, 0.245), "knee": Vector3(-0.45, 1, 0.8), "foot": Vector3(0, -0.15, 1)},
+		"arm_l": {"from": "foot!", "to": Vector3(0.042, 0.036, 0.014), "elbow": Vector3(1, 0, -0.3), "hand": Vector3(-0.75, -0.30, 0.55), "palm": Vector3(-0.2, -1, -0.1), "curl": 0.42},
+		"arm_r": {"from": "foot", "to": Vector3(-0.050, 0.046, -0.014), "elbow": Vector3(-1, 0.1, 0.2), "hand": Vector3(0.34, -0.90, 0.20), "palm": Vector3(0.95, 0.1, 0.25), "curl": 0.4}},
+	"w_foot_right_toes": {"with": "SEAT", "spine": Vector3(42, -8, 0), "pelvis": Vector3(24, 0, 0), "head": Vector3(-2, 0, 0), "leg_r": {"to": Vector3(-0.045, 0.110, 0.245), "knee": Vector3(-0.45, 1, 0.8), "foot": Vector3(0, -0.15, 1)},
+		"arm_l": {"from": "foot!", "to": Vector3(0.044, 0.026, 0.056), "elbow": Vector3(1, 0, -0.3), "hand": Vector3(-0.80, -0.35, 0.45), "palm": Vector3(-0.2, -1, -0.1), "curl": 0.55},
+		"arm_r": {"from": "foot", "to": Vector3(-0.050, 0.040, 0.002), "elbow": Vector3(-1, 0.1, 0.2), "hand": Vector3(0.36, -0.90, 0.20), "palm": Vector3(0.95, 0.1, 0.25), "curl": 0.4}},
 	"w_foot_left": {"mirror": "w_foot_right"},
+	"w_foot_left_toes": {"mirror": "w_foot_right_toes"},
 	"w_dua": {"head": Vector3(-14, 0, 0), "arm": {"from": "chest", "to": Vector3(0.040, 0.035, 0.150), "elbow": Vector3(0.6, -1, -0.2), "hand": Vector3(-0.10, 0.62, 0.75), "palm": Vector3(-0.1, 0.75, -0.65), "curl": 0.16}},
 }
+
+## Where the hands go on a recorded way: from when to when, as shares of it, and whether they go from one firm thing to another (knees, floor, thighs) or along with
+## the chest. The recorded people had them elsewhere before and after, and bending the arms alone would fling them about.
+const HANDS := {"bow": [0.12, 0.85, false], "bow_up": [0.0, 0.9, false], "kneel": [0.35, 1.0, false], "kneel_up": [0.0, 0.7, false], "sujud_down": [0.0, 0.62, true], "sujud_up": [0.22, 0.95, true],
+	"raise": [0.0, 0.9, false], "lower": [0.05, 1.0, false]}
 
 static var _ready_poses := {}
 
@@ -119,6 +133,10 @@ static func pose(id: String, base := "") -> Dictionary:
 static func on_seat(id: String, high: float, tall: float) -> Dictionary:
 	var p: Dictionary = pose(id, "bench").duplicate(true)
 	p["hips"] = seated("bench", high, tall)[0]["hips"]
+	for side: String in ["arm", "arm_l", "arm_r"]:  # The palm lies in the stream, which falls STREAM metres ahead of the stool. A short body has to lean more.
+		if p.has(side) and p[side].has("water"):
+			p[side]["to"] = Vector3(p[side]["to"].x, float(p[side]["water"]) / tall, STREAM / tall - 0.052)
+			p["spine"].x = maxf(p["spine"].x, 26.0 + (1.78 - tall) * 34.0)
 	return p
 
 ## A sitting pose on a seat of this height, as [pose, how far the whole body must be lifted].
@@ -157,8 +175,9 @@ static func mirrored(p: Dictionary) -> Dictionary:
 static func apply(model: Node3D, id: String, seconds := 0.7, base := "") -> void:
 	take(model, pose(id, base), seconds)
 
+## `lives` keeps the body moving while the pose is held, see _hold.
 ## `by` names a recorded movement that leads there, such as "sit_down". Without a recording the way is worked out.
-static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void:
+static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "", lives := {}) -> void:
 	var sk := Look.skeleton_of(model)
 	var anim := model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if anim:
@@ -185,10 +204,23 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void
 		now.append(sk.get_bone_global_pose(i))
 	var from_ends := Rig.ends(d, now)
 	var path := str(model.get_path_to(sk))
+	var hands: Array = HANDS.get(by, [])
+	var firm: bool = not hands.is_empty() and hands[2]
+	var to_ends: Array = goal["ends"]
+	if firm:
+		from_ends = _firm(from_ends, (now[d["ix"]["chest"]] as Transform3D).orthonormalized())
+		to_ends = _firm(to_ends, goal["chest"])
 	var move := func(k: float) -> void:
 		if known and k < 1.0:
 			var b := Recorded.bent(known, sk, path, k, from, goal["turn"], start, goal["hips"])
-			Rig.limbs(d, b["turn"], b["hips"], Rig.between(from_ends, goal["ends"], smoothstep(0.0, 1.0, k), k, d["H"]), 2)
+			if hands.is_empty():
+				Rig.limbs(d, b["turn"], b["hips"], Rig.between(from_ends, to_ends, smoothstep(0.0, 1.0, k), k, d["H"]), 2)
+			else:
+				var ends := Rig.between(from_ends, to_ends, smoothstep(0.0, 1.0, k), smoothstep(hands[0], hands[1], k), 0.0 if firm else d["H"])
+				if firm:  # From the thighs over the floor and down on it.
+					for n in [2, 3]:
+						ends[n].origin.y += sin(PI * smoothstep(hands[0], hands[1], k)) * 0.03 * float(d["H"])
+				Rig.limbs(d, b["turn"], b["hips"], ends, 4, firm)
 			for i in used:
 				sk.set_bone_pose_rotation(i, b["turn"][i])
 			sk.set_bone_pose_position(hips, b["hips"])
@@ -210,10 +242,82 @@ static func take(model: Node3D, p: Dictionary, seconds := 0.5, by := "") -> void
 		sk.set_bone_pose_position(hips, hips_at)
 	if seconds <= 0.02 or not model.is_inside_tree():
 		move.call(1.0)
+		if not lives.is_empty() and model.is_inside_tree():
+			_hold(model, sk, goal, lives)
 		return
 	var tween := model.create_tween()
 	tween.tween_method(move, 0.0, 1.0, seconds)
+	if not lives.is_empty():
+		tween.tween_callback(_hold.bind(model, sk, goal, lives))
 	model.set_meta("pose_tween", tween)
+
+## The places of the hands seen from the ground instead of from the chest.
+static func _firm(ends: Array, chest: Transform3D) -> Array:
+	return [ends[0], ends[1], chest * (ends[2] as Transform3D), chest * (ends[3] as Transform3D)]
+
+## Nobody holds a pose like a statue. How the trunk sways and breathes comes from the recording of somebody who stands ("idle").
+## lives: {hips, back, head: how much of it, firm: the hands rest on something that does not move with the chest}.
+static func _hold(model: Node3D, sk: Skeleton3D, goal: Dictionary, lives: Dictionary) -> void:
+	var clip: String = lives.get("clip", "idle")
+	var a := Recorded.way(model, clip)
+	if a == null:
+		return
+	var since: float = model.get_meta("lives_" + clip, 0.0)  # Goes on where it was, or every pose would begin with the same movement.
+	var d := Rig.info(sk)
+	var ix: Dictionary = d["ix"]
+	var path := str(model.get_path_to(sk))
+	var parts := []  # [bone, track, its first turn turned round, how much]
+	for b: Array in [["hips", "hips"], ["spine", "back"], ["chest", "back"], ["neck", "head"], ["head", "head"]]:
+		var t := a.find_track("%s:%s" % [path, b[0]], Animation.TYPE_ROTATION_3D)
+		if t >= 0 and lives.get(b[1], 0.0) > 0.0:
+			parts.append([ix[b[0]], t, a.rotation_track_interpolate(t, since).inverse(), float(lives[b[1]])])
+	var place := a.find_track(path + ":hips", Animation.TYPE_POSITION_3D)
+	var first := a.position_track_interpolate(place, since)
+	var firm: bool = lives.get("firm", false)
+	var ends: Array = (goal["ends"] as Array).duplicate()
+	if firm:
+		ends = _firm(ends, goal["chest"])
+	var legs: float = lives.get("hips", 0.0)
+	var arms: Array[int] = []
+	for bone: String in ["thigh", "shin", "foot"] if legs > 0.0 else []:
+		arms.append_array([ix[bone + ".L"], ix[bone + ".R"]])
+	for bone: String in ["upper_arm", "forearm", "hand"]:
+		arms.append_array([ix[bone + ".L"], ix[bone + ".R"]])
+	var rub: float = lives.get("rub", 0.0)
+	var rubs := []
+	for side: String in [".L", ".R"] if rub > 0.0 else []:
+		rubs.append(_wrist(a, sk, path, side, since))
+	var ends_at := ends.duplicate()
+	var move := func(gone: float) -> void:
+		var t := fmod(since + gone, a.length)
+		model.set_meta("lives_" + clip, t)
+		var cam := model.get_viewport().get_camera_3d()
+		if cam and cam.global_position.distance_squared_to(model.global_position) > 200.0:
+			return
+		var turn: Array = (goal["turn"] as Array).duplicate()
+		for p: Array in parts:
+			turn[p[0]] = (turn[p[0]] as Quaternion) * Quaternion.IDENTITY.slerp(p[2] * a.rotation_track_interpolate(p[1], t), p[3])
+			sk.set_bone_pose_rotation(p[0], turn[p[0]])
+		var hips: Vector3 = goal["hips"] + (a.position_track_interpolate(place, t) - first) * legs
+		if rub > 0.0:  # The small work of the hands, as it was recorded, round the place where they are.
+			for n in 2:
+				ends_at[n + 2].origin = ends[n + 2].origin + (_wrist(a, sk, path, [".L", ".R"][n], t) - rubs[n]).limit_length(0.05) * rub
+		Rig.limbs(d, turn, hips, ends_at, 4, firm)
+		for i in arms:
+			sk.set_bone_pose_rotation(i, turn[i])
+		sk.set_bone_pose_position(ix["hips"], hips)
+	var tween := model.create_tween().set_loops()
+	tween.tween_method(move, 0.0, a.length, a.length)
+	model.set_meta("pose_tween", tween)
+
+## Where the wrist is on the chest at a moment of a clip.
+static func _wrist(a: Animation, sk: Skeleton3D, path: String, side: String, t: float) -> Vector3:
+	var at := Transform3D.IDENTITY
+	for bone: String in ["shoulder", "upper_arm", "forearm"]:
+		var n := a.find_track("%s:%s" % [path, bone + side], Animation.TYPE_ROTATION_3D)
+		var i := sk.find_bone(bone + side)
+		at = at * Transform3D(Basis(a.rotation_track_interpolate(n, t)) if n >= 0 else sk.get_bone_rest(i).basis, sk.get_bone_rest(i).origin)
+	return at * sk.get_bone_rest(sk.find_bone("hand" + side)).origin
 
 ## Points one limb along a direction in model space, at once. Used for pedalling.
 static func aim(sk: Skeleton3D, bone: String, dir: Vector3) -> void:
@@ -229,6 +333,8 @@ static func stop(model: Node3D) -> void:
 		(old as Tween).kill()
 
 static func release(model: Node3D) -> void:
+	model.remove_meta("prays_in")
+	model.set_meta("prays_run", int(model.get_meta("prays_run", 0)) + 1)
 	var old: Variant = model.get_meta("pose_tween") if model.has_meta("pose_tween") else null
 	if old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()

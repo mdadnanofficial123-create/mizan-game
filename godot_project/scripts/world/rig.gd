@@ -67,7 +67,7 @@ static func solve(sk: Skeleton3D, pose: Dictionary) -> Dictionary:
 		_leg(d, g, side, _side(pose, "leg", low, left), H)
 	# An arm that holds the other arm is worked out after it.
 	var arms := [_side(pose, "arm", "_l", true), _side(pose, "arm", "_r", false)]
-	if String(arms[0].get("from", "")).ends_with("!"):
+	if String(arms[0].get("from", "")).ends_with("!") or arms[0].has("along"):
 		_arm(d, g, ".R", arms[1], H)
 		_arm(d, g, ".L", arms[0], H)
 	else:
@@ -81,7 +81,7 @@ static func solve(sk: Skeleton3D, pose: Dictionary) -> Dictionary:
 		var local: Basis = (g[i] as Transform3D).basis if parent[i] < 0 else (g[parent[i]] as Transform3D).basis.inverse() * (g[i] as Transform3D).basis
 		turn.append(local.orthonormalized().get_rotation_quaternion())
 		places.append((g[i] as Transform3D).origin)
-	return {"turn": turn, "hips": root.affine_inverse() * at, "at": places, "ends": ends(d, g)}
+	return {"turn": turn, "hips": root.affine_inverse() * at, "at": places, "ends": ends(d, g), "chest": (g[ix["chest"]] as Transform3D).orthonormalized()}
 
 ## Where the feet stand and where the hands are on the chest: what the eye follows between two poses.
 static func ends(d: Dictionary, g: Array) -> Array:
@@ -107,8 +107,8 @@ static func between(a: Array, b: Array, x: float, late: float, H: float) -> Arra
 		out.append(Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)), at))
 	return out
 
-## Bends arms and legs so that hands and feet are at `goals`. With many = 2 only the legs. `turn` holds the local rotations and is changed.
-static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array, many := 4) -> void:
+## Bends arms and legs so that hands and feet are at `goals`. With many = 2 only the legs. The places of the hands are seen from the chest, or from the ground if they are `firm`. `turn` holds the local rotations and is changed.
+static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array, many := 4, firm := false) -> void:
 	var ix: Dictionary = d["ix"]
 	var local: Array = d["local"]
 	var g := {}
@@ -121,7 +121,7 @@ static func limbs(d: Dictionary, turn: Array, hips: Vector3, goals: Array, many 
 	var chest := up.orthonormalized()
 	for n in many:
 		var side := ".L" if n % 2 == 0 else ".R"
-		var goal: Transform3D = goals[n] if n < 2 else chest * (goals[n] as Transform3D)
+		var goal: Transform3D = goals[n] if n < 2 or firm else chest * (goals[n] as Transform3D)
 		var base: Transform3D = g["hips"]
 		var names := ["thigh" + side, "shin" + side, "foot" + side]
 		if n >= 2:
@@ -245,12 +245,25 @@ static func _arm(d: Dictionary, g: Array, side: String, arm: Dictionary, H: floa
 	var to := Vector3.ZERO
 	if arm.has("to"):
 		to = (arm["to"] as Vector3) * H
-		if arm.has("from"):
+		if arm.has("along"):  # Between two joints, mostly of the other arm: [from, to, share of the way].
+			var spots := []
+			for name: String in [arm["along"][0], arm["along"][1]]:
+				spots.append((g[ix[name.trim_suffix("!") + ((".R" if left else ".L") if name.ends_with("!") else side)]] as Transform3D).origin)
+			to += (spots[0] as Vector3).lerp(spots[1], arm["along"][2])
+		elif arm.get("from", "") != "":
 			var from: String = arm["from"]
 			var other: String = side if not from.ends_with("!") else (".R" if left else ".L")
 			from = from.trim_suffix("!")
 			var bone: int = ix[from + other] if ix.has(from + other) else ix[from]
-			to = (g[bone] as Transform3D).origin + (trunk * to if arm.get("turns", false) else to)
+			if arm.get("turns", false) is String:  # Told from the face: also the way of the hand goes along with it.
+				var by := (g[bone] as Transform3D).basis * (rest[bone] as Transform3D).basis.inverse()
+				arm = arm.duplicate()
+				arm["hand"] = by * (arm["hand"] as Vector3)
+				arm["palm"] = by * (arm["palm"] as Vector3)
+				to = to * maxf(1.0, (d["local"][ix["jaw"]] as Transform3D).origin.length() / H / 0.064) + Vector3(m * 0.009 if float(d["out"]) > 0.1 else 0.0, 0, 0) * H
+				to = (g[bone] as Transform3D).origin + by * to
+			else:
+				to = (g[bone] as Transform3D).origin + (trunk * to if arm.get("turns", false) else to)
 	for turn in 2:  # The shoulder lifts with a raised arm, then the arm is worked out again.
 		var start: Vector3 = shoulder * (d["local"][up] as Transform3D).origin
 		if arm.has("to"):

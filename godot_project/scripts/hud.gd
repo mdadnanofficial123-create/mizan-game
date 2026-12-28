@@ -388,6 +388,12 @@ func show_guide(g: Node) -> void:
 	city.guide = g
 	guide_panel.guide = g
 
+## For a scene: nothing on the screen but what is said, and the darkness. Works whatever else shows or hides those parts meanwhile.
+func bare(on: bool) -> void:
+	for c: Node in get_children():
+		if c is Control and c != fade and c != banner.get_parent():
+			(c as Control).visibility_layer = 0 if on else 1
+
 func fade_to(alpha: float, seconds := 0.45) -> void:
 	var t := create_tween()
 	t.tween_property(fade, "modulate:a", alpha, seconds)

@@ -20,6 +20,7 @@ const Sport := preload("res://scripts/sport.gd")
 const Props := preload("res://scripts/props.gd")
 const Missions := preload("res://scripts/missions.gd")
 const Salah := preload("res://scripts/salah.gd")
+const Cutscene := preload("res://scripts/world/cutscene.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Nature := preload("res://scripts/world/nature.gd")
@@ -38,6 +39,7 @@ var settings: Control
 var world: Node3D
 var missions: Node
 var salah: Node
+var scene: Node  # Prebuilt scenes: world/cutscene.gd.
 var props: Node
 var sound: Node
 var people := {}
@@ -84,6 +86,9 @@ func _ready() -> void:
 	salah = Salah.new()
 	salah.game = self
 	add_child(salah)
+	scene = Cutscene.new()
+	scene.game = self
+	add_child(scene)
 	settings = load("res://scripts/ui/settings.gd").new()
 	$UI.add_child(settings)
 	sound = Soundscape.new()
@@ -518,15 +523,20 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 	player.spring_arm.spring_length = 3.6
 	player.anim.stop(true)
 	Look.shoes(player.model, false)
-	await hud.fade_to(0.0)
-	# The first prayer of a life stage is always shown in full.
+	# The very first prayer is taught, posture by posture. From then on it is a scene that can be skipped. (User, 28 December 2026.)
 	var seen: String = "salah_seen_" + GameState.stage_id
-	var first: bool = not GameState.steps.has(seen)
+	var first: bool = not Cutscene.taught("salah_seen")
+	if not first:
+		GameState.steps[seen] = true
+		scene.begin(player.model, rows)
+		scene.shot(Salah.SHOTS["takbir"], 3.0)
+	await hud.fade_to(0.0)
 	var short: bool = not first and bool(GameState.steps.get("short_salah", false))
 	var imam: Node3D = people["father"] if id == "carpet" else null
 	var behind := rows.filter(func(n: Node3D) -> bool: return n != imam).map(func(n: Node3D) -> Node3D: return n.model)
 	var khushu: float = await salah.perform(prayer, imam.model if imam else null, behind, short)
 	await hud.fade_to(1.0)
+	scene.end()
 	for n: Node3D in rows:
 		Postures.release(n.model)
 		Look.show_stick(n.model, true)
@@ -554,7 +564,7 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 		GameState.steps[seen] = true
 		var pick: int = await popup.ask("How prayers are shown", "You prayed every rak'ah of %s. All of them are always prayed. How should they be shown from now on? You can change this in the pause menu." % prayer["name"], ["Show every rak'ah", "Show the first and the last rak'ah"])
 		GameState.steps["short_salah"] = pick == 1
-	hud.show_toast("%s is prayed. %s" % [prayer["name"], "You were still and present." if khushu >= 0.7 else "Try to settle in each posture before moving on."], 5.0)
+	hud.show_toast("%s is prayed. %s" % [prayer["name"], ("You were still and present." if first else "May it be accepted.") if khushu >= 0.7 else "Try to settle in each posture before moving on."], 5.0)
 	hud.refresh_tasks()
 
 ## Stands everyone facing the qibla (-Z). Men and boys in front, women and girls behind.
