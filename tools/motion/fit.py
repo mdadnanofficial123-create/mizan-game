@@ -163,6 +163,27 @@ def stands(place, fps, quick, high):
     return on
 
 
+def treads(b):
+    """For somebody on stairs: takes the steps out from under the feet. What is left of a foot's height is how far it is over the
+    step it goes to or comes from, and the hips are as high as over level ground. The game puts the real steps back under it."""
+    fps, under = b["fps"], []
+    for s in SIDES:
+        place = b["ankle." + s] - pivot(b["foot." + s], b["shape." + s])
+        spans = runs(stands(place, fps, 0.45, 1e9))
+        high = np.zeros(len(place))
+        for i, j in spans:
+            high[i:j] = np.median(place[i:j, 1])
+        for i, j in runs(~stands(place, fps, 0.45, 1e9)):
+            a = high[i - 1] if i > 0 else high[min(j, len(high) - 1)]
+            z = high[j] if j < len(high) else a
+            # The edge of the step lies not far before the toes of the foot that leaves it.
+            on = np.linalg.norm((place[i:j] - place[max(i - 1, 0)])[:, [0, 2]], axis=1) / max(np.linalg.norm((place[min(j, len(place) - 1)] - place[max(i - 1, 0)])[[0, 2]]), 0.05)
+            high[i:j] = a + (z - a) * smooth((np.maximum.accumulate(on) - 0.15) / 0.40)
+        b["ankle." + s] = b["ankle." + s] - np.outer(high, UP)
+        under.append(high)
+    b["hips"] = b["hips"] - np.outer(soft(np.mean(under, 0)[:, None], 0.16 * fps)[:, 0], UP)
+
+
 def feet(b, r):
     """Finds the ground and the steps, levels the feet, and holds every foot that is down on one spot."""
     fps = b["fps"]
@@ -399,20 +420,33 @@ def tilt(pitch, yaw, roll):
     return ry @ rx @ rz
 
 
-# How somebody stands at ease: the weight on the right leg, that hip a little higher, the other leg loose and turned
-# out, the back upright, the arms hanging with the palms towards the thighs. Lengths in legs.
-EASE = {
-    "pelvis": tilt(1, 2, 3.0), "spine": tilt(-1, 1, 0.5), "chest": tilt(0, 0, -1.8), "neck": tilt(4, 0, -0.8), "head": tilt(0, 0, 0),
-    "stand.L": [0.150, 0, 0.065], "stand.R": [-0.095, 0, -0.035], "yaw.L": 19, "yaw.R": -9, "hips": [-0.040, 0, -0.005],
-    "up.L": [0.13, -1, -0.02], "up.R": [-0.15, -1, -0.05], "fore.L": [0.03, -1, 0.17], "fore.R": [-0.04, -1, 0.20],
-    "hand.L": [-0.02, -1, 0.20], "hand.R": [0.0, -1, 0.24], "palm.L": [-1, 0.05, -0.40], "palm.R": [1, 0.05, -0.45],
+# How somebody stands: upright, the weight on both feet a little apart, the hips level and over them, the arms hanging with the
+# palms towards the thighs. Until December 2026 the weight was on the right leg and that hip pushed out, which looked like
+# posing (user, 28 December 2026). Lengths in legs.
+ALL = {
+    "pelvis": tilt(1, 0, 0), "spine": tilt(-1, 0, 0), "chest": tilt(0, 0, 0), "neck": tilt(3, 0, 0), "head": tilt(0, 0, 0),
+    "stand.L": [0.140, 0, 0.022], "stand.R": [-0.140, 0, -0.018], "yaw.L": 13, "yaw.R": -11, "hips": [0.0, 0, 0.0],
+    "up.L": [0.15, -1, -0.03], "up.R": [-0.15, -1, -0.03], "fore.L": [0.02, -1, 0.17], "fore.R": [-0.02, -1, 0.18],
+    "hand.L": [-0.02, -1, 0.16], "hand.R": [0.02, -1, 0.17], "palm.L": [-1, 0.05, -0.30], "palm.R": [1, 0.05, -0.30],
 }
 
 
-def at_ease(b, arms):
+# What is different for others (recipe "stance"). Women stand with the feet closer together and the arms nearer; the old are a little bent, in the
+# knees too; children stand lightly.
+STANCE = {
+    "f": {"stand.L": [0.098, 0, 0.016], "stand.R": [-0.098, 0, -0.012], "yaw.L": 9, "yaw.R": -8, "up.L": [0.11, -1, -0.02], "up.R": [-0.11, -1, -0.02],
+          "fore.L": [0.0, -1, 0.16], "fore.R": [0.0, -1, 0.17]},
+    "elder": {"pelvis": tilt(3, 0, 0), "spine": tilt(5, 0, 0), "chest": tilt(9, 0, 0), "neck": tilt(13, 0, 0), "head": tilt(4, 0, 0), "stand.L": [0.135, 0, 0.03],
+              "stand.R": [-0.130, 0, -0.02], "yaw.L": 16, "yaw.R": -14, "up.L": [0.13, -1, 0.06], "up.R": [-0.13, -1, 0.05], "fore.L": [-0.02, -1, 0.26], "fore.R": [0.02, -1, 0.27], "leg": 0.978},
+    "child": {"stand.L": [0.112, 0, 0.02], "stand.R": [-0.112, 0, -0.015], "yaw.L": 14, "yaw.R": -11, "up.L": [0.17, -1, -0.02], "up.R": [-0.17, -1, -0.03]},
+}
+
+
+def at_ease(b, arms, stance=""):
     """The recorded sway, breath and looks, on the stance above. The recordings of standing people have hips pushed
     forward and bent knees, all of them, which comes from how their skeletons were made and not from the people.
     arms: how much of the recorded movement of the arms is kept."""
+    EASE = {**ALL, **STANCE.get(stance, {})}
     n = frames(b)
     for k in TRUNK:
         q = quat(b[k])
@@ -428,14 +462,14 @@ def at_ease(b, arms):
         usual, want = unit(np.mean(b[k], 0)), unit(np.array(EASE[k], float))
         b[k] = unit(want + (b[k] - usual) * arms)
     sway = (b["hips"] - b["hips"].mean(0)) * [1, 0, 0.6]
-    b["hips"] = np.array(EASE["hips"], float) + np.clip(sway, -0.03, 0.03)
+    b["hips"] = np.array(EASE["hips"], float) + np.clip(sway * [0.5, 1, 1], -0.03, 0.03)
     for s in SIDES:
         b["stand." + s] = np.tile(np.array(EASE["stand." + s], float), (n, 1))
         b["foot." + s] = yaw_turn(np.full(n, np.radians(EASE["yaw." + s])))
     # As high as the leg that carries reaches when it is straight, but not locked.
     joint = b["hips"] + b["pelvis"] @ np.array([-0.105, 0, 0])
     flat = (joint - b["stand.R"])[:, [0, 2]]
-    high = b["shape.R"][0] + np.sqrt(0.991 ** 2 - np.sum(flat ** 2, -1))
+    high = b["shape.R"][0] + np.sqrt(EASE.get("leg", 0.991) ** 2 - np.sum(flat ** 2, -1))
     b["hips"][:, 1] = high - (joint - b["hips"])[:, 1]
 
 
@@ -461,7 +495,8 @@ def settle(b, where):
 def straight(b):
     """Takes out every turn to the side: at each moment the person is turned about the hips until they face the front."""
     front = soft(b["pelvis"][:, :, 2], 0.05 * b["fps"])
-    t = yaw_turn(yaw_of(front[0]) - np.unwrap(yaw_of(front)))
+    b["yaw"] = np.unwrap(yaw_of(front)) - yaw_of(front[0])
+    t = yaw_turn(-b["yaw"])
     for k in turns_in(b):
         b[k] = t @ b[k]
     for k in arrows_in(b):
@@ -531,6 +566,8 @@ def clip(m, r, tpose):
     if kind == "once" and "from" not in r and "to" not in r:
         b = cut(b, *busy(b))
     facts = {}
+    if r.get("stairs"):
+        treads(b)
     slid = feet(b, r)
     if kind == "gait":
         b, facts = whole(b) if r.get("whole") else gait(b)
@@ -544,7 +581,7 @@ def clip(m, r, tpose):
         b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0), 0.0 if r.get("planted") is False else r.get("still", 0.08))
         settle(b, "mean")
         if "ease" in r:
-            at_ease(b, r["ease"])
+            at_ease(b, r["ease"], r.get("stance", ""))
     else:
         facts = {"seconds": (frames(b) - 1) / fps / r.get("speed", 1.0)}
         if r.get("straight"):
@@ -593,6 +630,8 @@ def pack(b, r, facts):
     for q in ("arms", "drop", "time", "curl", "ends", "lead", "not"):
         if q in r:
             out[q] = r[q]
+    if "yaw" in b:  # The turn that was taken out, for a game that turns the person itself.
+        out["turn"] = [round(float(v), 4) + 0.0 for v in b["yaw"][a] * (1 - k) + b["yaw"][a + 1] * k]
     if "way" in b:
         out["way"] = [round(float(v), 4) + 0.0 for v in mix(b["way"])[:, 1:].ravel()]
     out["rows"] = [round(float(v), 4) + 0.0 for v in rows.ravel()]

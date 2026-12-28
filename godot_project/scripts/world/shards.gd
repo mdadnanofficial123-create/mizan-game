@@ -6,11 +6,21 @@ static var _kept := {}  # Mesh: its surfaces as arrays. Reading them back from t
 
 ## The surfaces of a mesh as [points, normals, uvs or empty, colours or empty, indices, material].
 static func read(mesh: Mesh) -> Array:
-	if _kept.has(mesh):
-		return _kept[mesh]
+	if not _kept.has(mesh):
+		keep(mesh, fetch(mesh))
+	return _kept[mesh]
+
+static func keep(mesh: Mesh, sheets: Array) -> void:
+	if _kept.size() > 400:
+		_kept.clear()
+	_kept[mesh] = sheets
+
+## Touches nothing shared: it may run on any thread.
+## `known`: the arrays of its surfaces, where somebody has them already. Reading them back makes the graphics card wait.
+static func fetch(mesh: Mesh, known := []) -> Array:
 	var out := []
 	for i in mesh.get_surface_count():
-		var a := mesh.surface_get_arrays(i)
+		var a: Array = known[i] if known else mesh.surface_get_arrays(i)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var ids := PackedInt32Array()
 		if a[Mesh.ARRAY_INDEX] != null:
@@ -19,9 +29,6 @@ static func read(mesh: Mesh) -> Array:
 			ids = PackedInt32Array(range(v.size()))
 		out.append([v, a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array(), a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array(),
 			a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray(), ids, mesh.surface_get_material(i)])
-	if _kept.size() > 400:
-		_kept.clear()
-	_kept[mesh] = out
 	return out
 
 static var _ways := PackedVector3Array()

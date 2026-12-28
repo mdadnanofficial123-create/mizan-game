@@ -155,7 +155,8 @@ func _process(delta: float) -> void:
 		coming_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		coming_root.visible = false
 		add_child(coming_root)
-	if coming:
+	# See-through houses are dear to draw. So one tile comes through at a time, and the next is put together after that, if it can wait.
+	if coming and (turning.is_empty() or hurry or gap(coming_key, at + ahead * TURN) < SOON):
 		var few := FEW if gap(coming_key, at) > SOON else 60
 		while coming.get_child_count() > 0 and (few > 0 or hurry) and Time.get_ticks_usec() < stop:
 			few -= 1

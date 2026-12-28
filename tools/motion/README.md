@@ -48,6 +48,8 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `whole` | For a gait: the recording is one full round of steps already (pushing, pulling), taken as it is, whichever way the person leans |
 | `least`, `most` | Length of a loop in seconds |
 | `planted` | `false` lets the feet move in a loop. Usually only a stretch is taken in which both feet stay (`still`: how far they may stray, 0.08 of a leg) |
+| `stairs` | a gait on stairs: the feet follow the treads, `stretch` fits it to the steps of the game |
+| `stance` | With `ease`: whose stance, `f`, `elder` or `child` (`STANCE` in `fit.py`) |
 | `face` | `first`, `last` or `mean`: when the person faces forward |
 | `arms` | `carry` or `fists` take the arms of the game, `free` keeps the stick of an old man away |
 | `time`: `own` | Keep the length of the recording. Otherwise `once` gets the length of the clip it stands in for |
@@ -69,6 +71,9 @@ Clips can also be made in the game out of a recording and something else (`Recor
 head of `phone_use` over the legs of the seat, reading has the standing or sitting body of `idle` under made arms (`scripts/world/held.gd`).
 
 A name like `walk.elder` or `walk.elder_m` is only for those bodies and comes before `walk`.
+
+A clip may have versions of its own: `idle.f` for women, `idle.elder`, `idle.child`, `get_up.elder_f` for one body. The game takes the closest one (`recorded.gd` `_file_for`).
+**Look at who was recorded:** CMU 106, 111, 113, 114 and 144 are women (111, 113, 114 pregnant); men do not get their moves. The stairs (113_20) were compared with ordinary walks and sway no more.
 
 ## Switches
 
@@ -124,7 +129,6 @@ old man's walk 137_33 (acted, 0.4 m/s; elders get the usual walk with a stoop).
 
 ## Open
 
-- Turning on the spot: the game turns the body by itself and plays no clip for it. That needs an addition to `player.gd`; 69_16 to 69_19 are recordings of it.
 - Falling after a crash or a blow uses poses in `tumble.gd`, not the clip `fall`.
 - Fingers are not recorded in these libraries and stay softly bent.
 

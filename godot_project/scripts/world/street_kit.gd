@@ -154,7 +154,13 @@ static func worn(w: Node3D, at: Vector3, d: Vector3, half: float, k: int, rng: R
 	var hand := 1.0 if rng.randf() < 0.5 else -1.0
 	var put := func(what: String, off: float, turn: float, long := 1.0) -> void:
 		var way := d.rotated(Vector3.UP, turn)
-		lay(w, what, Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way) * Basis.from_scale(Vector3(lerpf(1.0, long, 0.5), 1, long)), at + side * off))
+		var wide := lerpf(1.0, long, 0.5)
+		if what.begins_with("crack") and posmod(int(at.x * 1.7 + at.z * 2.3) + k, 2) == 1:  # Mirrored, so that there are twice as many. The outer edge stays outside.
+			if what == "crack_d":
+				long = -long
+			else:
+				wide = -wide
+		lay(w, what, Transform3D(Basis(Vector3.UP.cross(way), Vector3.UP, way) * Basis.from_scale(Vector3(wide, 1, long)), at + side * off))
 	match ["split", "manhole", "patch_a", "wheels", "edge", "patch_b", "sealed", "across", "patch_c", "manhole", "edge", "split"][k % 12]:
 		"split":  # Along the middle, where two layers of asphalt meet.
 			put.call("crack_a", rng.randf_range(-0.5, 0.5), rng.randf_range(-0.1, 0.1) + (PI if rng.randf() < 0.5 else 0.0), rng.randf_range(0.8, 1.25))

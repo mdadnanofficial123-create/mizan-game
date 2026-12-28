@@ -67,9 +67,9 @@ static func _place(k: Dictionary, id: String) -> void:
 	if want:
 		lib.add_animation(id, want)
 
-## The file with this movement for this body, or "".
+## The file with this movement for this body, or "": its own, else that of its age, else that for women, else the one for all.
 static func _file_for(id: String, body: String) -> String:
-	for key: String in ["%s.%s" % [id, body], "%s.%s" % [id, body.left(-2)], id]:
+	for key: String in ["%s.%s" % [id, body], "%s.%s" % [id, body.left(-2)], "%s.%s" % [id, body.right(1)], id]:
 		if _files.has(key) and not body in _files[key].get("not", []):
 			return key
 	return ""
@@ -117,6 +117,12 @@ static func travel(model: Node3D, id: String) -> PackedVector2Array:
 	for i in range(0, way.size(), 2):
 		out.append(Vector2(way[i + 1], way[i]) * leg)
 	return out
+
+## How far somebody turned in a clip that leaves the turning to the game: radians, evenly over the clip.
+static func turning(model: Node3D, id: String) -> PackedFloat32Array:
+	_read()
+	var key := _file_for(id, load("res://scripts/world/character_look.gd").skeleton_of(model).get_meta("body"))
+	return PackedFloat32Array(_files[key].get("turn", [])) if key != "" and is_on(id) else PackedFloat32Array()
 
 ## Where that way is at a share of the clip.
 static func on_way(way: PackedVector2Array, k: float) -> Vector2:

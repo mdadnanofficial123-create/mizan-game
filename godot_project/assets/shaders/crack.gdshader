@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_never;
+render_mode blend_mix, depth_draw_never, cull_disabled;  // Half of them lie there mirrored, see `worn` in street_kit.gd.
 // Cracks in the road, from a picture drawn by tools/textures/cracks.py. Red: how deep. Green: tar poured over it. Blue: crumbs.
 uniform sampler2D cracks : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D patches : filter_linear_mipmap, repeat_enable;
@@ -32,10 +32,10 @@ void fragment() {
 	float l = texture(cracks, UV - vec2(px.x * 2.0, 0.0)).r - texture(cracks, UV + vec2(px.x * 2.0, 0.0)).r;
 	float u = texture(cracks, UV - vec2(0.0, px.y * 2.0)).r - texture(cracks, UV + vec2(0.0, px.y * 2.0)).r;
 	float tar = smoothstep(0.25, 0.6, c.g);
-	float deep = smoothstep(0.08, 0.75, c.r) * (1.0 - tar * 0.8);
+	float deep = smoothstep(0.03, 0.70, c.r) * (1.0 - tar * 0.8);
 	float rim = clamp((abs(l) + abs(u)) * 1.2, 0.0, 1.0) * (1.0 - tar);
 	float crumbs = c.b * smoothstep(0.35, 0.65, fine) * (1.0 - tar);
-	vec3 col = mix(vec3(0.17, 0.16, 0.145), vec3(0.006, 0.006, 0.007), max(deep, 0.0));
+	vec3 col = mix(vec3(0.17, 0.16, 0.145), mix(vec3(0.030, 0.027, 0.023), vec3(0.009, 0.009, 0.009), smoothstep(0.3, 0.7, fine)), max(deep, 0.0));  // Dust and grit lie in it.
 	col = mix(col, vec3(0.012, 0.012, 0.014) * (0.7 + 0.6 * big), tar);
 	ALBEDO = col * (1.0 - 0.35 * wet);
 	ROUGHNESS = mix(mix(0.95, 0.42 + 0.25 * fine, tar), 0.12, wet * max(deep, 0.6));

@@ -3,6 +3,8 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 28 December 2026
 
 NOW
+  28 December 2026, evening, push 3 in work (branch mechanics-fixes): steps 1 to 3 of 5 done: slowest pictures of the long drive, everyday moves with stairs and slopes (test `gait`), picture faults, cracks, people who come and go
+  in dots, standing and getting up by gender and age. Next: cutscenes (namaz, wudu with water, Qur'an, library), then the full test.
   28 December 2026, push 2 is out: 8be15a1 on GitHub and in the user's copy. 67 of 67 bots clean, extra tests, worst cases and long drive clean, 82 pictures a second as before. Known: single slowest pictures on the long drive 34 ms
   instead of 29. Next: push 3 (TASK_QUEUE.md).
   28 December 2026, later: all parts of the stalls are in push 2. At the hit 44 to 50 pictures a second (39 to 43 before), worst picture 36 ms (54), physics 10 ms (28); wreckage that lies still leaves the physics; piles of crates

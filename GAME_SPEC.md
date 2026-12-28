@@ -81,6 +81,9 @@ All paths are inside `godot_project/`.
 | Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, how hard, friction, bounce, sound). Every module that needs such numbers takes them from here |
 | Wide city: districts and rooms | `scripts/world/outskirts.gd`, `rooms.gd`; places are listed in `venues` of `city_world.gd` |
 | Movement layer on every body | `scripts/world/alive.gd` |
+| First step, stopping, turning on the spot, stairs | `scripts/world/paces.gd` (player only). Steps up to 0.25 m are walked. A solid shape with the meta `steps` is a ramp that stands for stairs; `kit.gd` `tread` says where its treads are |
+| Work ahead on a second thread | `scripts/world/ahead.gd`: one job after the other |
+| People who come and go | `character_look.gd` `gone`: fine dots (`assets/shaders/dots.gdshaderinc`); the shaders `*_soft` are only used while it happens |
 | Whose work is in the game | `data/credits.json`, shown on the settings page "Credits"; every new source gets a row |
 | Sound files, volumes | `assets/audio/sfx/`, `tools/make_audio.py`, `assets/audio/CREDITS.md`, `scripts/options.gd` |
 | Items, shops, recipes, repairs | `data/items.json`, `shops.json`, `recipes.json`, `repairs.json` (same folder) |
@@ -248,6 +251,9 @@ All paths are inside `godot_project/`.
 
 ## Tests
 
+- **Gait:** `--headless --fixed-fps 60 -s tests/gait.gd` (20 s, part of `tools/run/extra.sh`): fourteen everyday moves; feet that slide, turn or go into the ground, and jerks.
+- **Models:** `python tools/check_faces.py` finds faces turned inside out in all models (7 s). After `humans.py` run `tools/blender/plain_front.py`.
+- **Pictures of people:** `CLIP=idle bash tools/run/pic.sh bodies out.png` shows any clip on all eight bodies.
 - **Lag:** `--resolution 1920x1080 --disable-vsync -s tests/lag.gd`, alone on the computer. Three stalls hit at speed, a shop knocked over, crashes, a crowd in the rain at night (`ONLY=stalls,shop,cars,crowd`). The slowest 5 % of the pictures must stay under 55 ms.
 - **Soft change:** `--resolution 1280x720 --disable-vsync -s tests/approach.gd`, alone. Walks the distance of the change past house fronts and looks for jumps in the picture.
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.

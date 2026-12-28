@@ -372,7 +372,7 @@ func appear(n: Node3D, on: bool) -> void:
 func _clear(n: Node3D, k: float) -> void:
 	if is_instance_valid(n):
 		for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
-			m.transparency = k
+			Look.gone(m, k)
 
 ## People out for a walk, off the road, between these distances from the player. Nearest first.
 func free_walkers(from: float, to: float) -> Array:

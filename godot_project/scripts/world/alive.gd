@@ -5,6 +5,7 @@ extends SkeletonModifier3D
 
 const Rig := preload("res://scripts/world/rig.gd")
 const Moves := preload("res://scripts/world/moves.gd")
+const Kit := preload("res://scripts/world/kit.gd")
 
 var d: Dictionary
 var sk: Skeleton3D
@@ -52,7 +53,10 @@ var palm := Callable()  # (side, wrist in the world) -> [what the fingers close 
 var feet_speed := 0.0
 var feet_rays := false
 var feet_not: Array[RID] = []
+var stairs := false
+var edge := false  # There are steps under the feet, also before the gait for stairs has begun.
 var _feet := 0.0
+var _was_y := 0.0
 var _drop := 0.0
 var _foot := {".L": {}, ".R": {}}
 
@@ -190,6 +194,11 @@ func _plant(delta: float) -> void:
 	var world := sk.get_global_transform_interpolated()
 	var into := world.affine_inverse()
 	var least := 0.0
+	var dt := clampf(delta, 0.001, 0.025)
+	var rose := world.origin.y - _was_y  # A foot that stands does not go up and down with the body.
+	_was_y = world.origin.y
+	if absf(rose) > 0.1:
+		rose = 0.0
 	for side: String in [".L", ".R"]:
 		var f: Dictionary = _foot[side]
 		var toe: int = ix["toes" + side]
@@ -197,12 +206,35 @@ func _plant(delta: float) -> void:
 		var at := world * ball
 		var down := ball.y < (d["rest"][toe] as Transform3D).origin.y + 0.011 * H
 		if f.is_empty():
-			f.merge({"off": Vector3.ZERO, "held": false, "spot": at, "step": 0.0, "rise": 0.0, "up": world.basis.y})
+			f.merge({"yaw": 0.0, "turn": 0.0, "spin": 0.0, "off": Vector3.ZERO, "goes": Vector3.ZERO, "back": Vector3.ZERO, "held": false, "spot": at, "step": 0.0, "rise": 0.0, "up": world.basis.y})
 		var off: Vector3 = f["off"]
+		# Low is not standing: a foot that is faster than the body swings, however near the ground it is.
+		var went := at - (f.get("was", at) as Vector3)
+		f["was"] = at
+		f["fast"] = float(f.get("fast", 0.0)) + dt if edge and went.dot(world.basis.z.normalized()) / dt > 1.2 * feet_speed + 0.6 else 0.0
+		var swings: bool = f["fast"] > 0.03  # Not at once: where one clip takes over from another it jumps for a moment.
+		down = down and not swings
+		var points := world.basis * sk.get_bone_global_pose(toe).origin - world.basis * sk.get_bone_global_pose(ix["foot" + side]).origin
+		var yaw := atan2(points.x, points.z)
+		# A foot that carries does not turn with the body either, as far as the leg allows.
+		var turned: float = f["turn"]
 		if f["held"]:
+			if absf(points.y) < 0.35 * Vector2(points.x, points.z).length() + 0.04 * H:  # One that rolls off its toes says nothing about where it points.
+				var twist := angle_difference(yaw, f["yaw"])
+				if absf(twist) > 0.8:  # The body has turned further than a leg can: the foot comes along.
+					f["held"] = false
+				else:
+					f["turn"] = twist
+		else:
+			f["spin"] = float(f["spin"]) - (324.0 * float(f["turn"]) + 36.0 * float(f["spin"])) * dt
+			f["turn"] = float(f["turn"]) + float(f["spin"]) * dt
+		if f["held"]:
+			var set_back: Vector3 = (f["back"] as Vector3) * (1.0 - exp(-delta * 16.0))
+			f["spot"] -= set_back
+			f["back"] -= set_back
 			off = f["spot"] - at
 			off.y = 0.0
-			if off.length() > 0.28 * H:  # Put somewhere else: nothing holds the foot to where it was.
+			if off.length() > 0.5 * H:  # Put somewhere else: nothing holds the foot to where it was.
 				off = Vector3.ZERO
 			var other: Dictionary = _foot[".R" if side == ".L" else ".L"]
 			var still := feet_speed < 0.15
@@ -210,15 +242,22 @@ func _plant(delta: float) -> void:
 				f["held"] = false
 				f["step"] = 0.30 if still and down else 0.0
 		else:
-			if f["step"] > 0.0:
-				f["step"] = maxf(0.0, f["step"] - delta)
-				off *= exp(-delta * 12.0)
-			else:
-				off *= exp(-delta * 16.0)
+			# It lets go softly: what it was put right by goes on for a moment as it went, and comes to nothing without a jerk.
+			var stiff := 14.0 if f["step"] > 0.0 else 20.0
+			f["step"] = maxf(0.0, f["step"] - delta)
+			f["goes"] = (f["goes"] as Vector3) - (off * stiff * stiff + (f["goes"] as Vector3) * 2.0 * stiff) * dt
+			off += (f["goes"] as Vector3) * dt
 			if down and f["step"] <= 0.0:
 				f["held"] = true
 				f["spot"] = at + off
+				f["yaw"] = yaw + f["turn"]
+				if stairs and feet_rays:
+					f["back"] = _before_riser(f["spot"], world)
+		if f["held"]:
+			f["goes"] = ((off - (f["off"] as Vector3)) / dt).limit_length(4.0)
+			f["spin"] = clampf((float(f["turn"]) - turned) / dt, -8.0, 8.0)
 		f["off"] = off
+		f["deep"] = maxf(0.0, (d["rest"][toe] as Transform3D).origin.y - ball.y)  # Where two clips meet a foot may come out under the ground.
 		if feet_rays:
 			var above := at + off
 			above.y = world.origin.y + 0.42
@@ -226,6 +265,15 @@ func _plant(delta: float) -> void:
 			var hit := sk.get_world_3d().direct_space_state.intersect_ray(q)
 			var want := 0.0
 			var up := Vector3.UP
+			var clear := -9.0
+			if not f["held"] and stairs:  # On its way it keeps clear of the step it leaves and of the one it comes to.
+				var by := world.basis.z.normalized() * 0.075 * H
+				for k: float in [-1.0, 1.0]:
+					q.from = above + by * k
+					q.to = q.from - Vector3(0, 0.84, 0)
+					var other := sk.get_world_3d().direct_space_state.intersect_ray(q)
+					if other:  # Its own lift counts towards that.
+						clear = maxf(clear, Kit.tread(other) - world.origin.y - maxf(0.0, ball.y - (d["rest"][toe] as Transform3D).origin.y) + 0.02)
 			var pull := Vector3.ZERO
 			if hit.is_empty() and feet_speed < 0.5:  # Over an edge: the foot is set where there is something to stand on.
 				for k: float in [0.35, 0.7, 1.0]:
@@ -238,21 +286,29 @@ func _plant(delta: float) -> void:
 						break
 			f["pull"] = (f.get("pull", Vector3.ZERO) as Vector3).lerp(pull, 1.0 - exp(-delta * 12.0))
 			if hit and (hit["normal"] as Vector3).y > 0.6:
-				want = clampf(hit["position"].y - world.origin.y, -0.34, 0.34)
+				want = clampf(maxf(Kit.tread(hit) - world.origin.y, clear), -0.34, 0.34)
 				up = hit["normal"]
-			var quick := 1.0 - exp(-delta * 16.0)
-			f["rise"] = lerpf(f["rise"], want if absf(want) > 0.012 else 0.0, quick)
+			var quick := 1.0 - exp(-delta * (30.0 if stairs or up.y < 0.995 else 16.0))
+			f["rise"] = lerpf(f["rise"] - rose if want != 0.0 or stairs else f["rise"], want if absf(want) > 0.012 else 0.0, quick)
+			if swings and not stairs:  # Beside a step it is lifted clear.
+				f["rise"] = maxf(f["rise"], minf(f["rise"] + dt * 0.8, want + 0.02 - maxf(0.0, ball.y - (d["rest"][toe] as Transform3D).origin.y)))
+			if not stairs and up.y < 0.995 and not f["held"]:  # Uphill the ground comes faster than the foot is lifted: it never goes in.
+				f["rise"] = maxf(f["rise"], want + 0.004 - maxf(0.0, ball.y - (d["rest"][toe] as Transform3D).origin.y))
 			f["up"] = (f["up"] as Vector3).lerp(up, quick).normalized()
 			least = minf(least, f["rise"])
+	if stairs:  # There the recorded legs already reach for the lower step.
+		least = lerpf(least, (float(_foot[".L"]["rise"]) + float(_foot[".R"]["rise"])) / 2.0, 0.8)
 	_drop = lerpf(_drop, least, 1.0 - exp(-delta * 14.0))
 	var big: bool = absf(_drop) > 0.002
 	for side: String in [".L", ".R"]:
-		big = big or (_foot[side].get("pull", Vector3.ZERO) as Vector3).length() > 0.002 or (_foot[side]["off"] as Vector3).length() > 0.002 or absf(_foot[side]["rise"]) > 0.002 or _foot[side]["step"] > 0.0
+		big = big or (_foot[side].get("pull", Vector3.ZERO) as Vector3).length() > 0.002 or (_foot[side]["off"] as Vector3).length() > 0.002 or absf(_foot[side]["rise"]) > 0.002 or _foot[side]["step"] > 0.0 or float(_foot[side].get("deep", 0.0)) > 0.004 or absf(_foot[side]["turn"]) > 0.02
 	if not big:
 		return
 	var ankles := {}
+	var balls := {}
 	for side: String in [".L", ".R"]:
 		ankles[side] = sk.get_bone_global_pose(ix["foot" + side])
+		balls[side] = sk.get_bone_global_pose(ix["toes" + side]).origin
 	if absf(_drop) > 0.002:
 		var hips: int = ix["hips"]
 		var h := sk.get_bone_global_pose(hips)
@@ -262,14 +318,25 @@ func _plant(delta: float) -> void:
 		var f: Dictionary = _foot[side]
 		var foot: Transform3D = ankles[side]
 		var off: Vector3 = into.basis * ((f["off"] as Vector3) + (f.get("pull", Vector3.ZERO) as Vector3))
-		var lift: float = f["rise"] + sin(PI * clampf(f["step"] / 0.30, 0.0, 1.0)) * 0.030 * H
-		var goal := foot.origin + (off + Vector3(0, lift, 0)) * _feet
+		var lift: float = f["rise"] + sin(PI * clampf(f["step"] / 0.30, 0.0, 1.0)) * 0.030 * H + float(f.get("deep", 0.0))
+		var up: Vector3 = (into.basis * (f["up"] as Vector3)).normalized()
+		var set_ := Basis(Vector3.UP, float(f["turn"]) * _feet)
+		if up.y < 0.999 and up.y > 0.5:
+			set_ = Basis(Basis(Quaternion(Vector3.UP, up)).get_rotation_quaternion().slerp(Quaternion.IDENTITY, 1.0 - _feet)) * set_
+		var ball: Vector3 = balls[side]  # Turned and tilted about the ball, which stays where it stands.
+		var goal := ball + set_ * (foot.origin - ball) + (off + Vector3(0, lift, 0)) * _feet
 		var th: int = ix["thigh" + side]
 		var sh: int = ix["shin" + side]
 		var a := sk.get_bone_global_pose(th)
 		var b := sk.get_bone_global_pose(sh)
 		var l1 := a.origin.distance_to(b.origin)
 		var l2 := b.origin.distance_to(sk.get_bone_global_pose(ix["foot" + side]).origin)
+		# A leg never quite locks, or the knee would snap as it bends again.
+		var far := goal.distance_to(a.origin)
+		var most := (l1 + l2) * 0.997
+		var soft := (l1 + l2) * 0.03
+		if far > most - soft:
+			goal = a.origin + (goal - a.origin) / far * (most - soft * exp(-(far - most + soft) / soft))
 		# The knee keeps pointing where it pointed.
 		var ways := Rig.reach(a.origin, goal, l1, l2, a.basis.z.normalized() + a.basis.y.normalized() * 0.05)
 		a.basis = _aimed(a.basis, ways[0])
@@ -277,11 +344,25 @@ func _plant(delta: float) -> void:
 		b = sk.get_bone_global_pose(sh)
 		b.basis = _aimed(b.basis, ways[1])
 		sk.set_bone_global_pose(sh, b)
-		var up: Vector3 = (into.basis * (f["up"] as Vector3)).normalized()
-		if up.y < 0.999 and up.y > 0.5:
-			foot.basis = Basis(Basis(Quaternion(Vector3.UP, up)).get_rotation_quaternion().slerp(Quaternion.IDENTITY, 1.0 - _feet)) * foot.basis
+		foot.basis = set_ * foot.basis
 		foot.origin = sk.get_bone_global_pose(ix["foot" + side]).origin
 		sk.set_bone_global_pose(ix["foot" + side], foot)
+
+## How far a foot has to be set back so that its toes do not end up inside the next step.
+func _before_riser(spot: Vector3, world: Transform3D) -> Vector3:
+	var ahead := world.basis.z.normalized()
+	var space := sk.get_world_3d().direct_space_state
+	var high := -999.0
+	for k: float in [0.0, 0.03, 0.06, 0.09, 0.12]:
+		var from_ := Vector3(spot.x, world.origin.y + 0.42, spot.z) + ahead * k
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_, from_ - Vector3(0, 0.84, 0), 1, feet_not))
+		if hit.is_empty():
+			break
+		if k == 0.0:
+			high = Kit.tread(hit)
+		elif Kit.tread(hit) > high + 0.05:
+			return ahead * (0.12 - k + 0.03)
+	return Vector3.ZERO
 
 ## The left arm leans on the walking stick, which goes with the other foot. The stick is a thing of its own: where it is
 ## put away, or where a hand is needed for something else, the arm is free.

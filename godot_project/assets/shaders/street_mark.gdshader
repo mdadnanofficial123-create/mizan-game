@@ -29,7 +29,10 @@ void fragment() {
 		// The hollows between the stones keep their paint longest away, the tops lose it first.
 		float left = 0.56 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.75 + (0.5 - s.r) * 1.1 * near;
 		if (left < 0.30) discard;
-		ALBEDO = tint * (0.62 + 0.45 * smoothstep(0.3, 0.75, left)) * (0.85 + 0.3 * s.r);
+		// The rim runs out softly into the tar, wider the farther away: a hard one shimmers when one walks.
+		float rim = smoothstep(0.30, 0.36 + min(fwidth(left) * 1.5, 0.25), left);
+		vec3 paint = tint * (0.62 + 0.45 * smoothstep(0.3, 0.75, left)) * (0.85 + 0.3 * s.r);
+		ALBEDO = mix(vec3(0.082, 0.082, 0.086) * (s.r * s.r * 2.2 + 0.4), paint, rim);
 		ROUGHNESS = 0.62;
 	} else {
 		ALBEDO = tint * (s.r * s.r * 2.2 + 0.4) * (0.85 + 0.3 * big);

@@ -46,7 +46,8 @@ var look := 0.0
 var beat := 0.0
 var heaps := preload("res://scripts/systems/heaps.gd").new()  # What lies still leaves the physics.
 var probe := BoxShape3D.new()
-var ahead_ := []  # Parts of what breaks often, in the colour they have there. Their corners and their light cloth are read while nothing happens, a little in each picture.
+var ahead := preload("res://scripts/world/ahead.gd").new()  # Shapes of what breaks often, in the colour it has there, worked out while nothing happens.
+var soon_ := []
 
 func start() -> void:
 	heaps.game = game
@@ -63,23 +64,50 @@ func start() -> void:
 	game.player.collision_mask |= EDGE
 
 func _process(_delta: float) -> void:
-	if ahead_.is_empty():
+	ahead.step()
+	if not ahead.busy():
+		_raw.clear()
 		set_process(false)
-		return
-	var next: Array = ahead_.pop_back()  # [mesh, colour, is it cloth]
-	var mesh := Things._painted(next[0], next[1])
-	if not mesh.has_meta("corners"):
-		piece_shape(mesh)
-		Shards.read(mesh)
-	if next[2]:
-		Drape.light(mesh)
+
+func _exit_tree() -> void:
+	ahead.finish()
 
 ## This thing in this colour breaks often: everything that takes long is worked out before.
 func _soon(id: String, own: Color) -> void:
 	for part: String in Things.parts(id):
-		var next := [Things.parts(id)[part], own, Things.table()[id]["parts"][part]["of"] == "cloth"]
-		if not next in ahead_:
-			ahead_.append(next)
+		var mesh: Mesh = Things.parts(id)[part]
+		var key := [mesh, own.to_html(false)]
+		if key in soon_:
+			continue
+		soon_.append(key)
+		ahead.add(_work_out.bind(mesh, own, Things.table()[id]["parts"][part]["of"] == "cloth"), _worked_out.bind(mesh, key))
+
+static var _raw := {}  # Mesh: its arrays as they came. Of the second thread alone.
+
+## On the second thread. Each mesh is read back from the graphics card once, for all its colours: every reading makes the card wait,
+## and with it the picture.
+static func _work_out(mesh: Mesh, own: Color, cloth: bool) -> Array:
+	if not _raw.has(mesh):
+		_raw[mesh] = range(mesh.get_surface_count()).map(func(s: int) -> Array: return mesh.surface_get_arrays(s))
+	var sheets: Array = (_raw[mesh] as Array).map(func(a: Array) -> Array: return a.duplicate())
+	var made := Things.paint(mesh, own, sheets[0])
+	var points := PackedVector3Array()
+	if not mesh.has_meta("corners"):
+		var hull := made.create_convex_shape(true, false)
+		if hull:
+			points = Shards.corners(hull.points)
+	return [made, points, Shards.fetch(made, sheets), Drape.lighter(made, sheets[0]) if cloth else null]
+
+func _worked_out(r: Array, mesh: Mesh, key: Array) -> void:
+	if not Things._paints.has(key):
+		Things._paints[key] = r[0]
+	var made: Mesh = Things._paints[key]
+	if not mesh.has_meta("corners"):
+		mesh.set_meta("corners", r[1])
+	made.set_meta("corners", mesh.get_meta("corners"))
+	Shards.keep(made, r[2])
+	if r[3]:
+		made.set_meta("light", r[3])
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:

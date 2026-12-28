@@ -19,6 +19,10 @@ const GAITS := {
 	"guard_walk": {"speed": 1.25, "time": 0.84, "ground": 0.66, "wide": 0.55, "arms": 0.2},
 	"push_walk": {"speed": 0.44, "time": 2.70, "ground": 0.70, "wide": 0.70, "arms": 0.0},
 	"pull_walk": {"speed": 0.41, "time": 1.13, "ground": 0.70, "wide": 0.45, "arms": 0.0},
+	"stairs_up": {"speed": 0.62, "time": 1.0, "ground": 0.62, "wide": 0.9, "arms": 0.6},  # One step for each foot, and two of them.
+	"stairs_down": {"speed": 0.62, "time": 1.0, "ground": 0.62, "wide": 0.8, "arms": 0.6},
+	"stairs_up_two": {"speed": 1.35, "time": 0.9, "ground": 0.62, "wide": 0.9, "arms": 0.6},
+	"stairs_down_two": {"speed": 1.35, "time": 0.9, "ground": 0.62, "wide": 0.8, "arms": 0.6},
 	"sneak": {"speed": 1.10, "time": 1.10, "ground": 0.63, "wide": 0.85, "arms": 0.4, "low": true},
 }
 const LADDER := ["stroll", "walk", "brisk", "jog", "run"]
@@ -54,7 +58,7 @@ static func stride(anim: AnimationPlayer, clip: String, speed: float) -> void:
 	var now := anim.current_animation
 	if now != clip:
 		var phase := anim.current_animation_position / anim.current_animation_length if GAITS.has(now) else 0.0
-		anim.play(clip, 0.28)
+		anim.play(clip, 0.42 if GAITS.has(now) and GAITS[now].get("run", false) != GAITS[clip].get("run", false) else 0.28)  # The arms have further to go.
 		if phase > 0.0:
 			anim.seek(phase * anim.current_animation_length)
 	anim.speed_scale = speed

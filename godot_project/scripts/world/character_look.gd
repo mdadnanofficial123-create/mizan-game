@@ -454,13 +454,28 @@ static func _moved(from: PackedInt32Array, by: int) -> PackedInt32Array:
 		out[i] += by
 	return out
 
+## A person, or a part of one, comes or goes: `k` is how much of it is gone, 0 to 1. It happens in dots, like the change of houses,
+## because every see-through part would show teeth, eyes and the inside of the clothes through the face.
+static func gone(m: GeometryInstance3D, k: float) -> void:
+	var mesh: Mesh = m.mesh if m is MeshInstance3D else null
+	var ours := false
+	for s in (mesh.get_surface_count() if mesh else 0):
+		var which := _materials.find(mesh.surface_get_material(s))
+		if which >= 0:
+			ours = true
+			m.set_surface_override_material(s, _materials[which % 2 + 2] if k > 0.0 else null)
+	if ours:
+		m.set_instance_shader_parameter("gone", k)
+	else:
+		m.transparency = k  # What they carry.
+
 static func _material(hair: int) -> ShaderMaterial:
 	if _materials.is_empty():
-		for file: String in ["person", "hair"]:
+		for file: String in ["person", "hair", "person_soft", "hair_soft"]:
 			var m := ShaderMaterial.new()
 			m.shader = load("res://assets/shaders/%s.gdshader" % file)
-			for set_name: String in ["skin", "cloth"] if file == "person" else ["hair"]:
+			for set_name: String in ["skin", "cloth"] if file.begins_with("person") else ["hair"]:
 				m.set_shader_parameter(set_name + "_set", load("res://assets/ready/people/%s.png" % set_name))
-			m.render_priority = -1 if file == "hair" else 0  # Before glass, smoke and water.
+			m.render_priority = -1 if file.begins_with("hair") else 0  # Before glass, smoke and water.
 			_materials.append(m)
 	return _materials[hair]

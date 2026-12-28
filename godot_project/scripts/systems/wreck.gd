@@ -14,6 +14,7 @@ const BURN := 13.0
 const TOUCH := 0.9  # Metres a second. Less is no blow but a touch.
 
 var game: Node3D
+var soon := []  # Meshes whose sheets are being read.
 var known := {}  # Vehicle: {smoke, fire, light, burning, fuse, out}
 var spot: Area3D
 var others := {}  # Vehicles that are not the player's and were hit: node -> {dents, marks, half, car, push, twist, smoke, stage}
@@ -86,16 +87,20 @@ func _meet(c: CharacterBody3D) -> void:
 	c.goes_over.connect(func(side: float) -> void: over(c, side))
 	marks(c)
 
-## Its sheets are read one in every picture, long before the first dent.
+## Its sheets are read long before the first dent, beside the game.
 func _read_ahead(c: CharacterBody3D) -> void:
-	for i in 30:
-		await get_tree().process_frame
-	if not is_instance_valid(c):
-		return
-	for mesh: Variant in c.hull.find_children("*", "MeshInstance3D", true, false):
-		if is_instance_valid(mesh) and mesh.mesh and not mesh.mesh.has_meta("sheets") and not mesh.has_meta("wheel"):
-			_sheets(mesh.mesh)
-			await get_tree().process_frame
+	for mesh: MeshInstance3D in c.hull.find_children("*", "MeshInstance3D", true, false):
+		var it := mesh.mesh
+		if it and not it.has_meta("sheets") and not mesh.has_meta("wheel") and mesh.name != "driver" and not it in soon:
+			soon.append(it)
+			game.city.breakage.ahead.add(_fetch.bind(it), func(sheets: Array) -> void:
+				soon.erase(it)
+				if not it.has_meta("sheets"):
+					it.set_meta("sheets", sheets))
+	game.city.breakage.set_process(true)
+
+static func _fetch(mesh: Mesh) -> Array:
+	return range(mesh.get_surface_count()).map(func(s: int) -> Array: return mesh.surface_get_arrays(s))
 
 func _crashed(force: float, c: CharacterBody3D) -> void:
 	_hit_other(c, force)
@@ -493,7 +498,7 @@ func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float, now := true) -> v
 ## The surfaces of a mesh as arrays, read back from the graphics card only once.
 static func _sheets(mesh: Mesh) -> Array:
 	if not mesh.has_meta("sheets"):
-		mesh.set_meta("sheets", range(mesh.get_surface_count()).map(func(s: int) -> Array: return mesh.surface_get_arrays(s)))
+		mesh.set_meta("sheets", _fetch(mesh))
 	return mesh.get_meta("sheets")
 
 static func _show_bent(w: Array, sheets: Array) -> void:

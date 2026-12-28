@@ -337,6 +337,18 @@ static func fade_far(n: GeometryInstance3D, end: float, margin: float) -> void:
 	n.visibility_range_end_margin = margin
 	n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
+## How high the ground is where a ray hit it. Stairs are often a smooth slope for the body: "steps" on it says where the treads are
+## that one sees ({from, way, run, rise, count}, in the space of its parent), and feet stand on those.
+static func tread(hit: Dictionary) -> float:
+	var c: Object = hit["collider"]
+	if c == null or not c.has_meta("steps"):
+		return hit["position"].y
+	var s: Dictionary = c.get_meta("steps")
+	var t: Transform3D = c.get_parent().global_transform
+	var top: Vector3 = t * (s["from"] as Vector3)
+	var x := ((hit["position"] as Vector3) - top).dot((t.basis * (s["way"] as Vector3)).normalized())
+	return top.y - clampf(floorf(x / float(s["run"])) + 1.0, 0.0, float(s["count"])) * float(s["rise"])
+
 static func box(parent: Node, size: Vector3, pos: Vector3, m: Material, solid := false) -> MeshInstance3D:
 	var mi := put(parent, cuboid(size), m, pos)
 	if solid:

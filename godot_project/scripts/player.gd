@@ -80,6 +80,9 @@ var was_at := Vector3.ZERO
 var turned := 0.0
 var rising := 0.0  # Getting up from a seat.
 var speed_before := 0.0
+var paces := preload("res://scripts/world/paces.gd").new()  # First step, stopping, turning on the spot, stairs.
+var spin := 0.0  # How fast the body turns, while walking.
+var hoist := 0.0  # How much higher the body is shown than it is, on steps.
 var brolly: Node3D  # An open umbrella.
 var interest: Variant = null  # Somebody the player speaks with.
 
@@ -106,6 +109,8 @@ func _use_model(m: Node3D, turn: float) -> void:
 	alive = Look.Alive.of(m)
 	alive.feet_rays = true
 	alive.feet_not = [get_rid()] as Array[RID]
+	paces.p = self
+	paces.fresh()
 	anim = m.get_node("AnimationPlayer") as AnimationPlayer
 	_play("idle")
 
@@ -187,6 +192,9 @@ func face(point: Vector3) -> void:
 		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
 		var from := model.rotation.y
 		var by := angle_difference(from, atan2(to.x, to.z))
+		if anim.current_animation == "idle" and paces.turn(by):
+			t.kill()
+			return
 		t.tween_method(func(k: float) -> void: model.rotation.y = from + by * k, 0.0, 1.0, 0.08 + 0.07 * absf(by))
 
 ## The hand goes to the thing itself: a door handle, a shelf, a tap.
@@ -237,6 +245,8 @@ func _physics_process(delta: float) -> void:
 	was_at = global_position
 	_carry_body(delta)
 	if frozen:
+		if paces.id.begins_with("turn"):
+			paces.carry_turn(delta)
 		return
 	if rising > 0.0:
 		rising -= delta
@@ -297,6 +307,7 @@ func _physics_process(delta: float) -> void:
 	sprint = Input.is_action_pressed("run") and not winded and not crouched and not blocking and move_dir.length() > 0.1 and is_on_floor()
 	var hurry := sprint or (Input.is_action_pressed("run") and not winded and not is_on_floor())
 	var speed := 1.3 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
+	speed = paces.top_speed(speed, hurry)
 	# Weight: getting going takes a step, stopping a little less.
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
 	# Whoever runs does not turn on the spot: the way bends, and the sharper the bend the slower.
@@ -311,6 +322,9 @@ func _physics_process(delta: float) -> void:
 			flat = was.normalized().rotated(swing) * fast
 		else:  # In the air there is nothing to push against.
 			flat = was.move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * 2.5)
+	var plain: bool = is_on_floor() and not (carrying or crouched or blocking or limp or down) and stance == "" and action_time <= 0.0 \
+		and push_off < 0.0 and rolling <= 0.0 and landing <= 0.0 and shove.length() <= 0.1 and not is_instance_valid(hauled)
+	flat = paces.step(delta, was, Vector2(move_dir.x, move_dir.z) * speed, flat, plain)
 	velocity.x = flat.x
 	velocity.z = flat.y
 	if rolling > 0.0:
@@ -324,7 +338,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = shove.x
 		velocity.z = shove.z
 	falling = minf(falling, velocity.y) if not is_on_floor() else falling
+	paces.ledge(delta)
 	move_and_slide()
+	paces.even(delta)
 	shove_things(self, 2.2)
 	if is_on_floor():
 		strode += Vector2(velocity.x, velocity.z).length() * delta
@@ -341,7 +357,10 @@ func _physics_process(delta: float) -> void:
 	elif flat.length() > 2.4 and grounded_move(move_dir):  # Feet and body point where one really goes.
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(flat.x, flat.y), minf(1.0, 18.0 * delta))
 	elif move_dir.length() > 0.1 and not blocking and is_on_floor():
-		model.rotation.y = lerp_angle(model.rotation.y, atan2(move_dir.x, move_dir.z), turn_speed * delta)
+		# Nobody spins: getting into a turn takes a moment, and half a turn about a third of a second.
+		var by := angle_difference(model.rotation.y, atan2(move_dir.x, move_dir.z))
+		spin = move_toward(spin, clampf(by * turn_speed, -9.5, 9.5), delta * 110.0)
+		model.rotation.y += spin * delta if absf(spin * delta) < absf(by) or by * spin < 0.0 else by
 
 	landing = maxf(landing - delta, 0.0)
 	var grounded := is_on_floor()
@@ -373,6 +392,8 @@ func _physics_process(delta: float) -> void:
 		_play("plunge")
 	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0 or push_off >= 0.0:
 		return
+	if paces.shows():
+		return
 	if blocking:
 		_play("blocking")
 	elif is_instance_valid(hauled):  # Leaning into it, or hanging back on it. Whoever stands still keeps the hold.
@@ -389,6 +410,9 @@ func _physics_process(delta: float) -> void:
 		Moves.stride(anim, "guard_walk", flat.length() / Moves.natural_speed(tall, "guard_walk") * (1.0 if ahead > -0.2 else -1.0))
 	elif flat.length() > 0.35:
 		var gait := Moves.gait(tall, flat.length(), carrying, crouched, anim.current_animation)
+		var stairs := paces.on_stairs()
+		if stairs != "" and not carrying and not crouched:
+			gait = [stairs, clampf(flat.length() / Moves.natural_speed(tall, stairs), 0.5, 2.0)]
 		Moves.stride(anim, gait[0], gait[1])
 	elif landing <= 0.0:
 		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
@@ -400,6 +424,8 @@ func _carry_body(delta: float) -> void:
 	turned = model.rotation.y
 	alive.feet_on = anim != null and anim.is_playing() and is_on_floor() and ride == null and seat.is_empty() and not swimming and ladder.is_empty() and not down and not alive.tread.is_valid()
 	alive.feet_speed = now
+	alive.stairs = paces.on_stairs() != ""
+	alive.edge = paces.treads > 0.0
 	alive.lean_goal = Vector2(clampf((now - speed_before) / delta * 0.014, -0.10, 0.13), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
 	speed_before = now
 	var at: Variant = interest

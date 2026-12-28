@@ -161,23 +161,26 @@ static func _painted(mesh: Mesh, own: Color) -> Mesh:
 	if own == Color.WHITE or own == RAW:
 		return mesh
 	var key := [mesh, own.to_html(false)]
-	if _paints.has(key):
-		return _paints[key]
-	var data := mesh.surface_get_arrays(0)
-	var paint: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	if not _paints.has(key):
+		_paints[key] = paint(mesh, own)
+	return _paints[key]
+
+## Touches nothing shared: it may run on any thread.
+## `known`: the arrays of its surface, where somebody has them already. They get the colours too.
+static func paint(mesh: Mesh, own: Color, known := []) -> Mesh:
+	var data := known if known else mesh.surface_get_arrays(0)
+	var tones: PackedColorArray = (data[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()  # The array it came in may serve other colours.
 	var takes := false
-	for i in paint.size():
-		var c := paint[i]
+	for i in tones.size():
+		var c := tones[i]
 		if roundi(c.a * 255.0) % 12 == 1:
 			takes = true
-			paint[i] = Color(c.r * own.r, c.g * own.g, c.b * own.b, c.a)
+			tones[i] = Color(c.r * own.r, c.g * own.g, c.b * own.b, c.a)
 	if not takes:  # Nothing on it has the colour of its own: the same mesh serves for all of them.
-		_paints[key] = mesh
 		return mesh
-	data[Mesh.ARRAY_COLOR] = paint
+	data[Mesh.ARRAY_COLOR] = tones
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-	_paints[key] = out
 	return out
 
 static func _shown(mesh: Mesh, size: float, m: Material, called: String) -> MeshInstance3D:

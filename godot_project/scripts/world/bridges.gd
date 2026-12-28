@@ -160,6 +160,7 @@ static func _stairs(n: Node3D, x: float, steel: Material, grey: Material, stone:
 			cs.shape = shape
 			body.position = mid + Vector3(0, -0.06, 0)
 			body.rotation.x = lean
+			body.set_meta("steps", {"from": a, "way": Vector3.BACK, "run": run, "rise": rise, "count": STEPS / 2})
 			body.add_child(cs)
 			n.add_child(body)
 		for s: float in [-1.0, 1.0]:

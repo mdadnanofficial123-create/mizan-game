@@ -26,9 +26,13 @@ static func look() -> ShaderMaterial:
 
 ## The same cloth with as few points as keep it within COARSE of what one saw hanging there: falling it costs a third. Worked out once.
 static func light(mesh: Mesh) -> Mesh:
-	if mesh.has_meta("light"):
-		return mesh.get_meta("light")
-	var data := mesh.surface_get_arrays(0)
+	if not mesh.has_meta("light"):
+		mesh.set_meta("light", lighter(mesh))
+	return mesh.get_meta("light")
+
+## Touches nothing shared: it may run on any thread.
+static func lighter(mesh: Mesh, known := []) -> Mesh:
+	var data := known.duplicate() if known else mesh.surface_get_arrays(0)
 	if data[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
 		var st := SurfaceTool.new()
 		st.create_from_arrays(data)
@@ -64,7 +68,6 @@ static func light(mesh: Mesh) -> Mesh:
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	made.set_meta("arrays", out)  # To read them back from the graphics card is slow.
-	mesh.set_meta("light", made)
 	return made
 
 ## `mask`: what it falls on. `push` is a speed.

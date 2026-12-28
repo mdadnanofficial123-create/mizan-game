@@ -80,6 +80,15 @@ def bake(s, name):
     bm = s.bm; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
     bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); closed = [f for f in bm.faces if all(len(e.link_faces) == 2 for e in f.edges)]
     bmesh.ops.recalc_face_normals(bm, faces=closed)
+    side = {}  # The faces along an open rim go with most of their piece, or one would see through them.
+    for start in bm.faces:
+        if start in side: continue
+        side[start] = 0; todo = [start]; both = ([start], [])
+        while todo:
+            f = todo.pop()
+            for g, same in [(m.face, m.vert == l.vert) for l in f.loops if len(l.edge.link_faces) == 2 for m in l.edge.link_loops if m.face not in side]:
+                if g not in side: side[g] = side[f] ^ int(same); both[side[g]].append(g); todo.append(g)
+        for f in min(both, key=lambda x: sum(q.calc_area() for q in x)): f.normal_flip()
     if s.flat:
         for f in bm.faces:
             if f.normal.y < 0: f.normal_flip()
