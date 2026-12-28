@@ -38,6 +38,8 @@ const LARGE := 0.35  # Metres, the longest side of a part that has to stay.
 const MEND := 180.0  # Seconds until something is mended, when nobody is near.
 const FAR := 130.0
 
+signal broke(i: int)  # Number of the thing in world.frails.
+
 var game: Node3D
 var hurt := {}  # Thing: {broken, taken (energy), at (time), pieces, stand (what is shown while it leans)}
 var pieces: Array[RigidBody3D] = []
@@ -285,6 +287,7 @@ func _lean(f: Dictionary, state: Dictionary, way: Vector3, amount: float) -> voi
 func _break(i: int, f: Dictionary, state: Dictionary, way: Vector3, speed: float, at: Vector3) -> void:
 	state["broken"] = true
 	state["i"] = i
+	broke.emit(i)
 	if state.get("tween") and state["tween"].is_valid():
 		state["tween"].kill()
 	var kind: Dictionary = KINDS[f["kind"]]

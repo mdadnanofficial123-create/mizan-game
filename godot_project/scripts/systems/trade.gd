@@ -37,6 +37,9 @@ func price(item: String, shop: String, selling := false) -> int:
 
 func visit(id: String) -> void:
 	var s: Dictionary = shops[id]
+	if id.begins_with("market_") and game.city.keepers.in_ruins(game.player.global_position):
+		game.hud.show_toast("There is nothing to buy here until the stall stands again.")
+		return
 	if not is_open(id):
 		game.hud.show_toast("Closed. It opens at %s." % PrayerClock.clock_text(float(s["hours"][0])))
 		return

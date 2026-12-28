@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -188,6 +188,7 @@ func _initialize() -> void:
 		"jumping": await jumping_out()
 		"crashes": await crashes()
 		"heaps": await heaps()
+		"keepers": await keepers()
 		"smash": await smash()
 		"smash_car": await smash()
 		"smash_truck": await smash()
@@ -2240,10 +2241,130 @@ func wheels() -> void:
 	await wait(6.0)
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
 
+## The keeper of a broken stall: calls out, gathers with his own hands; helping, paying, going away and coming back; two stalls more than hands.
+func keepers() -> void:
+	var g := await quiet()
+	clock.hour = 10.0
+	var k: Node = g.city.keepers
+	var b: Node = g.city.breakage
+	var p: CharacterBody3D = g.player
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	check(k.stalls.size() >= 9 and not k.is_physics_processing(), "every keeper knows his stall (%d), and nothing runs while they stand" % k.stalls.size())
+	var ids: Array = k.stalls.keys().filter(func(i: int) -> bool: return b._stands(g.world.frails[i]).origin.distance_to(Vector3(60, 0, 15)) < 20.0)
+	var crush := func(i: int, mine: bool) -> void:  # As a vehicle does it, without having to steer one here.
+		var f: Dictionary = g.world.frails[i]
+		var at: Vector3 = b._stands(f).origin
+		b.hurt[i] = {"broken": false, "taken": 0.0, "at": b.time, "pieces": [], "stand": null}
+		b._break(i, f, b.hurt[i], (at - k.stalls[i].global_position).normalized(), 7.0, at + Vector3(0, 0.6, 0))
+		if mine:
+			k.jobs[-1]["mine"] = true
+			k._open()[g.actions.id_of(k.stalls[i])] = {"day": gs.day, "cost": k._fair(i), "left": false, "night": false}
+	var i: int = ids[0]
+	var n: Node3D = k.stalls[i]
+	var id: String = g.actions.id_of(n)
+	var at: Vector3 = b._stands(g.world.frails[i]).origin
+	p.global_position = at + (at - n.global_position).normalized() * 6.0 + Vector3(0, 0.1, 0)
+	await wait(1.0)
+	await crush.call(i, true)
+	var j: Dictionary = k.jobs[0]
+	var seen := {}
+	var most := 0
+	var all := 0.0
+	var steps := 0.0
+	var last: Vector3 = n.global_position
+	for s in 60 * 45:
+		await physics_frame
+		seen[j["stage"]] = true
+		most = maxi(most, k.cost_us)
+		all += k.cost_us / (60.0 * 45.0)
+		steps = maxf(steps, n.global_position.distance_to(last))
+		last = n.global_position
+		if j["rounds"] >= 2 and j["saved"] > 1:
+			break
+	check(["jumped", "cry", "walk", "kneel"].all(func(w: String) -> bool: return seen.has(w)), "he jumps clear, calls out, walks round and kneels down %s" % [seen.keys()])
+	check(j["saved"] > 1, "his hands put things together (%d in %d rounds, %d still lie)" % [j["saved"], j["rounds"], k._lying(j).size()])
+	check(steps < 0.12, "without a jump from place to place (%.2f m)" % steps)
+	print("      slowest step %d us, mean below %.0f us" % [most, all])
+	check(k.in_ruins(at), "nobody sells at a heap of boards")
+	# Help: by the hands of the player.
+	p.global_position = n.global_position + (p.global_position - n.global_position).normalized() * 1.3
+	await wait(0.6)
+	check(k._prompt().begins_with("Talk to"), "one can speak with him (%s)" % k._prompt())
+	var trust: float = gs.trust(id)
+	k._help(j)
+	var gap := 9.0  # Between the two while both are on their knees.
+	for s in 60 * 30:
+		await physics_frame
+		if p.anim.current_animation == "kneel_work" and j["stage"] == "kneel":
+			gap = minf(gap, p.global_position.distance_to(n.global_position))
+		if j["helped"] or not p.frozen:
+			break
+	check(gap > 1.3, "each has room for himself (%.1f m)" % gap)
+	await wait(0.3)
+	check(j["helped"] and gs.trust(id) > trust and not k._open().has(id), "helping is remembered, and nothing is left open")
+	check(not p.frozen and not p.alive.palm.is_valid() and not p.alive.tread.is_valid(), "afterwards the player is free again")
+	var coins: int = gs.coins
+	var cost: int = j["cost"]
+	k._pay(j)
+	check(j["paid"] and gs.coins == coins - cost and k._prompt() == "", "and it can be paid as well (%d coins)" % cost)
+	# He is struck in the middle of it, gets up and goes on; then the stall stands again.
+	n.set_meta("down", true)
+	await wait(0.3)
+	check(j["stage"] == "away" and not n.has_meta("scene") and not n.alive.palm.is_valid(), "whoever is struck is left to those who look after him")
+	n.remove_meta("down")
+	g.fight._resume(n)
+	await wait(4.0)
+	check(j["stage"] != "away", "and he goes on when he is up (%s)" % j["stage"])
+	p.global_position = at + Vector3(0, 0.1, -9.0)
+	check(b.mend(i), "the stall stands again")
+	await wait(0.3)
+	check(k.jobs.is_empty() and n.global_position.distance_to(k._post(n)) < 0.05 and not n.busy and not n.has_meta("scene"), "he stands behind his stall as before")
+	var said: String = k.line(n)
+	check(said.contains("boards"), "and says a word of thanks: " + said)
+	# Broken a second time, and away.
+	await crush.call(i, true)
+	await wait(1.0)
+	trust = gs.trust(id)
+	p.global_position = at + Vector3(-60, 0.1, 0)
+	await wait(0.5)
+	check(k._open()[id]["left"] and gs.trust(id) < trust and gs.wrongs(id).size() == 1, "going away is remembered")
+	b.mend(i)
+	gs.city = JSON.parse_string(JSON.stringify(gs.city))  # As after loading.
+	p.global_position = k._post(n) + Vector3(1.0, 0.1, 0.6)
+	await wait(0.8)
+	check(k._prompt().contains("about the stall") and k.line(n).contains("wheel"), "the next time he speaks of it")
+	gs.coins = 100
+	k._old_matter(n, id)
+	await wait(0.4)
+	check(popup.visible, "he asks")
+	await tap(KEY_1)
+	await wait(0.4)
+	check(not k._open().has(id) and gs.wrongs(id).is_empty() and gs.coins < 100, "it can still be made good")
+	# Four at once: two work.
+	for q: int in ids.slice(0, 4):
+		await crush.call(q, false)
+	most = 0
+	for s in 60 * 14:
+		await physics_frame
+		most = maxi(most, k.jobs.filter(func(o: Dictionary) -> bool: return o["stage"] in ["walk", "turn", "kneel"]).size())
+	check(k.jobs.size() == 4 and most in [1, 2], "of four keepers no more than two work (%d)" % most)
+	check(not k.jobs[0]["mine"] and k._open().is_empty(), "and nobody blames who was not there")
+	clock.hour = 22.5
+	p.global_position = Vector3(-60, 0.1, 0)
+	await wait(8.0)
+	check(k.jobs.is_empty() and ids.slice(0, 4).all(func(q: int) -> bool: return not k.stalls[q].visible), "at night they are at home")
+	b.morning()
+	clock.hour = 10.0
+	await wait(1.0)
+	check(ids.slice(0, 4).all(func(q: int) -> bool: return k.stalls[q].visible and k.stalls[q].global_position.distance_to(k._post(k.stalls[q])) < 0.05), "and in the morning at work")
+	check(not k.is_physics_processing(), "and nothing runs any more")
+
 ## Lamps, signs and fences: a slow touch is stopped, a harder one leaves them leaning, a hard one breaks them.
 ## What came apart leaves the physics once it lies still, and is solid again before anybody reaches it.
 func heaps() -> void:
 	var g := await quiet()
+	clock.hour = 10.0  # The market is open.
 	var b: Node = g.city.breakage
 	var car: CharacterBody3D = g.rides.car
 	for c: Dictionary in g.world.traffic.cars.duplicate():
@@ -2269,6 +2390,7 @@ func heaps() -> void:
 	await put.call(6.0, 12.0)
 	await wait(1.5)
 	check(b.hurt.get(i, {}).get("broken", false), "the stall is broken")
+	check(g.city.keepers.jobs.size() == 1 and g.city.keepers.jobs[0]["mine"] and g.city.keepers._open().size() == 1, "and its keeper knows who was at the wheel")
 	car.speed = 0.0
 	await put.call(45.0, 0.0)
 	var h: Dictionary = b.heaps.heaps[i]
