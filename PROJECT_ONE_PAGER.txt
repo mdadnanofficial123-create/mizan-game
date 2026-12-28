@@ -3,6 +3,8 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 29 December 2026, camera pushed as 42c1e0b
 
 NOW
+  29 December, on the branch, NOT pushed: names and map (T3), small faults (T4a), shops with doors that lock at night, readable nights, no slipping
+  in the rain (T4). Bots near these changes clean; full test not run yet. Next: the user picks a walk from a film (T1), then T2, then test and push.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).
