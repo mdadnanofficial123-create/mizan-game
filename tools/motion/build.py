@@ -18,7 +18,7 @@ import gltf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-RAW = os.path.join(ROOT, "third_party", "motion")
+RAW = os.environ.get("MOTION_RAW") or os.path.join(ROOT, "third_party", "motion")  # A second working copy has none of its own.
 GAME = os.path.join(ROOT, "godot_project", "assets", "ready", "motion")
 FIXTURE = os.path.join(ROOT, "godot_project", "tests", "fixtures", "motion")
 PROOF = {

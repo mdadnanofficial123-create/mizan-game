@@ -47,6 +47,9 @@
 		"wall_up": {"file": "mixamo/wall_sprint_climb.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "climb", "along": true, "top": 2.78, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"vault_two": {"file": "mixamo/vault_two_hands.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 0.0, "to": 9.9, "travel": "hips", "along": true, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
 		"push_walk": {"file": "mixamo/pushing.glb", "kind": "gait", "whole": true, "stretch": 1.15, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
-		"pull_walk": {"file": "mixamo/pulling.glb", "kind": "gait", "whole": true, "stretch": 2.2, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"}
+		"pull_walk": {"file": "mixamo/pulling.glb", "kind": "gait", "whole": true, "stretch": 2.2, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"phone_out": {"file": "mixamo/texting.glb", "kind": "once", "time": "own", "ends": "own", "face": "last", "from": 0.45, "to": 3.35, "speed": 1.7, "askew": false, "curl": 0.55, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"phone_use": {"file": "mixamo/texting.glb", "kind": "loop", "from": 3.4, "to": 19.2, "least": 5, "most": 15, "askew": false, "curl": 0.55, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"},
+		"phone_away": {"file": "mixamo/texting.glb", "kind": "once", "time": "own", "ends": "own", "face": "first", "from": 20.6, "to": 23.2, "speed": 1.7, "askew": false, "curl": 0.45, "credit": "Mixamo, Adobe: free to use in games, the raw file is not handed on"}
 	}
 }

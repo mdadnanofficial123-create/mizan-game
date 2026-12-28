@@ -1,11 +1,12 @@
 extends RefCounted
 ## The parts of a vehicle that open and come off, see tools/blender/vehicle_parts.py. A vehicle is one mesh until something
 ## opens or breaks: only then is it taken apart, so that a street full of traffic stays cheap.
-## Names: door_fl, door_fr, door_rl, door_rr, door_sr (slides), bonnet, boot, bumper_f, bumper_r. Each turns about its own origin.
+## Names: door_fl, door_fr, door_rl, door_rr, door_sr (slides), door_kf and door_kr (the leaves of a bus, turn inwards), bonnet, boot, bumper_f, bumper_r. Each turns about its own origin.
 
 const Car := preload("res://scripts/world/car.gd")
 const KINDS := ["car", "sport", "pickup", "van", "truck", "bus"]
 const HOLD := {"bumper": Vector2(5.0, 9.0), "bonnet": Vector2(6.5, 15.0), "boot": Vector2(6.5, 15.0), "door": Vector2(6.0, 13.0), "wheel": Vector2(99.0, 14.0)}  # Hangs from, comes off from.
+const INWARDS := {"door_kf": -1.52, "door_kr": 1.52}  # How far the leaves of a bus turn, about their outer edges.
 const KILOS := {"bumper": 9.0, "bonnet": 16.0, "boot": 15.0, "door": 24.0, "wheel": 18.0}
 
 ## Where the model stands: a vehicle that is driven carries it in its hull, all others are the model.
@@ -100,6 +101,8 @@ static func pose(made: Node3D, id: String, open: float) -> Transform3D:
 		"door":
 			if id == "door_sr":
 				return Transform3D(rest.basis, rest.origin + Vector3(-0.09 * minf(open * 5.0, 1.0), 0, -1.05 * open))
+			if id in INWARDS:
+				return rest * Transform3D(Basis(Vector3.UP, INWARDS[id] * open), Vector3.ZERO)
 			return rest * Transform3D(Basis(Vector3.UP, (-1.12 if rest.origin.x > 0.0 else 1.12) * open), Vector3.ZERO)
 		"bonnet":
 			return rest * Transform3D(Basis(Vector3.RIGHT, -1.05 * open), Vector3.ZERO)
@@ -132,7 +135,9 @@ static func swing(made: Node3D, id: String, open: float, seconds: float) -> Twee
 	var mi := part(made, id)
 	var from := float(mi.get_meta("open", 0.0))
 	mi.set_meta("open", open)
-	if sort(id) == "door" and id != "door_sr":
+	if seconds <= 0.0:
+		mi.transform = pose(made, id, open)
+	if sort(id) == "door" and id != "door_sr" and not id in INWARDS:
 		solid(made, id, open > 0.1)
 	var t := mi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if open > from else Tween.EASE_IN)
 	t.tween_method(func(k: float) -> void:

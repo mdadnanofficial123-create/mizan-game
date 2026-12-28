@@ -192,8 +192,13 @@ PLACE = {}
 def make(name, folder):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     PLACE.clear()
-    obs = V.finish(V.ALL[name]()[0], "body")
+    own = V.LEAVES.get(name, {})
+    obs = V.finish(V.ALL[name](leaves=False)[0] if own else V.ALL[name]()[0], "body")
     parts = split(name, obs)
+    for part, (shape, how, (x, y, z)) in own.items():
+        for q in V.finish(shape(how), part):
+            for v in q.data.vertices: v.co.x -= x; v.co.y += z; v.co.z -= y
+            q.location = (x, -z, y); parts.append(q)
     for o in obs: bpy.data.objects.remove(o)
     for o in parts: o.name = o.name.split(".")[0]
     bpy.ops.export_scene.gltf(filepath=folder + "/" + name + "_parts.glb", export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_texcoords=False)

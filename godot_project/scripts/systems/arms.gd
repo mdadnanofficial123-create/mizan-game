@@ -166,7 +166,7 @@ func _show() -> void:
 		body = p.model
 		shown = hold(p.model, hand)
 	if shown and is_instance_valid(shown):
-		shown.visible = game.rides.mode == "" and not p.holds_brolly() and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
+		shown.visible = game.city.phone.held == null and game.rides.mode == "" and not p.holds_brolly() and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
 
 ## Puts a thing into the right hand of any body. The shaft follows the thumb.
 func hold(model: Node3D, id: String) -> Node3D:

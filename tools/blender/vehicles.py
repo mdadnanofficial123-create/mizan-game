@@ -588,7 +588,30 @@ def van():
     for x in (.38, -.26): s.tube([(x, 1.15, 1.84), (x - .22, 1.20, 1.78), (x - .56, 1.25, 1.71)], .008, "plastic", 5)
     return s, [(e * .83, .335, z) for z in axl for e in (1, -1)], wheel(.335, .215, "steel", hexa("a7abae"))
 
-def bus():
+# The front door of the bus, on the side of the kerb: (y0, y1, z0, z1, the plane it lies in, where the step ends, the step, the floor).
+# scripts/world/aisle.gd has the same places for the feet.
+GATE = (.37, 2.37, 3.50, 4.28, -1.135, -.80, .37, .645)
+def leaf(front):
+    """One of its two leaves: a frame with two panes and a rail inside to hold on to. Turns inwards about its outer edge."""
+    s = Shape(); y0, y1, z0, z1, x = GATE[:5]; mid = (z0 + z1) / 2; a, b = (mid + .003, z1 - .006) if front else (z0 + .006, mid - .003)
+    c, w = (a + b) / 2, b - a
+    for z in (a + .024, b - .024): s.box((.036, y1 - y0 - .012, .048), (x, (y0 + y1) / 2, z), "plastic", .006)
+    for y, h in ((y0 + .056, .10), (1.06, .07), (y1 - .046, .08)): s.box((.034, h, w - .06), (x, y, c), "plastic", .005)
+    for lo, hi in ((y0 + .10, 1.03), (1.09, y1 - .08)): s.box((.008, hi - lo + .01, w - .08), (x, (lo + hi) / 2, c), "glass", 0)
+    s.box((.006, .10, w - .10), (x - .008, .75, c), "plastic", 0, tint=hexa("e9e2cf"))  # The stripe of the body goes on.
+    e = -1 if front else 1; q = c - e * .03  # The rubber along the edge where the leaves meet, and the rail on the inside.
+    s.box((.030, y1 - y0 - .02, .010), (x, (y0 + y1) / 2, a - .001 if front else b + .001), "rubber", .003)
+    s.tube([(x + .02, .92, q), (x + .060, .95, q), (x + .066, 1.02, q), (x + .066, 1.62, q), (x + .060, 1.69, q), (x + .02, 1.72, q)], .013, "amber", 8)
+    return s
+def gate(s):
+    """The step behind it, its riser and its sides, up to the floor."""
+    y0, y1, z0, z1, x, end, step, floor = GATE; grey = hexa("3c3e40")
+    s.box((end + 1.10, .05, z1 - z0 + .02), ((end - 1.10) / 2, step - .025, (z0 + z1) / 2), "cloth", 0, tint=grey)
+    s.box((.03, floor - step + .04, z1 - z0 + .04), (end + .015, (step + floor) / 2 - .02, (z0 + z1) / 2), "steel", 0, tint=grey)
+    for z in (z0 - .015, z1 + .015): s.box((end + 1.10, floor - step + .05, .03), ((end - 1.10) / 2, (step + floor) / 2, z), "plastic", 0)
+    for a, y in ((end + .02, floor), (-1.085, step)): s.box((.035, .008, z1 - z0 - .02), (a, y + .001, (z0 + z1) / 2), "amber", 0)
+
+def bus(leaves=True):
     s = Shape(); W = 1.15
     lv = [(.32, 4.40, -4.48, 1.08, .14, .06), (.38, 4.50, -4.56, 1.14, .16, .08), (.95, 4.54, -4.60, W, .18, .09), (1.20, 4.54, -4.60, W, .18, .09), (1.28, 4.53, -4.60, W, .18, .09), (1.85, 4.48, -4.58, 1.145, .18, .09),
           (2.38, 4.42, -4.55, 1.135, .18, .09), (2.46, 4.40, -4.54, 1.13, .18, .09), (2.72, 4.34, -4.50, 1.11, .20, .09), (2.84, 4.24, -4.42, 1.05, .20, .08), (2.90, 4.10, -4.32, .94, .20, .07)]
@@ -603,29 +626,32 @@ def bus():
         if b == 3 or (b == 6 and part[0] in "fs"): return "plastic"
         return "plastic" if b == 0 else "paint"
     s.tower(lv, side, kind, front=(0, .5, 1), rear=(0, .8), floor=True, dome=.03)
-    s.carve([(z, .46, .56, 1.0, .5) for z in (2.9, -2.9)]); s.panes(.014, .008); s.feel()
+    g = GATE; s.carve([(z, .46, .56, 1.0, .5) for z in (2.9, -2.9)], [((.30, g[1] - g[0], g[3] - g[2]), (-1.20, (g[0] + g[1]) / 2, (g[2] + g[3]) / 2))])
+    bmesh.ops.delete(s.bm, geom=[f for f in s.bm.faces if all(abs(v.co.x + 1.05) < 1e-3 for v in f.verts)], context="FACES")
+    s.panes(.014, .008); s.feel()
     for z in (2.9, -2.9): s.lip(z, .46, .56, -.1, math.pi + .1, 1.0, "plastic", .02)
     # Lamps, bumpers and the sign above the windscreen
     for x0, x1, k, l in ((.70, 1.0, "lens", .006), (.73, .84, "lamp", .014), (.86, .97, "lamp", .014)): s.patch(flat(True, x0, x1, .72 if k == "lens" else .75, .90 if k == "lens" else .87), 5, 4, k, l)
-    s.patch(flank(4.18, 4.30, .74, .88), 3, 3, "amber", .008)
+    s.patch(flank(4.31, 4.42, .74, .88), 3, 3, "amber", .008)
     s.patch(flat(True, -.80, .80, 2.50, 2.68), 12, 2, "lens", .008, both=False)
     for i in range(9): x = -.52 + i * .13; s.patch(flat(True, x - .045, x + .045, 2.555, 2.63), 1, 1, "amber", .013, both=False)
     s.patch(flat(True, -.98, .98, .42, .60), 14, 2, "plastic", .014, both=False); s.patch(flat(False, -1.0, 1.0, .42, .62), 14, 2, "plastic", .014, both=False)
     for y, k in ((1.02, "tail"), (.86, "tail"), (.70, "amber")): s.patch(flat(False, .86, 1.0, y - .065, y + .065), 4, 4, k, .012)
     for y in [.70 + i * .06 for i in range(7)]: s.patch(flat(False, -.66, .66, y - .012, y + .012), 10, 1, "plastic", .006, both=False)
     plate(s, .68, True, "MZ 12 90", .02); plate(s, .54, False, "MZ 12 90", .02)
-    # Doors on the side of the kerb
-    for z in (3.62, -.35):
+    # Doors on the side of the kerb: the front one opens, the one in the middle is drawn on
+    for z in (-.35,):
         for half in (-1, 1):
             q = lambda u, v, z=z, h=half: ((-4, .42 + 1.98 * v, z + h * (.015 + .50 * u)), (1, 0, 0)); s.patch(q, 5, 8, "plastic", .010, both=False)
             q = lambda u, v, z=z, h=half: ((-4, .56 + 1.74 * v, z + h * (.065 + .40 * u)), (1, 0, 0)); s.patch(q, 5, 8, "lens", .016, both=False)
             s.tube([(-1.185, 1.0, z + half * .09), (-1.185, 1.5, z + half * .09)], .012, "amber", 6)
-    s.patch(flank(-4.3, 2.2, .66, .80), 30, 2, "paint", .004, hexa("e8d9a8")) if False else s.patch(lambda u, v: ((4, .70 + .10 * v, -4.3 + 8.4 * u), (-1, 0, 0)), 40, 1, "plastic", .006, hexa("e9e2cf"))
+    s.patch(lambda u, v: ((4, .70 + .10 * v, -4.3 + (g[2] + 4.28) * u), (-1, 0, 0)), 40, 1, "plastic", .006, hexa("e9e2cf"))
     for z in (1.6, .2, -1.2, -4.0): seam(s, [(z, .42), (z, .94)])
     s.box((1.5, .20, 2.2), (0, 2.98, -1.8), "plastic", .06, tint=hexa("d6d6d0")); s.box((1.3, .12, 1.2), (0, 2.96, 1.6), "plastic", .05, tint=hexa("d6d6d0"))
     for i in range(6): s.box((1.2, .012, .05), (0, 3.085, -2.5 + i * .28), "plastic", 0)
     # Inside: floor, seats, poles, wheel
-    s.box((2.18, .05, 8.8), (0, .62, 0), "cloth", 0, tint=hexa("4a4c4e"))
+    for size, at in (((2.18, .05, g[2] + 4.4), (0, .62, (g[2] - 4.4) / 2)), ((1.09 - g[5], .05, g[3] - g[2]), ((1.09 + g[5]) / 2, .62, (g[2] + g[3]) / 2)), ((2.0, .05, .10), (0, .62, g[3] + .05))): s.box(size, at, "cloth", 0, tint=hexa("4a4c4e"))
+    gate(s)
     blue = hexa("2f5f8c")
     for i in range(9):
         z = 2.5 - i * .78
@@ -634,11 +660,18 @@ def bus():
             s.box((.40, .07, .40), (x, 1.04, z), "cloth", .02, tint=blue, cuts=1); s.box((.40, .56, .06), (x, 1.34, z - .22), "cloth", .02, Matrix.Rotation(-.12, 4, "X"), blue, 1); s.box((.05, .40, .05), (x, .82, z), "steel", 0)
     for z in (2.9, 1.3, -.35, -1.9): [s.tube([(x, .64, z), (x, 2.6, z)], .017, "amber", 6) for x in (.16, -.16)]
     for x in (.42, -.42): s.tube([(x, 2.35, 3.2), (x, 2.35, -4.0)], .016, "amber", 6)
-    s.seat(.62, 3.65, 1.05); s.box((2.05, .45, .42), (0, 1.02, 4.18), "plastic", .08, tint=hexa("2a2b2d")); s.helm(.62, 1.34, 3.98, .24, .9)
+    s.seat(.62, 3.65, 1.05); s.box((.34, .36, .34), (.62, .81, 3.63), "steel", .02, tint=hexa("2a2b2d")); s.box((.62, .45, .42), (.71, 1.02, 4.18), "plastic", .08, tint=hexa("2a2b2d")); s.helm(.62, 1.34, 3.98, .24, .9)
     for e in (-1, 1):
         s.tube([(e * .98, 2.60, 4.34), (e * 1.18, 2.55, 4.62), (e * 1.22, 2.36, 4.68)], .02, "plastic", 8); s.box((.20, .36, .07), (e * 1.22, 2.14, 4.68), "plastic", .03); s.box((.16, .30, .008), (e * 1.22, 2.14, 4.643), "chrome", .002, tint=hexa("dfe6ea"))
     for x in (.45, -.35): s.tube([(x, 1.24, 4.66), (x - .10, 1.40, 4.65), (x - .35, 1.85, 4.60)], .011, "plastic", 5)
+    if leaves: bmesh_join(s, leaf(True)); bmesh_join(s, leaf(False))
     return s, [(e * 1.00, .46, z) for z in (2.9, -2.9) for e in (1, -1)], wheel(.46, .28, "steel", hexa("b9bcbe"))
+
+def bmesh_join(s, other):
+    """Puts the faces of another shape into this one."""
+    to = {v: s.bm.verts.new(v.co) for v in other.bm.verts}
+    for f in other.bm.faces: n = s.bm.faces.new([to[v] for v in f.verts]); n[s.k] = f[other.k]; n[s.c] = f[other.c]; n.smooth = f.smooth
+LEAVES = {"bus": {"door_kf": (leaf, True, (GATE[4], 0, GATE[3])), "door_kr": (leaf, False, (GATE[4], 0, GATE[2]))}}  # Parts that are made by themselves, and where their hinge is.
 
 def truck():
     s = Shape()

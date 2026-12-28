@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -194,6 +194,7 @@ func _initialize() -> void:
 		"smash_sport": await smash()
 		"smash_bus": await smash()
 		"rolls": await rolls()
+		"seats": await seats()
 		"banter": await banter()
 		"tempers": await tempers()
 		"glass": await glass()
@@ -5674,3 +5675,117 @@ func crashes() -> void:
 	car.state["dents"] = 0.0
 	car.dress(Color("4f7a8c"))
 	check(not car.state.has("lost"), "the garage puts new parts on")
+
+## Truck and bus in and out, people at every wheel, the phone and a book in the hands.
+func seats() -> void:
+	var g := current_scene
+	g.city.director.gap = 1e9
+	var p: CharacterBody3D = g.player
+	var Look: GDScript = load("res://scripts/world/character_look.gd")
+	var Held: GDScript = load("res://scripts/world/held.gd")
+	var Wheel: GDScript = g.rides.Wheel
+	var seen := {}
+	var listen := func(m: Node3D, into: Dictionary) -> void:
+		var sk: Skeleton3D = Look.skeleton_of(m)
+		sk.skeleton_updated.connect(func() -> void:
+			for b: String in ["hips", "head", "foot.L", "foot.R", "hand.L", "hand.R"]:
+				into[b] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b)))
+	listen.call(p.model, seen)
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	for kind: String in ["truck", "bus"]:
+		var c: CharacterBody3D = g.rides.new_car(g.city.garage.new_state(kind, "4f7a8c", true))
+		c.global_position = Vector3(1.75, 0.02, 60)
+		c.rotation.y = PI
+		g.rides.car = c
+		var side := -1.0 if kind == "bus" else 1.0
+		p.global_position = c.to_global(Vector3(side * (float(c.spec["wide"]) + 1.2), 0.1, 3.4))
+		await wait(0.5)
+		g.rides.get_in()
+		var inside := 0.0
+		var opened := false
+		for i in 720:
+			await physics_frame
+			opened = opened or g.rides.Panels.model(c).has_meta("panels")
+			inside = maxf(inside, (seen["foot.L"] as Transform3D).origin.y - c.global_position.y)
+			if g.rides.mode == "drive":
+				break
+		check(g.rides.mode == "drive" and opened, "%s: in by the door, and at the wheel" % kind)
+		check(inside > 0.6, "%s: the feet go up to the floor (%.2f m)" % [kind, inside])
+		await wait(0.8)
+		var hold := 0.0
+		for left: bool in [true, false]:
+			hold = maxf(hold, (seen["hand.L" if left else "hand.R"] as Transform3D).origin.distance_to(c.hull.to_global(Wheel.rim(kind, left, 0.0))))
+		check(hold < 0.16, "%s: both hands are on the wheel (%.2f m)" % [kind, hold])
+		g.rides.get_out()
+		var last := {}
+		var before := {}
+		var worst := {"hips": 0.0, "foot.L": 0.0, "foot.R": 0.0}
+		var calm := 0
+		for i in 900:
+			await process_frame
+			for b: String in worst:
+				var at: Vector3 = seen[b].origin
+				if last.has(b) and before.has(b):
+					worst[b] = maxf(worst[b], ((at - last[b]) - (last[b] - before[b])).length())
+				if last.has(b):
+					before[b] = last[b]
+				last[b] = at
+			calm = calm + 1 if g.rides.mode == "" and not g.rides.stepping else 0
+			if calm > 40:
+				break
+		check(g.rides.mode == "" and c.to_local(p.global_position).x * side > float(c.spec["wide"]) + 0.1, "%s: out again, beside the door" % kind)
+		check(worst["hips"] < 0.035 and maxf(worst["foot.L"], worst["foot.R"]) < 0.08, "%s: nothing jumps on the way out (hips %.3f, feet %.3f %.3f m)" % [kind, worst["hips"], worst["foot.L"], worst["foot.R"]])
+		g.rides.fleet.erase(c)
+		g.rides.car = g.rides.fleet[0]
+		c.queue_free()
+		await wait(0.2)
+	# The people of the traffic.
+	var lane: Array = load("res://scripts/world/roads.gd").nearest_lane(Vector3(1.75, 0, 60))
+	for kind: String in Wheel.AT:
+		for o: Dictionary in g.world.traffic.cars.duplicate():
+			g.world.traffic.remove_car(o)
+		var c: Dictionary = g.world.traffic.add_car(kind, Color("4f7a8c"), lane[0], lane[1], lane[2])
+		c["dwell"] = 60.0
+		c["v"] = 0.0
+		var n: Node3D = c["node"]
+		p.global_position = n.global_position + n.global_basis.x.normalized() * 5.0 + Vector3(0, 0.1, 0)
+		await wait(0.7)
+		var d: Dictionary = g.city.drivers.of(n)
+		if d.is_empty():
+			check(false, "%s: somebody real sits at the wheel" % kind)
+			continue
+		var body := {}
+		listen.call(d["model"], body)
+		await wait(0.1)
+		var hold := 0.0
+		for left: bool in [true, false]:
+			hold = maxf(hold, (body["hand.L" if left else "hand.R"] as Transform3D).origin.distance_to(n.to_global(Wheel.rim(kind, left, d["turn"]))))
+		var feet: float = n.to_local((body["foot.L"] as Transform3D).origin).y
+		check(hold < 0.16 and absf(feet - Wheel.ankle_on(kind)) < 0.05 and not n.get_node("driver").visible, "%s: a real person, hands on the wheel (%.2f m), feet on the floor (%.2f)" % [kind, hold, feet])
+	# The phone and the book.
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	p.set_frozen(true)
+	await wait(0.4)
+	g.city.phone.take_out()
+	await wait(2.6)
+	var phone: Node3D = g.city.phone.held
+	check(p.anim.current_animation == "phone_use" and phone.visible, "the phone is used as recorded (%s)" % p.anim.current_animation)
+	var far := 0.0
+	for h: String in ["hand.L", "hand.R"]:
+		far = maxf(far, phone.global_position.distance_to((seen[h] as Transform3D) * Vector3(0, 0.09, 0.02)))
+	check(far < 0.12, "and lies in both hands (%.2f m)" % far)
+	g.city.phone.put_away()
+	await wait(1.9)
+	check(not is_instance_valid(phone) and g.city.phone.held == null and p.anim.current_animation == "idle", "then it goes back into the pocket (%s)" % p.anim.current_animation)
+	g.city.phone.read(4.0)
+	await wait(1.6)
+	var book: Node3D = p.model.find_child("leaf", true, false)
+	check(book != null and p.anim.current_animation == "read_book", "a book is read, standing as recorded")
+	if book:
+		var wide: float = book.global_position.distance_to((seen["hand.L"] as Transform3D).origin) + book.global_position.distance_to((seen["hand.R"] as Transform3D).origin)
+		check(wide < 0.42, "and both hands hold it (%.2f m)" % wide)
+	await wait(3.4)
+	check(p.model.find_child("leaf", true, false) == null, "then it is put away")
+	p.set_frozen(false)

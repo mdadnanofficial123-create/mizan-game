@@ -4,6 +4,7 @@ extends Node
 
 const Wheel := preload("res://scripts/world/wheel.gd")
 const Panels := preload("res://scripts/world/panels.gd")
+const Aisle := preload("res://scripts/world/aisle.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const MODELS := {"car": "hatch", "van": "van", "pickup": "pickup", "truck": "truck", "tuktuk": "tuktuk", "sport": "sport", "bus": "bus", "motorbike": "motorbike", "scooter": "scooter", "quad": "quad"}
@@ -23,7 +24,7 @@ func start() -> void:
 	spot = game.place("carjack", Vector3(0, -60, 0), 2.3, func() -> String:
 		if near.is_empty() or game.rides.mode != "" or game.fight.foe:
 			return ""
-		return "Drag the driver out" if near.has("car") else "Break into this vehicle", func() -> void: await take_vehicle())
+		return ("Order the driver out" if Aisle.has(near["kind"]) else "Drag the driver out") if near.has("car") else "Break into this vehicle", func() -> void: await take_vehicle())
 
 ## Finds room near each place, off the road, and parks something there.
 func _stand_about() -> void:
@@ -95,6 +96,8 @@ func _physics_process(delta: float) -> void:
 func door(what: Dictionary) -> Vector3:
 	var n: Node3D = what["node"]
 	var kind: String = what.get("kind", "")
+	if Aisle.has(kind):
+		return n.global_transform.orthonormalized() * Aisle.before(kind)
 	if Panels.drivers_door(kind) != "" and Panels.Car.parts(kind + "_parts").has("door_fl"):
 		var hinge: Vector3 = (Panels.Car.parts(kind + "_parts")["door_fl"][1] as Transform3D).origin
 		return n.global_position + n.global_basis.x.normalized() * (hinge.x + 0.33) + n.global_basis.z.normalized() * (hinge.z - 1.02)
@@ -115,9 +118,10 @@ func take_vehicle() -> void:
 	var n: Node3D = what["node"]
 	p.set_frozen(true)
 	var at := door(what)
-	p.face(at - n.global_basis.x.normalized())
+	var out: Vector3 = n.global_basis.x.normalized() * (-1.0 if Aisle.has(what["kind"]) else 1.0)  # The door of a bus is on the right.
+	p.face(at - out)
 	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	t.tween_property(p, "global_position", Vector3(at.x, p.global_position.y, at.z) + n.global_basis.x.normalized() * 0.25, 0.3)
+	t.tween_property(p, "global_position", Vector3(at.x, p.global_position.y, at.z) + out * 0.25, 0.3)
 	if what.has("car"):
 		what["car"]["dwell"] = 8.0
 		what["car"]["v"] = 0.0
@@ -151,7 +155,9 @@ func take_vehicle() -> void:
 	if what.has("car"):  # The door the driver was pulled out of stands open, also on this one.
 		var id := Panels.drivers_door(what["kind"])
 		var made := Panels.model(c)
-		if id != "" and Panels.split(made, what["kind"]) and Panels.part(made, id):
+		if Aisle.has(what["kind"]) and Panels.split(made, what["kind"]):
+			Aisle.swing(made, what["kind"], 1.0, 0.0)
+		elif id != "" and Panels.split(made, what["kind"]) and Panels.part(made, id):
 			Panels.part(made, id).transform = Panels.pose(made, id, WIDE)
 			Panels.solid(made, id, true)
 	if what.has("car"):
@@ -273,6 +279,11 @@ func _drag_out(what: Dictionary, at: Vector3) -> void:
 	n.route = []
 	n.set_meta("down", true)
 	n.play("idle")
+	if not sat.is_empty() and Aisle.can(n.model, what["kind"]):
+		await _ordered_out(n, car, what["kind"])
+		_thrown(n, car, -side, 1.6)
+		await game.actions.wait(0.7)
+		return
 	var out := Vector3(float(what["car"]["wide"]) + 0.38, 0.0, Wheel.AT[what["kind"]][0].z - 0.1 if Wheel.has(what["kind"]) else 0.0)
 	n.global_position = car.to_global(out)
 	n.global_position.y = p.global_position.y
@@ -299,7 +310,12 @@ func _drag_out(what: Dictionary, at: Vector3) -> void:
 	else:
 		p.act("heave")
 		await game.actions.wait(0.25)
-	var fall := Tumble.fling(n, side * 2.8 + car.global_basis.z * 0.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
+	_thrown(n, car, side, 2.8)
+	await game.actions.wait(0.7)
+
+## Into the road with them, and up again, angry or afraid.
+func _thrown(n: Node3D, car: Node3D, side: Vector3, force: float) -> void:
+	var fall := Tumble.fling(n, side * force + car.global_basis.z * 0.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
 	game.city.harm.hurt(n, 9.0, "palm_l", 0.3, true, "thrown")
 	GameState.change_trust(game.actions.id_of(n), -60.0)
 	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)
@@ -309,7 +325,30 @@ func _drag_out(what: Dictionary, at: Vector3) -> void:
 		n.remove_meta("down")
 		game.fight._resume(n)
 		n.pace = maxf(n.pace, 1.9))
-	await game.actions.wait(0.7)
+
+## The driver of a bus sits too far from the door for anybody's arm: they get up and come out by themselves, and are pulled off
+## the last step.
+func _ordered_out(n: Node3D, car: Node3D, kind: String) -> void:
+	var p: CharacterBody3D = game.player
+	var ground := p.global_position.y
+	n.global_position = car.global_transform.orthonormalized() * Aisle.before(kind)
+	n.reset_physics_interpolation()
+	Wheel.sit(n.model, car.global_transform, kind)
+	n.model.reset_physics_interpolation()
+	if not Panels.split(car, kind):
+		return
+	var aside := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	p._play("walk")
+	aside.tween_property(p, "global_position", p.global_position + car.global_basis.z.normalized() * 0.95 - car.global_basis.x.normalized() * 0.25, 0.8)
+	aside.tween_callback(func() -> void:
+		p._play("idle")
+		p.face(car.global_transform.orthonormalized() * Aisle.before(kind)))
+	await Aisle.leave(n.model, car, car, kind, ground - car.global_position.y)
+	n.global_position = Vector3(n.model.global_position.x, ground, n.model.global_position.z)
+	n.rotation.y = n.model.global_rotation.y
+	n.model.transform = Transform3D(Basis.from_scale(n.model.scale), Vector3.ZERO)
+	p.act("push")
+	await game.actions.wait(0.25)
 
 ## Whether anybody saw it. `sure` is the chance that it is reported even when nobody stands there.
 func report(what: String, sure := 0.0) -> bool:
