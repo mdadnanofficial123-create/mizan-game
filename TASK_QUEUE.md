@@ -40,8 +40,8 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 |---|---|---|---|---|---|
 | **T1** | **Walk and body (F1).** Real speed, start, stop, turn, stairs, falling, getting up; old and young; trial of the engine's animation tree and of matched motion (33). Audit A, E18 | 5 | L | camera (done) | A walk that looks like a person. **Yes first: the plan comes next** |
 | T2 | Beside T1: **not drawing what stands behind houses** | 4 | M | | More pictures per second in streets, room for all that follows |
-| T3 | Beside T1: **names, map, shop names, also in the plan of the island** (W5, W6, W8, W16, W23) | 3 | S | | Quiet map, "Neighbour" instead of names |
-| T4 | Beside T1: **nights and rain one can see in** (K3, K12), light from shops on the pavement (W20) | 4 | S | | Evening streets that look alive |
+| T3 | Beside T1: **names, map, shop names, also in the plan of the island** (W5, W6, W8, W14, W16, W23) | 3 | S | | Quiet map that shows what one can enter, "Neighbour" instead of names |
+| T4 | Beside T1: **shops with real doors that lock at night** (W24), light from shops on the pavement (W20), nights and rain one can see in (K3, K12) | 4 | M | | Shops that open and close, evening streets that look alive |
 | **T5** | **Actions (F4).** One runner, one owner of the hand; can be stopped at any time. Umbrella, water, shoes, sink, getting in and out, people who are shifted aside (audit B, D, E5, H13, H14, L2; N10) | 5 | L | T1 | No gliding, nothing floats, no walking through cars |
 | T6 | Beside T5: **game controller** (N45) | 3 | S | | Playable with sticks |
 | **T7** | **Vehicles (F3).** One body with springs and tyres; bars, forks and front wheels that turn, also on the bicycle (C16); side stand; boat at the bank | 5 | XL | T5 for getting in and out | Driving with weight, no jerk when tipping |
@@ -53,7 +53,7 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
 | T9 | **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
-| T10 | **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, readable doors, shutters by the hour (W4, W9, W10, W13, W14, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
+| T10 | **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, shutters by the hour (W4, W9, W10, W13, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
 | T11 | Beside T10: **sounds of the city** (L4, part of 61): engines, steps, market, birds, sirens. Free recordings. **Yes first: downloads** | 4 | M | | A city one hears |
 | T12 | **Smarter people** (21 to 24, audit E, M9, M11, M23, W7): theft, ramming, attack first, then more rows | 5 | L | T5, T9 | People who react like people |
 | T13 | **Kits for many people and vehicles, clothes**, then higher numbers, rhythm of the day (32, 34 to 37, 40; J1, J2, E17) | 4 | L | T9 | Full streets, nobody looks twice the same |
@@ -134,7 +134,7 @@ Pushes 4 to 10 below keep their order and wait for this.
 User: the places of the story are those of the approved map (`BIGGER_WORLD_PLAN.md`), so the maps are built and the story uses them. "Add all these in the tasks queue along with some more suggestions on top for now. We will work on these in later phases."
 Whole wording: `USER_FEEDBACK.md`. Comes after the four foundations (F1 to F4). "Today" was read from the code on 29 December.
 
-**What the user decided**
+**What the user decided** (W1 to W11, W14, W24)
 
 | | Task | Today | What has to happen |
 |---|---|---|---|
@@ -150,24 +150,25 @@ Whole wording: `USER_FEEDBACK.md`. Comes after the four foundations (F1 to F4). 
 | W10 | **A shop is known by its front** | Mostly the same front with another colour | One front for each trade: barber's pole and mirror, bakery with warm window and trays, butcher with hooks and tiles, garage with roller door and tyres, flowers on steps, tailor's dummies. Readable from across the road with the sign hidden |
 | W11 | **Every place its own feel** | One style | Village: mud brick, cloth shades, goods on the ground, signs by hand or none. Present city: wood and paint. Glass Bay: glass, metal letters, light. Lantern Mile: neon, screens. Applies to doors, lamps, street furniture, sounds and clothes as well |
 
-**Suggestions of Claude on top** (for the user to decide, recommended ones first)
+**Suggestions of Claude on top** ("yes" = accepted by the user on 29 December; the others are open)
 
 | | Idea | Why |
 |---|---|---|
-| W12 | More places for free time with rooms: **football and basketball hall, swimming bath, archery range and stable, cinema, arcade, tea house with board games, library, climbing hall** | Each uses something the game can do or will need for the story. Clubs only as a place of the story, not as a reward (STORY_PLAN part 4) |
+| W12 (yes) | More places for free time with rooms: **football and basketball hall, swimming bath, archery range and stable, cinema, arcade, tea house with board games, library, climbing hall** | Each uses something the game can do or will need for the story. Clubs only as a place of the story, not as a reward (STORY_PLAN part 4) |
 | W13 | **A board of rooms:** each interior is a set of pieces (counter, shelves, light, floor) that builds several shops of one kind | Ten barbers that differ, for the price of one |
-| W14 | **Doors tell the truth:** what can be entered has a handle, a lit entrance, an open/closed sign; a front has a closed gate, a bell or a name plate | Otherwise one runs against forty locked doors before finding one that opens |
+| W14 | **The map tells what can be entered** (user, 29 December, instead of signs at the doors): on map and minimap a building one can enter has a slightly different colour from one that is only a front; with a line in the legend. The plum palette stays | One sees before the way there whether it is worth it. Difference also in brightness, so that nobody has to tell colours apart |
 | W15 | **A bell at closed homes:** a voice, a light, "nobody at home" | Makes closed houses live without an interior |
-| W16 | **Nobody is labelled a criminal beforehand.** A drug dealer is a "Stranger" until one knows what they do | Otherwise the label spoils the story, and people would react to what they cannot know |
-| W17 | **Names are learned.** Whoever tells you their name changes from "Neighbour" to it, and stays so | Getting to know somebody becomes worth something; fits the ledger |
+| W16 (yes) | **Nobody is labelled a criminal beforehand.** A drug dealer is a "Stranger" until one knows what they do | Otherwise the label spoils the story, and people would react to what they cannot know |
+| W17 (yes) | **Names are learned.** Whoever tells you their name changes from "Neighbour" to it, and stays so | Getting to know somebody becomes worth something; fits the ledger |
 | W18 | **Quiet markers for missions:** one sign for the main story, one for side missions, seen only near by or on the map; can be switched off | Fits the quiet screen the user wants |
 | W19 | **The day shows on the fronts:** shutters go up and down, lamps go on, trays are carried in, Friday noon and Ramadan evenings look different | Much life for little work |
-| W20 | **Light from inside falls onto the pavement** at night, coloured by the kind of shop | The cheapest step to a street that looks alive |
-| W21 | **A test picture for each district:** one street corner built completely, shown to the user, only then the rest | Prevents a whole district in the wrong style |
+| W20 (yes) | **Light from inside falls onto the pavement** at night, coloured by the kind of shop | The cheapest step to a street that looks alive |
+| W21 (yes) | **A test picture for each district:** one street corner built completely, shown to the user, only then the rest | Prevents a whole district in the wrong style |
 | W22 | **Interiors loaded on approach** and let go again, with a fixed limit of memory; from outside the window picture (W4) matches the real room | Keeps the big map smooth; no jump at the door |
 | W23 | **One look at the names of all shops in the island plan** (`plots.json`) at once, not only in the present city | The same fault would otherwise be built 165 times |
+| **W24** (user) | **Real shop doors that close and lock.** Today every shop is an opening 2.2 m wide and 2.4 m high without a door (`rooms.gd`, `gaps`); at night only the keeper is missing and one walks in. Wanted: a door of real width (about 1 m, large stores a double door of 1.6 m, garages a roller door), from Blender, with solid shape, glass and handle; locked after hours with a sign "Closed", light off or dim, shutter down | To be thought of: whoever is inside at closing time is asked out and never locked in; people, keepers and missions use the same door; breaking the glass at night is burglary and is seen as such; hospital, masjid and station follow their own hours; a save made inside a closed shop opens outside or lets one out |
 
-**Order:** see THE ORDER at the top. Inside this list: W5, W6, W8 (data and code, small, need no new models; old saves must keep trust in people whose names go) → W9 and W10 for the present city → W4 → W21 with the village → W1 district by district, each with W2, W11 and W14 → W7 with the talks of the story → W3 with each act.
+**Order:** see THE ORDER at the top. Inside this list: W5, W6, W8 (data and code, small, need no new models; old saves must keep trust in people whose names go) → W9 and W10 for the present city → W4 → W21 with the village → W1 district by district, each with W2, W11, W14 and W24 → W7 with the talks of the story → W3 with each act.
 **Goes with:** shops in `BLENDER_LIST.md` batch 4 and 7, sets of pieces in `BIGGER_WORLD_PLAN.md`, F4 for doors, smarter people for W7 and W17. **Not to be built twice:** new interiors planned in step 4 of the bigger world are held against W2 first.
 **To be tested:** no shop shows a person's name; nobody without a mission stands on the map; saves of before still know whom one has wronged; pictures per second in the densest street with the new windows and fronts.
 
