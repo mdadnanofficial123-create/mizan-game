@@ -225,6 +225,22 @@ func take(force: float, at: Vector3) -> void:
 	if is_instance_valid(beam):
 		beam.visible = driving and lamps_work()
 
+var scraped := 0.0  # Seconds until scraping over the next kerb is heard and felt again.
+
+## Does it only touch something low that has come in between its wheels, like the kerb of a quay it tips over? That scrapes and slows,
+## it does not stop the car like a wall. Everything it touches has to be of that kind.
+func _on_belly() -> bool:
+	var many := get_slide_collision_count()
+	for i in many:
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.7:
+			continue
+		var at := to_local(c.get_position())
+		if not c.get_collider() is StaticBody3D or at.y > 0.45 or absf(at.z) > float(spec["half"]) * 0.72 or absf(to_local(global_position + c.get_normal()).z) < 0.7:
+			return false
+	return many > 0
+
+
 ## A push from below, as from something under the wheels.
 func jolt(hard: float) -> void:
 	sway.z += hard
@@ -350,10 +366,19 @@ func _physics_process(delta: float) -> void:
 	var moved := global_position - before
 	moved.y = 0.0
 	var real := moved.dot(flat.z) / delta
+	var scrapes := absf(speed) > 0.5 and _on_belly()
+	if scrapes:
+		global_position += flat.z * (speed - real) * delta
+		real = move_toward(speed, 0.0, delta * 6.0)
+		if absf(speed) > 4.0 and scraped <= 0.0:
+			crashed.emit(3.0)
+			take(2.0, Vector3(0, 0.1, 0))
+		scraped = 0.8
+	scraped -= delta
 	# A blow at an angle only turns it aside, but the sheets feel it all the same.
 	var closing := 0.0
 	var wall_ := Vector3.ZERO
-	if get_slide_collision_count() > 0:
+	if get_slide_collision_count() > 0 and not scrapes:
 		wall_ = (get_slide_collision(0).get_normal() * Vector3(1, 0, 1)).normalized()
 		closing = -(flat * Vector3(-slip, 0, speed)).dot(wall_)
 	var glances := absf(real) >= absf(speed) * 0.6 and closing > 3.0

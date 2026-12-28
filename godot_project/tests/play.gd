@@ -1339,10 +1339,16 @@ func canvas() -> void:
 	var spots := []  # [what, its place, where one lands, lowest and highest place for the feet].
 	for i: int in stalls.slice(0, 2):
 		spots.append(["stall %d" % i, g.world.frails[i]["node"].global_transform, Vector3(0.3, 3.4, 0.1), 2.30, 2.46])
-	for a: Node in g.world.find_children("*", "Area3D", true, false):
-		if a.get_script() == Canvas and not a.get_parent().get_parent().has_meta("frail") and spots.size() < 6:
-			spots.append(["awning at %s" % a.global_position.round(), a.global_transform, Vector3(0.7, 3.7, 0.65), 2.60, 2.78])
-	check(spots.size() == 6, "stalls and awnings to land on (%d)" % spots.size())
+	var fronts: GDScript = load("res://scripts/world/districts.gd")
+	for wide: float in [6.4, 9.0]:  # Shop fronts of two widths, put up here: those of the island only stand while one is near.
+		var front := Node3D.new()
+		g.world.add_child(front)
+		front.global_position = LAWN + Vector3(wide * 2.0 - 12.0, 0.0, -6.0)
+		fronts._awning(front, wide, Color("b5552e"))
+		for a: Node in front.find_children("*", "Area3D", true, false):
+			if a.get_script() == Canvas:
+				spots.append(["awning %.1f m wide" % wide, a.global_transform, Vector3(0.7, 3.7, 0.65), 2.60, 2.78])
+	check(spots.size() == 4, "stalls and awnings to land on (%d)" % spots.size())
 	for s: Array in spots:
 		var at: Transform3D = s[1]
 		p.global_position = at * (s[2] as Vector3)
@@ -1656,6 +1662,12 @@ func homely() -> void:
 	p.global_position = Vector3(pot.global_position.x, 0.1, pot.global_position.z) + (g.world.homes[id_]["host"] - pot.global_position).slide(Vector3.UP).normalized() * 0.75
 	p.model.rotation.y = atan2(pot.global_position.x - p.global_position.x, pot.global_position.z - p.global_position.z)
 	await wait(0.8)
+	for turn in 8:  # Something larger may stand nearer on that side of the table.
+		if p.focus_prompt.begins_with("Take the") and not "bowl" in p.focus_prompt:
+			break
+		p.global_position = Vector3(pot.global_position.x, 0.1, pot.global_position.z) + Vector3(0, 0, 0.75).rotated(Vector3.UP, turn * PI / 4.0)
+		p.model.rotation.y = atan2(pot.global_position.x - p.global_position.x, pot.global_position.z - p.global_position.z)
+		await wait(0.6)
 	var who: String = g.actions.id_of(g.city.homes.host(id_))
 	var trust: float = gs.trust(who)
 	check(p.focus_prompt.begins_with("Take the"), "a thing in another home (%s)" % p.focus_prompt)
@@ -2281,6 +2293,15 @@ func breaks() -> void:
 		var broke: bool = b.hurt.get(i, {}).get("broken", false)
 		past = (car.global_position - spot[2]).dot(spot[1])
 		check(broke and f["body"].collision_layer == 0 and not f["node"].visible, "%s: at 50 km/h it breaks" % kind)
+		if car.speed < 2.0:  # What is in the way?
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = BoxShape3D.new()
+			q.shape.size = Vector3(2.0, 0.8, 5.6)
+			q.transform = Transform3D(Basis(Vector3.UP, car.rotation.y), car.global_position + Vector3(0, 0.75, 0))
+			q.exclude = [car.get_rid()]
+			for hit: Dictionary in g.get_world_3d().direct_space_state.intersect_shape(q, 8):
+				var n: Node3D = hit["collider"]
+				print("      in the way: ", n.get_path(), " at ", n.global_position, " ", n.get_children().map(func(k: Node) -> String: return (k.shape.get_class() if k is CollisionShape3D else k.get_class())).slice(0, 5), " car ", car.global_position, " number ", i)
 		check(past > -1.0 and car.speed < 14.0 and car.speed > 2.0, "%s: the car goes on, slower (%.1f m/s, %.1f m)" % [kind, car.speed, past])
 		check(float(car.state["dents"]) > 0.0 or kind in ["board", "arm"], "%s: it leaves a mark on the car (%.1f)" % [kind, car.state["dents"]])
 		if not broke:

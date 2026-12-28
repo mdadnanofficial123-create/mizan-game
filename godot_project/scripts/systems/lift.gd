@@ -35,7 +35,7 @@ func start() -> void:
 			return game.city.stock.words(held)
 		if held:
 			return "%s (%s throws%s)" % ["Put it on top" if _top() else "Put it down", Controls.named("throw"), (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")]
-		if near == null and shelf.size() > 0 and not game.busy and _free():
+		if near == null and shelf.size() > 0 and is_instance_valid(shelf[0]) and not game.busy and _free():
 			return "Take %s" % named(shelf[0].get_meta("stock")["id"])
 		return "Pick up %s" % name_of(near) if near and not game.busy and _free() else "", func() -> void: await use())
 	spot.minor = true

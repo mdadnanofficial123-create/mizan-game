@@ -38,6 +38,9 @@ Write what is not tested or not finished as plainly as what is.
 - Smooth play comes before the number of things: every new asset or physics feature has to stay inside a budget of frame time, measured in the worst case (stalls broken, crashes, crowds), not only on a quiet drive.
   The number of loose things may be limited for it, as long as it still feels real. (User, 28 December 2026.)
 
+- Think of Mizan as a modern AAA open-world game, and design every part that way: realistic high-quality assets and picture, and physics that is real where one can notice it and calculated cheaply where one cannot.
+  When in doubt how large games solve something, look it up and take what fits this engine and the user's computer. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of

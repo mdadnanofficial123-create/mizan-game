@@ -5,7 +5,7 @@ Last updated: 28 December 2026
 NOW
   28 December 2026, morning, second push (from the user's play test): driving into a stall no longer lags (11 to 14 pictures a second before, 35 to 50 at the hit now, 60 after); house fronts change softly instead of popping up;
   haze, blur, glow and grain are weaker and sit where they belong; one thing in the hand at a time, sticks and umbrellas strike, T throws, B stores; the wardrobe door is free of the wall. New tests `lag` and `approach`.
-  Goal set by the user, 28 December 2026: a bustling city with more and more varied traffic and people on a map 60 % bigger, without losing speed or realism; cheap calculation instead of physics where nobody can tell (TASK_QUEUE.md, "A bustling city").
+  Goal set by the user, 28 December 2026: a bustling city with more and more varied traffic and people on a map 60 % bigger, without losing speed or realism; cheap calculation instead of physics where nobody can tell (TASK_QUEUE.md, "A bustling city"). Approved by the user the same day; begins after the second push.
   Decided by the user, 28 December 2026: the tuned lens effects stay on at first, each can be turned off in the settings (Picture).
   28 December 2026: umbrellas and sticks fall and are picked up again; wardrobe, fridge and room doors hang on hinges, are solid open and shut, and push people aside (bot `hinges`); broken pieces are
   solid in their own shape; haze, motion blur, grain and bloom, each with a switch (all on; together about 1.1 ms a picture, no more flicker; the user has not decided yet what is on at first).

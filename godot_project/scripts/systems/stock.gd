@@ -83,7 +83,7 @@ func _search(here: Vector3) -> void:
 		near.clear()
 		for n: Node3D in rows:
 			near[n] = true
-	var last := mini(at_ + 160, all.size())
+	var last := mini(at_ + 260, all.size())
 	for i in range(at_, last):
 		var n: Variant = all[i]
 		if is_instance_valid(n):

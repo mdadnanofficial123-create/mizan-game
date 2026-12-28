@@ -39,7 +39,24 @@ where it is too dear, a cheaper calculation that looks the same, as large modern
 What there is already: traffic runs along its lanes by calculation, small goods fall by calculation (`tumble.gd`), far streets are simple versions, 10 goods of a stall have physics.
 Measured 28 December (stalls, 1920x1080): 32 cars 0.7 ms a step (22 microseconds each), 193 people 0.9 ms, 4600 draw calls 5 ms, graphics card 11.6 ms. The card and the drawing are the tighter limits, not the physics.
 
-Proposal, NOT approved yet and not started. Each step is measured with `costs.gd` and `clock.gd`:
+User, later the same day: people, faces, sitting and vehicles simple far away and detailed near by, very far ones not drawn at all; design everything as in a modern AAA game, and look up how those do it.
+What large games do (looked up 28 December 2026):
+- Assassin's Creed Unity (talk of its AI programmer at GDC 2015, report: https://game.watch.impress.co.jp/docs/news/20150307_691715.html): three kinds of people by distance. Under 12 m all abilities, at most 40 of them, 0.5 to 5 ms each;
+  12 to 40 m looks real but does little, under 0.15 ms; beyond 40 m not autonomous, about 2,000 triangles and 11 bones, under 0.025 ms. Thinking less also means fewer animations and less drawing.
+- Unreal's crowd system "Mass" (https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-gameplay-in-unreal-engine): high, medium, low, off, with a distance and a largest number for each; far ones as instances whose walk is
+  played in the shader; what is not seen is worked out less often.
+- Godot (https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html): MultiMesh for the many, versions by distance, and not drawing what stands behind buildings (occluders).
+User, same day, a requirement for later stages: many more people (faces, body shapes, clothes, gender, age) and many more kinds of vehicles; the way they are built must carry that. Looked at in the code:
+- People are a kit already (`character_look.gd`): one skeleton file per body with many layers, joined into one mesh with up to four coarser versions. Weak point: every look is a mesh of its own (61 for 60 people), so nothing is
+  drawn together and memory grows with each person. Wanted: new faces, bodies and clothes stay DATA plus layers from Blender, no new code; a fixed set of far figures (body kind x silhouette), coloured by number, stands for
+  everybody beyond the middle distance; looks kept in a store with a fixed size; motions shared by all with the same skeleton.
+- Vehicles share their meshes already (`car.gd`), 9 parts each. Wanted: chassis, wheels, inside, body and paint as parts of a table per kind; for the distance one joined mesh per kind, coloured by number.
+- Damage (user, same day: distortion and damage more real, and parts that fall off should look good): every vehicle of the kit is planned with it from the start. Near by, metal gives way where it was hit and as hard as it was hit;
+  doors, bumpers, bonnet, mirrors, wheels and glass come off as parts of their own with weight, torn edges and paint, and lie there with an exact solid shape. In the middle distance a ready-made bent version, far away only smoke and a stop.
+- A check in the bots that a new person or vehicle stays inside its budget of triangles, parts and memory, so that variety cannot slow the game down unnoticed.
+Found on the way: nothing that stands behind houses is left out of the drawing (no occluders in the project). Probably the largest single gain in the streets; to be tried and measured first.
+APPROVED by the user, 28 December 2026 ("These are all in the plans and I want you to work on these and keep them in plan"): people, vehicles, damage and the bustling city. Not started; begins after the second push, first with not
+drawing what stands behind buildings, then the distance stages. The result is shown at each stage. Each step is measured with `costs.gd` and `clock.gd`:
 1. Three stages for each person and vehicle. Near: everything as today. Middle: calculated movement, simple contact, half as many decisions. Far: only a place on a route, drawn as one of many. It changes stage unseen or softly.
    What is touched, hit or pushed goes to the first stage at once, so that every blow is still real.
 2. Far people and vehicles drawn together (MultiMesh with walking baked into a texture): hundreds cost a few draw calls.
