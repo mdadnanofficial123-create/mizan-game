@@ -404,7 +404,7 @@
   },
   {
     "id": "indoor_furniture",
-    "blender_name": "sofa1 ... extinguisher (49 pieces)",
+    "blender_name": "sofa1 ... extinguisher (furniture, kitchen, home, office and shop fittings; the list is in BLENDER_LIST.md)",
     "export_path": "godot_project/assets/ready/building/indoor.bin",
     "dimensions_m": [
       2.2,
@@ -532,12 +532,18 @@
     "id": "market",
     "blender_name": "<thing>-<part>-<material>",
     "export_path": "godot_project/assets/ready/gear/market.glb",
-    "notes": "made by tools/blender/market.py; fruit, stall, tray2, tray3, tray4"
+    "notes": "made by tools/blender/market.py; awning, fruit, stall, tray2, tray3, tray4"
   },
   {
     "id": "goods",
     "blender_name": "<thing>-<part>-<material>",
     "export_path": "godot_project/assets/ready/gear/goods.glb",
-    "notes": "made by tools/blender/goods.py; alarm_clock, apple, aubergine, baguette, bait, banana, basket, bean_sack, bean_tin, book, bowl, bread, broom, brush, bucket, bulb, butter, cabbage, camera, candles, cap, carpet, carrot, cat_food, cereal, cheese, chicken, chicken_rice, chillies, chocolate, cloth, coffee, coffee_cup, cola, cookies, corn, crisps, cucumber, cushion, cutting_board, date_box, date_cake, dates, detergent, eggs, figs, first_aid, fish, fish_rice, flour, flowers, fresh_bread, garlic, glasses, globe, grapes, hammer, handbag, headphones, honey, honey_crate, ice_cream, jam, jerrycan, juice, kebab, kettle, kite, knives, lamb, lamb_stew, lantern, leather, lemon, lentil_soup, lentils, mango, melon, milk, mint_tea, mortar, mug, notebook, oil, omelette, onion, orange, padlock, paint, pasta, pastry, pear, pens, pepper, perfume, phone, pickles, pineapple, plates, pomegranate, potato, pots, prayer_mat, pumpkin, radio, rice, ring, rope, salad, salt, sandwich, sapling, scarf, screwdriver, screws, seeds, sesame_rings, shakshuka, shirt, shoes, slippers, soap, soda, spanner, spice_sack, spices, sponge, stolen_watch, sugar, sunglasses, sweets, tape, tea, teapot, teddy, tent, tissues, tomato, tomato_tin, toolbox, toothbrush, toothpaste, towels, toy_car, trainers, tuna, tyre_kit, vase, vinegar, watch, water_bottle, watermelon, yogurt"
+    "notes": "made by tools/blender/goods.py; alarm_clock, apple, aubergine, baguette, bait, banana, basket, bean_sack, bean_tin, book, bowl, bread, broken_pot, broom, brush, bucket, bulb, butter, cabbage, camera, candles, cap, carpet, carrot, cat_food, cereal, cheese, chicken, chicken_rice, chillies, chocolate, cloth, coffee, coffee_cup, cola, computer_mouse, cookies, corn, crisps, cucumber, cushion, cutting_board, date_box, date_cake, dates, desk_bell, desk_lamp, detergent, eggs, figs, first_aid, fish, fish_rice, flour, flower_vase, flowers, folder, fresh_bread, fruit_bowl, garlic, glasses, globe, grapes, hammer, handbag, headphones, honey, honey_crate, ice_cream, jam, jerrycan, juice, kebab, kettle, keyboard, kitchen_jar, kite, knives, lamb, lamb_stew, lantern, leather, lemon, lentil_soup, lentils, mango, melon, microwave, milk, mint_tea, monitor, mortar, mug, notebook, novel, oil, omelette, onion, orange, padlock, paint, painted_flowers, painted_hills, painted_sea, painted_stars, papers, pasta, pastry, pear, pens, pepper, perfume, phone, pickles, pineapple, plates, pomegranate, potato, pots, prayer_mat, pumpkin, radio, rice, ring, rope, salad, salt, sandwich, sapling, scarf, screwdriver, screws, seeds, sesame_rings, shakshuka, shirt, shoes, slippers, soap, soda, spanner, spice_sack, spices, sponge, stapler, stolen_watch, sugar, sunglasses, sweets, table_lamp, tape, tea, teapot, teddy, telephone, tent, thick_book, tissues, toaster, tomato, tomato_tin, toolbox, toothbrush, toothpaste, towels, toy_car, trainers, tuna, tyre_kit, vase, vinegar, watch, water_bottle, watermelon, yogurt"
+  },
+  {
+    "id": "reading",
+    "blender_name": "<thing>-<part>-<material>",
+    "export_path": "godot_project/assets/ready/gear/reading.glb",
+    "notes": "The book that is read in the hand; book_open, phone_open"
   }
 ]

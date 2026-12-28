@@ -8,6 +8,7 @@ const Things := preload("res://scripts/world/things.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Fitted := preload("res://scripts/world/fitted.gd")
 const HELD := ["umbrella_open", "stick", "bat", "umbrella", "pan", "pipe", "bottle", "spade", "plank", "torch", "rod"]
+const HUNG := ["awning"]  # Hangs on a wall: its back is at the wall, its height is over the foot of the wall.
 var bad := 0
 
 class Ground2:
@@ -56,6 +57,9 @@ func _initialize() -> void:
 		if id in HELD:
 			if not seen.grow(0.03).has_point(Vector3.ZERO) or seen.end.y < seen.size.y * 0.5:
 				_say(id, "the hand is not at the handle (%s)" % seen)
+		elif id in HUNG:
+			if absf(seen.position.z) > 0.01 or absf(seen.get_center().x) > 0.02 or seen.position.y < 0.0:
+				_say(id, "the back does not lie at the wall (%s)" % seen)
 		elif absf(seen.get_center().x) > 0.02 + seen.size.x * 0.12 or absf(seen.get_center().z) > 0.02 + seen.size.z * 0.12 or (absf(seen.position.y) > 0.012 and absf(seen.get_center().y) > 0.02 + seen.size.y * 0.06):
 			_say(id, "the origin is neither in the middle nor under the foot (%s)" % seen)
 	var now := Fitted.models()

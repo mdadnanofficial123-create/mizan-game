@@ -35,8 +35,8 @@ The letters are those of THE COMPLETE LIST below. "Smart" means: the cheapest wa
 
 ## SECOND PUSH: GO ON HERE FIRST. Points 0 to 4 and 6 are BUILT (28 December 2026, morning); point 5 is next (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
 
-STATE, 28 December 2026, about 11:30: points 0 to 4 are in their full test in `final-set` (`ship2.sh`, it pushes by itself when all is clean; the first run was cut off at 38 of 62 bots when the app closed; its one failure was the bot `layers`, corrected).
-Point 5: all four saved jobs are reviewed and JOINED in `mechanics-fixes`, scripts load. Still to do with them: bots `canvas seats homely` and the rest, `tests/solids.gd` (AGAIN=1), `tests/fit.gd`, pictures of homes, awnings, bus, clothes, then `lag` and the full test.
+STATE, 28 December 2026, 12:20: points 0 to 4 are on GitHub (`4f2f5ea`) and in the user's copy. Point 5: the four jobs are joined in `mechanics-fixes`; their bots are clean one by one, `fit` and `shapes` ran; the full test over all together and the push come next.
+Not looked at in pictures yet: awnings and torn cloth, clothes, fields, bus and seats, phone and reading.
 
 00. User, 28 December 2026, midday: improve the pictures a second further, at the stalls and in other places. Stall goods are all the same and nobody picks up all of them: far fewer loose ones with physics (400 was far too many). Measured with `tools/run/pictures/costs.gd`.
 0. Performance comes first (user): many assets and much physics are in now; plan it as a whole, without a loss of play or realism. Fewer objects at once are allowed where it is needed for smooth play.
