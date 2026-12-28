@@ -7,7 +7,6 @@ const Service := preload("res://scripts/systems/service.gd")
 const POND := Vector3(-20, 0, 66)
 const EDGE := 9.2  # The rim of the pond, from its middle.
 const PIECES := 6  # That one bread is torn into here.
-const CATS := false  # Cats get bread as soon as they are modelled in Blender: the one made by code does not bear a look from close by.
 const FULL := 4.0  # Hours until a cat wants more.
 const LONGEST := 45.0  # Seconds. What nobody eats is gone after that, when nobody looks.
 const DUCK_LINES := ["The two that were arguing have made peace, for as long as the bread lasts.", "They eat first and decide afterwards whether they trust you.",
@@ -36,7 +35,7 @@ func _hour() -> float:
 	return GameState.day * 24.0 + PrayerClock.hour
 
 func wants(c: Area3D) -> bool:
-	return CATS and c.fine and not c.scared and _able() and _hour() - float(c.get_meta("fed", -99.0)) > FULL
+	return c.fine and not c.scared and _able() and _hour() - float(c.get_meta("fed", -99.0)) > FULL
 
 ## True when the cat gets bread now. Otherwise it is stroked.
 func offer(c: Area3D) -> bool:

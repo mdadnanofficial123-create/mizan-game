@@ -1,4 +1,4 @@
-"""What lives and hangs outside: the ducks of the pond, crumbs of bread, and washing on a line. Own work.
+"""What lives and hangs outside: the ducks of the pond, the cats of the park, crumbs of bread, and washing on a line. Own work.
 
 blender -b --factory-startup -P tools/blender/outdoors.py -- <outdoors.glb> <outdoors.json> <file.blend>
 
@@ -72,6 +72,62 @@ def bird(name, body, wing, head, ring, bill, mirror):
 def duck(n): bird(n, (WHITE, OWN), ((.80, .78, .76), OWN), ((.93, .92, .90), OWN), False, hexa("e08a2e"), ((.86, .85, .84), OWN))
 @item("b7b0a4")
 def drake(n): bird(n, (WHITE, OWN), (hexa("6f665b"), 0), (hexa("1f5a3c"), 0), True, hexa("c9a93a"), (hexa("2f5fa0"), 0))
+
+# --- Cat -------------------------------------------------------------------------------------------------------------------------------
+PALE = hexa("efe6d8")
+def paint(p, old, how):
+    """Every face its own colour: how(middle) gives (colour, skin)."""
+    for f in set(p.bm.faces) - old:
+        c, skin = how(f.calc_center_median()); p._own({f}, c, skin)
+def shade(k): return (k, k, k)
+def tabby(q, f=88., over=0.):
+    """Stripes over the back and round the limbs, a dark line along the spine, a pale belly."""
+    if q.y < over: return PALE, 0
+    wave = sin(q.z * f + 1.1 * sin(q.x * 34) + 1.5 * sin(q.y * 21)) + .35 * sin(q.z * f * 2.7 + 3 * q.y * 20)
+    if abs(q.x) < .008 and q.y > .24: return shade(.74), OWN
+    k = max(0, min(1, (wave - .25) / .65)); return shade(round(1 - .27 * k * k * (3 - 2 * k), 2)), OWN
+@item("d98a45", "3a3a3e", "b9b2a6", "eee9e0")
+def cat(n):
+    """Looks to +Z and stands on y = 0. Body and head lie where they belong; each limb hangs from its own joint at the origin (scripts/world/cat.gd)."""
+    p = Part(n, "body", "cloth"); old = set(p.bm.faces)
+    rows = [(-.200, .222, .004, .004), (-.190, .220, .026, .030), (-.165, .214, .049, .056), (-.13, .210, .058, .066), (-.08, .208, .058, .064), (-.03, .206, .055, .058), (.02, .204, .057, .060), (.07, .205, .059, .067), (.11, .211, .055, .069), (.145, .225, .046, .061), (.172, .243, .037, .048), (.190, .258, .031, .036), (.200, .266, .012, .014)]
+    loft(p, [(z, (0, y), a, b) for z, y, a, b in fine(fine(fine(rows)))], WHITE, OWN, 44); paint(p, old, lambda q: tabby(q, 88, .158) if q.z < .12 else tabby(q, 88, .185 + (q.z - .12) * .55)); p.done()
+    h = Part(n, "head", "cloth"); old = set(h.bm.faces)
+    skull = [(.150, .246, .026, .030), (.172, .264, .034, .037), (.194, .281, .0445, .0415), (.214, .287, .0475, .0420), (.232, .285, .0440, .0385), (.246, .279, .0350, .0310), (.258, .273, .0245, .0215), (.268, .270, .0165, .0150), (.274, .270, .0090, .0085), (.277, .270, .0015, .0015)]
+    loft(h, [(z, (0, y), a, b) for z, y, a, b in fine(fine(fine(skull)))], WHITE, OWN, 40)
+    def face(q):
+        if q.y < .262 + (.268 - q.z) * .10 or q.z > .255 and q.y < .278 and abs(q.x) < .020: return PALE, 0
+        if q.y > .300 and q.z > .200 and sin(q.x * 520) > .35: return shade(.76), OWN  # The M on the brow.
+        return shade(.78 if abs(q.x) > .032 and sin(q.y * 330 + q.z * 90) > .55 else 1.), OWN
+    paint(h, old, face)
+    for s in (-1, 1):
+        old = set(h.bm.faces); ear = [(.300, (s * .0265, .206), .0190, .0125), (.314, (s * .0285, .206), .0170, .0095), (.330, (s * .0310, .206), .0118, .0062), (.344, (s * .0332, .205), .0062, .0036), (.353, (s * .0345, .204), .0010, .0010)]
+        loft(h, ear, shade(.86), OWN, 16, "y")
+        loft(h, [(y - .001, (x, z + b * .55), a * .70, b * .56) for y, (x, z), a, b in ear], hexa("d9a596"), 0, 12, "y")
+        for k in range(3): h.bar([(s * .012, .268 - k * .003, .268), (s * .035, .271 - k * .007, .270), (s * .058, .266 - k * .011, .262)], [.0006, .0005, .0002], hexa("f4f1ea"), 0, 4)
+        loft(h, [(z, (s * .0085, .2655), a, a * .85) for z, a in ((.262, .003), (.266, .0085), (.272, .0098), (.277, .0070), (.2795, .0010))], PALE, 0, 12)
+    loft(h, [(z, (0, .2755), a, b) for z, a, b in ((.270, .003, .002), (.276, .0058, .0038), (.280, .0050, .0032), (.2825, .0010, .0008))], hexa("c47f7c"), 0, 12); h.done()
+    e = Part(n, "eyes", "plastic")
+    for s in (-1, 1):
+        for c, r, out, thin in ((hexa("2a211a"), .0098, 0, 1), (hexa("a9b545"), .0086, .0022, 1), (hexa("0c0b0a"), .0062, .0052, .42)):
+            q = Vector((s * .0205, .2905, .2430)) + Vector((s * .36, .10, .93)) * out
+            loft(e, [(q.z + r * t, (q.x + s * r * t * .36, q.y), r * w * thin, r * w) for t, w in ((-.75, .4), (-.45, .85), (0, 1.0), (.45, .85), (.72, .55), (.86, .1))], c, 0, 14)
+    e.done()
+    ringed = lambda q: (shade(round(1 - .24 * max(0, min(1, (sin(q.y * 210 + 6 * q.z) - .1) / .7)), 2)), OWN)
+    socks = lambda q: (PALE, 0) if q.y < -.082 else ringed(q)
+    def leg(name, path, r, how, paw=None):
+        l = Part(n, name, "cloth"); old = set(l.bm.faces); full = fine(fine(fine([(*q, k) for q, k in zip(path, r)]))); l.bar([q[:3] for q in full], [q[3] for q in full], WHITE, OWN, 16)
+        if paw:
+            loft(l, [(z, (0, paw + .0095), a, b) for z, a, b in ((-.016, .002, .002), (-.012, .0110, .0085), (0, .0145, .0100), (.012, .0155, .0098), (.020, .0135, .0082), (.026, .0040, .0030))], WHITE, OWN, 14)
+            for i in (-1.5, -.5, .5, 1.5): loft(l, [(z, (i * .0072, paw + .0065), a, a * .95) for z, a in ((.012, .002), (.018, .0045), (.025, .0048), (.030, .0028), (.0315, .0006))], WHITE, OWN, 8)
+        paint(l, old, how); l.done()
+    leg("fore_up", [(0, .034, -.004), (0, .018, 0), (0, -.010, .002), (0, -.050, 0), (0, -.088, 0), (0, -.100, 0)], [.004, .024, .0265, .0205, .0150, .0050], ringed)
+    leg("fore_low", [(0, .013, 0), (0, .004, 0), (0, -.030, .001), (0, -.070, 0), (0, -.100, .001), (0, -.108, .002)], [.004, .0142, .0128, .0105, .0108, .0060], socks, -.110)
+    leg("hind_up", [(0, .042, -.012), (0, .022, -.010), (0, -.015, -.006), (0, -.055, -.002), (0, -.092, 0), (0, -.106, .001)], [.005, .034, .0390, .0290, .0170, .0050], ringed)
+    leg("hind_low", [(0, .014, 0), (0, .003, -.002), (0, -.028, -.018), (0, -.056, -.036), (0, -.072, -.038), (0, -.098, -.020), (0, -.120, -.006), (0, -.124, -.002)], [.004, .0165, .0150, .0108, .0100, .0098, .0105, .0060], socks, -.126)
+    band = lambda q: (shade(round(1 - .26 * max(0, min(1, (sin(q.y * 150) + .1) / .7)), 2)), OWN)
+    leg("tail", [(0, -.008, 0), (0, 0, 0), (0, .045, 0), (0, .084, 0), (0, .092, 0)], [.004, .0125, .0130, .0125, .0040], band)
+    leg("tail_end", [(0, -.008, 0), (0, 0, 0), (0, .040, 0), (0, .070, 0), (0, .084, 0)], [.004, .0122, .0115, .0085, .0015], lambda q: (shade(.72), OWN))
 
 @item("e6c993", "d9ab6a")
 def crumb(n):

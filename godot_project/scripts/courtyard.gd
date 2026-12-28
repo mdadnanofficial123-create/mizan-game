@@ -276,9 +276,9 @@ func _objects() -> void:
 
 ## Cats, and the football on the pitch.
 func _park_life() -> void:
-	for c: Array in [[Vector3(-27, 0.03, 13.6), "d98a45", "b5642e"], [Vector3(-25.2, 0.03, 17.0), "3a3a3e", "f1eee6"], [Vector3(-32.5, 0.03, 70), "b9b2a6", "7a746a"], [Vector3(56, 0.03, 16), "f1eee6", "d98a45"]]:
+	for c: Array in [[Vector3(-27, 0.03, 13.6), 0], [Vector3(-25.2, 0.03, 17.0), 1], [Vector3(-32.5, 0.03, 70), 2], [Vector3(56, 0.03, 16), 3]]:
 		var cat := Cat.new()
-		cat.setup(c[0], Color(c[1]), Color(c[2]))
+		cat.setup(c[0], c[1])
 		cat.used.connect(func(_s: Area3D) -> void:
 			if city.feeding.offer(cat):
 				return

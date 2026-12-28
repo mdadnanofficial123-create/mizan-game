@@ -2477,7 +2477,19 @@ func kindness() -> void:
 	var cat: Area3D = get_nodes_in_group("animals")[0]
 	p.global_position = cat.global_position + Vector3(0.9, 0.1, 0)
 	await wait(0.5)
-	check(p.focus_prompt == "Stroke the cat", "a cat is stroked; bread waits for its Blender model (%s)" % p.focus_prompt)
+	check(p.focus_prompt == "Give the cat some bread", "a cat takes bread too (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	await wait(1.4)
+	check(g.city.bag.count("bread") == 0 and not f.crumbs.is_empty(), "it lies on the ground")
+	took = 0.0
+	while f.crumbs.any(func(c: Node3D) -> bool: return not c.get_meta("water")) and took < 30.0:
+		await wait(0.5)
+		took += 0.5
+	check(took < 30.0, "the cat eats it (%.1f s)" % took)
+	g.city.bag.add("bread")
+	p.global_position = cat.global_position + Vector3(0.7, 0.1, 0)
+	await wait(0.4)
+	check(p.focus_prompt == "Stroke the cat", "and is full (%s)" % p.focus_prompt)
 	p.global_position = Vector3(150, 0.2, 0)
 	await wait(0.6)
 	check(not ducks[0].is_processing(), "far from the pond the ducks cost nothing")
