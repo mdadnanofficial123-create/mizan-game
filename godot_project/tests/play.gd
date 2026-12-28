@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -243,6 +243,7 @@ func _initialize() -> void:
 		"canvas": await canvas()
 		"belongings": await belongings()
 		"hinges": await hinges()
+		"shops", "closing": await shops(plan)
 		"guide": await guide()
 		"physique": await physique()
 		"pilot": await pilot()
@@ -1443,6 +1444,86 @@ func one_hand(g: Node3D, by: Node3D, _was: Variant) -> void:
 	await l.use()
 	check(a.hand == "umbrella" and g.city.bag.count("umbrella") == many, "back in the hand (%s, %d of %d, near %s %s, fallen %s, busy %s)" % [a.hand, g.city.bag.count("umbrella"), many, l.near, l.near.get_meta_list() if l.near else [], g.city.belongings.fallen, g.busy])
 	root.get_node("PrayerClock").running = ran
+
+## The fronts of the shops: every one is walked through in both directions, and some are tried at closing time, at night and with a broken pane.
+func _walk_on(p: CharacterBody3D, d: Node3D, yaw: float, seconds: float, until: Callable, run := false) -> bool:
+	p.yaw = yaw
+	Input.action_press("move_forward")
+	if run:
+		Input.action_press("run")
+	var left := seconds
+	while left > 0.0 and not until.call():
+		await wait(0.05)
+		var l := d.to_local(p.global_position)  # Whoever walks looks where the door is.
+		var on := -1.0 if absf(angle_difference(yaw, d.global_rotation.y)) < 1.0 else 1.0
+		p.yaw = yaw if l.z * on > 0.3 else atan2(-(d.to_global(Vector3(0, 0, l.z + on * 0.6)) - p.global_position).x, -(d.to_global(Vector3(0, 0, l.z + on * 0.6)) - p.global_position).z)
+		left -= 0.05
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	return until.call()
+
+func shops(plan: String) -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	g.city.director.gap = 1e9
+	var w: Node3D = g.world
+	var closing: Node = g.city.closing
+	var ids: Array = w.shop_doors.keys()
+	check(ids.size() > 40, "shops: %d fronts stand" % ids.size())
+	var bad := []
+	for id: String in ids if plan == "shops" else []:
+		var d: Node3D = w.shop_doors[id]
+		clock.hour = 12.0
+		await wait(0.1)
+		var out: Vector3 = d.to_global(Vector3(0, 0.1, 1.9))
+		var yaw := d.global_rotation.y
+		p.global_position = out
+		p.velocity = Vector3.ZERO
+		await wait(0.35)
+		if d.leaves.size() > 0 and d.side != 0.0:
+			bad.append(id + " open before anybody comes")
+		if not await _walk_on(p, d, yaw, 3.5, func() -> bool: return d.to_local(p.global_position).z < -0.8, ids.find(id) % 3 == 2):
+			bad.append("%s in: %s, leaf %s" % [id, d.to_local(p.global_position).snapped(Vector3.ONE * 0.01), d.leaves.map(func(l: Node3D) -> float: return snappedf(l.rotation.y, 0.01))])
+			continue
+		if not await _walk_on(p, d, yaw + PI, 3.5, func() -> bool: return d.to_local(p.global_position).z > 1.0):
+			bad.append("%s out: %s" % [id, d.to_local(p.global_position).snapped(Vector3.ONE * 0.01)])
+	check(bad.is_empty(), "shops: one walks in and out of every one %s" % [bad])
+	if plan == "shops":
+		return
+	for id: String in ["cafe", "phones", "library", "garage", "bakery"]:
+		var d: Node3D = w.shop_doors[id]
+		var yaw := d.global_rotation.y
+		var shut := float(d.hours[1])
+		clock.hour = shut - 0.2
+		p.global_position = d.to_global(Vector3(0, 0.1, -1.6))
+		await wait(1.0)
+		check(d.state == 1, "%s: closing is announced a quarter of an hour before (%d)" % [id, d.state])
+		clock.hour = shut + 0.02
+		await wait(1.0)
+		check(d.state == 1 and d.drop == 0.0, "%s: not locked while a guest is inside (%d)" % [id, d.state])
+		check(await _walk_on(p, d, yaw + PI, 4.0, func() -> bool: return d.to_local(p.global_position).z > 1.7), "%s: the guest gets out (%s, frozen %s, busy %s, leaf %s, drop %s)" % [id, d.to_local(p.global_position), p.frozen, g.busy, d.side, d.drop])
+		await wait(6.0)
+		check(d.state == 2 and d.side == 0.0 and (d.steel == null or d.drop == 1.0), "%s: then it is locked (%d, shutter %.2f)" % [id, d.state, d.drop])
+		check(not await _walk_on(p, d, yaw, 1.6, func() -> bool: return d.to_local(p.global_position).z < 0.0), "%s: nobody walks through the locked door" % id)
+		check("closed" in d.prompt(), "%s: it says when it opens (%s)" % [id, d.prompt()])
+		p.global_position = d.to_global(Vector3(0, 0.1, -1.6))
+		await wait(0.6)
+		check(await _walk_on(p, d, yaw + PI, 7.0, func() -> bool: return d.to_local(p.global_position).z > 1.0), "%s: whoever is locked in gets out (%s)" % [id, d.to_local(p.global_position)])
+		await wait(2.0)
+	var cafe: Node3D = w.shop_doors["cafe"]
+	clock.hour = 23.5
+	p.global_position = cafe.to_global(Vector3(0, 0.1, 1.2))
+	await wait(1.0)
+	g.city.breakage._break(cafe.glass[0], w.frails[cafe.glass[0]], g.city.breakage.hurt.get_or_add(cafe.glass[0], {"broken": false, "taken": 0.0, "at": g.city.breakage.time, "pieces": [], "stand": null}), Vector3.FORWARD, 2.0, cafe.global_position + Vector3(0, 1.3, 0))
+	await wait(0.5)
+	check(cafe.gap() and "Reach" in cafe.prompt(), "cafe: a hand gets in through the broken pane (%s)" % cafe.prompt())
+	cafe.use()
+	await wait(0.6)
+	check(cafe.state == 3, "cafe: and turns the lock")
+	check(await _walk_on(p, cafe, cafe.global_rotation.y, 3.0, func() -> bool: return cafe.to_local(p.global_position).z < -0.8), "cafe: the way is open")
+	clock.hour = 10.0
+	await wait(1.0)
+	check(cafe.state == 0, "cafe: open again the next morning (%d)" % cafe.state)
 
 ## Doors on hinges: of the wardrobe, the fridge and the rooms. They push who stands in their way, stop where nobody can give way,
 ## stay solid when open, and keep what is behind them out of reach while shut.

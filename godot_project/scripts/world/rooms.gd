@@ -5,6 +5,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
+const ShopDoor := preload("res://scripts/world/shop_door.gd")
 const H := 3.4
 
 static var shops: Dictionary = GameState.load_json("res://data/shops.json")
@@ -18,6 +19,9 @@ const ROOMY := {"shop": Vector2(11, 8), "cafe": Vector2(10, 8.4), "books": Vecto
 	"barber": Vector2(10.6, 8.4), "station": Vector2(14, 11.4), "ward": Vector2(20, 13), "class": Vector2(14.4, 12)}
 
 static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
+	if not info.has("hours"):  # One place says when a shop is open: here, for its door, its keeper, its counter and its light.
+		info["hours"] = shops.get(info["id"], {}).get("hours", [7, 21])
+	var front: Vector3 = c
 	var yaw := side * PI / 2.0
 	var turn := Basis(Vector3.UP, yaw)
 	var size := Vector2(wide, deep) if side % 2 == 0 else Vector2(deep, wide)
@@ -25,6 +29,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	var at := func(x: float, z: float) -> Vector3: return c + turn * Vector3(x, 0, z)
 	var hw := wide / 2.0
 	var hd := deep / 2.0
+	front = at.call(0, hd)
 	var gaps := [Vector2(hw - 1.1, 2.2)]
 	if wide >= 6.5:
 		var ww := 2.2 if wide >= 9.0 else hw - 1.95
@@ -104,7 +109,11 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	l.distance_fade_begin = 38.0
 	l.distance_fade_length = 10.0
 	w.add_child(l)
-	w.rooms.append(Rect2(c.x - size.x / 2.0, c.z - size.y / 2.0, size.x, size.y))
+	var rect := Rect2(c.x - size.x / 2.0, c.z - size.y / 2.0, size.x, size.y)
+	w.rooms.append(rect)
+	var door := ShopDoor.new()
+	door.setup(w, Transform3D(turn, front), info, wide, rect, l, tone.lerp(Color("4a4a48"), 0.25))
+	w.shop_doors[info["id"]] = door
 	w.rooms_mid[info["id"]] = c + mid + Vector3(0, 0.03, 0)
 	var n := Node3D.new()
 	n.position = c + mid
@@ -153,7 +162,7 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 	var spot: Vector3 = at.call(0, back + 1.3)
 	venue(w, info["id"], info["name"], spot, at.call(0, hd + 1.8), info)
 	if info.has("keeper"):
-		var h: Array = info.get("hours", [7, 21])
+		var h: Array = info["hours"]
 		var p: Vector3 = at.call(0, back - 0.85)
 		w.keepers.append({"id": info["id"], "type": info["keeper"], "pos": [p.x, 0.03, p.z], "yaw": rad_to_deg(yaw), "from": h[0], "to": h[1], "title": info.get("who", "shopkeeper"), "near": 60})
 

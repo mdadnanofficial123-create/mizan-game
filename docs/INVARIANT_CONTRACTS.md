@@ -123,3 +123,11 @@ From `godot_project` in Git Bash:
 - Full test: see `tools/run/README.md` (`ship2.sh`, about 23 minutes, it pushes by itself when clean).
 
 There is no automatic hook on purpose: every check opens the game, which would take memory after each answer while the user may be playing.
+
+## Shop fronts (29 December 2026)
+
+- **Owner of leaves, shutter, lock and board:** `scripts/world/shop_door.gd`, one for each room of `rooms.gd` (`world.shop_doors`). **Owner of the hour:** `scripts/systems/closing.gd`; the hours stand only in `world.venues` and on the door, `trade.gd` asks there.
+- **States:** `OPEN`, `CLOSING` (a quarter of an hour before, and as long as a guest or a mission is inside), `CLOSED`, `FORCED` until the next opening.
+- Always out: a locked door opens from the inside. Never locked: masjid, police, and what is open day and night. In the story nothing is locked.
+- Leaf and shutter are solid the whole way (hull of frame and pane, the pane breaks). A leaf shuts before it opens to the other side, and frees whoever stands behind it. The shutter waits for people and loose things.
+- **Proof:** bots `shops` (66 doors, in and out, walking and running) and `closing`; pictures `tools/run/pictures/shopfronts.gd`.

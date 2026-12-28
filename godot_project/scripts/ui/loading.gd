@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const Style := preload("res://scripts/ui/style.gd")
 const TIPS := ["Hold Q to greet, shake hands, give, or sit down.", "M opens the map. Click on it to set a mark of your own.", "Space climbs a low wall. E climbs a ladder.", "Calming somebody down works more often than you think.",
-	"Eat, drink and sleep. The body has a right over you.", "Promises are written down in your journal, on J.", "Rain makes the road slippery, for your feet as well as for tyres.", "People remember what you did, and they talk to each other.",
+	"Eat, drink and sleep. The body has a right over you.", "Promises are written down in your journal, on J.", "Rain makes the road slippery. Brake earlier than on a dry day.", "People remember what you did, and they talk to each other.",
 	"A missed prayer waits for you until you make it up.", "Raise your guard just in time and the blow is turned aside.", "Your vehicle needs fuel and care. The garage does the rest."]
 
 static var now: CanvasLayer

@@ -9,6 +9,7 @@ signal arrived
 var wide := 1.7  # Fully open, in radians. The sign says which way.
 var goal := 0.0
 var speed := 0.0
+var pace := 1.0  # How hard it is pushed.
 var waited := 0.0
 var own: Array[RID] = []
 
@@ -35,7 +36,7 @@ func _physics_process(delta: float) -> void:
 		arrived.emit()
 		return
 	# It is set going, and slowed down before it arrives.
-	speed = move_toward(speed, clampf(left * 5.0, -3.2, 3.2), delta * EASE * 2.2)
+	speed = move_toward(speed, clampf(left * 5.0, -3.2, 3.2) * pace, delta * EASE * 2.2 * maxf(pace * pace, 0.5))
 	if absf(speed) < 0.12:
 		speed = 0.12 * signf(left)
 	var step := clampf(speed * delta, -absf(left), absf(left))

@@ -19,8 +19,12 @@ func start() -> void:
 		if s.has("venue"):
 			game.place("shop_" + id, game.world.venues[s["venue"]]["at"], 1.7, func() -> String: return "Shop at %s" % s["name"] if is_open(id) else "%s is closed" % s["name"], func() -> void: await visit(id))
 
+## A shop in a house has the hours of its door.
+func hours(id: String) -> Array:
+	return game.world.venues[shops[id]["venue"]]["hours"] if shops[id].has("venue") else shops[id]["hours"]
+
 func is_open(id: String) -> bool:
-	var h: Array = shops[id]["hours"]
+	var h: Array = hours(id)
 	return PrayerClock.hour >= float(h[0]) and PrayerClock.hour < float(h[1])
 
 ## What one costs here today. Selling brings less than buying.
@@ -41,7 +45,7 @@ func visit(id: String) -> void:
 		game.hud.show_toast("There is nothing to buy here until the stall stands again.")
 		return
 	if not is_open(id):
-		game.hud.show_toast("Closed. It opens at %s." % PrayerClock.clock_text(float(s["hours"][0])))
+		game.hud.show_toast("Closed. It opens at %s." % PrayerClock.clock_text(float(hours(id)[0])))
 		return
 	if GameState.trust("shop_" + id) < -30.0:
 		await game.popup.ask(s["keeper"], "\"After what you did, I would rather you bought your things somewhere else.\"", ["I understand"])

@@ -1,6 +1,6 @@
 # Plan of the next push: T1 to T4a
 
-**Status, 29 December 2026:** plans shown to the user, nothing built. T1 starts after their yes; T2 to T4 follow from yeses already given.
+**Status, 29 December 2026:** all five approved by the user ("Build it all"). **Built:** T3, T4a, T4 (doors, light on the pavement, nights). **Measured:** T2. **Now:** T1, two walks side by side for the user to choose from. Nothing pushed yet.
 Order of T1 to T38: `TASK_QUEUE.md`. "Today" was read from the code and the audit on this day.
 
 ---
@@ -12,7 +12,7 @@ Order of T1 to T38: `TASK_QUEUE.md`. "Today" was read from the code and the audi
 | What one sees | Cause |
 |---|---|
 | Everybody seems about to break into a run | Ordinary walking is 2.15 m/s. People walk at 1.3 to 1.5 and change to running at about 2.0 (A1) |
-| Bent knees, leaning forward, posture changes with the speed | `walk` and `brisk` are recordings of different people; `jog` and `run` are still made by hand (A2, A3; `tools/motion/README.md`, "switched off") |
+| Bent knees, leaning forward, posture changes with the speed | `walk` and `brisk` are recordings of different people; so are `jog`, `run` and `idle` (subjects 104, 35, 07, 09, 140 of CMU), which is why the person changes with the speed (A2, A3) |
 | A twitch at the first step | The recording of the first step plays up to 2.1 times as fast (A4) |
 | Jump: deep squat, one stiff arm; knees like a hop over a box | Clips that do not follow speed and height (A6, A7) |
 | Getting up: the body slides 0.8 to 1.5 m | Loose body and recording do not begin at the same place (A10) |
@@ -125,6 +125,8 @@ All moves are filmed from the side and through the player's camera. **Then you p
 2. Faces and people readable under lamps, and as shapes with an edge of light between them (K3).
 3. Rainy night: wet road carries the light of lamps, shops and cars, so that one sees road and people (K12). It stays night.
 4. Measured in the densest street at night in the rain.
+
+**Built otherwise than planned:** the brightness that adapts and the bouncing light were tried or weighed and left out (`docs/GODOT_CAPABILITIES.md` 3b): the glow of the city sky as light of the surroundings is enough and free. A steel shutter comes down in front of small shops, not cafes, books or offices; only there can a broken pane be used to get in. A shutter cannot be forced. The keeper does not hold the door by hand. While the keeper prays the board is turned, the door stays open.
 
 **Checks:** new bot `shops` (every shop: open, closing, closed, way out); film of closing time and of one street at night, dry and wet.
 

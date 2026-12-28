@@ -225,6 +225,12 @@ func apply(h: float) -> void:
 		env.tonemap_exposure = lerpf(1.15, 0.98, day * (1.0 - room))
 		fog *= 1.0 - 0.45 * day * (1.0 - mist)
 	env.ambient_light_energy *= (1.0 - 0.32 * room) * (1.0 + (0.45 * night if env.adjustment_enabled else 0.0))
+	# A city is never black at night: its lamps shine back from the sky, bluish when it is clear and warm grey and brighter under low clouds.
+	var late := smoothstep(0.6, 1.0, night) * (1.0 - room)
+	if late > 0.0:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("7d7f92").lerp(Color("8c8478"), gloom), late)
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.58, 0.74, gloom), late)
+		sun.light_energy = lerpf(sun.light_energy, 0.38 * (1.0 - 0.70 * gloom), late)
 	env.ambient_light_energy += flash * 1.6 * (1.0 - 0.6 * room)
 	var lit := smoothstep(0.1, 0.6, night)
 	if is_equal_approx(lit, lit_shown):

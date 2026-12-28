@@ -224,7 +224,7 @@ func hurt() -> void:
 		await snap(at + Vector3(0.6, 0.5, 3.6), at)
 	p.model.rotation.y = PI / 2
 	p.velocity = Vector3(5, 0, 0)
-	c.body.slip()
+	c.body.throw(Vector3(0, 1.6, 1.5), 0.9, true)
 	for i in 16:
 		await frames(4)
 		await side.call()

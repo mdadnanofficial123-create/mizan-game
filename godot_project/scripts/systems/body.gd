@@ -12,8 +12,6 @@ signal hurt_by(amount: float, why: String)
 var game: Node3D
 var stamina := 1.0
 var rest_for := 0.0
-var slip_wait := 6.0
-var turned := 0.0
 var flash := 0.0
 var fainting := false
 var rng := RandomNumberGenerator.new()
@@ -105,37 +103,10 @@ func _physics_process(delta: float) -> void:
 	health += hours * (5.0 if p.seat.is_empty() else 11.0)
 	p.limp = health < 25.0
 	flash = maxf(0.0, flash - delta * 1.6)
-	_wet_ground(delta, running, moving)
 
 func morning() -> void:
 	health += 35.0
 	stamina = 1.0
-
-## A wet pavement, a fast step and a sharp turn.
-func _wet_ground(delta: float, running: bool, moving: float) -> void:
-	var p: CharacterBody3D = game.player
-	var turn := absf(angle_difference(turned, p.model.rotation.y)) / delta
-	turned = p.model.rotation.y
-	slip_wait = maxf(0.0, slip_wait - delta)
-	if not running or slip_wait > 0.0 or p.indoors or p.down or game.busy or game.nature.wet < 0.45:
-		return
-	var risk: float = 0.055 * game.nature.wet + (0.55 if turn > 5.0 else 0.0) + (0.12 if p.winded else 0.0)
-	risk *= 0.6 if game.nature.wet < 0.7 else 1.0
-	risk *= 1.0 - 0.12 * GameState.skill("fitness")
-	if rng.randf() < risk * delta:
-		slip()
-
-func slip() -> void:
-	var p: CharacterBody3D = game.player
-	slip_wait = 14.0
-	game.sound.play("slide")
-	var way := Vector3(p.velocity.x, 0, p.velocity.z)
-	# The feet shoot forward and the back meets the ground.
-	throw(way * 0.75 + Vector3(0, 1.6, 0), 0.9, true)
-	hurt(6.0, "wet ground")
-	if not GameState.steps.get("slipped", false):
-		GameState.steps["slipped"] = true
-		game.hud.comment("The wet ground takes your feet away. Walk in the rain, or turn gently when you run.", 5.0)
 
 ## The player is thrown. `back` lands them on their back whatever the direction.
 func throw(push: Vector3, lie := 1.4, back := false) -> Node:

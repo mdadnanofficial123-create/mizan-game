@@ -7,7 +7,7 @@ Rules that hold for all: nobody can hurt a child, no gambling, no stakes, motion
 
 ## Already there
 
-- **Moving:** run, jump, crouch, low walls and fences up to 2.4 m, ladders, swimming, slipping in rain, dodging, pushing and pulling, lifting, throwing.
+- **Moving:** run, jump, crouch, low walls and fences up to 2.4 m, ladders, swimming, dodging, pushing and pulling, lifting, throwing.
 - **Vehicles:** car, van, pickup, truck, bus, sports car, motorbike, scooter, quad, three-wheeler, bicycle, boats, aeroplanes, helicopters, train; crashes, dents, parts that come off, fire, turning over, sinking, fuel, repair, paint, taxi, lift from Father.
 - **Air:** jumping out in flight, free fall, parachute.
 - **People:** talking, greetings, helping up, fighting, grabbing, choking, theft, pulling drivers out, being chased by the robbed, witnesses, forgiveness, first aid by choice.

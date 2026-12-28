@@ -321,7 +321,7 @@ func _follow_day() -> void:
 		# In heavy rain some stay at home. Others open an umbrella.
 		if rain > 0.3 and post.is_empty() and n.get_index() % 5 < 2:
 			out = false
-		if n in jamaah or n.has_meta("scene"):
+		if n in jamaah or n.has_meta("scene") or n.has_meta("stays"):
 			out = true
 		if post.has("near") and out and n.global_position.distance_to(player.global_position) > float(post["near"]) + (AFTER if n.visible else 0.0):
 			out = false

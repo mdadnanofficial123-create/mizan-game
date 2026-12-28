@@ -337,10 +337,10 @@ static func _library(w: Node3D) -> void:
 		Rooms.build(w, c, 24, 16, 2, {"id": "library", "name": "City Library", "kind": "books", "color": "d8cdb8", "sign": "5a3a28", "high": 8.6, "plain": true, "keeper": "woman", "who": "librarian", "hours": [8, 20]})
 	else:
 		Skyline.building(w, c, Vector3(24, 8.6, 16), Color("d8cdb8"))
-	for i in 7:
-		Kit.limb(w, c + Vector3(-9 + i * 3, 0, -9.4), c + Vector3(-9 + i * 3, 4.6, -9.4), 0.24, 0.2, Kit.mat(Color("efe8da")), 10)
-		Kit.block(w, Vector3(0.45, 4, 0.45), c + Vector3(-9 + i * 3, 2, -9.4))
-	Kit.box(w, Vector3(22, 0.5, 3.0), c + Vector3(0, 4.8, -8.9), Kit.mat(Color("efe8da")))
+	for i in 8:  # An even number: the door is in the middle, between two of them.
+		Kit.limb(w, c + Vector3(-10.5 + i * 3, 0, -9.4), c + Vector3(-10.5 + i * 3, 4.6, -9.4), 0.24, 0.2, Kit.mat(Color("efe8da")), 10)
+		Kit.block(w, Vector3(0.45, 4, 0.45), c + Vector3(-10.5 + i * 3, 2, -9.4))
+	Kit.box(w, Vector3(23, 0.5, 3.0), c + Vector3(0, 4.8, -8.9), Kit.mat(Color("efe8da")))
 	Kit.box(w, Vector3(22, 0.16, 3.4), c + Vector3(0, 0.05, -9.2), Kit.mat(Color("cfc5b2")))
 	if not w.wide:
 		_door(w, c + Vector3(0, 0, -8.05), PI, Color("5a3a28"))

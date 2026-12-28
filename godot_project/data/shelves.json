@@ -259,26 +259,21 @@
  "outside": {
   "shop": [
    "watermelon",
-   "cola",
    "bean_sack",
    "bucket"
   ],
   "bakery": [
-   "baguette",
    "flour"
   ],
   "household": [
    "broom",
-   "bucket",
-   "mortar"
+   "bucket"
   ],
   "butcher": [
    "bucket"
   ],
   "station": [
    "jerrycan",
-   "water_bottle",
-   "soda",
    "bucket"
   ],
   "outdoor": [
@@ -286,49 +281,36 @@
    "lantern"
   ],
   "gifts": [
-   "vase",
-   "globe"
+   "vase"
   ],
   "herbs": [
    "spice_sack",
    "bean_sack",
    "chillies"
   ],
-  "binder": [
-   "book",
-   "notebook"
-  ],
   "carpets": [
-   "carpet",
-   "prayer_mat"
+   "carpet"
   ],
   "sweets": [
-   "date_box",
-   "sweets"
+   "date_box"
   ],
   "antiques": [
-   "vase",
-   "lantern",
-   "radio"
+   "vase"
   ],
   "coffee": [
-   "coffee_cup",
-   "teapot"
+   "sapling"
   ],
   "cafe": [
-   "coffee_cup",
    "sapling"
   ],
   "barakah_cafe": [
-   "sapling",
-   "lemon"
+   "sapling"
   ],
   "kitchen": [
    "pots",
    "oil"
   ],
   "mall": [
-   "handbag",
    "vase"
   ],
   "warehouse": [
@@ -342,11 +324,9 @@
    "cabbage"
   ],
   "lamps": [
-   "lantern",
-   "candles"
+   "lantern"
   ],
   "copper": [
-   "kettle",
    "pots"
   ],
   "nuts": [
@@ -354,39 +334,21 @@
    "spice_sack"
   ],
   "toys": [
-   "toy_car",
-   "kite"
+   "basket"
   ],
   "soap": [
-   "candles",
-   "flowers"
+   "basket"
   ],
   "tailor": [
-   "cloth",
-   "cushion"
-  ],
-  "phones": [
-   "radio",
-   "alarm_clock"
-  ],
-  "clothes": [
-   "trainers",
-   "handbag"
+   "basket"
   ],
   "shoes": [
-   "trainers",
-   "shoes"
-  ],
-  "east_books": [
-   "globe",
-   "book"
+   "basket"
   ],
   "east_sweets": [
-   "date_box",
-   "cookies"
+   "date_box"
   ],
   "perfume": [
-   "flowers",
    "vase"
   ],
   "flowers": [
@@ -395,29 +357,20 @@
    "bucket"
   ],
   "silk": [
-   "cloth",
-   "cushion"
+   "basket"
   ],
   "baskets": [
    "basket",
    "broom"
   ],
   "blades": [
-   "mortar",
    "bucket"
   ],
-  "slippers": [
-   "slippers",
-   "leather"
-  ],
   "tiles": [
-   "vase",
-   "bowl",
-   "plates"
+   "vase"
   ],
   "cold_store": [
-   "bucket",
-   "fish"
+   "bucket"
   ],
   "timber": [
    "paint",

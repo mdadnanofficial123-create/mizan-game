@@ -43,6 +43,7 @@ func setup(id: String, opening: float, height: float, count: int, m: Material, o
 				Kit.box(leaf, Vector3(0.04, 0.22, 0.04), Vector3(-side * (each - 0.14), 1.05, z), Kit.mat(Color("c9ced2"), 0.3))
 		var body := AnimatableBody3D.new()
 		body.sync_to_physics = false
+		body.set_meta("door", true)
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = size

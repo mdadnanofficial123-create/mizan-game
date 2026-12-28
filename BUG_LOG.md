@@ -5,6 +5,10 @@ and not a feature. Newest first. When it is not clear whether something is meant
 
 | Date | Where | What one saw | Cause | What was done | State |
 |---|---|---|---|---|---|
+| 29 Dec 2026, library (`districts.gd`) | Nobody could go into the library: a column stood in the middle of the door | Seven columns, an odd number, over a door in the middle | Eight, with the door between two of them. The way through all 66 fronts is walked by the bot `shops` | mended |
+| 29 Dec 2026, rain (`body.gd`) | The player slips and falls when running in the rain | Meant to be so, but the user finds it useless | Taken out; wet roads still matter for tyres | removed |
+| 29 Dec 2026, nights (`day_light.gd`) | People black shapes, a rainy night almost black between the lamps (K3, K12) | Light of the surroundings got darker with clouds, as by day. Over a city it is the other way round: clouds throw the light of the lamps back | Bluish light on a clear night, warm grey and brighter under clouds; same for every street | mended |
+| 29 Dec 2026, pavements (`shelves.json` "outside") | Radios, cups and single books lie on the ground before shops | The list held things nobody puts on the ground | Only sacks, crates, baskets, plants, buckets and the like | mended |
 | 29 Dec 2026, pavements (`walker.gd`) | People walk through cars parked on the pavement (E4) | Only whoever had left the paths looked for solid things | Everybody within 45 m of the camera looks ahead six times a second, also with both shoulders, and goes round. All walkers share it: strangers, family, keepers. Film `faults.gd`: 0 looks inside the car | mended |
 | 29 Dec 2026, jumps to another place (`hud.gd` `fade_to`) | City missing for a moment (K4) | The picture opened whether the houses stood or not | Every opening from black asks first (taxi, bus, waking, hospital, all share `fade_to`), 6 s at most. Not filmed yet | mended, film open |
 | 29 Dec 2026, shops (`crowd.gd` `may_change`) | A keeper fades in as dots right in front of one (E15) | Keepers were allowed to come at any distance | Not closer than 14 m while one looks | mended |

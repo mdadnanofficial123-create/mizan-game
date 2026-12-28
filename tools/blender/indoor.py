@@ -876,6 +876,57 @@ ITEMS.update({f.__name__: f for f in (chair, cafe_chair, bar_stool, office_chair
 ITEMS.update({f.__name__: f for f in (lamp_rose, lamp_cord, dome_glow, lantern_lamp, lantern_glow, crown_lamp, crown_glow, panel_lamp, panel_glow, wall_clock, clock_hour, clock_minute, curtains, rug, prayer_rug, doormat, hood, bookcase, speaker, coat_rack, trash_bin, television, window_frame, day_pane, text_frame, light_switch, wall_mirror, drain, towel_rail, shower, money_tin, tile_panel, plant_pot)})
 ITEMS.update({f.__name__: f for f in (skirting, cornice, ceiling_beam, ceiling_bar, ceiling_rose, chair_rail, wall_panel, door_leaf1, door_leaf2, door_handle, rack, small_table, writing_table, reading_table, wheelchair, trolley, barber_station, barber_glow, barber_chair, quran_case, rehal, shoe_rack, slide)})
 
+# --- The front of a shop (scripts/world/shop_door.gd). All of it stands in an opening of 2.2 x 2.4 m, the wall is .25 thick round z = 0.
+def shop_leaf(p):
+    """A door leaf 1.0 x 2.28, .045 thick, round the origin: frame, kick plate and push bars on both sides, a hole for the glass (.80 x 1.70, middle at y .13)."""
+    for x in (-1, 1): p.box((.10, 2.28, .045), (x * .45, 0, 0), A, METAL, .006)
+    p.box((.80, .10, .045), (0, 1.03 + .06, 0), A, METAL, .005); p.box((.80, .42, .045), (0, -.93, 0), A, METAL, .005)
+    for s in (-1, 1):
+        p.box((.78, .26, .003), (0, -.95, s * .024), STEEL, METAL, .001)
+        for x in (-.36, .36):
+            for y in (-1.05, -.85): p.turned([(0, 0), (.006, 0), (.004, .003), (0, .004)], (x, y, s * .0255), hexa("6d7478"), METAL, 8, R(s * math.pi / 2, "X"))
+        for y in (-.42, .30): p.turned([(0, 0), (.013, 0), (.013, .004), (.008, .006), (.008, .048), (0, .048)], (.42, y, s * .0225), STEEL, METAL, 12, R(s * math.pi / 2, "X"))
+        p.tube([(.42, -.52, s * .070), (.42, .40, s * .070)], .0125, STEEL, METAL, 12)
+    for x, w, h in ((-.397, .010, 1.70), (.397, .010, 1.70)): p.box((w, h, .030), (x, .13, 0), DARK, PLAIN, .002)
+    for y in (-.717, .977): p.box((.80, .010, .030), (0, y, 0), DARK, PLAIN, .002)
+    for y in (-.95, 0, .95): p.turned([(0, -.05), (.010, -.05), (.010, .05), (0, .05)], (-.497, y, 0), STEEL, METAL, 10)
+def shop_front(p):
+    """Head, sill and posts for one leaf in the middle and a fixed pane on each side (.47 x 2.20, middle at x .795, y 1.17)."""
+    for x in (-1, 1):
+        p.box((.07, 2.36, .10), (x * .535, 1.18, 0), A, METAL, .006); p.box((.05, 2.36, .10), (x * 1.070, 1.18, 0), A, METAL, .005)
+        for y in (.045, 2.315): p.box((.48, .07, .08), (x * .80, y, 0), A, METAL, .005)
+        for y, h in ((.085, .010), (2.275, .010)): p.box((.47, h, .03), (x * .80, y, 0), DARK, PLAIN, .002)
+        for q in (.573, 1.043): p.box((.008, 2.19, .03), (x * q, 1.18, 0), DARK, PLAIN, .002)
+    p.box((2.19, .05, .12), (0, 2.355, 0), A, METAL, .006); p.box((1.0, .018, .16), (0, .039, 0), STEEL, METAL, .006)
+    for k in range(3): p.box((.96, .004, .012), (0, .050, -.045 + k * .045), hexa("7f878b"), METAL, .001)
+def shop_front2(p):
+    """The same for two leaves side by side, which fill the opening."""
+    for x in (-1, 1): p.box((.07, 2.36, .12), (x * 1.060, 1.18, 0), A, METAL, .006)
+    p.box((2.19, .05, .12), (0, 2.355, 0), A, METAL, .006); p.box((2.05, .018, .16), (0, .039, 0), STEEL, METAL, .006)
+    for k in range(3): p.box((2.0, .004, .012), (0, .050, -.045 + k * .045), hexa("7f878b"), METAL, .001)
+def shop_closer(p):
+    """The arm that shuts the door by itself, on the head of the leaf, hinge side at -x."""
+    p.box((.22, .055, .045), (-.27, 0, .025), hexa("8f979b"), METAL, .010); p.tube([(-.20, .030, .030), (-.05, .036, .075), (-.36, .040, .110)], .007, STEEL, METAL, 8)
+def shop_slats(p):
+    """One of three parts of a roller shutter, 2.12 wide and .80 high with its foot at y = 0: ten bent slats."""
+    for k in range(10):
+        y = k * .08; prof = [(0, 0), (.004, .003), (.012, .022), (.014, .040), (.012, .058), (.004, .074), (0, .080), (-.004, .080), (-.004, 0)]
+        p.sweep([(-b, a) for a, b in prof], [(-1.06, y, 0), (1.06, y, 0)], A, METAL)
+def shop_bar(p):
+    """The rail at the foot of the shutter, with a handle and the bolt."""
+    p.box((2.13, .075, .032), (0, .0375, 0), dark(A, .75), METAL, .005); p.box((2.10, .014, .024), (0, .003, 0), DARK, PLAIN, .003)
+    p.tube([(-.10, .045, .016), (-.09, .050, .045), (.09, .050, .045), (.10, .045, .016)], .007, STEEL, METAL, 8); p.box((.07, .045, .012), (.90, .040, .020), STEEL, METAL, .004)
+def shop_rail(p):
+    """The two rails in which the shutter runs."""
+    for x in (-1, 1):
+        p.box((.012, 2.38, .050), (x * 1.092, 1.19, 0), dark(A, .8), METAL, .002)
+        for z in (-1, 1): p.box((.050, 2.38, .006), (x * 1.070, 1.19, z * .024), dark(A, .85), METAL, .002)
+def shop_card(p):
+    """The board that says open or closed, on a cord: .30 x .15, its hook at the origin."""
+    p.box((.30, .15, .008), (0, -.17, 0), A, WOOD, .010); p.box((.28, .13, .0092), (0, -.17, 0), CREAM, PLAIN, .006)
+    p.tube([(-.12, -.10, 0), (0, 0, 0), (.12, -.10, 0)], .0022, DARK, CLOTH, 6); p.turned([(0, -.006), (.008, -.006), (.008, .006), (0, .006)], (0, 0, 0), STEEL, METAL, 10, R(math.pi / 2, "X"))
+ITEMS.update({f.__name__: f for f in (shop_leaf, shop_front, shop_front2, shop_closer, shop_slats, shop_bar, shop_rail, shop_card)})
+
 def store(out):
     """The game builds its city beside the picture, where asking the graphics card for a mesh is slow. So it gets plain numbers."""
     import json

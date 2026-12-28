@@ -213,7 +213,7 @@ func _reach(way: Vector3) -> float:
 	for from: Vector3 in [Vector3(0, 0.4, 0), Vector3(0, 1.0, 0), Vector3(0, 0.6, 0) + side, Vector3(0, 0.6, 0) - side]:
 		from += global_position
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * 4.0, 1, own))
-		if not hit.is_empty() and hit["normal"].y < 0.6:
+		if not hit.is_empty() and hit["normal"].y < 0.6 and not hit["collider"].has_meta("door"):  # A door opens before them.
 			out = minf(out, from.distance_to(hit["position"]))
 	return out
 

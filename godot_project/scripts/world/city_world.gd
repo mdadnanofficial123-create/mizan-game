@@ -77,6 +77,7 @@ var rng := RandomNumberGenerator.new()
 var parked_cars: Array[Dictionary] = []  # {node, kind, color}
 var wide := false  # The open city: every district. The story keeps to the neighbourhood.
 var venues := {}  # Places you can walk into, or that have somebody to talk to: {name, at, door, keeper, rect}.
+var shop_doors := {}  # Of each room that rooms.gd builds: shop_door.gd.
 var rooms_mid := {}  # The middle of each room.
 var rail: Array[Dictionary] = []  # Stations of the ring line: {id, name, d, spot, out}.
 var barriers: Array[Dictionary] = []  # The poles of the level crossing.
