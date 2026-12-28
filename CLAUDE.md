@@ -41,6 +41,9 @@ Write what is not tested or not finished as plainly as what is.
 - Think of Mizan as a modern AAA open-world game, and design every part that way: realistic high-quality assets and picture, and physics that is real where one can notice it and calculated cheaply where one cannot.
   When in doubt how large games solve something, look it up and take what fits this engine and the user's computer. (User, 28 December 2026.)
 
+- Work ahead without being asked: smallest and quickest wins first, several small tasks side by side where they do not touch the same files, and what a look-up of large games teaches (`AAA_METHODS.md`).
+  Only what has to open the game in Godot is held to one or two at a time. Faster work never costs quality, realism, picture, physics or pictures per second. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of
