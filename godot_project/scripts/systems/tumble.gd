@@ -174,6 +174,10 @@ func _look(space: PhysicsDirectSpaceState3D, f: Dictionary, at: Vector3, v: Vect
 			flat = Vector3.ZERO
 	var from := at + flat + Vector3(0, 0.05, 0)
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 6.0, 0), 1, not_me))
+	if not hit.is_empty() and hit["collider"] is RigidBody3D and not hit["collider"].sleeping and not hit["collider"].freeze:
+		var under := not_me.duplicate()  # What is still moving is gone in a moment, and this would hang in the air.
+		under.append(hit["rid"])
+		hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 6.0, 0), 1, under))
 	f["floor"] = hit["position"].y + 0.004 if not hit.is_empty() else -INF
 
 static func _flat_side(q: Quaternion, half: Vector3) -> Quaternion:

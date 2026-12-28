@@ -8,6 +8,17 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
+## THE COMPLETE LIST (28 December 2026, 12:20; asked for by the user). This order counts, the lists below keep the details
+
+**A. Being worked on together (second push):** speed (fewer needless checks, 10 goods of a stall with physics, hidden things behind buildings not drawn), cloth and plants, vehicles, phone and reading, exact solid shapes, kitchen, homes and offices, faults found on the way.
+**B. Quick wins right after:** 1 what is slow when a stall breaks. 2 lying pieces leave the physics. 3 shimmer and light streaks still open in BUG_LOG.md. 4 better road cracks. 5 the 125 small collision mismatches, plain boxes, doors, gates, lids.
+**C. The bustling city:** 1 crowd and traffic measured. 2 distance stages for people. 3 the same for vehicles. 4 far ones drawn together. 5 kit for many people and vehicles, with a budget check. 6 rhythm of the day, mix of each district. 7 numbers raised.
+**D. Smarter people:** 1 the shared mind with theft in a shop, ramming, a fight in the street. 2 more situations. 3 witnesses, reports, police, court, prison (own phase).
+**E. Vehicles and fighting:** 1 metal that bends where it was hit, good-looking parts that come off. 2 fighting moves, grabs, throws. 3 blood and bruises. 4 trial of matched motion for the player.
+**F. Assets in Blender:** 1 batches 2 to 8 with exact shapes and breaking. 2 cargo ship, cranes, towers, stations, bridges. 3 smoke and fire. 4 surface relief. 5 clothes. 6 animals and horse.
+**G. The bigger world:** 1 Crescent Heights with people and shops. 2 further districts. 3 background beyond the edge, unseen wall. 4 Noor Quarter (plan first). 5 Mecca (review first).
+**H. Later phases, each after a yes:** story outline, gym, ring, barber, clothing shop, activities and investigations, work and trade, Mizan engine, home and family, voices, sound and music, childhood to old age, pilgrimage, final picture and release.
+
 ## SECOND PUSH: GO ON HERE FIRST. Points 0 to 4 and 6 are BUILT (28 December 2026, morning); point 5 is next (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
 
 STATE, 28 December 2026, about 11:30: points 0 to 4 are in their full test in `final-set` (`ship2.sh`, it pushes by itself when all is clean; the first run was cut off at 38 of 62 bots when the app closed; its one failure was the bot `layers`, corrected).
@@ -64,6 +75,14 @@ drawing what stands behind buildings, then the distance stages. The result is sh
 4. What costs most in scripts moves into compiled code or onto a second thread, only if steps 1 to 3 are not enough.
 5. New vehicle kinds and people from shared Blender parts and shared materials, so that variety costs little memory. Then raise the numbers in steps, with the lag test as the limit.
 Order: before the bigger map and before more traffic, because both build on it.
+
+## Beyond the edge of the map (user, 28 December 2026): in the plan, belongs to the bigger world
+
+User: outside the map the world goes on as a realistic background that copies what is near by, and an invisible wall keeps people from leaving.
+- The background is made of the simple far versions of the same streets, houses, fields and coast, chosen by what lies on this side of the edge, so that it costs little and no seam is seen. Lights at night, haze and weather lie on it too.
+- The wall is only the last resort. Before it comes something that belongs there: a road closed for works, a fence, a railway, a steep slope, water. It holds the player, cars, boats and aircraft (these turn back by themselves), thrown things and the camera.
+- It slows softly instead of stopping dead, does no damage (there is such an edge in the car already: meta "edge"), and people and traffic never plan a way across it.
+- A bot walks and drives along the whole edge: no gap, no fall out of the world, no empty view.
 
 ## Smarter people and their reactions (user, 28 December 2026, midday): in the plan. Design below is a proposal, shown before it is built
 

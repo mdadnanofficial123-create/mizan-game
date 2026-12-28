@@ -14,6 +14,7 @@ At the end of every step, before committing, and in the same commit:
 4. `HANDOVER.md`: sections 3, 4, 8 and 9 when the state, the next steps, a branch or a known fault changed.
 5. `ASSET_MANIFEST.json`: only if an asset was added, replaced or retired.
 
+Every feedback of the user goes into `USER_FEEDBACK.md` at once, word for word with date and status, before the work on it begins; nothing in it is ever removed (user, 28 December 2026).
 Write down the user's decisions as soon as they are made. Record only what was really built and tested.
 Write what is not tested or not finished as plainly as what is.
 

@@ -15,6 +15,17 @@ func _initialize() -> void:
 	g.player.global_position = Vector3(float(at[0]), 0.1, float(at[1]))
 	root.get_node("PrayerClock").hour = float(OS.get_environment("HOUR")) if OS.has_environment("HOUR") else 10.0
 	await create_timer(3.0).timeout
+	if OS.get_environment("BREAK") != "":  # So many stalls broken, seconds before the timing begins: BREAK=3,0.3
+		var how := OS.get_environment("BREAK").split(",")
+		var left := int(how[0])
+		for i in g.world.frails.size():
+			var f: Dictionary = g.world.frails[i]
+			if left > 0 and f.get("kind", "") == "stall" and f["node"].global_position.distance_to(g.player.global_position) < 25.0:
+				left -= 1
+				g.city.breakage._break(i, f, g.city.breakage.hurt.get_or_add(i, {"broken": false, "taken": 0.0, "at": g.city.breakage.time, "pieces": [], "stand": null}), f["node"].global_basis.x, 14.0, f["node"].global_transform * Vector3(-1.6, 0.6, 0))
+				g.city.stock.jolt(f["node"].global_transform * Vector3(0, 0.9, 0), 2.0, f["node"].global_basis.x * 6.0, 200)
+		await create_timer(float(how[1])).timeout
+		print("CLOCK after breaking: tumbling ", g.city.tumble.flying.size(), " pieces ", g.city.breakage.pieces.size(), " awake ", g.city.footing.awake, " cloths ", g.city.breakage.cloths.size())
 	var sums := {}
 	for turn in 40:
 		await physics_frame

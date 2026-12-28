@@ -293,6 +293,30 @@ static func _solid(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float, y
 	body.position = c
 	body.add_child(cs)
 	w.add_child(body)
+	_hides(w, c, poly, y0, y1)
+
+## What stands behind a closed building is not drawn: a plain body a hand's breadth inside its walls covers it.
+static func _hides(w: Node3D, c: Vector3, poly: PackedVector2Array, y0: float, y1: float) -> void:
+	if y1 - y0 < 2.8 or _area(poly) < 20.0:
+		return
+	for inner: PackedVector2Array in Geometry2D.offset_polygon(poly, -0.35):
+		var v := PackedVector3Array()
+		var at := PackedInt32Array()
+		for p in inner:
+			v.append(Vector3(p.x, y0, p.y))
+			v.append(Vector3(p.x, y1 - 0.35, p.y))
+		for i in inner.size():
+			var a := i * 2
+			var b := (i + 1) % inner.size() * 2
+			at.append_array([a, b, b + 1, a, b + 1, a + 1])
+		for k: int in Geometry2D.triangulate_polygon(inner):
+			at.append(k * 2 + 1)
+		var shape := ArrayOccluder3D.new()
+		shape.set_arrays(v, at)
+		var one := OccluderInstance3D.new()
+		one.occluder = shape
+		one.position = c
+		w.add_child(one)
 
 ## Covers a wall with sections of one window and one floor each, as modelled in Blender. Only what is left at sharp corners and
 ## under the roof is plain wall.

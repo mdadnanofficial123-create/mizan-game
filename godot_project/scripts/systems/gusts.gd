@@ -45,7 +45,10 @@ func _physics_process(delta: float) -> void:
 				open[b] = true
 			else:
 				open.erase(b)
-	for b: Variant in ([] if calm else open.keys()):
+	var reached: Array = [] if calm else open.keys()
+	var shares := 1 if reached.size() <= 20 else 3  # Many at once take turns, each with the push of all its steps.
+	for i in range(turn % shares, reached.size(), shares):
+		var b: Variant = reached[i]
 		if not is_instance_valid(b):
 			open.erase(b)
 			continue
@@ -60,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		b.sleeping = false
 		b.set_meta("blown", true)
 		# It takes hold a little above the middle, so that tall things tip.
-		b.apply_force(way() * force + Vector3(0, force * 0.08, 0), Vector3(0, tall * 0.15, 0))
+		b.apply_force((way() * force + Vector3(0, force * 0.08, 0)) * shares, Vector3(0, tall * 0.15, 0))
 	if turn % 600 == 0:
 		for b: Variant in game.world.loose:  # What has been blown away comes back while nobody looks.
 			if is_instance_valid(b) and b.has_meta("blown") and not b.freeze and b.global_position.distance_to(b.start.origin) > 12.0 and b.global_position.distance_to(here) > 70.0 and b.start.origin.distance_to(here) > 70.0:

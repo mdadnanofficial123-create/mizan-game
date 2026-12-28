@@ -22,6 +22,7 @@ var rows: Array = []  # Those close by.
 var all: Array = []
 var near := {}  # The same, to look one up quickly.
 var at_ := 0  # How far the search through all of them has come.
+var turn := 0
 var out := []  # [node, which, body, since when]
 var broken := []  # Loose things of the street that lie in pieces until the morning.
 var spills: Array = []
@@ -64,10 +65,13 @@ func _physics_process(delta: float) -> void:
 	before = p.velocity
 	if game.rides.mode == "drive" and absf(game.rides.car.speed) > 1.5:
 		_driven(game.rides.car)
-	for b: Variant in game.city.footing.moving:  # Whatever flies takes along what it meets.
+	turn = (turn + 1) % 3
+	var flying: Array = game.city.footing.moving
+	for i in range(turn, flying.size(), 3):  # Whatever flies takes along what it meets. Each is asked 20 times a second, and looks that much farther ahead.
+		var b: Variant = flying[i]
 		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 4.0 and b.global_position.distance_squared_to(p.global_position) < 120.0:
 			var size: float = b.get("tall") if b.get("tall") != null else 0.3
-			jolt(b.global_position + b.linear_velocity * delta * 2.0, size * 0.55, Vector3.ZERO, 2)
+			jolt(b.global_position + b.linear_velocity * delta * 3.0, size * 0.55 + minf(b.linear_velocity.length() * delta, 0.2), Vector3.ZERO, 3)
 	for n: Node in get_tree().get_nodes_in_group("limp"):  # And so does a body that falls.
 		if not n.frozen and n.speed() > 1.2:
 			for bone: String in ["chest", "hips"]:

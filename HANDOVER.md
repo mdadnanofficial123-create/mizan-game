@@ -8,6 +8,8 @@ Read in this order: this file; `CLAUDE.md` (rules of work); `PROJECT_ONE_PAGER.t
 `GAME_SPEC.md` (what exists, which file does what, tests). Plans: `PHASES_3_TO_13_PLAN.md`, `BIGGER_WORLD_PLAN.md`, `PHYSICS_PLAN.md`, `REALISM_PLAN.md`, `STORY_NOTES.md`,
 `GAME_DESIGN.md`. Blender: `BLENDER_LIST.md`. Movement recordings: `tools/motion/README.md`.
 
+Everything the user said, word for word with its status: `USER_FEEDBACK.md`. The order of all work: THE COMPLETE LIST at the top of `TASK_QUEUE.md`. How large games solve things: `AAA_METHODS.md`.
+
 ## 1. What the game is
 
 A 3D Muslim life simulation for adults in a fictional modern city, in Godot 4.7.2 (GDScript, Jolt physics at 60 ticks, Direct3D 12 on the user's computer).
