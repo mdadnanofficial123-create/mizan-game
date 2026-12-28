@@ -461,5 +461,6 @@ static func _material(hair: int) -> ShaderMaterial:
 			m.shader = load("res://assets/shaders/%s.gdshader" % file)
 			for set_name: String in ["skin", "cloth"] if file == "person" else ["hair"]:
 				m.set_shader_parameter(set_name + "_set", load("res://assets/ready/people/%s.png" % set_name))
+			m.render_priority = -1 if file == "hair" else 0  # Before glass, smoke and water.
 			_materials.append(m)
 	return _materials[hair]

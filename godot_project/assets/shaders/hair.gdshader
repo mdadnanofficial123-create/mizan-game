@@ -1,7 +1,9 @@
 shader_type spatial;
 // Hair and beards. UV.x above 0: a lock, the whole number is which one and the rest is the place across it; UV.y runs
 // from 0 at the root to 1 at the tip. UV.x below 0: a skin of short hair, -1 is bare and -2 is dense.
-render_mode cull_disabled, alpha_to_coverage;
+// Its soft edges put it among the see-through things, so it is drawn before all of them (render_priority in character_look.gd), and its solid part keeps its depth:
+// glass in front lies over it, glass behind stays behind.
+render_mode cull_disabled, alpha_to_coverage, depth_prepass_alpha;
 
 // UV2.x is 3 for hair with a picture of its own; UV2.y is its place in the set.
 uniform sampler2DArray hair_set : filter_linear_mipmap_anisotropic, repeat_disable;

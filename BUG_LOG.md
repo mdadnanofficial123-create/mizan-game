@@ -5,6 +5,7 @@ and not a feature. Newest first. When it is not clear whether something is meant
 
 | Date | Where | What one saw | Cause | What was done | State |
 |---|---|---|---|---|---|
+| 28 Dec 2026 | People behind glass (`hair.gdshader`, `character_look.gd`) | A black spot in the door of the bus: the beard of the driver lay over the glass | Hair counts as see-through and was sorted against the glass by distance of the whole object | Hair is drawn before everything see-through and keeps its depth; compared close by, it looks the same | mended, picture; full test to come |
 | 28 Dec 2026 | Spilled fruit (`tumble.gd`) | Now and then a fruit hung a few centimetres above the ground | It came to rest on something that rolled away afterwards | Only what lies still counts as ground | mended, bot `stock` clean |
 | 28 Dec 2026 | Whole city (`massing.gd`) | Fewer pictures a second than there could be | Everything behind buildings was drawn although nobody could see it | Closed buildings hide what is behind them: up to a third fewer draw calls, the same picture at 18 places | built, full test to come |
 | 28 Dec 2026 | Canal quays, any low kerb (`drive_car.gd`) | A car that broke through a railing could stop dead with heavy damage, though nothing stood there | It tips over the edge, its underside touches the 30 cm kerb, and that counted as a wall. Whether it happened hung on a single step | What lies low between the wheels scrapes: the car goes on a little slower, with a slight dent | mended, bots running |
