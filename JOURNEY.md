@@ -24,6 +24,7 @@ Beside the story there is an open city. The user wants it to stand beside big co
 | 28 Dec, afternoon | Push 2 (`8be15a1`) | Stalls without a jerk, books, umbrella and torch with two states, live wardrobe, fridge and stove, jumping out of a moving vehicle | Order by what somebody notices first |
 | 28 Dec, night | Push 3 (`38f3133`) | Everyday moves with stairs, scenes for namaz, wudu, Qur'an and library, keepers who can be helped, bikes one gets on and off, ducks and cats, 87 pictures a second | 70 of 70 bots clean, and still a few minutes of play showed many faults |
 | 28 Dec, late evening | Audit, no push of game code | 60 play scripts filmed and looked at, 146 findings (`docs/AUDIT_2026-12-28.md`) | A clean test says nothing about how it looks |
+| 28 Dec, night | Godot looked through, no push of game code | 48 points of the engine compared with Mizan, real life and large games; costs measured (`docs/GODOT_CAPABILITIES.md`) | Measure first where the time goes: the processor, not the graphics card, was the brake |
 
 Size at push 3: about 50,000 lines of game code in 210 scripts, 70 bots with 1477 checks.
 

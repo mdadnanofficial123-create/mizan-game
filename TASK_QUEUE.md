@@ -15,6 +15,8 @@ The user: "Don't just start working let's just do a brainstorm here first". Caus
 **Audit done (28 December, late evening):** `docs/AUDIT_2026-12-28.md` holds 146 findings and a proposed order in 8 steps: small faults that need no new base, camera, walk and body, one owner for all actions, vehicles, people, fights, the rest.
 It takes the four foundations below, with the small faults before them. Not chosen yet.
 
+**Godot looked through (28 December, night):** `docs/GODOT_CAPABILITIES.md`, 48 points N1 to N48: 14 to use, 25 to try first, 6 for later, 3 not. Section 3 there says what it means for the four foundations and names a first cheap package. Not chosen yet.
+
 **Proposal: four foundations before anything new, each shown on film and judged by the user in one small test street.**
 
 | | Foundation | What it means | Mends from the feedback |

@@ -13,6 +13,8 @@ Read here before a system is built or rebuilt, and add what was learned. "Said" 
 | Vehicle damage | The usual cheap way: the bent form is stored with the model and blended in only where it was hit [11]. Bodies of springs and points are more real but dear [12] | Dents by blows, parts that come off (`panels.gd`, `wreck.gd`) | Bent forms from Blender per panel, blended in by place and force. Springs and points at most for the player's own car, if ever |
 | Loading the world | Horizon: a large world in small pieces, always loading; nearly all code runs in jobs [4] | Tiles built on a second thread | The right way already. Move what still makes the main thread wait |
 
+What the engine itself offers for these, with measured costs: `docs/GODOT_CAPABILITIES.md`.
+
 ## What this means for our code
 
 - 45 scripts run in every step, and 7 use a second thread. Each that asks about everybody or everything is changed to ask less often, or only what is near (begun on 28 December, about 5 % won).
