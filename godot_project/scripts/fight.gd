@@ -97,7 +97,7 @@ func _hit(kind: String) -> void:
 	var p: CharacterBody3D = game.player
 	if kind == "strike" and young():
 		kind = "push"
-	var arm: Array = game.city.arms.now() if GameState.explore and not sparring and not young() else []
+	var arm: Array = game.city.arms.ready() if kind == "strike" and GameState.explore and not sparring and not young() else []
 	var longer: float = arm[1] if arm else 0.0
 	var n: Node3D = game.actions.facing(1.9 + longer, true)
 	if foe and n == null and foe.global_position.distance_to(p.global_position) < 2.1:

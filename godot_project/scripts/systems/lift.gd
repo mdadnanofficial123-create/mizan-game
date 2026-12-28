@@ -29,10 +29,12 @@ func start() -> void:
 		if game.world.venues.has(o[1]):
 			_put_out(o[0], game.world.venues[o[1]], o[2])
 	spot = game.place("lift", Vector3(0, -60, 0), 1.35, func() -> String:
+		if held == null and not game.busy and _able() and not hand_free() and (near or shelf.size() > 0):
+			return game.city.arms.words()
 		if held and held.has_meta("good"):
 			return game.city.stock.words(held)
 		if held:
-			return "%s (left mouse throws%s)" % ["Put it on top" if _top() else "Put it down", (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")]
+			return "%s (%s throws%s)" % ["Put it on top" if _top() else "Put it down", Controls.named("throw"), (", %s puts it in your bag" % Controls.named("bag") if held.has_meta("item") else "")]
 		if near == null and shelf.size() > 0 and not game.busy and _free():
 			return "Take %s" % named(shelf[0].get_meta("stock")["id"])
 		return "Pick up %s" % name_of(near) if near and not game.busy and _free() else "", func() -> void: await use())
@@ -87,11 +89,21 @@ func name_of(b: RigidBody3D) -> String:
 func named(id: String) -> String:
 	return "the " + (String(game.city.bag.name_of(id)) if game.city.bag.items.has(id) else id.replace("_", " ")).to_lower()
 
+## The right hand holds one thing at a time.
+func hand_free() -> bool:
+	return held == null and game.city.arms.hand == "" and not game.player.carrying
+
 func _free() -> bool:
+	return _able() and hand_free()
+
+func _able() -> bool:
 	var p: CharacterBody3D = game.player
 	return not p.carrying and not p.swimming and p.ride == null and p.seat.is_empty() and p.ladder.is_empty() and not p.down and game.rides.mode == "" and game.fight.foe == null
 
 func use() -> void:
+	if held == null and not hand_free() and _able():
+		game.hud.show_toast(game.city.arms.words(), 3.0)
+		return
 	if held and held.has_meta("good"):
 		if game.city.stock.edible(held):
 			var b := _release()
@@ -101,7 +113,7 @@ func use() -> void:
 			throw()
 	elif held:
 		put_down()
-	elif near and near.has_meta("owner") and _free():
+	elif near and (near.has_meta("owner") or near.has_meta("arm")) and _free():
 		await game.city.belongings.pick_up(near)
 	elif near and _free():
 		await pick_up(near)
@@ -256,7 +268,7 @@ func into_bag() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if held == null or game.busy or game.player.frozen or event.is_echo():
 		return
-	if event.is_action_pressed("strike"):
+	if event.is_action_pressed("strike") or event.is_action_pressed("throw"):
 		get_viewport().set_input_as_handled()
 		throw()
 	elif event.is_action_pressed("bag") and (held.has_meta("item") or held.has_meta("good")):
@@ -291,11 +303,12 @@ func _physics_process(delta: float) -> void:
 	var best := 1.3
 	for b: RigidBody3D in game.world.loose:
 		if is_instance_valid(b) and b.mass <= HEAVY and b.linear_velocity.length_squared() < 4.0:
-			var d := b.global_position.distance_to(p.global_position + Vector3(0, 0.4, 0))
+			var from := p.global_position + Vector3(0, 0.4, 0)
+			var d := minf(b.global_position.distance_to(from), b.to_global(b.center_of_mass).distance_to(from))  # Long things lie with their middle away from the handle.
 			if d < best:
 				best = d
 				near = b
-	shelf = game.city.stock.reachable() if near == null and _free() else []
+	shelf = game.city.stock.reachable() if near == null and _able() else []
 	spot.global_position = near.global_position if near else (p.global_position if shelf.size() > 0 else Vector3(0, -60, 0))
 
 ## Between both hands, in front of the chest.

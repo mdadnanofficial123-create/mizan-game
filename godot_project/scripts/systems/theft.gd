@@ -328,9 +328,10 @@ func report(what: String, sure := 0.0) -> bool:
 func options(n: Node3D) -> Array:
 	var out := []
 	var asleep := n.has_meta("down")
-	if n.brolly and n.brolly.visible:
+	var hand: bool = game.city.lift.hand_free()  # One thing at a time.
+	if hand and n.brolly and n.brolly.visible:
 		out.append(["Snatch the umbrella", "umbrella"])
-	if str(n.model.get_meta("kind")) == "elder" and not game.actions.female(n) and not n.get_meta("no_stick", false):
+	if hand and str(n.model.get_meta("kind")) == "elder" and not game.actions.female(n) and not n.get_meta("no_stick", false):
 		out.append(["Take the walking stick", "stick"])
 	if (n.model.get_meta("look") as Dictionary).get("bag", "") is String and str((n.model.get_meta("look") as Dictionary).get("bag", "")) != "":
 		out.append(["Pull the bag away", "bag"])
@@ -368,11 +369,13 @@ func from(n: Node3D) -> void:
 			n.brolly = null
 			n.set_meta("no_brolly", true)
 			game.city.bag.add("umbrella")
+			game.city.arms.take_up("umbrella")
 			got = "The umbrella is yours, and the rain is theirs."
 		"stick":
 			n.set_meta("no_stick", true)
 			game.actions.Look.show_stick(n.model, false)
 			game.city.bag.add("stick")
+			game.city.arms.take_up("stick")
 			got = "The stick is worn smooth where a hand has held it for thirty years."
 		"bag":
 			var look: Dictionary = (n.model.get_meta("look") as Dictionary).duplicate()

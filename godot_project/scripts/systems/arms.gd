@@ -4,6 +4,7 @@ extends Node
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Controls := preload("res://scripts/controls.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 ## Harm, extra reach, how readily it draws blood, and the chance that it breaks with each blow.
 const KINDS := {
@@ -13,6 +14,10 @@ const LOOSE := [["pipe", Vector3(76, 0, -60)], ["plank", Vector3(70.5, 0, -57)],
 
 var game: Node3D
 var hand := ""
+var by_rain := false  # The umbrella came into the hand by itself, because it rains, and goes by itself too.
+var folded := false  # Put away in the rain, by choice.
+var shut := 0.0  # For so long it stays shut, because one strikes with it.
+var last := ""
 var shown: Node3D
 var body: Node3D  # The model it is fixed to.
 
@@ -40,7 +45,12 @@ func _lay(id: String, at: Vector3) -> void:
 	n.visible = not gone.call()
 	game.place(key, n.position, 1.1, func() -> String:
 		n.visible = not gone.call()
+		if n.visible and game.rides.mode == "" and not game.city.lift.hand_free():
+			return words()
 		return "Pick up the %s" % game.city.bag.name_of(id).to_lower() if n.visible and game.rides.mode == "" else "", func() -> void:
+		if not game.city.lift.hand_free():
+			game.hud.show_toast(words(), 3.0)
+			return
 		GameState.city.get_or_add("taken", {})[key] = GameState.day
 		n.visible = false
 		game.player.act("pick_up")
@@ -52,24 +62,101 @@ func _lay(id: String, at: Vector3) -> void:
 func now() -> Array:
 	return KINDS[hand] if hand != "" and game.city.bag.has(hand) else []
 
+## For a blow. An open umbrella is shut first, and an old man who leans on his stick lifts it.
+func ready() -> Array:
+	if hand == "" and game.city.stick.out():
+		hand = "stick"
+	if hand == "umbrella":
+		shut = 1.6
+		game.player.shelter(false)
+		_show()
+	return now()
+
+## Whether rain may open the umbrella.
+func may_open() -> bool:
+	return hand in ["", "umbrella"] and not folded and shut <= 0.0
+
+func keys() -> String:
+	return "Left mouse strikes, %s throws, %s puts it into the bag." % [Controls.named("throw"), Controls.named("weapon")]
+
+## Why nothing else can be picked up.
+func words() -> String:
+	if hand == "":
+		return "Your hands are full. Put down what you carry first"
+	return "Your hand is full: %s throws the %s, %s puts it into the bag" % [Controls.named("throw"), game.city.bag.name_of(hand).to_lower(), Controls.named("weapon")]
+
+func throw() -> void:
+	var p: CharacterBody3D = game.player
+	var what := hand
+	if game.actions.is_child(p) and what in ["bottle", "pipe"]:
+		put_away()
+		return
+	shut = 1.6
+	p.shelter(false)
+	_show()
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	p.act("throw_far")
+	await game.actions.wait(0.36)
+	if hand != what or not is_instance_valid(shown):
+		return
+	var at: Transform3D = shown.get_child(0).global_transform.orthonormalized()
+	game.city.bag.take(what)
+	_empty()
+	var b: RigidBody3D = game.city.belongings.thrown(what, at)
+	b.add_collision_exception_with(p)
+	var fast := clampf(10.0 / sqrt(maxf(b.mass, 0.6)), 4.0, 11.0) * (0.75 if game.actions.is_child(p) else 1.0)
+	b.linear_velocity = ahead * fast + Vector3(0, 2.4, 0) + Vector3(p.velocity.x, 0, p.velocity.z) * 0.6
+	b.angular_velocity = p.model.global_basis.x.normalized() * 7.0  # End over end.
+	game.city.body.spend(0.04)
+	game.sound.play("cloth", p.global_position)
+	game.city.lift.flying = {"body": b, "left": 2.5}
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+		if is_instance_valid(b):
+			b.remove_collision_exception_with(p))
+
 func take_up(id: String) -> void:
+	if game.player.carrying:
+		game.hud.show_toast(words(), 3.0)
+		return
 	if hand == id:
 		put_away()
 		return
 	put_away()
 	hand = id
+	folded = false
+	by_rain = false
+	last = id
 	game.sound.play("cloth", null, -4.0)
-	game.hud.comment("%s in your hand. Left mouse swings it, B puts it away." % game.city.bag.name_of(id), 4.0)
+	game.hud.comment("%s in your hand. %s" % [game.city.bag.name_of(id), keys()], 4.0)
 
 func put_away() -> void:
+	if hand == "umbrella":
+		folded = true
+		game.player.shelter(false)
+	_empty()
+
+func _empty() -> void:
 	hand = ""
+	by_rain = false
 	if shown and is_instance_valid(shown):
 		shown.queue_free()
 	shown = null
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not GameState.explore:
 		return
+	shut = maxf(shut - delta, 0.0)
+	if folded and (not game.weather.raining() or game.player.carrying):
+		folded = false
+	# The open umbrella is a thing in the hand like any other.
+	if hand == "" and game.player.holds_brolly():
+		hand = "umbrella"
+		by_rain = true
+	elif by_rain and shut <= 0.0 and not game.player.holds_brolly():
+		_empty()
+	_show()
+
+func _show() -> void:
 	if hand != "" and not game.city.bag.has(hand):
 		put_away()
 	var p: CharacterBody3D = game.player
@@ -79,7 +166,7 @@ func _process(_delta: float) -> void:
 		body = p.model
 		shown = hold(p.model, hand)
 	if shown and is_instance_valid(shown):
-		shown.visible = game.rides.mode == "" and not p.holds_brolly() and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
+		shown.visible = game.rides.mode == "" and not p.holds_brolly() and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
 
 ## Puts a thing into the right hand of any body. The shaft follows the thumb.
 func hold(model: Node3D, id: String) -> Node3D:
@@ -113,14 +200,23 @@ func used(at: Vector3) -> void:
 	game.hud.comment("The %s breaks." % game.city.bag.name_of(what).to_lower(), 2.5)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not GameState.explore or not event.is_action_pressed("weapon") or event.is_echo() or game.busy or game.player.frozen:
+	if not GameState.explore or event.is_echo() or game.busy or game.player.frozen:
+		return
+	if event.is_action_pressed("throw") and hand != "" and game.fight._ready_to_act() and not game.city.grapple.active():
+		get_viewport().set_input_as_handled()
+		throw()
+		return
+	if not event.is_action_pressed("weapon"):
 		return
 	get_viewport().set_input_as_handled()
 	if hand != "":
 		put_away()
 		return
-	# The first useful thing in the bag.
-	var best := ""
+	# What was in the hand last, or else the strongest thing in the bag.
+	var best := last if game.city.bag.has(last) else ""
+	if best != "":
+		take_up(best)
+		return
 	for id: String in KINDS:
 		if game.city.bag.has(id) and (best == "" or float(KINDS[id][0]) > float(KINDS[best][0])):
 			best = id

@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var tall: float = b.get("tall") if b.get("tall") != null else 0.3
 		var of: String = b.get("of") if b.get("of") != null else b.get_meta("of", "steel")
-		var force := push(tall, of, b.global_position, b.linear_velocity.dot(way()))
+		var force := push(b.get_meta("slim", tall), of, b.global_position, b.linear_velocity.dot(way()))
 		var ball := _rolls(b)
 		if (b.sleeping or ball) and force < b.mass * 9.8 * (0.35 if ball else float(Ground.material(of)["friction"]) * 0.8):
 			continue

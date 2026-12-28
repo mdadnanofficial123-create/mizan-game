@@ -519,7 +519,7 @@ func words(b: RigidBody3D) -> String:
 	var first := "Throw it" if not edible(b) else ("Drink it" if float(d.get("water", 0)) > float(d.get("food", 0)) else "Eat it")
 	var more := []
 	if edible(b):
-		more.append("left mouse throws")
+		more.append("%s throws" % game.city.lift.Controls.named("throw"))
 	if fits(b):
 		more.append("%s puts it in your bag" % game.city.lift.Controls.named("bag"))
 	return first + (" (%s%s)" % [", ".join(more), paid] if more.size() > 0 else "")

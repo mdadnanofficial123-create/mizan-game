@@ -1150,16 +1150,83 @@ func belongings() -> void:
 	await wait(0.6)
 	check(g.city.lift.near == brolly, "the player can reach it")
 	await g.city.lift.use()
-	check(g.city.bag.count("umbrella") == had + 1, "it is in the bag")
+	check(g.city.bag.count("umbrella") == had + 1 and g.city.arms.hand == "umbrella", "it is in the hand")
+	await one_hand(g, old, brolly)
 	for i in 80:  # The owner of the stick gets up beside it.
 		if not old.has_meta("down"):
 			break
 		await wait(0.1)
-	await wait(0.2)
-	check(g.actions.Look.skeleton_of(old.model).get_node("Stick").visible and bl.fallen.is_empty(), "the elder takes the stick back")
+	await wait(1.4)
+	check(g.actions.Look.skeleton_of(old.model).get_node("Stick").visible and bl.fallen.is_empty(), "the elder takes the stick back (%s, %s)" % [bl.fallen, old.get_meta_list()])
+	# Taken from the elder, there is no second one, whatever the elder does next.
+	g.city.arms.put_away()
+	var sticks: int = g.city.bag.count("stick")
+	old.set_meta("down", true)
+	bl.had[old] = true
+	bl.let_go(old)
+	var fell: RigidBody3D = bl.fallen[-1][0]
+	await wait(1.0)
+	p.global_position = fell.global_position + Vector3(0, 0.3, 0.8)
+	await wait(0.6)
+	await g.city.lift.use()
+	old.remove_meta("down")
+	await wait(1.5)
+	g.actions.Look.show_stick(old.model, true)  # As after a prayer.
+	check(g.city.bag.count("stick") == sticks + 1 and g.city.arms.hand == "stick" and not g.actions.Look.skeleton_of(old.model).get_node("Stick").visible, "one and the same stick: in your hand, not in the elder's (%d of %d, %s, %s)" % [g.city.bag.count("stick"), sticks + 1, g.city.arms.hand, bl.fallen])
+	g.city.arms.put_away()
 	g.actions.lying = 0.05
 	await wait(3.0)
 	check(not wet.brolly.visible, "who lost the umbrella walks in the rain")
+
+## One thing in the hand: nothing else is picked up, it strikes, B puts it into the bag, T throws it, and it is still the same thing.
+func one_hand(g: Node3D, by: Node3D, _was: Variant) -> void:
+	var p: CharacterBody3D = g.player
+	var a: Node = g.city.arms
+	var l: Node = g.city.lift
+	var stick: RigidBody3D = g.city.belongings.fallen.filter(func(f: Array) -> bool: return f[2] == "stick")[0][0]
+	var back := p.global_position
+	var lay := stick.global_transform
+	p.global_position = stick.global_position + Vector3(0, 0.3, 0.8)
+	await wait(0.5)
+	check(p.focus_prompt.begins_with("Your hand is full"), "the stick is not offered while the hand is full (%s)" % p.focus_prompt)
+	await l.use()
+	check(is_instance_valid(stick) and g.city.belongings.fallen.any(func(f: Array) -> bool: return f[0] == stick) and a.hand == "umbrella", "and it stays where it is")
+	p.global_position = back
+	await wait(0.1)
+	stick.global_transform = lay  # The feet may have kicked it, and its owner takes it only from close by.
+	stick.linear_velocity = Vector3.ZERO
+	var ran: bool = root.get_node("PrayerClock").running
+	root.get_node("PrayerClock").running = true
+	await wait(0.6)
+	check(p.holds_brolly(), "the umbrella is open in the rain")
+	await tap(KEY_B)
+	await wait(0.4)
+	check(a.hand == "" and not p.holds_brolly() and g.city.bag.has("umbrella"), "B puts it into the bag, and it stays there")
+	await tap(KEY_B)
+	await wait(0.4)
+	check(a.hand == "umbrella" and p.holds_brolly(), "B takes it out again")
+	g.fight.cool = 0.0
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.2)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	check(p.anim.current_animation.begins_with("swing") and not p.holds_brolly() and a.shown.visible, "left mouse strikes with it, shut (%s)" % p.anim.current_animation)
+	await wait(2.2)
+	var many: int = g.city.bag.count("umbrella")
+	p.model.rotation.y = 0.0
+	await tap(KEY_T)
+	await wait(0.6)
+	var mine: Array = g.city.belongings.fallen.filter(func(f: Array) -> bool: return f[1] == null)
+	check(a.hand == "" and g.city.bag.count("umbrella") == many - 1 and mine.size() == 1, "T throws it")
+	var b: RigidBody3D = mine[0][0]
+	await wait(2.2)
+	check(b.linear_velocity.length() < 0.3, "and stays where it fell, in the wind too (%.2f m/s)" % b.linear_velocity.length())
+	check(b.global_position.distance_to(p.global_position) > 2.0 and b.global_position.y < LAWN.y + 0.7 and b.global_position.y > LAWN.y - 0.1, "it flies and lies on the ground (%.1f m)" % b.global_position.distance_to(p.global_position))
+	p.global_position = b.to_global(b.center_of_mass) + Vector3(0, 0.3, 0.8)
+	await wait(0.5)
+	check(p.focus_prompt.begins_with("Pick up"), "and offers itself again (%s; %.1f m, %.1f m/s, foe %s, busy %s, %s)" % [p.focus_prompt, b.global_position.distance_to(p.global_position), b.linear_velocity.length(), g.fight.foe, g.busy, a.hand])
+	await l.use()
+	check(a.hand == "umbrella" and g.city.bag.count("umbrella") == many, "back in the hand (%s, %d of %d, near %s %s, fallen %s, busy %s)" % [a.hand, g.city.bag.count("umbrella"), many, l.near, l.near.get_meta_list() if l.near else [], g.city.belongings.fallen, g.busy])
+	root.get_node("PrayerClock").running = ran
 
 ## Doors on hinges: of the wardrobe, the fridge and the rooms. They push who stands in their way, stop where nobody can give way,
 ## stay solid when open, and keep what is behind them out of reach while shut.

@@ -17,6 +17,7 @@ var fallen: Array = []  # [body, owner, "stick" or "umbrella", since when]
 var had := {}  # Who was on the ground when last looked at.
 var time := 0.0
 var day := -1
+var looked := 0.0
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
@@ -34,6 +35,12 @@ func _physics_process(delta: float) -> void:
 			_take_back(n)
 	if day != GameState.day:
 		_new_day()
+	if time - looked > 1.0:  # Whoever stands beside what is theirs picks it up, also when it only came to rest there later.
+		looked = time
+		for f: Array in fallen.duplicate():
+			var n: Variant = f[1]
+			if n != null and is_instance_valid(n) and time - float(f[3]) > 2.0 and not n.has_meta("down") and not n.has_meta("dead") and game.fight.foe != n and n.is_visible_in_tree():
+				_take_back(n)
 
 ## Everything that this person holds falls. Returns the bodies.
 func let_go(n: Node3D) -> Array:
@@ -64,8 +71,35 @@ func _drop(n: Node3D, what: String, at: Transform3D, own: Color) -> RigidBody3D:
 	b.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-1, 1), randf_range(-2, 2))
 	fallen.append([b, n, what, time])
 	_with_the_body(b, n)
+	_few()
+	return b
+
+## Not more than this lie about. The one farthest away goes first, where nobody sees it.
+func _few() -> void:
+	fallen = fallen.filter(func(f: Array) -> bool: return is_instance_valid(f[0]))
 	while fallen.size() > 14:
-		_remove(fallen.pop_front())
+		var at: Vector3 = game.player.global_position
+		var last: Array = fallen[0]
+		for f: Array in fallen:
+			if (f[0] as Node3D).global_position.distance_to(at) > (last[0] as Node3D).global_position.distance_to(at):
+				last = f
+		fallen.erase(last)
+		_remove(last)
+
+## Out of the player's hand into the air: the very thing, not a copy.
+func thrown(what: String, at: Transform3D) -> RigidBody3D:
+	var b: RigidBody3D
+	if what == "stick":
+		b = stick_(game.world, at)
+	else:
+		b = Loose.thing(game.world, what, at.origin, Things.hull(what), 0.6, 0.3, Color("2f4a5f") if what == "umbrella" else Color.WHITE)
+		_put(b, at)
+		b.set_meta("slim", 0.12)
+		b.angular_damp = 1.6  # A crook, a rim or a blade does not roll on for ever.
+	b.set_meta("item", what)
+	b.set_meta("arm", true)
+	fallen.append([b, null, what, time])
+	_few()
 	return b
 
 ## A moment later the body moves by itself, and what was in the hand has got the same push.
@@ -85,6 +119,7 @@ static func stick_(w: Node3D, at: Transform3D) -> RigidBody3D:
 	var b := Loose.thing(w, "stick", at.origin, Things.hull("stick"), 0.9, 0.3)
 	_put(b, at)
 	b.angular_damp = 0.4
+	b.set_meta("slim", 0.1)  # So broad for the wind: a rod that lies on the ground gives it little to hold.
 	return b
 
 ## Open, it is hollow and full of air: each of its eight fields is solid by itself, and so is the shaft with its crook.
@@ -149,11 +184,13 @@ func pick_up(b: RigidBody3D) -> void:
 	fallen.erase(f)
 	_remove(f)
 	game.city.bag.add(what)
-	game.sound.play("bag")
+	game.city.arms.take_up(what)  # Into the hand, where one can see it. From there it is thrown or goes into the bag.
+	if not b.has_meta("owner"):  # One's own, thrown before.
+		return
 	var n: Variant = f[1]
 	var who: String = game.actions.name_of(n).get_slice(",", 0) if is_instance_valid(n) else "somebody"
 	GameState.deed("people", "theft", "Kept the %s that %s dropped" % [game.city.bag.name_of(what).to_lower(), who], -3.0, {"choice": what, "barakah": -2.0, "harmed": b.get_meta("owner"), "who": [b.get_meta("owner")]})
-	game.hud.comment("The %s is in your bag. It was in %s's hand." % [game.city.bag.name_of(what).to_lower(), who], 3.5)
+	game.hud.comment("The %s was in %s's hand. %s" % [game.city.bag.name_of(what).to_lower(), who, game.city.arms.keys()], 4.5)
 
 func _take_back(n: Node3D) -> void:
 	for f: Array in fallen.duplicate():

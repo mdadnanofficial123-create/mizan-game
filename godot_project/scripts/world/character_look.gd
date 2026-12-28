@@ -208,11 +208,11 @@ static func talk(model: Node3D, on: bool) -> void:
 	if model and model.has_node("Face"):
 		model.get_node("Face").talking = on
 
-## The elder's walking stick is set aside during salah.
+## The elder's walking stick is set aside during salah. Who has lost it gets no second one from here: see belongings.gd.
 static func show_stick(model: Node3D, shown: bool) -> void:
 	var stick := skeleton_of(model).get_node_or_null("Stick") as MeshInstance3D
 	if stick:
-		stick.visible = shown
+		stick.visible = shown and not (model.get_parent() != null and model.get_parent().get_meta("no_stick", false))
 
 ## A holder that follows a bone but is placed in model space, with model-aligned axes.
 static func attach(model: Node3D, bone: String, model_pos: Vector3) -> Node3D:

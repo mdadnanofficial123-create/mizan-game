@@ -9,7 +9,7 @@ const LIST := {
 	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"],
 	"rudder": ["In the air: rudder left, slide left", KEY_Z, "Doing"], "flaps": ["Flaps of an aeroplane", KEY_F, "Doing"],
 	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push. In the air: rudder right, slide right", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
-	"hold_back": ["Hold your anger back", KEY_V, "Fighting"], "weapon": ["Take or put away what you swing", KEY_B, "Fighting"],
+	"hold_back": ["Hold your anger back", KEY_V, "Fighting"], "weapon": ["Take what you swing into the hand, or put it into the bag", KEY_B, "Fighting"], "throw": ["Throw what is in the hand", KEY_T, "Fighting"],
 	"bag": ["Bag", KEY_I, "Looking"], "phone": ["Phone", KEY_P, "Looking"], "notes": ["Journal", KEY_J, "Looking"], "map": ["Map", KEY_M, "Looking"], "goals": ["All goals", KEY_TAB, "Looking"]}
 
 ## What the same keys do in and on things, for the page with all keys.
@@ -22,6 +22,7 @@ const WAYS := [
 	["Train", "W gives power, S brakes. E gets out while the doors are open"],
 	["Parachute", "First you fall: Space or E opens it. A and D turn, W dives, S floats and brakes before the ground"],
 	["Fight", "Left mouse strikes, hold right mouse to block. Space steps away. G grabs and throws, hold right mouse then to choke, E lets go"],
+	["In the hand", "One thing at a time. Left mouse strikes with a stick, an umbrella or a tool, T throws it, B puts it into the bag. What needs both hands is put down with E and thrown with T"],
 	["Everywhere", "M map, Tab all goals, Esc pause"]]
 
 static var chosen := {}  # Only what differs from the list: id to code. Mouse buttons are below zero.
