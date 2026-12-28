@@ -15,6 +15,7 @@ NOW
   CAMERA (F2) BUILT on 29 December, approved whole by the user: one owner (`world/view.gd`), gliding views, 58 instead of 75 degrees, thin things fade,
   train from inside, new settings. 19 bots clean, new bot `view`, no frames lost. NOT PUSHED: the user plays it first, then full test and push.
   NEW from the user: handlebar and front wheel of the bicycle do not turn (C16, belongs to the vehicles, F3).
+  STORY: the user gave a long draft on 29 December (docs/STORY_DRAFT_USER.md), feedback given, nothing decided.
   NEXT: the user plays the camera; mend what they find; full test; push. Then the plans of walk and body, actions, vehicles.
   AUDIT DONE (asked for by the user): 60 play scripts filmed, 146 findings with proof and a proposed order: docs/AUDIT_2026-12-28.md.
   59 of the 60 scripts said "0 failures" while the faults were in plain sight. Nothing was changed in the game.
