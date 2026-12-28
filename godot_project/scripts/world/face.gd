@@ -25,6 +25,8 @@ func setup(skeleton: Skeleton3D) -> void:
 		rest[n] = sk.get_bone_rest(bones[n])
 		up[n] = sk.get_bone_global_rest(sk.get_bone_parent(bones[n])).basis.orthonormalized().inverse()
 
+var shown := {}
+
 func _process(delta: float) -> void:
 	wait -= delta
 	if wait > 0.0:
@@ -55,6 +57,11 @@ func _process(delta: float) -> void:
 
 ## Turns a bone around an axis of the head, from its resting place.
 func _turn(bone: String, axis: Vector3, angle: float, axis2 := Vector3.RIGHT, angle2 := 0.0) -> void:
+	# Most of the time nothing in a face moves. What stands already is not worked out again.
+	var now := Vector2(angle, angle2)
+	if shown.has(bone) and (shown[bone] as Vector2).distance_squared_to(now) < 0.000004:
+		return
+	shown[bone] = now
 	var i: int = bones[bone]
 	var to: Basis = up[bone]
 	var turn := Basis(to * axis, angle)

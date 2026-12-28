@@ -79,6 +79,10 @@ All moves are filmed from the side and through the player's camera. **Then you p
 | 4 | Fewer nodes for things that only stand there (N30), first on one street as a trial |
 | 5 | Look whether houses built as rooms hide what is behind them as well (closed houses do) |
 
+**Measured by script, 29 December 2026** (`clock.gd`, `clock_traffic.gd`, microseconds for one step): traffic 1021 (of it the lights 345, who is on foot 160, about 40 for each car that thinks), crowd 793, player 335, stalls 149, gusts 139, trains 136. For one picture: faces 216, courtyard 173, wheels 98, sounds 92 (longest 1303).
+**Built:** lights think 15 times a second in turns and touch their lamps only when something changes; drivers look at people in the squares near by; a face that does not move is not worked out again; people beyond 100 m decide less often whether they must be seen moving. Before and after under the same load: traffic 1170 to 919, crowd 1083 to about 910, faces 223 to 175.
+**Open:** the stutters (steps 3 to 5), spikes of sounds and trains, other threads.
+
 **Goal:** the slowest pictures shorter, at least as many pictures per second as now, nothing missing in the picture. No number is promised before step 1.
 **Not taken:** drawing on its own thread. It gave 78 to 98 pictures a second, but the manual calls it experimental and names crashes. Only as a switch, later, after long tests.
 

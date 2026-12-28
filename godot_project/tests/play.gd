@@ -3085,9 +3085,10 @@ func heaps() -> void:
 	g.rides._drive()
 	car.state.merge({"dents": 0.0, "engine": 100.0, "fuel": 30.0}, true)
 	var solid_car: int = car.collision_layer
+	var beside := [Vector3.ZERO]  # How far to the side of the old stand it drives.
 	var put := func(far: float, speed: float) -> void:
 		car.collision_layer = 0  # Set down elsewhere, not driven there in one step: that would fling away whatever it touches.
-		car.global_position = stands.origin - way * far + Vector3(0, 0.05, 0)
+		car.global_position = stands.origin - way * far + beside[0] + Vector3(0, 0.05, 0)
 		car.rotation.y = atan2(way.x, way.z)
 		car.slip = 0.0
 		car.speed = speed
@@ -3143,8 +3144,14 @@ func heaps() -> void:
 			continue
 		most = maxf(most, (places[k] as Vector3).distance_to(those[k].global_position))
 	check(most < 0.06, "and none of them has jumped (%.3f m)" % most)
+	# The pieces roll somewhere else each time: it drives at the one nearest the middle of its way, not at the place of the stand.
+	var side := way.cross(Vector3.UP)
+	var offs: Array = places.map(func(p: Vector3) -> float: return (p - stands.origin).dot(side))
+	offs.sort_custom(func(a: float, b: float) -> bool: return absf(a) < absf(b))
+	beside[0] = side * clampf(offs[0], -2.5, 2.5)
 	await put.call(float(h["reach"]) + 5.0 - (h["middle"] - stands.origin).dot(way), 11.0)
 	await wait(2.6)
+	beside[0] = Vector3.ZERO
 	var moved := 0
 	for k in places.size():
 		if is_instance_valid(those[k]) and (places[k] as Vector3).distance_to(those[k].global_position) > 0.1:

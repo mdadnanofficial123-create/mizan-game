@@ -254,14 +254,14 @@ func _physics_process(delta: float) -> void:
 				n.alive.active = false
 			continue
 		# People far away take one long step instead of four short ones.
-		if n.global_position.distance_squared_to(eye) > 3600.0:
+		var close: float = n.global_position.distance_squared_to(eye)
+		if close > 3600.0:
 			owed[n] = float(owed.get(n, 0.0)) + delta
 			if (tick + i) % 4 == 0:
 				n.step(owed[n])
 				owed[n] = 0.0
 		else:
 			n.step(delta)
-			var close: float = n.global_position.distance_squared_to(eye)
 			if n.speed > 0.3 and close < 80.0 and n.visible:
 				n.strode += n.speed * delta
 				if n.strode > 0.42 * n.tall:
@@ -274,6 +274,8 @@ func _physics_process(delta: float) -> void:
 		elif n.waiting != null:
 			traffic.junctions[n.waiting]["waiting"] += 1
 		# Limbs move only where the camera could see them.
+		if close > 10000.0 and (tick + i) % 4 != 0 and not n.anim.active:
+			continue
 		var to: Vector3 = n.global_position - from
 		var far := to.length()
 		var near: bool = n.visible and far < 85.0 and (far < 14.0 or to.dot(ahead) > far * 0.3)

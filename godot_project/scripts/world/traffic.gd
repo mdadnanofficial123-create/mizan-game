@@ -191,6 +191,10 @@ func _light(j: Dictionary, from: Vector2i) -> String:
 	return "red"
 
 func _show_lights(j: Dictionary) -> void:
+	var now_shown := [j["state"], j["turn"], j["asleep"], j["lamps"].size()]
+	if j.get("seen", []) == now_shown:
+		return
+	j["seen"] = now_shown
 	for l: Dictionary in j["lamps"]:
 		var now := _light(j, l["from"])
 		var foot := "walk" if j["state"] == "walk" and not j["asleep"] else "dont"
@@ -280,10 +284,15 @@ func _physics_process(delta: float) -> void:
 	if Roads.wide:
 		_stay_near(delta)
 	_sort_cars()
+	# Lights change every few seconds: each junction thinks 15 times a second, in turns.
+	var turn := tick
 	for n: Vector2i in junctions:
-		if junctions[n]["lit"] and not junctions[n]["asleep"]:
-			_run_junction(n, delta)
-	var people: Array = watch_out.call() if watch_out.is_valid() else []
+		turn += 1
+		if turn % 4 == 0 and junctions[n]["lit"] and not junctions[n]["asleep"]:
+			_run_junction(n, delta * 4.0)
+	if tick % 2 == 0 or on_foot.is_empty():
+		on_foot = watch_out.call() if watch_out.is_valid() else []
+	var people := on_foot
 	var here := player.global_position if player and Roads.wide else Vector3.ZERO
 	for c in cars:
 		if c.has("chase"):
@@ -293,6 +302,7 @@ func _physics_process(delta: float) -> void:
 		var way: Vector3 = h[0].global_basis.z * Vector3(1, 0, 1)
 		for k: float in [-0.5, 0.5]:
 			people = people + [[h[0].global_position + way * float(h[1]) * k, float(h[2]) + 0.15, true, h[0]]]
+	_sort_people(people)
 	for i in cars.size():
 		var c := cars[i]
 		if c.has("chase"):
@@ -303,12 +313,42 @@ func _physics_process(delta: float) -> void:
 			continue
 		var far: float = c["node"].position.distance_squared_to(here) if Roads.wide else 0.0
 		if c["rider"] or far < CLOSE * CLOSE:
-			_drive(c, delta, people)
+			_drive(c, delta, _people_near(c))
 		elif far < 12100.0:  # A driver farther off makes up their mind 30 times a second and rolls on in between.
 			if (tick + i) % 2 == 0 or not _roll(c, delta):
-				_drive(c, delta * 2.0, people, delta)
+				_drive(c, delta * 2.0, _people_near(c), delta)
 		elif (tick + i) % 3 == 0:
-			_drive(c, delta * 3.0, people)  # Too far away to see the difference.
+			_drive(c, delta * 3.0, _people_near(c))  # Too far away to see the difference.
+
+## Whoever is in the way of cars, by squares of the map, so that a driver looks at those near by and not at the whole city.
+const SQUARE := 45.0  # Farther than any driver looks for people.
+var squares := {}
+var on_foot := []  # Asked for 30 times a second: nobody on foot gets 10 cm far in between.
+var around_square := {}
+
+func _sort_people(people: Array) -> void:
+	squares.clear()
+	around_square.clear()
+	for o: Array in people:
+		var at := Vector2i(floori(o[0].x / SQUARE), floori(o[0].z / SQUARE))
+		if squares.has(at):
+			squares[at].append(o)
+		else:
+			squares[at] = [o]
+
+func _people_near(c: Dictionary) -> Array:
+	var p: Vector3 = c["node"].position
+	var at := Vector2i(floori(p.x / SQUARE), floori(p.z / SQUARE))
+	if around_square.has(at):
+		return around_square[at]
+	var out := []
+	for x in [-1, 0, 1]:
+		for z in [-1, 0, 1]:
+			var there := at + Vector2i(x, z)
+			if squares.has(there):
+				out.append_array(squares[there])
+	around_square[at] = out
+	return out
 
 ## Straight on as before, without looking. False at the end of a road, where there is something to decide.
 func _roll(c: Dictionary, delta: float) -> bool:

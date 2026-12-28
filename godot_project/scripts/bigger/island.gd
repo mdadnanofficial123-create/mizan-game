@@ -76,6 +76,7 @@ func _came(k: Vector2i, tile: Node3D) -> void:
 	for n: Vector2i in tile.lights:
 		if world.traffic.junctions.has(n):
 			world.traffic.junctions[n]["lamps"] = tile.lights[n]
+			world.traffic.junctions[n].erase("seen")  # New lamps.
 			world.traffic._show_lights(world.traffic.junctions[n])
 	guests[k] = mine
 
