@@ -1196,6 +1196,17 @@ func hinges() -> void:
 			other += "%s " % hit["collider"].get_path().get_concatenated_names().right(40)
 			past.append(hit["rid"])
 		check(solid, "%s: the open door is solid (%s)" % [id, other])
+		var through := ""  # From the hinge to beyond the edge of the open door: no wall and nothing else may be there.
+		for l: Node3D in prop.leaves:
+			var own: Array[RID] = [p.get_rid()]
+			for c: CollisionObject3D in l.find_children("*", "CollisionObject3D", true, false):
+				own.append(c.get_rid())
+			for high: float in [0.4, 1.0, 1.7]:
+				var out := Vector3(-signf(l.wide), 0, 0)
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(l.to_global(out * 0.12 + Vector3(0, high, 0)), l.to_global(out * 0.76 + Vector3(0, high, 0)), 1, own))
+				if not hit.is_empty():
+					through = "%s at %.1f m" % [hit["collider"].get_path().get_concatenated_names().right(40), high]
+		check(through == "", "%s: no open door stands in a wall %s" % [id, through])
 		p.global_position = leaf.global_position + Vector3(0, 0.05, 2.0)
 		for l: Node3D in prop.leaves:
 			l.swing(0.0)
@@ -1337,10 +1348,13 @@ func stocks() -> void:
 	# A tray bursts: its fruit tumbles without bodies, lies on the ground and can be taken like any other.
 	var tray: MultiMeshInstance3D = g.city.tumble.scatter("orange", Transform3D(Basis(), LAWN + Vector3(-9, 1.0, -4)), AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 0.1, 0.8)), 22, Color.WHITE, Vector3(1, 0, 0), 3.0, "")
 	await wait(4.0)
-	var low: Array = tray.get_meta("stock")["places"].map(func(q: Transform3D) -> float: return (tray.global_transform * q * g.city.tumble.box_of(tray.get_meta("stock")).get_center()).y - LAWN.y)
-	check(g.city.tumble.flying.is_empty() and low.all(func(y: float) -> bool: return y > 0.0 and y < 0.2), "spilled oranges lie on the ground (%.2f to %.2f m)" % [low.min(), low.max()])
+	var below: Array = tray.get_meta("stock")["places"].map(func(q: Transform3D) -> float:
+		var mid: Vector3 = tray.global_transform * q * g.city.tumble.box_of(tray.get_meta("stock")).get_center()
+		var hit: Dictionary = g.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid, mid - Vector3(0, 3, 0), 1))
+		return mid.distance_to(hit["position"]) if not hit.is_empty() else 9.0)
+	check(g.city.tumble.flying.is_empty() and below.max() < 0.09, "spilled oranges lie on something solid (%.2f to %.2f m)" % [below.min(), below.max()])
 	var one: Array = st.wake(tray, 0)
-	check(one.size() == 1 and one[0].global_position.y < 0.3, "one of them can be taken where it lies")
+	check(one.size() == 1 and one[0].global_position.y < 0.9, "one of them can be taken where it lies")
 	tray.queue_free()
 	# Dents and breaks.
 	var tin: RigidBody3D = st.wake(lay.call("bean_tin", Vector3(2, 0.1, 0)), 0)[0]

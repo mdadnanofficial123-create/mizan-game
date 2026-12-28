@@ -115,7 +115,7 @@ static func _fridge(world: Node3D, white: Material) -> void:
 	world.props["fridge"].glow = glow
 
 static func _wardrobe(world: Node3D, wood: Material) -> void:
-	var c := Vector3(-18.5, 0.02, -19.52)
+	var c := Vector3(-18.92, 0.02, -19.52)  # So far from the corner that both doors open without meeting the wall.
 	_cupboard(world, "wardrobe", c, [(wood as StandardMaterial3D).albedo_color, Color("c9a77d")], [["wardrobe_right", Vector3(0.682, 0, 0.285), 1.85], ["wardrobe_left", Vector3(-0.682, 0, 0.285), -1.85]])
 	var hung := Joinery.stamp(world, "house clothes", c, 0.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, "wardrobe_clothes", [Color("3f6f8c"), Color("e9dcc6"), Color("8c3b3b")]))
 	hung.visible = false
