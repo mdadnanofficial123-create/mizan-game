@@ -14,7 +14,7 @@ User: "highest ROI ... means overall game experience for someone who I show the 
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
 Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` (the batch numbers there are the old ones; the push here counts).
 
-**Push 2, all built, in the full test.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; settings page "Credits"; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+**Push 2, out on 28 December 2026 as `8be15a1`.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; settings page "Credits"; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
 
 **IDEAS FOR THE USER** (found by Claude unasked; since 28 December 2026 obvious ones are a yes by themselves if they work properly and cost no frames; 1 goes into push 3 with wudu, 2 with the reactions of people, 3 to 7 where their files are open anyway):
 1. Water one can use: sinks, taps and the fountain only show a text. Hands under the water, a sound, drops; the same moves serve wudu and washing up. Recommended with push 3, because wudu needs it.
@@ -26,6 +26,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 7. Ducks and cats one can feed with bread from the bag; now they only show a text.
 
 **Push 3, the first minutes.**
+- Look first: on the long drive the slowest pictures went from 29 to 34 ms (scripts 18 to 23 or 24) between `4f2f5ea` and `8be15a1`, with the same 82 pictures a second on average. Find what takes the 5 ms (a suspect: meshes read ahead for vehicles, `wreck.gd` `_read_ahead`).
 - Movement (`player.gd`, `alive.gd`, `rig.gd`, `tools/motion`): everyday moves perfected, part 1: start, stop, turn on the spot, walk to run, stairs, slopes. Film strip beside the recording; measured: sliding feet, hands that miss, jumps between moves, weight before the step. 33 trial of matched motion for it. M15 roll after a drop, M16 slide at a run.
 - Picture (shaders, `ground.gd`): 8 shimmer, light streaks, tint, thin line. 11 better road cracks.
 - People (`crowd.gd`): fade in and out with dots, not see-through (first part of 18).

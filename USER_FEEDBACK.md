@@ -13,7 +13,7 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 |---|---|---|
 | 28 Dec, afternoon | It's always a yes if it is an obvious feature addition and provided it is implemented correctly and enhance overall gameplay, without dropping frames or downgrading the experience in any way at all | rule in `CLAUDE.md`; the ideas in `TASK_QUEUE.md` are cleared by it |
 | 28 Dec, afternoon | (May the free prayer recordings be used, with the university named on a credits page?) Yes, with credits | decided: page "Credits" in the settings built; the recordings come with push 3 |
-| 28 Dec 13:15 | Push 2 also have the lag fix and all things related to stall done right? ... No you should have added everything for the stall right. Can we move only the stall part from push 3 to 2 | begun: tasks 6 and 7 moved into push 2, which waits for them |
+| 28 Dec 13:15 | Push 2 also have the lag fix and all things related to stall done right? ... No you should have added everything for the stall right. Can we move only the stall part from push 3 to 2 | done: both in push 2 (`8be15a1`) |
 | 28 Dec 13:12 | Can we move these to next batch and push the push 2 first | done: cutscenes (task 63) in push 3, push 2 goes first |
 | 28 Dec 13:11 | Try using mixamo mocap animations, perfect it when applying with no glitches and perfect placement of everything in each animation both for cutscenes or normal animation trigger | begun: Mixamo first where it has the move, every one looked at from close by |
 | 28 Dec 13:09 | Think more in the way how modern AAA games work - what they call a cutscene and what is a triggerable small animation | table "Scene, guided scene or small animation" in `MECHANICS.md`, proposal to the user |
