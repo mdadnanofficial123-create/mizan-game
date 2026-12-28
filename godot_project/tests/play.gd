@@ -462,6 +462,71 @@ func pick(text: String) -> void:
 	popup.choose(popup.texts.find(text))
 	await process_frame
 
+## Until the player sits in the saddle.
+func _mounted(g: Node) -> void:
+	for i in 60:
+		if not g.rides.stepping:
+			return
+		await wait(0.1)
+	check(false, "and is in the saddle at some time")
+
+## On and off everything that is sat on astride, watched picture for picture: nothing jumps, no limb flips, no thigh in the saddle.
+func _astride(g: Node) -> void:
+	var r: Node = g.rides
+	var watch: RefCounted = load("res://tests/saddle_watch.gd").new(g)
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	for kind: String in ["bicycle", "motorbike", "scooter", "quad"]:
+		var c: CharacterBody3D = null
+		var on: Node3D = r.bike
+		if kind == "bicycle":
+			on.global_position = Vector3(1.75, 0, 60)
+			on.rotation = Vector3(0, PI, -0.12)
+		else:
+			c = r.new_car(g.city.garage.new_state(kind, "4f7a8c", true))
+			c.global_position = Vector3(1.75, 0.02, 60)
+			c.rotation.y = PI
+			r.car = c
+			on = c.hull
+		watch.machine = on
+		watch.scan(kind, g.player.bike_size() if kind == "bicycle" else 1.0)
+		g.player.global_position = on.global_position + Vector3(-1.6, 0.1, -0.6)
+		await wait(0.6)
+		for way: String in ["on", "off"]:
+			var done := [false]
+			var act: Callable = {"on": r.ride_bike if c == null else r.get_in, "off": r.get_off_bike if c == null else r.get_out}[way]
+			var run := func() -> void:
+				await act.call()
+				done[0] = true
+			run.call()
+			watch.track.clear()
+			var after := 0
+			for i in 600:
+				await process_frame
+				watch.step()
+				after += int(done[0])
+				if after > 24:
+					break
+			watch.measure(kind + "_" + way, false)
+			var w: Dictionary = watch.worst
+			check(done[0] and w["jerk"] < 6.0 and w["turn"] < 35.0 and w["deep"] < 7.5, "%s, getting %s: nothing jumps and no leg is in the saddle (%.1f cm, %.0f degrees, %.1f cm deep)" % [kind, way, w["jerk"], w["turn"], w["deep"]])
+			if way == "on":
+				var s: RefCounted = r.saddle
+				check(s != null and r.mode == ("bike" if c == null else "drive"), "%s: and sits on it" % kind)
+				if s != null:
+					var inv: Transform3D = (s.on as Node3D).get_global_transform_interpolated().orthonormalized().affine_inverse()
+					var far: float = maxf((inv * (watch.probe["toes.R"] as Vector3)).distance_to(s.peg(".R") + Vector3(0, s.ball, 0)), 0.0)
+					var hands: float = maxf((inv * (watch.probe["hand.L"] as Vector3)).distance_to(s.grip(".L")), (inv * (watch.probe["hand.R"] as Vector3)).distance_to(s.grip(".R")))
+					check(far < 0.02 and hands < 0.13, "%s: the foot is on its peg and the hands are on the grips (%.3f, %.3f m)" % [kind, far, hands])
+		check(r.mode == "" and r.saddle == null, "%s: and stands beside it again" % kind)
+		if c:
+			r.fleet.erase(c)
+			r.car = r.fleet[0]
+			c.queue_free()
+		else:
+			on.global_position.x += 12.0
+		await wait(0.3)
+
 ## Bicycle, bus and a lift from Father.
 func rides() -> void:
 	var g := await quiet()
@@ -471,6 +536,7 @@ func rides() -> void:
 	check(p.focus == g.rides.bike_spot, "the bicycle can be reached")
 	await tap(KEY_E)
 	check(g.rides.mode == "bike", "E gets on the bicycle")
+	await _mounted(g)
 	p.global_position = Vector3(-8, 0.1, -5)
 	p.model.rotation.y = -PI / 2
 	p.yaw = PI / 2
@@ -482,8 +548,12 @@ func rides() -> void:
 	check(p.global_position.x < -22.0 and absf(p.global_position.z + 5.0) < 1.0, "it rides ahead (%s)" % p.global_position)
 	await wait(1.5)
 	await tap(KEY_E)
+	for i in 60:
+		if g.rides.mode == "":
+			break
+		await wait(0.1)
 	check(g.rides.mode == "" and g.rides.bike.global_position.distance_to(p.global_position) < 1.2, "E gets off and leaves it there")
-	g.rides.ride_bike()
+	await g.rides.ride_bike()
 	p.global_position = Vector3(-14, 0.1, -11)
 	await wait(0.2)
 	check(g.rides.mode == "", "the bicycle stays outside")
@@ -5434,7 +5504,7 @@ func peril() -> void:
 	# The bicycle.
 	p.global_position = g.rides.bike_spot.global_position + Vector3(0, 0.1, 0)
 	await wait(0.3)
-	g.rides.ride_bike()
+	await g.rides.ride_bike()
 	p.global_position = Vector3(20, -0.6, 118)
 	await wait(1.0)
 	check(g.rides.mode == "" and p.swimming, "a bicycle does not swim")
@@ -6173,6 +6243,7 @@ func seats() -> void:
 	await wait(3.4)
 	check(p.model.find_child("leaf", true, false) == null, "then it is put away")
 	p.set_frozen(false)
+	await _astride(g)
 
 ## Wherever there is an ordinary book, using it starts the reading animation, and the Qur'an has none yet.
 func reading() -> void:

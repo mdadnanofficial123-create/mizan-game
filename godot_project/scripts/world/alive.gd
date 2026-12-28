@@ -43,6 +43,10 @@ var grips := {}  # {".L": point, ".R": point}: hands that hold on to something i
 var grips_on := Transform3D()  # What the points belong to, and where the skeleton was with it: so both move as one.
 var grips_by := Transform3D()
 var grip := 0.0  # How firmly, 0 to 1.
+var grip_of := {}  # A share of that for one hand, where the two do not take hold together.
+var _rolls := {}
+var swings := false  # A leg is led far from where the recording has it, such as over a saddle: the knee is turned along with it.
+var shown := {}  # Where the ankles of the player were in the last picture, in the world, with everything put right.
 var _held_world := Transform3D()
 var _held := 0.0
 var _last := {}
@@ -99,6 +103,16 @@ func rebase(before: Transform3D) -> void:
 	var hips: int = ix["hips"]
 	from_hips = by * from_hips
 	from[hips] = by.basis.get_rotation_quaternion() * from[hips]
+	_lean_on = 0.0  # The arm on the stick is part of the pose it leads over from. Laid over it again it would swing round with the model.
+	turned(by.basis)
+
+## The skeleton was turned under the limbs that are led: they keep pointing where they pointed.
+func turned(by: Basis) -> void:
+	by = by.orthonormalized()
+	for key: String in _rolls:
+		_rolls[key][0] = by * (_rolls[key][0] as Basis)
+	for key: String in _sides:
+		_sides[key][0] = by * (_sides[key][0] as Vector3)
 
 ## The next moments lead over from how the loose body lies.
 func settle(loose: Node, seconds := 0.55) -> void:
@@ -147,6 +161,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			var goal: Vector3 = tread.call(side, ankle)
 			if goal.distance_squared_to(ankle) > 0.000004:
 				_leg_to(side, there.affine_inverse() * goal)
+			elif _sides.has("knee" + side) and Engine.get_process_frames() - int(_sides["knee" + side][1]) < 3:
+				_leg_home(side)
 	if palm.is_valid():
 		var here_ := sk.get_global_transform_interpolated()
 		for side: String in [".L", ".R"]:
@@ -173,8 +189,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	_held = move_toward(_held, grip if not grips.is_empty() else 0.0, delta * 9.0)
 	if _held > 0.0:
 		for side: String in _last:
-			_hand(side, _last[side] if grips_by == Transform3D() else _held_world * (grips_on * (_last[side] as Vector3)), _held)
-	_seen_fresh = _held > 0.0 or not solid.is_empty() or tread.is_valid() or palm.is_valid()
+			_hand(side, _last[side] if grips_by == Transform3D() else _held_world * (grips_on * (_last[side] as Vector3)), _held * float(grip_of.get(side, 1.0)))
+	if _held <= 0.0 and grips.is_empty():
+		grip_of = {}
+	if feet_rays:
+		var at_ := sk.get_global_transform_interpolated()
+		for side: String in [".L", ".R"]:
+			shown[side] = at_ * sk.get_bone_global_pose(ix["foot" + side]).origin
+	_seen_fresh = _held > 0.0 or _lean_on > 0.0 or _holds > 0.0 or not solid.is_empty() or tread.is_valid() or palm.is_valid()
 	if _seen_fresh:
 		_seen.resize(sk.get_bone_count())
 		_seen_hips = sk.get_bone_pose_position(ix["hips"])
@@ -432,7 +454,8 @@ func _steady(key: String, from_: Vector3, to: Vector3, now: Vector3, want: Vecto
 	was = was.normalized()
 	want = want.normalized()
 	var by := was.signed_angle_to(want, n)
-	var out := was.rotated(n, clampf(by, -14.0 * _dt, 14.0 * _dt)) if n.is_normalized() else want
+	var quick := (6.0 if swings else 14.0) * _dt
+	var out := was.rotated(n, clampf(by, -quick, quick)) if n.is_normalized() else want
 	_sides[key] = [out, frame]
 	return out
 
@@ -443,14 +466,35 @@ func _leg_to(side: String, goal: Vector3, pole := Vector3.ZERO) -> void:
 	var sh: int = ix["shin" + side]
 	var a := sk.get_bone_global_pose(th)
 	var b := sk.get_bone_global_pose(sh)
-	var ways := Rig.reach(a.origin, goal, a.origin.distance_to(b.origin), b.origin.distance_to(foot.origin), _steady("knee" + side, a.origin, goal, b.origin, a.basis.z.normalized() + a.basis.y.normalized() * 0.05 + pole))
-	a.basis = _aimed(a.basis, ways[0])
+	var front := a.basis.z.normalized() + a.basis.y.normalized() * 0.05
+	if swings and pole == Vector3.ZERO:  # A front that points along the leg says nothing, and the knee would turn over.
+		var own := (foot.origin - a.origin).normalized()
+		front = Basis(Quaternion(own, (goal - a.origin).normalized())) * (b.origin - a.origin - own * own.dot(b.origin - a.origin) + a.basis.z.normalized() * 0.03)
+	var ways := Rig.reach(a.origin, goal, a.origin.distance_to(b.origin), b.origin.distance_to(foot.origin), _steady("knee" + side, a.origin, goal, b.origin, front + pole))
+	a.basis = _rolled("thigh" + side, a.basis, ways[0])
 	sk.set_bone_global_pose(th, a)
 	b = sk.get_bone_global_pose(sh)
-	b.basis = _aimed(b.basis, ways[1])
+	b.basis = _rolled("shin" + side, b.basis, ways[1])
 	sk.set_bone_global_pose(sh, b)
 	foot.origin = sk.get_bone_global_pose(ix["foot" + side]).origin
 	sk.set_bone_global_pose(ix["foot" + side], foot)
+
+## The foot is where the recording has it again, but the knee may still point where the leading had turned it. It goes back to where
+## the recording has it as fast as a leg turns, and not from one picture to the next.
+func _leg_home(side: String) -> void:
+	var a := sk.get_bone_global_pose(ix["thigh" + side]).origin
+	var foot := sk.get_bone_global_pose(ix["foot" + side]).origin
+	var n := (foot - a).normalized()
+	var own := sk.get_bone_global_pose(ix["shin" + side]).origin - a
+	own -= n * own.dot(n)
+	var rolled := 0.0
+	if swings:
+		for bone: String in ["thigh" + side, "shin" + side]:
+			if _rolls.has(bone):
+				rolled = maxf(rolled, sk.get_bone_global_pose(ix[bone]).basis.x.angle_to((_rolls[bone][0] as Basis).x))
+	if own.length() < 0.01 or (own.angle_to(_sides["knee" + side][0]) < 0.02 and rolled < 0.02):
+		return
+	_leg_to(side, foot, own.normalized() * 1000.0)
 
 ## Keeps a leg out of the thing that is climbed: a foot goes over it, stands on it or stays before it, never inside.
 func _clear(side: String) -> void:
@@ -547,13 +591,36 @@ func _hand(side: String, point: Vector3, w: float) -> void:
 	goal -= (goal - a.origin).normalized() * 0.05 * float(d["H"])  # The fingers touch it, not the wrist.
 	var m := 1.0 if side == ".L" else -1.0
 	# An elbow points down when the arm goes ahead, back when it hangs, and always a little out. That never turns over.
+	var own := sk.get_bone_global_pose(ix["hand" + side]).origin
+	if swings:  # The hand is on its way there, and not the turning of each bone: far from the recording those took the wrong way round.
+		goal = own.lerp(goal, w)
 	var n := (goal - a.origin).normalized()
-	var ways := Rig.reach(a.origin, goal, l1, l2, _steady("elbow" + side, a.origin, goal, b.origin, Vector3(m * 0.55, -n.z, n.y)))
-	a.basis = Basis(a.basis.get_rotation_quaternion().slerp(_aimed(a.basis, ways[0]).get_rotation_quaternion(), w))
+	var want := Vector3(m * 0.55, -n.z, n.y)
+	if swings:
+		var out := b.origin - a.origin
+		want = (out - n * out.dot(n)).normalized().lerp(want, w)
+		w = 1.0
+	var ways := Rig.reach(a.origin, goal, l1, l2, _steady("elbow" + side, a.origin, goal, b.origin, want))
+	a.basis = Basis(a.basis.get_rotation_quaternion().slerp(_rolled("upper_arm" + side, a.basis, ways[0]).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(up, a)
 	b.origin = sk.get_bone_global_pose(fore).origin
-	b.basis = Basis(b.basis.get_rotation_quaternion().slerp(_aimed(b.basis, ways[1]).get_rotation_quaternion(), w))
+	b.basis = Basis(b.basis.get_rotation_quaternion().slerp(_rolled("forearm" + side, b.basis, ways[1]).get_rotation_quaternion(), w))
 	sk.set_bone_global_pose(fore, b)
+
+## As _aimed, for a limb that is led far from where the recording has it: the shortest way there turns over where the two point nearly
+## opposite ways, and sleeve or trouser leg twisted round in one picture. The roll about the bone goes on from the last picture here.
+func _rolled(key: String, now: Basis, dir: Vector3) -> Basis:
+	var out := _aimed(now, dir)
+	if not swings:
+		return out
+	var frame := Engine.get_process_frames()
+	if _rolls.has(key) and frame - int(_rolls[key][1]) < 3:
+		var last := _aimed(_rolls[key][0], dir)
+		var quick := 6.0 * _dt
+		out = Basis(dir.normalized(), clampf(last.z.signed_angle_to(out.z, dir), -quick, quick)) * last
+	out = out.orthonormalized()
+	_rolls[key] = [out, frame]
+	return out
 
 static func _aimed(now: Basis, dir: Vector3) -> Basis:
 	return Basis(Quaternion(now.y.normalized(), dir)) * now

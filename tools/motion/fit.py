@@ -411,6 +411,40 @@ def loop(b, least, most, still):
     return c, {"seconds": (j - i) / fps, "seam": float(seam)}
 
 
+def crank(b, steps=32):
+    """One turn of the cranks of somebody who cycles, the left pedal on top at the beginning. The mean of all whole turns of the
+    stretch, each stretched to the same angle of the crank: what a turn has of chance goes out, what the body does every time stays."""
+    ball = b["ankle.L"] + np.einsum("fab,b->fa", b["foot.L"], np.array([0, -b["shape.L"][0], b["shape.L"][1]]))
+    y, z = ball[:, 1], ball[:, 2]
+    a = np.unwrap(np.arctan2(z - (z.max() + z.min()) / 2, y - (y.max() + y.min()) / 2))
+    if a[-1] < a[0]:
+        raise ValueError("the crank turns backwards")
+    first, last = int(np.ceil(a[0] / (2 * np.pi))), int(np.floor(a[-1] / (2 * np.pi)))
+    if last - first < 2:
+        raise ValueError("fewer than two whole turns")
+    a = np.maximum.accumulate(a) + np.arange(len(a)) * 1e-9
+    t = np.interp(2 * np.pi * (first + np.arange((last - first) * steps) / steps), a, np.arange(len(a)))
+    i = np.minimum(t.astype(int), len(a) - 2)
+    k = t - i
+
+    def mean(v):
+        v = v[i] * (1 - k)[:, None] + v[i + 1] * k[:, None]
+        v = v.reshape(last - first, steps, -1).mean(0)
+        return np.concatenate([v, v[:1]])
+    out = {q: v for q, v in b.items() if q.startswith("shape") or not isinstance(v, np.ndarray)}
+    for q in turns_in(b):
+        v = quat(b[q])
+        out[q] = mat(unit(mean(v * np.sign(v @ v[0])[:, None])))
+    for q in arrows_in(b):
+        out[q] = unit(mean(b[q]))
+    for q in ("hips", "stand.L", "stand.R", "ankle.L", "ankle.R"):
+        out[q] = mean(b[q])
+    for s in SIDES:
+        out["down." + s] = np.zeros(steps + 1, bool)
+    seconds = float(t[-1] - t[0]) / b["fps"] / (last - first - 1.0 / steps)
+    return out, {"seconds": seconds, "turns": last - first}
+
+
 def tilt(pitch, yaw, roll):
     """Degrees: forward, to the left, and leaning to the right."""
     x, y, z = np.radians([pitch, yaw, roll])
@@ -577,6 +611,9 @@ def clip(m, r, tpose):
         for s in SIDES:
             mid = b["stand." + s][:, 2].mean() if r.get("whole") else 0.0  # Whoever leans has the feet behind, and they stay there.
             b["stand." + s] = (b["stand." + s] - [0, 0, mid]) * [1, 1, long] + [0, 0, mid]
+    elif kind == "crank":
+        b, facts = crank(b)
+        settle(b, "mean")
     elif kind == "loop":
         b, facts = loop(b, r.get("least", 3.0), r.get("most", 9.0), 0.0 if r.get("planted") is False else r.get("still", 0.08))
         settle(b, "mean")

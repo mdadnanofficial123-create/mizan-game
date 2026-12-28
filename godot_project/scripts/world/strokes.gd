@@ -97,8 +97,8 @@ static func _pedal(k: float, tall: float, size: float) -> Dictionary:
 	var p := {"hips": Vector3(0.006 * sin(TAU * k), 0.655 * u, -0.17 * u), "pelvis": Vector3(16, 0, 2.0 * sin(TAU * k)), "spine": Vector3(16, 0, 0), "head": Vector3(-26, 0, 0)}
 	for s: String in ["_l", "_r"]:
 		var m := 1.0 if s == "_l" else -1.0
-		# The left pedal hangs down when the crank has not turned.
-		var a := TAU * k + (0.0 if s == "_l" else PI)
+		# The left pedal is on top when the crank has not turned.
+		var a := TAU * k + (PI if s == "_l" else 0.0)
 		var at := Vector3(m * 0.095, 0.26 - 0.09 * cos(a), -0.06 - 0.09 * sin(a)) * u
 		var tip := 0.22 * sin(a)
 		p["leg" + s] = {"to": at + Vector3(0, 0.052, -0.052 - 0.01 * tip), "knee": Vector3(m * 0.16, 0.25, 1), "foot": Vector3(m * 0.04, -0.28 - tip, 1)}

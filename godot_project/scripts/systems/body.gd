@@ -151,8 +151,8 @@ func throw(push: Vector3, lie := 1.4, back := false) -> Node:
 	var p: CharacterBody3D = game.player
 	if p.down:
 		return null
-	if p.ride:
-		game.rides.leave_bike()
+	if p.ride or game.rides.saddle:
+		game.rides.off_saddle()
 	p.stand_up()
 	p.lose_hold()
 	p.down = true

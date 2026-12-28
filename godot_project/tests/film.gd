@@ -434,7 +434,7 @@ func active() -> void:
 	p.global_position = Vector3(0, 0.1, 5)
 	p.ladder = {}
 	await frames(4)
-	g.rides.ride_bike()
+	await g.rides.ride_bike()
 	p.global_position = Vector3(1, 0.1, 20)
 	Input.action_press("move_forward")
 	await frames(20)

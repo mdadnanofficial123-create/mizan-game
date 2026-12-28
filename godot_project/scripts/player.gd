@@ -1280,22 +1280,27 @@ func leave_bed(bed: Dictionary) -> void:
 
 func bike_size() -> float:
 	var sk := Look.skeleton_of(model)
-	return sk.get_bone_global_rest(sk.find_bone("hips")).origin.y / 0.56
+	return sk.get_bone_global_rest(sk.find_bone("hips")).origin.y / 0.62  # So the leg is nearly straight when the pedal is down, and a foot reaches the ground at a stop.
 
-func mount(bike: Node3D) -> void:
+var saddle: RefCounted  # How one sits on it, see saddle.gd.
+var halts := false  # Brakes to get off.
+
+func mount(bike: Node3D, how: RefCounted) -> void:
 	ride = bike
-	ride.scale = Vector3.ONE * bike_size()
+	saddle = how
+	halts = false
 	ride_speed = 0.0
 	_set_focus(null, "")
-	pedal = 0.0
-	alive.flow(0.3)
-	anim.play("pedal", 0.0)
-	anim.speed_scale = 0.0
+	pedal = how.crank
+	how.turn_crank(pedal)
 
 func dismount() -> void:
 	ride = null
+	saddle = null
+	halts = false
 	velocity = Vector3.ZERO
 	anim.speed_scale = 1.0
+	model.rotation.x = 0.0
 	model.rotation.z = 0.0
 	_play("idle")
 
@@ -1303,31 +1308,30 @@ func _cycle(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var want := Basis(Vector3.UP, yaw) * Vector3(input_dir.x, 0, input_dir.y)
 	var top := 9.0 if Input.is_action_pressed("run") and not winded else 5.5
-	var pushing := want.length() > 0.1
+	var pushing := want.length() > 0.1 and not halts
 	ride_speed = move_toward(ride_speed, top if pushing else 0.0, delta * (4.0 if pushing else 5.0))
-	var lean := 0.0
+	var slow := ride_speed < 0.7 and not pushing
+	var lean: float = -saddle.side * saddle.rest_tilt() * saddle.down
 	if pushing:
 		var turn := angle_difference(model.rotation.y, atan2(want.x, want.z))
 		var step := clampf(turn, -2.8 * delta, 2.8 * delta)
 		model.rotation.y += step
 		if absf(turn) > 1.6:
 			ride_speed = minf(ride_speed, 2.5)
-		lean = -clampf(step / delta * ride_speed * 0.018, -0.25, 0.25)
+		lean -= clampf(step / delta * ride_speed * 0.018, -0.25, 0.25)
 	model.rotation.z = lerpf(model.rotation.z, lean, delta * 6.0)
 	var ahead := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
 	velocity = Vector3(ahead.x * ride_speed, velocity.y - gravity * delta if not is_on_floor() else 0.0, ahead.z * ride_speed)
 	move_and_slide()
 	ride_speed = minf(ride_speed, Vector2(velocity.x, velocity.z).length() + 0.3)
-	pedal += ride_speed * delta * (2.2 if pushing else 0.0)
+	# In a low gear at first, then in higher ones: 70 turns a minute at an easy pace, not 190 at full speed.
+	pedal += minf(ride_speed * 2.0, 4.2 + ride_speed * 0.55) * delta * (1.0 if pushing else 0.0)
 	var roll := ride_speed * delta / (0.24 * ride.scale.x)
 	ride.get_node("Back").rotate_x(roll)
 	ride.get_node("Front").rotate_x(roll)
 	ride.get_node("Pedals").rotation.x = pedal
-	if anim.current_animation != "pedal":
-		alive.flow(0.2)
-		anim.play("pedal", 0.0)
-	anim.speed_scale = 0.0
-	anim.seek(fposmod(pedal / TAU, 1.0) * anim.get_animation("pedal").length, true)
+	saddle.turn_crank(pedal)
+	saddle.ride(delta, slow, false)
 
 func _find_focus() -> void:
 	var best: Node = null

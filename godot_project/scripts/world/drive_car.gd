@@ -77,6 +77,7 @@ var braking := false
 var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
+var leans := 0.0  # On the foot of the rider, or on its stand.
 var above: Array[CollisionShape3D] = []  # The solid pieces of it, all but the first.
 var bulk := Vector3.ONE  # All of it, from a hand above the road.
 var beam: MeshInstance3D
@@ -600,7 +601,7 @@ func _settle() -> void:
 	pull = 0.0
 	wheel = 0.0
 	spin = 0.0
-	hull.rotation = Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y)
+	hull.rotation = Vector3(slope.x, 0.0, leans if two_wheels() else slope.y)
 	hull.position = Vector3.ZERO
 	tip = 0.0
 	tip_v = 0.0
@@ -720,7 +721,7 @@ func _spring(delta: float, turn: float) -> void:
 		sway += ((goal - lean) * 95.0 - sway * 11.0) * delta * 0.5
 		lean += sway * delta * 0.5
 	lean = lean.clamp(Vector3(-0.09, -0.14, -0.10), Vector3(0.09, 0.14, 0.08))
-	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y)
+	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y + leans)
 	hull.position.y = lean.z + sin(absf(tip)) * float(spec["wide"]) * 0.85
 	hull.rotation.z += tip
 	hull.position.x = signf(tip) * -(1.0 - cos(tip)) * float(spec["wide"])

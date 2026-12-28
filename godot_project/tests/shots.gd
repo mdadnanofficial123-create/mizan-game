@@ -426,7 +426,7 @@ func _initialize() -> void:
 		cam.current = false
 		g.player.get_node("SpringArm3D/Camera3D").current = true
 		g.hud.toast_box.hide()
-		g.rides.ride_bike()
+		await g.rides.ride_bike()
 		g.player.global_position = Vector3(-8, 0.1, -5)
 		g.player.model.rotation.y = -PI / 2
 		g.player.yaw = 0.7

@@ -72,6 +72,11 @@ static func hold(model: Node3D, car: Transform3D, kind: String, turn := 0.0) -> 
 
 static func let_go(model: Node3D) -> void:
 	var alive: Node = model.get_meta("alive")
+	if not alive.grips.is_empty() and alive.grips_by != Transform3D():  # The hands come away from where they are, not from the middle of the world.
+		var held := {}
+		for side: String in alive.grips:
+			held[side] = alive.grips_on * (alive.grips[side] as Vector3)
+		alive._last = held
 	alive.grips = {}
 	alive.grips_by = Transform3D()
 
