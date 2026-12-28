@@ -2,6 +2,7 @@ extends Node
 ## Loose things can be picked up, carried, set down, put into the bag and thrown. A thing that hits somebody hurts,
 ## and they know who threw it. Children are never hit.
 
+const Names := preload("res://scripts/names.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Service := preload("res://scripts/systems/service.gd")
@@ -366,7 +367,7 @@ func _hits(n: Node3D, b: RigidBody3D, fast: float) -> void:
 		game.fight._knock(n, push, 0.35, "reel_low")
 	game.city.harm.hurt(n, clampf(force * 0.8, 2.0, 24.0), "", 0.12, true, "thrown")
 	GameState.change_trust(id, -18.0)
-	GameState.deed("people", "threw", "Threw something at %s" % game.actions.name_of(n).get_slice(",", 0), -6.0, {"choice": "threw", "barakah": -2.0, "harmed": id, "who": [id]})
+	GameState.deed("people", "threw", "Threw something at %s" % Names.mid(n), -6.0, {"choice": "threw", "barakah": -2.0, "harmed": id, "who": [id]})
 	if n.has_meta("down"):
 		game.city.theft.report("assault", 0.2)
 		return
@@ -374,7 +375,7 @@ func _hits(n: Node3D, b: RigidBody3D, fast: float) -> void:
 	if not is_instance_valid(n) or n.has_meta("down") or n.has_meta("dead") or game.fight.foe:
 		return
 	if game.actions.female(n) or str(n.model.get_meta("kind")) == "elder" or randf() < 0.5:
-		game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["What is wrong with you?", "Did your mother teach you that?", "You could have taken out an eye!"].pick_random()], 3.5)
+		game.hud.show_toast("%s: \"%s\"" % [Names.short(n), ["What is wrong with you?", "Did your mother teach you that?", "You could have taken out an eye!"].pick_random()], 3.5)
 		game.fight._resume(n)
 	else:
 		game.fight._engage(n, false, 2)

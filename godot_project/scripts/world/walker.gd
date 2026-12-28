@@ -31,6 +31,8 @@ var hurt := false  # Badly hurt: slow, and leaning at every step.
 var low := false  # The solid body has the shape of somebody who lies, bows or sits.
 var strayed := false  # Off the paths, after a fright or a fall: here nothing says that the way is clear.
 var stuck := 0.0
+var around := 0.0  # Seconds in which something in the way is gone round, also on the pavement.
+var looks := 0.0  # Until the next look ahead.
 var hand := 1.0  # Which way round something they go.
 var brolly: Node3D  # An open umbrella, in the rain.
 var closed := -9999  # When it was last opened or closed.
@@ -158,7 +160,13 @@ func step(delta: float) -> void:
 	var move := (way * wanted + push).limit_length(pace * 1.15)
 	if wanted > 0.0 and move.dot(way) < 0.15 and crossing != null:
 		move += way * 0.3
-	if strayed and move.length() > 0.05:
+	looks -= delta
+	around = maxf(0.0, around - delta)
+	if looks <= 0.0 and wanted > 0.0 and not strayed and crowd.near_eye(global_position, 45.0):
+		looks = 0.16
+		if _reach(way) < 1.3:
+			around = 1.4
+	if (strayed or around > 0.0) and move.length() > 0.05:
 		move = _round(move, delta)
 	global_position += move * delta
 	speed = lerpf(speed, move.length(), minf(1.0, delta * 8.0))
@@ -177,7 +185,7 @@ func step(delta: float) -> void:
 		alive.lean_goal = Vector2.ZERO
 		_face_player(delta, rotation.y)
 
-## Whoever has left the paths goes round fences, walls and vehicles.
+## Goes round fences, walls, parked vehicles and whatever else stands in the way.
 func _round(move: Vector3, delta: float) -> Vector3:
 	var way := move.normalized()
 	if _open(way):
@@ -193,7 +201,7 @@ func _round(move: Vector3, delta: float) -> Vector3:
 		var other := way.rotated(Vector3.UP, hand * i * 0.4)
 		if _open(other):
 			return other * move.length()
-	return Vector3.ZERO
+	return Vector3.ZERO if strayed else move  # Hemmed in on every side: something was set down on them. Out of it.
 
 func _open(way: Vector3) -> bool:
 	return _reach(way) > 0.5
@@ -201,8 +209,9 @@ func _open(way: Vector3) -> bool:
 func _reach(way: Vector3) -> float:
 	var out := 4.0
 	var own: Array[RID] = [body.get_rid()]
-	for high: float in [0.4, 1.0]:
-		var from := global_position + Vector3(0, high, 0)
+	var side := way.cross(Vector3.UP) * 0.24  # Both shoulders, so that nobody brushes through a corner.
+	for from: Vector3 in [Vector3(0, 0.4, 0), Vector3(0, 1.0, 0), Vector3(0, 0.6, 0) + side, Vector3(0, 0.6, 0) - side]:
+		from += global_position
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * 4.0, 1, own))
 		if not hit.is_empty() and hit["normal"].y < 0.6:
 			out = minf(out, from.distance_to(hit["position"]))

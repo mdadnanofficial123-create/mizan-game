@@ -3,6 +3,7 @@ extends Node
 ## button, it is an arm around the neck. They struggle, and your grip gives way. An angry person can take hold of
 ## you as well. Children cannot be held at all.
 
+const Names := preload("res://scripts/names.gd")
 const Options := preload("res://scripts/options.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const GAP := {"front": 0.335, "back": 0.165}  # Shares of the body height between two people.
@@ -155,7 +156,7 @@ func _physics_process(delta: float) -> void:
 	var fight_back := lerpf(0.05, 0.24, hp / 100.0) * (0.45 if old else 1.0) * (1.25 if choking else 1.0) * (0.6 if n == game.fight.foe and game.fight.opening > 0.0 else 1.0)
 	game.city.body.spend(delta * (0.075 if choking else 0.035))
 	grip -= delta * maxf(0.02, fight_back - 0.018 * GameState.skill("defence")) * (1.8 if game.city.body.stamina < 0.08 else 1.0)
-	game.hud.meter("Your hold on %s" % game.actions.name_of(n).get_slice(",", 0), maxf(0.0, grip))
+	game.hud.meter("Your hold on %s" % Names.mid(n), maxf(0.0, grip))
 	if choking:
 		squeeze += delta
 		if squeeze > 0.5:
@@ -194,7 +195,7 @@ func _count(n: Node3D, kind: String) -> void:
 		return
 	if n != game.fight.foe or not game.fight.began:
 		var id: String = game.actions.id_of(n)
-		var e := GameState.record("Struck %s while holding them" % game.actions.name_of(n).get_slice(",", 0) if kind == "strike" else "Threw %s to the ground" % game.actions.name_of(n).get_slice(",", 0), -6.0, -2.0)
+		var e := GameState.record("Struck %s while holding them" % Names.mid(n) if kind == "strike" else "Threw %s to the ground" % Names.mid(n), -6.0, -2.0)
 		e["harmed"] = id
 		GameState.change_trust(id, -10.0)
 

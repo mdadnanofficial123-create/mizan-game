@@ -4,6 +4,7 @@ extends Node
 ## police, the family, the court and your own record. Children cannot be hurt at all. Your family can be hurt
 ## badly, but they live. People who are in the middle of an encounter live as well.
 
+const Names := preload("res://scripts/names.gd")
 const Options := preload("res://scripts/options.gd")
 const Wounds := preload("res://scripts/world/wounds.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
@@ -44,7 +45,7 @@ func start() -> void:
 	_heal()
 
 func _who(n: Node3D) -> String:
-	return game.actions.name_of(n).get_slice(",", 0)
+	return Names.mid(n)
 
 func _now() -> float:
 	return GameState.day * 24.0 + PrayerClock.hour
@@ -97,7 +98,7 @@ func _go_down(n: Node3D, by_you: bool, how: String) -> void:
 		away.y = 0.0
 		Tumble.fling(n, away.normalized() * 1.4 + Vector3(0, 0.9, 0), -1.0)
 	dying = {"n": n, "left": SAVED_IN, "mine": by_you, "how": how}
-	game.hud.show_toast("%s is not getting up. There is still time: go to them, or call for help." % _who(n), 6.0)
+	game.hud.show_toast("%s is not getting up. There is still time: go to them, or call for help." % Names.start(n), 6.0)
 
 func _tumble(n: Node3D) -> Node:
 	for c in n.get_children():
@@ -208,12 +209,12 @@ func die(n: Node3D, how: String, by_you: bool) -> void:
 	else:
 		Tumble.fling(n, Vector3(0, 0.5, 0), -1.0)
 	drops(n.global_position, 1.0, true)
-	dead[id] = {"day": GameState.day, "name": game.actions.name_of(n), "mine": by_you, "how": how}
+	dead[id] = {"day": GameState.day, "name": Names.mid(n), "mine": by_you, "how": how}
 	list.erase(id)
 	gone.append([n, 70.0])
 	died.emit(id, how)
 	var seen := scare(n.global_position, 22.0)
-	game.hud.show_toast("%s is dead. Inna lillahi wa inna ilayhi raji'un." % _who(n), 7.0)
+	game.hud.show_toast("%s is dead. Inna lillahi wa inna ilayhi raji'un." % Names.start(n), 7.0)
 	if not by_you:
 		return
 	var road := how == "road"
@@ -262,7 +263,7 @@ func caught() -> void:
 		return
 	if game.rides.mode == "drive":
 		game.rides.car.speed = 0.0
-	var i: int = await game.popup.ask("Two police officers", "They stand where you wanted to go. \"%s is dead. You know why we are here.\"" % w["name"], ["Give yourself up", "Run"], game.popup.LAST)
+	var i: int = await game.popup.ask("Two police officers", "They stand where you wanted to go. \"%s is dead. You know why we are here.\"" % (str(w["name"]).left(1).to_upper() + str(w["name"]).substr(1)), ["Give yourself up", "Run"], game.popup.LAST)
 	if i == 1:
 		GameState.deed("people", "fled_justice", "Ran from justice", -8.0, {"choice": "ran"})
 		GameState.change_trust("police", -30.0)
@@ -381,7 +382,7 @@ func _heal() -> void:
 		if float(r["hp"]) >= 100.0 and r["marks"].is_empty():
 			list.erase(id)
 
-## An empty place. After a few days somebody else lives there, with another name and no history with you.
+## An empty place. After a few days somebody else lives there, who has no history with you.
 func _empty(n: Node3D, id: String) -> void:
 	n.set_meta("dead", true)
 	n.visible = false
@@ -390,10 +391,7 @@ func _empty(n: Node3D, id: String) -> void:
 		_new_person(n, id)
 
 func _new_person(n: Node3D, id: String) -> void:
-	var names: Array = game.crowd.info["names"]["female" if n.get_meta("female") else "male"]
-	var was: String = str(dead[id]["name"])
-	var fresh: Array = names.filter(func(x: String) -> bool: return not was.begins_with(x))
-	n.set_meta("who", "%s, %s" % [fresh[absi(hash(id + str(dead[id]["day"]))) % fresh.size()], was.get_slice(", ", 1)])
+	GameState.city.get_or_add("names", {}).erase(id)  # Whoever moves in has told you no name.
 	GameState.steps.get_or_add("trust", {})[id] = 0.0
 	GameState.city.get_or_add("buried", []).append(dead[id])
 	dead.erase(id)

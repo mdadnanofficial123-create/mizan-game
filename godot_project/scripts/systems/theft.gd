@@ -2,6 +2,7 @@ extends Node
 ## Taking what is not yours: cars with or without a driver, things out of people's hands and pockets, goods from a
 ## shelf. It can work. People remember, shops watch, owners report it, and what was gained that way carries no blessing.
 
+const Names := preload("res://scripts/names.gd")
 const Wheel := preload("res://scripts/world/wheel.gd")
 const Panels := preload("res://scripts/world/panels.gd")
 const Aisle := preload("res://scripts/world/aisle.gd")
@@ -318,7 +319,7 @@ func _thrown(n: Node3D, car: Node3D, side: Vector3, force: float) -> void:
 	var fall := Tumble.fling(n, side * force + car.global_basis.z * 0.2 + Vector3(0, 0.6, 0), 1.0, func(_h: float) -> void: game.sound.play("thud", n.global_position))
 	game.city.harm.hurt(n, 9.0, "palm_l", 0.3, true, "thrown")
 	GameState.change_trust(game.actions.id_of(n), -60.0)
-	game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)
+	game.hud.show_toast("%s: \"%s\"" % [Names.short(n), ["My car! Somebody stop them!", "My children's seats are in there!", "Fear Allah! That is my living!"].pick_random()], 4.0)
 	fall.up.connect(func() -> void:
 		if n.has_meta("dead") or n.has_meta("dying"):
 			return
@@ -378,12 +379,12 @@ func options(n: Node3D) -> Array:
 	return out
 
 func from(n: Node3D) -> void:
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	if game.actions.is_child(n):
 		game.hud.show_toast("You take nothing from a child.")
 		return
 	var all := options(n)
-	var i: int = await game.popup.ask(who, "%s has not noticed you yet." % who if not n.has_meta("down") else "%s cannot stop you." % who, all.map(func(o: Array) -> String: return o[0]) + ["Leave it"], game.popup.LAST)
+	var i: int = await game.popup.ask(Names.head(n), "%s has not noticed you yet." % Names.start(n) if not n.has_meta("down") else "%s cannot stop you." % Names.start(n), all.map(func(o: Array) -> String: return o[0]) + ["Leave it"], game.popup.LAST)
 	if i < 0 or i >= all.size():
 		return
 	var what: String = all[i][1]

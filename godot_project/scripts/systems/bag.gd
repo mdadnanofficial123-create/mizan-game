@@ -1,6 +1,7 @@
 extends Node
 ## What the player carries and what is kept at home. A stack is [item, how many, day it was made or bought].
 
+const Names := preload("res://scripts/names.gd")
 var game: Node3D
 var items: Dictionary = GameState.load_json("res://data/items.json")
 
@@ -99,7 +100,7 @@ func _use(s: Array) -> bool:
 		acts.append([game.city.uses[id][0], "use"])
 	var near: Node3D = game.actions.facing(2.6)
 	if near and not spoiled(s):
-		acts.append(["Give one to " + game.actions.name_of(near).get_slice(",", 0), "give"])
+		acts.append(["Give one to " + Names.mid(near), "give"])
 	if game.clothes.at_home():
 		acts.append(["Put it all in the kitchen", "store"])
 	acts.append(["Throw it away" if spoiled(s) else "Leave it here for someone", "drop"])
@@ -141,7 +142,7 @@ func eat(id: String) -> void:
 		game.hud.comment("%s. Alhamdulillah." % name_of(id), 2.0)
 
 func give(n: Node3D, id: String) -> void:
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	await game.actions.meet(n, 0.95)
 	game.player.act("give")
 	if n.rest_pose == "":
@@ -153,5 +154,5 @@ func give(n: Node3D, id: String) -> void:
 	GameState.change_trust(key, clampf(worth * 0.5, 1.0, 8.0))
 	if game.actions.first_today("gift", n):
 		GameState.deed("people", "gift", "Gave %s to %s" % [name_of(id).to_lower(), who], 1.0 + minf(worth * 0.2, 3.0), {"barakah": 2.0, "who": [key]})
-	game.hud.show_toast("%s: \"%s\"" % [who, game.actions.data["give"].pick_random()])
+	game.hud.show_toast("%s: \"%s\"" % [Names.short(n), game.actions.data["give"].pick_random()])
 	game.city.promises.gave(key, id)

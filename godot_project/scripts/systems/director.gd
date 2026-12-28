@@ -2,6 +2,7 @@ extends Node
 ## Lets things happen in the city: people in trouble, temptations, small comedies. Data in data/encounters.json.
 ## It looks at the place, hour, weather and history, leaves quiet stretches, and does not repeat itself soon.
 
+const Names := preload("res://scripts/names.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Things := preload("res://scripts/world/things.gd")
@@ -351,7 +352,7 @@ func _send_home() -> void:
 ## Puts names and pronouns into a text.
 func say(text: String, cast: Array) -> String:
 	var her: bool = cast.size() > 0 and cast[0].get_meta("female")
-	var who: String = str(cast[0].get_meta("who")).get_slice(",", 0) if cast.size() > 0 else ""
+	var who: String = Names.mid(cast[0]) if cast.size() > 0 else ""
 	return text.format({"he": "she" if her else "he", "He": "She" if her else "He", "him": "her" if her else "him", "his": "her" if her else "his", "who": who})
 
 func lacks(w: Dictionary) -> String:
@@ -387,7 +388,7 @@ func begin() -> void:
 	while not done:
 		var texts: Array = e["ways"].map(func(w: Dictionary) -> String: return say(w["text"], cast) + ("" if lacks(w) == "" else "  (%s)" % lacks(w)))
 		texts.append("Leave")
-		var i: int = await game.popup.ask(e["name"] if n == null or cast.size() > 1 else str(n.get_meta("who")), say(e["text"], cast), texts, game.popup.LAST)
+		var i: int = await game.popup.ask(e["name"] if n == null or cast.size() > 1 else Names.head(n), say(e["text"], cast), texts, game.popup.LAST)
 		if i >= e["ways"].size() or i < 0:
 			var g: Dictionary = e.get("ignore", {})
 			if g.has("deen"):

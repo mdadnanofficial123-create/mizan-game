@@ -3,6 +3,7 @@ extends Node
 ## Defending yourself or someone weaker is no sin while it is needed. Calming down and walking away always work.
 ## Children only push. Nobody bleeds, nobody dies, and nobody can hit a child.
 
+const Names := preload("res://scripts/names.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Options := preload("res://scripts/options.gd")
 const Interactable := preload("res://scripts/interactable.gd")
@@ -307,7 +308,7 @@ func _cooler(n: Node3D, how: String) -> void:
 
 func _wrong(n: Node3D, kind: String) -> void:
 	var id: String = game.actions.id_of(n)
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	var worse: float = 1.5 if id in game.actions.FAMILY or n.has_meta("down") else 1.0
 	var e := GameState.record("%s %s without cause" % [PAST[kind], who], -COST[kind] * worse, -3.0 if kind == "strike" else -1.0)
 	e["harmed"] = id
@@ -329,7 +330,7 @@ func _wrong(n: Node3D, kind: String) -> void:
 	if seen > 0:
 		GameState.record("Seen harming %s" % who, 0.0, -minf(seen, 4))
 		line += "\"\nSomeone who saw it: \"" + str(game.actions.data["witness_f" if game.actions.female(n) else "witness"].pick_random())
-	game.hud.show_toast("%s: \"%s\"" % [who, line], 5.0)
+	game.hud.show_toast("%s: \"%s\"" % [Names.short(n), line], 5.0)
 	if foe == n:
 		if not n.has_meta("down"):
 			next = maxf(next, 0.9)
@@ -578,7 +579,7 @@ func _end(how: String) -> void:
 	if not n.has_meta("down"):
 		_resume(n)
 	if not began:
-		game.hud.show_toast("It is over. You began it, so you still owe %s an apology." % game.actions.name_of(n).get_slice(",", 0), 5.0)
+		game.hud.show_toast("It is over. You began it, so you still owe %s an apology." % Names.mid(n), 5.0)
 		return
 	var deed: Array = {"calmed": ["Calmed an angry person", 6.0, 2.0], "held": ["Held someone back without harm", 5.0, 2.0], "tired": ["Protected yourself without harm", 4.0, 1.0],
 		"left": ["Walked away from a fight", 4.0, 1.0], "struck": ["Defended with only the force needed", 3.0, 0.0], "lost": ["Stood your ground", 1.0, 0.0]}[how]
@@ -686,7 +687,7 @@ func _step_in() -> void:
 	var bad: Node3D = trouble["bad"]
 	var him := "her" if game.actions.female(weak) else "him"
 	var small := young()
-	var pick: int = await game.popup.ask(game.actions.name_of(bad), "%s is pushing %s about." % [game.actions.name_of(bad).get_slice(",", 0), game.actions.name_of(weak).get_slice(",", 0)],
+	var pick: int = await game.popup.ask(game.actions.name_of(bad), "%s is pushing %s about." % [Names.start(bad), Names.mid(weak)],
 		["Stand up for %s" % him, "Fetch a grown-up" if small else "Calm them both", "Step between them", "Walk past"], game.popup.LAST)
 	if trouble.is_empty():
 		return

@@ -2,6 +2,7 @@ extends Node
 ## What the player can do with other people and alone: the action wheel (Q), and helping someone who fell.
 ## Data in data/actions.json. Good deeds here count once a day for each person.
 
+const Names := preload("res://scripts/names.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Wheel := preload("res://scripts/ui/wheel.gd")
 const Look := preload("res://scripts/world/character_look.gd")
@@ -49,7 +50,7 @@ func slots(n: Node3D) -> Array:
 		if a.has("needs") and n == null:
 			off = "Nobody is near"
 		elif n and a["id"] == "help" and not n.has_meta("down"):
-			off = "%s is on their feet" % name_of(n).get_slice(",", 0)
+			off = "%s is on their feet" % Names.start(n)
 		elif n and a.has("needs") and a["id"] != "help" and n.has_meta("down"):
 			off = "Help them up first"
 		elif a["id"] == "give" and GameState.coins < 1:
@@ -77,7 +78,7 @@ static func id_of(n: Node3D) -> String:
 	return n.id if "id" in n else str(n.get_meta("key", ""))
 
 static func name_of(n: Node3D) -> String:
-	return str(n.data["name"]) if "data" in n else str(n.get_meta("who"))
+	return Names.head(n)
 
 static func female(n: Node3D) -> bool:
 	return bool(n.data.get("female", false)) if "data" in n else bool(n.get_meta("female"))
@@ -135,7 +136,7 @@ func _reward(what: String, n: Node3D, label: String, deen: float, barakah := 0.0
 func _say(n: Node3D, what: String) -> void:
 	var lines: Array = data[what]
 	Look.talk(n.model, true)
-	game.hud.show_toast("%s: \"%s\"" % [name_of(n).get_slice(",", 0), lines.pick_random()], 3.5)
+	game.hud.show_toast("%s: \"%s\"" % [Names.short(n), lines.pick_random()], 3.5)
 
 # --- Doing it ----------------------------------------------------------------
 
@@ -249,7 +250,7 @@ func part(n: Node3D) -> void:
 
 func _together(id: String, n: Node3D) -> void:
 	var p: CharacterBody3D = game.player
-	var who := name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	var sizes: float = (p.tall + n.tall) / 2.0
 	var uneven := absf(p.tall - n.tall) > 0.3
 	if id in ["shake", "hug", "comfort"] and not close_enough(n):
@@ -366,7 +367,7 @@ func _process(delta: float) -> void:
 
 func trip(n: Node3D) -> void:
 	knock_down(n, 30.0)
-	game.hud.show_toast("%s has tripped, over there." % name_of(n), 5.0)
+	game.hud.show_toast("%s has tripped, over there." % Names.start(n), 5.0)
 
 ## Up again, from wherever and however they lie.
 func rise(n: Node3D) -> void:

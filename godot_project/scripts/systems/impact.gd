@@ -2,6 +2,7 @@ extends Node
 ## What happens when wheels meet people. A driver can hit somebody, and a careless step can put you under a car.
 ## Children always jump clear and nobody dies, but the one who was hit is hurt, and what you do next is remembered.
 
+const Names := preload("res://scripts/names.gd")
 const Options := preload("res://scripts/options.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 
@@ -15,7 +16,7 @@ var helper: Area3D
 
 func start() -> void:
 	helper = game.place("impact_help", Vector3(0, -60, 0), 2.6, func() -> String:
-		return "" if case.is_empty() or game.busy or game.rides.mode == "drive" else "Help %s" % game.actions.name_of(case["n"]).get_slice(",", 0), func() -> void: await tend())
+		return "" if case.is_empty() or game.busy or game.rides.mode == "drive" else "Help %s" % Names.mid(case["n"]), func() -> void: await tend())
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
@@ -161,7 +162,7 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 		if car.two_wheels() and speed > 7.0:
 			game.rides.thrown_off(way * speed * 0.6 + Vector3(0, 2.4, 0))
 	var id: String = game.actions.id_of(n)
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	GameState.deed("people", "hit_person", "Hit %s with a %s" % [who, "bicycle" if bike else "vehicle"], -3.0 if not hard else -8.0, {"harmed": id, "who": [id], "choice": "hit"})
 	GameState.change_trust(id, -14.0 if hard else -6.0)
 	var harm: Node = game.city.harm
@@ -183,7 +184,7 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 		case = {"n": n, "speed": speed, "fall": fall, "left": 60.0, "tended": false}
 		game.hud.show_toast("You have hit %s. Stop, get out and help. Driving on makes it far worse." % who, 7.0)
 	else:
-		game.hud.show_toast("%s: \"%s\"" % [who, ["Look where you are going!", "My knee! Are you blind?", "Ya Allah! Slow down!"].pick_random()], 4.0)
+		game.hud.show_toast("%s: \"%s\"" % [Names.short(n), ["Look where you are going!", "My knee! Are you blind?", "Ya Allah! Slow down!"].pick_random()], 4.0)
 
 func _follow_case(delta: float) -> void:
 	var n: Node3D = case["n"]
@@ -228,12 +229,12 @@ func _when_unseen(n: Node3D, fall: Node) -> void:
 func tend() -> void:
 	var n: Node3D = case["n"]
 	var id: String = game.actions.id_of(n)
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.mid(n)
 	var skilled := GameState.skill("aid") >= 1
 	game.player.face(n.global_position)
 	game.player.act("pick_up")
 	await game.actions.wait(0.7)
-	var pick: int = await game.popup.ask(who, "%s lies on the road, awake and very pale. \"My leg. I cannot feel... stay, please stay.\"" % who, ["Call an ambulance", "Use your training" if skilled else "Pull them off the road", "Offer 40 coins", "Walk away"], game.popup.LAST)
+	var pick: int = await game.popup.ask(Names.head(n), "%s lies on the road, awake and very pale. \"My leg. I cannot feel... stay, please stay.\"" % Names.start(n), ["Call an ambulance", "Use your training" if skilled else "Pull them off the road", "Offer 40 coins", "Walk away"], game.popup.LAST)
 	if pick == 3 or pick < 0:
 		case["left"] = minf(case["left"], 12.0)
 		return

@@ -41,6 +41,8 @@ var heard_name: Label
 var heard_text: Label
 var shade: TextureRect
 var fade: ColorRect
+var mind := 0.0  # The sign that says why the car brakes by itself.
+var mind_text := ""
 var card_title: Label
 var card_text: Label
 var toast_tween: Tween
@@ -394,7 +396,16 @@ func bare(on: bool) -> void:
 		if c is Control and c != fade and c != banner.get_parent():
 			(c as Control).visibility_layer = 0 if on else 1
 
+var stands := Callable()  # Whether the city round the player is there.
+
 func fade_to(alpha: float, seconds := 0.45) -> void:
+	# After a jump to another place the picture opens only when the houses stand, and after 6 s in any case.
+	if alpha == 0.0 and fade.modulate.a > 0.95 and stands.is_valid():
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var late := Time.get_ticks_msec() + 6000
+		while is_inside_tree() and not stands.call() and Time.get_ticks_msec() < late:
+			await get_tree().process_frame
 	var t := create_tween()
 	t.tween_property(fade, "modulate:a", alpha, seconds)
 	await t.finished
@@ -597,8 +608,32 @@ func meter(text: String, value: float) -> void:
 		ring_speed = lerpf(ring_speed, float(meter_big.text.to_int()), 0.25)
 		meter_ring.queue_redraw()
 
+## The car stops for somebody by itself. This says why.
+func minds(who: String, delta: float) -> void:
+	if who != "":
+		mind_text = who
+	mind = move_toward(mind, 1.0 if who != "" else 0.0, delta * (8.0 if who != "" else 1.2))
+
+func _draw_mind(c: Vector2) -> void:
+	var a := minf(mind, 1.0)
+	var at := c + Vector2(0, -112)
+	var tri := PackedVector2Array([at + Vector2(0, -21), at + Vector2(24, 20), at + Vector2(-24, 20)])
+	meter_ring.draw_colored_polygon(tri, Color(1, 1, 1, a))
+	tri.append(tri[0])
+	meter_ring.draw_polyline(tri, Color(0.84, 0.18, 0.16, a), 5.0, true)
+	for one: Vector2 in [Vector2(-5, 1), Vector2(5, 3)]:  # Two small people.
+		meter_ring.draw_circle(at + one, 2.6, Color(0.1, 0.1, 0.12, a), true, -1.0, true)
+		meter_ring.draw_line(at + one + Vector2(0, 3), at + one + Vector2(0, 9), Color(0.1, 0.1, 0.12, a), 3.0, true)
+		for s: float in [-1.0, 1.0]:
+			meter_ring.draw_line(at + one + Vector2(0, 8), at + one + Vector2(s * 2.6, 13), Color(0.1, 0.1, 0.12, a), 2.0, true)
+	var font := get_theme_default_font()
+	meter_ring.draw_string_outline(font, at + Vector2(-90, 36), mind_text, HORIZONTAL_ALIGNMENT_CENTER, 180, 13, 4, Color(0.05, 0.05, 0.06, a * 0.8))
+	meter_ring.draw_string(font, at + Vector2(-90, 36), mind_text, HORIZONTAL_ALIGNMENT_CENTER, 180, 13, Color(1, 1, 1, a))
+
 func _draw_ring() -> void:
 	var c := Vector2(-108, -92)
+	if mind > 0.01:
+		_draw_mind(c)
 	var from := PI * 0.75
 	var all := PI * 1.5
 	meter_ring.draw_circle(c, 74.0, Color(0.05, 0.07, 0.09, 0.42), true, -1.0, true)

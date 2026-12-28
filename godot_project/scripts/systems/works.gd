@@ -1,6 +1,7 @@
 extends Node
 ## Good works that anybody can do: the food bank, visiting the sick, giving blood, learning first aid, planting trees.
 
+const Names := preload("res://scripts/names.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
 var game: Node3D
@@ -23,6 +24,7 @@ func start() -> void:
 	n.set_meta("post", {"from": 0, "to": 24, "pos": [chair.x, 0, chair.z], "pose": "bench"})
 	n.set_meta("key", "patient")
 	n.set_meta("who", "Hajj Yunus, a patient")
+	n.remove_meta("role")
 	n.set_meta("prays", false)
 	n.position = chair
 	n.home_yaw = 0.0

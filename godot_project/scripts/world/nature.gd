@@ -50,6 +50,8 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("walker_at", at)
 	var eye := get_viewport().get_camera_3d()
 	_lay(eye.global_position if eye else at)
+	var wet_eye: Dictionary = world.water_at(eye.global_position) if world and eye else {}
+	drops.visible = wet_eye.is_empty() or eye.global_position.y > float(wet_eye["level"])  # Rain ends where the water begins.
 	drops.emitting = rain > 0.02
 	drops.amount_ratio = clampf(rain, 0.05, 1.0)
 	roofs.visible = drops.emitting

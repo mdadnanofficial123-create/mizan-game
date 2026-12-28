@@ -2,6 +2,7 @@ extends Node3D
 ## The people of the city. Strangers walk the pavements, wait at the lights, sit, trade and talk, and
 ## some answer the adhan. Also moves the family members and tells the traffic who is on the road.
 
+const Names := preload("res://scripts/names.gd")
 const Loading := preload("res://scripts/ui/loading.gd")
 const Pavements := preload("res://scripts/world/pavements.gd")
 const Walker := preload("res://scripts/world/walker.gd")
@@ -85,7 +86,7 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 		n.home_yaw = deg_to_rad(float(k["yaw"]))
 		n.rotation.y = n.home_yaw
 		n.set_meta("key", "at_" + str(k["id"]))
-		n.set_meta("who", str(n.get_meta("who")).get_slice(",", 0) + ", " + str(k["title"]))
+		Names.role(n, str(k["title"]))
 		n.rest_clip = k.get("clip", "idle")
 		n.set_meta("prays", n.get_meta("prays") and not k.has("pose"))
 		n.settle_down(k.get("pose", ""))
@@ -132,8 +133,7 @@ func _person(type: String) -> Node3D:
 	n.model.scale = Vector3(rng.randf_range(0.93, 1.1), tall, rng.randf_range(0.95, 1.1))
 	n.pace = float(t["pace"]) * rng.randf_range(0.88, 1.12)
 	n.set_meta("type", type)
-	var names: Array = info["names"]["female" if look.get("female", false) else "male"]
-	n.set_meta("who", "%s, %s" % [names[strangers.size() % names.size()], t["title"]])
+	Names.role(n, str(t["title"]))
 	n.set_meta("key", "stranger_%d" % strangers.size())
 	n.set_meta("line", rng.randi() % 4)
 	n.set_meta("prays", t.get("prays", false))
@@ -339,6 +339,7 @@ func _follow_day() -> void:
 			appear(n, out)
 
 const SOON := 32.0  # Metres. Nearer than this nobody comes out of nothing or goes into it,
+const INSIDE := 14.0  # Whoever works in a shop comes to it no closer than this while one looks.
 const FAR := 120.0  # farther than this a person is a few dots high and may fade even in the picture.
 const AFTER := 10.0  # So much farther off than where they came do they go again, or somebody at the border would come and go.
 
@@ -348,7 +349,7 @@ func may_change(n: Node3D, post: Dictionary, on: bool) -> bool:
 	if far > FAR:
 		return true
 	if post.has("near") and on:  # They work inside and are there when one comes: whoever walks towards the shop looks at it.
-		return true
+		return far > INSIDE or not watched(n.global_position)
 	if far < SOON and not (post.has("near") and far > float(post["near"])):
 		return false
 	return not watched(n.global_position)
@@ -621,6 +622,6 @@ func rows_done() -> void:
 	_leave_masjid()
 
 ## Close enough to the camera for the feet to be seen.
-func near_eye(at: Vector3) -> bool:
+func near_eye(at: Vector3, far := 14.2) -> bool:
 	var cam := get_viewport().get_camera_3d()
-	return cam != null and at.distance_squared_to(cam.global_position) < 200.0
+	return cam != null and at.distance_squared_to(cam.global_position) < far * far

@@ -105,4 +105,4 @@ Write what is not tested or not finished as plainly as what is.
 - Small updates (at most about 120 changed lines, nothing that touches saves, streets or the world) go faster: script check,
   the bots `start travel drive save settings` and those that fit the change, then push. The next batch gets the full test
   over them. (User, 27 December 2026: "test the small updates fast and push them quickly".)
-- Never change the `id` of an existing choice or mission. Old saves must keep opening.
+- Never change the `id` of an existing choice or mission without need. Saves from before a push need not open after it (user, 29 December 2026: "Remove old saves don't worry about them"); a save made in the current version must.

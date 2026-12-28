@@ -12,6 +12,9 @@ const CITY := Rect2(-352, -228, 580, 576)  # Today's city, with its airfield and
 ## Edge and filling of each kind of road, how wide its edge is, and in which row it is drawn.
 const WAYS := {"track": ["b08e5e", "b08e5e", 0.0, 0], "alley": ["c4a678", "f4e3c0", 0.6, 1], "street": ["b3a68f", "fdf8ea", 0.8, 1], "avenue": ["a08a62", "fbe3a0", 1.1, 2], "highway": ["a9763a", "f7c667", 1.4, 2], "motorway": ["9c5a2c", "f0a04b", 1.8, 3]}
 const ROOF := {"downtown": "8b9bb0", "neon": "b27a99", "midrise": "bd9f88", "suburb": "c48f76", "old": "b98a55", "estate": "ad9384", "industry": "8e8f94", "port": "a07b68", "resort": "cda274", "town": "ba8f5c", "village": "c29c6e"}
+const ENTER := Color("f2b56b")  # A building one can go into: warm, with its walls round it, so that it also stands out without colour.
+const WALL := Color("94745f")
+const CLOSED := Color("d8cfbf")  # All others stay quiet.
 ## Kinds of rooms in the city, and the sign for them. All others are shops.
 const SIGN_OF := {"masjid": "masjid", "madrasa": "school", "class": "school", "ward": "clinic", "pharmacy": "pharmacy", "barber": "barber", "books": "bookshop", "cafe": "cafe", "food": "restaurant", "gym": "gym", "field": "sport", "garage": "garage",
 	"station": "police", "rail": "train", "camp": "camp", "view": "view", "water": "water", "office": "bank", "hall": "bank", "tailor": "clothes", "shoes": "clothes", "yard": "craft", "store": "market"}
@@ -206,6 +209,7 @@ func _houses() -> void:
 			var d: float = p[3] / 2.0
 			var off := Vector2.ONE * minf(float(p[4]) * 0.16, 9.0) * (1 - shade)
 			var tone := Color(ROOF.get(of[all["districts"][int(p[7])]], "bd9f88"))
+			tone = tone.lerp(CLOSED, 0.55)  # Nobody can go into them yet.
 			tone = tone.lightened(float((int(p[0]) * 7 + int(p[1]) * 3) % 5) * 0.012) if shade else Color(0.35, 0.27, 0.22, 0.28)
 			pile.quad(t * Vector2(-w, -d) + off, t * Vector2(w, -d) + off, t * Vector2(w, d) + off, t * Vector2(-w, d) + off, tone)
 			if shade and data["signs"].has(p[6]):
@@ -226,12 +230,22 @@ func _city(world: Node3D) -> void:
 		var a: Vector2 = s["at"]
 		if s["size"].x > 300.0 and world.wide:  # The bare ground: the painted land shows it.
 			continue
-		pile.quad(a - h, a + Vector2(h.x, -h.y), a + h, a + Vector2(-h.x, h.y), tint(s["color"], s["wall"]))
+		if not s["wall"]:
+			pile.quad(a - h, a + Vector2(h.x, -h.y), a + h, a + Vector2(-h.x, h.y), tint(s["color"]))
+	for r: Rect2 in world.rooms:
+		var b := r.grow(0.9)
+		pile.quad(b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y), WALL)
+		pile.quad(r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), ENTER)
+	for s: Dictionary in world.map_shapes:
+		if s["wall"]:
+			var h: Vector2 = s["size"] / 2.0
+			var a: Vector2 = s["at"]
+			pile.quad(a - h, a + Vector2(h.x, -h.y), a + h, a + Vector2(-h.x, h.y), WALL)
 	city = pile.mesh()
 
-static func tint(c: Color, wall := false) -> Color:
-	if wall:
-		return Color("94745f")
+static func tint(c: Color) -> Color:
+	if c == Color("8d8a84"):  # A closed block (city_world.gd _block, _mass).
+		return CLOSED
 	if c.b > c.r * 1.2:
 		return Color("a8cdd4")
 	if c.g > c.r * 1.05 and c.g > c.b * 1.08:

@@ -2,6 +2,7 @@ extends Node
 ## Not everybody takes a blow the same way. After a crash most drivers get over the fright and drive on, wide of the player; a few lose
 ## their temper, leave their lane and ram. People who are struck fight back, run away or call for help, each by their character.
 
+const Names := preload("res://scripts/names.gd")
 const Car := preload("res://scripts/world/car.gd")
 const Roads := preload("res://scripts/world/roads.gd")
 const Options := preload("res://scripts/options.gd")
@@ -289,7 +290,7 @@ func run(n: Node3D, help := false, away := Vector3.INF) -> void:
 	n.anim.speed_scale = 1.0
 	var line: Array = ["Help! Somebody call the police!", "Stop them! Did you all see that?"] if help else ["Leave me alone!", "I want no trouble!", "Fear Allah!", "Get away from me!"]
 	if away == Vector3.INF:
-		game.hud.show_toast("%s: \"%s\"" % [game.actions.name_of(n).get_slice(",", 0), line.pick_random()], 3.0)
+		game.hud.show_toast("%s: \"%s\"" % [Names.short(n), line.pick_random()], 3.0)
 	if not n.has_meta("calm_pace"):
 		n.set_meta("calm_pace", n.pace)
 	n.pace = 4.3 * n.tall / 1.75

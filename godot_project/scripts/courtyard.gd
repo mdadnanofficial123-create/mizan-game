@@ -160,6 +160,7 @@ func _ready() -> void:
 	add_child(errands)
 	_park_life()
 	hud.setup_map(world, player, people, goals)
+	hud.stands = _stands_here
 	Loading.step(0.91, "Laying out your clothes")
 	clothes = Clothes.new()
 	clothes.game = self
@@ -773,6 +774,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_guard(_pause)
 	elif event is InputEventKey and event.pressed and not event.echo and event.is_action("head") and not busy and not player.frozen and rides.mode == "":
 		clothes.toggle_head()
+
+## Whether the houses round the player are there: the picture does not open before (hud.gd fade_to).
+func _stands_here() -> bool:
+	return world.island == null or world.island.near_ready()
 
 func _pause() -> void:
 	var options := ["Continue", "Settings"]

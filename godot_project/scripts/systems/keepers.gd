@@ -3,6 +3,7 @@ extends Node
 ## help him, pay for it, or go away; he remembers which. Nothing here runs while no stall is broken and nothing is left open.
 ## What was not made good stands in GameState.city["stalls"]: {keeper: {day, cost, left, night, sorry}}.
 
+const Names := preload("res://scripts/names.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Tumble := preload("res://scripts/systems/tumble.gd")
 const HANDS := 2  # So many keepers work at once. The others stand and look.
@@ -62,7 +63,7 @@ static func _at_work(n: Node3D) -> bool:
 	return PrayerClock.hour >= float(p.get("from", 6.0)) and PrayerClock.hour < float(p.get("to", 21.5))
 
 func _name(n: Node3D) -> String:
-	return game.actions.name_of(n).get_slice(",", 0)
+	return Names.short(n)
 
 ## Boards, cloth, and what lay on them: more than a day's takings nobody asks.
 func _fair(i: int) -> int:
@@ -618,8 +619,8 @@ func _prompt() -> String:
 	if by.is_empty() or not is_instance_valid(by["n"]) or game.player.carrying:
 		return ""
 	if by.has("id"):
-		return "Talk to %s about the stall" % _name(by["n"])
-	return "" if by["job"]["paid"] and not _to_help(by["job"]) else "Talk to %s" % _name(by["n"])
+		return "Talk to %s about the stall" % Names.mid(by["n"])
+	return "" if by["job"]["paid"] and not _to_help(by["job"]) else "Talk to %s" % Names.mid(by["n"])
 
 ## Something still lies there that a hand can reach, and one has not helped yet.
 func _to_help(j: Dictionary) -> bool:

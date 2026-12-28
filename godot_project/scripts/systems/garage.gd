@@ -208,7 +208,7 @@ func offers() -> Array:
 
 func dealer() -> void:
 	while true:
-		var i: int = await game.sheet.open("Rafiq Motors", "\"Everything here drives. Most of it stops, too.\" You have %d coins." % GameState.coins, [{"text": "Buy"}, {"text": "Sell one of yours", "off": "" if list.size() > 1 else "You need the one you have"}] + game.city.extras("dealer").map(func(e: Array) -> Dictionary: return {"text": e[0], "note": e[1]}))
+		var i: int = await game.sheet.open("Car Dealer", "\"Everything here drives. Most of it stops, too.\" You have %d coins." % GameState.coins, [{"text": "Buy"}, {"text": "Sell one of yours", "off": "" if list.size() > 1 else "You need the one you have"}] + game.city.extras("dealer").map(func(e: Array) -> Dictionary: return {"text": e[0], "note": e[1]}))
 		if i < 0:
 			return
 		if i == 0:
@@ -230,16 +230,16 @@ func _buy() -> void:
 	var price: int = o["price"]
 	if o["used"]:
 		var ways := ["Buy it", "Look under the bonnet", "Leave it"]
-		var pick: int = await game.popup.ask("Rafiq", "\"One owner. A doctor. Drove it only on Fridays.\"", ways, game.popup.LAST)
+		var pick: int = await game.popup.ask("Car dealer", "\"One owner. A doctor. Drove it only on Fridays.\"", ways, game.popup.LAST)
 		if pick == 1:
 			PrayerClock.advance(0.2)
 			GameState.practise("mechanics", 2.0)
 			if o["fault"] and GameState.skill("mechanics") >= 1:
 				price = int(price * 0.7)
-				pick = await game.popup.ask("Rafiq", "The frame has been welded, badly. You put your finger on it. He sighs. \"%d, and we do not speak of the doctor.\"" % price, ["Buy it", "Leave it"], game.popup.LAST)
+				pick = await game.popup.ask("Car dealer", "The frame has been welded, badly. You put your finger on it. He sighs. \"%d, and we do not speak of the doctor.\"" % price, ["Buy it", "Leave it"], game.popup.LAST)
 				pick = 0 if pick == 0 else 2
 			else:
-				pick = await game.popup.ask("Rafiq", "It looks like an engine. \"Satisfied?\"" if GameState.skill("mechanics") < 1 else "Clean, dry and honest. You nod.", ["Buy it", "Leave it"], game.popup.LAST)
+				pick = await game.popup.ask("Car dealer", "It looks like an engine. \"Satisfied?\"" if GameState.skill("mechanics") < 1 else "Clean, dry and honest. You nod.", ["Buy it", "Leave it"], game.popup.LAST)
 				pick = 0 if pick == 0 else 2
 		if pick == 2:
 			return
@@ -258,13 +258,13 @@ func _buy() -> void:
 	game.hud.show_toast("The keys are yours. It stands outside the door.", 5.0)
 
 func _sell() -> void:
-	var i: int = await game.sheet.open("Sell to Rafiq", "He will only take what he can see from the door.", list.map(func(s: Dictionary) -> Dictionary: return {"text": kinds[s["kind"]]["name"], "note": about(s), "right": worth(s), "off": "" if _node(s).global_position.distance_to(game.player.global_position) < 40.0 else "It is not here"}))
+	var i: int = await game.sheet.open("Sell to the car dealer", "He will only take what he can see from the door.", list.map(func(s: Dictionary) -> Dictionary: return {"text": kinds[s["kind"]]["name"], "note": about(s), "right": worth(s), "off": "" if _node(s).global_position.distance_to(game.player.global_position) < 40.0 else "It is not here"}))
 	if i < 0:
 		return
 	var s: Dictionary = list[i]
 	var pays := worth(s)
 	if float(s["engine"]) < 60.0:
-		var pick: int = await game.popup.ask("Rafiq", "\"Runs well?\" The engine does not run well. You know the sound by heart.", ["Tell the truth", "\"Like a dream\""])
+		var pick: int = await game.popup.ask("Car dealer", "\"Runs well?\" The engine does not run well. You know the sound by heart.", ["Tell the truth", "\"Like a dream\""])
 		if pick == 0:
 			GameState.deed("people", "car_fault", "Told a buyer about a fault", 6.0, {"choice": "honest", "barakah": 4.0, "who": ["at_dealer"]})
 			pays = int(pays * 0.85)

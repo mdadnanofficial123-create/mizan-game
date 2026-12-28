@@ -3,6 +3,7 @@ extends Node
 ## leaves the hand with the speed of the body, falls, rolls and is caught by the wind, and lies there to be picked up. Whoever gets
 ## up beside it takes it back. On the next day everybody has theirs again.
 
+const Names := preload("res://scripts/names.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Things := preload("res://scripts/world/things.gd")
 const Look := preload("res://scripts/world/character_look.gd")
@@ -197,7 +198,7 @@ func pick_up(b: RigidBody3D) -> void:
 	if not b.has_meta("owner"):  # One's own, thrown before.
 		return
 	var n: Variant = f[1]
-	var who: String = game.actions.name_of(n).get_slice(",", 0) if is_instance_valid(n) else "somebody"
+	var who: String = Names.mid(n) if is_instance_valid(n) else "somebody"
 	GameState.deed("people", "theft", "Kept the %s that %s dropped" % [game.city.bag.name_of(what).to_lower(), who], -3.0, {"choice": what, "barakah": -2.0, "harmed": b.get_meta("owner"), "who": [b.get_meta("owner")]})
 	game.hud.comment("The %s was in %s's hand. %s" % [game.city.bag.name_of(what).to_lower(), who, game.city.arms.keys()], 4.5)
 

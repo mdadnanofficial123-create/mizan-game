@@ -114,7 +114,10 @@ func _draw_marks() -> void:
 	var k := R / reach
 	var turn: float = player.yaw
 	_signs(here, turn, k)
-	for id: String in people:
+	var missions: Node = player.get_parent().get("missions")
+	for id: String in missions.people_now() if missions else []:
+		if not people.has(id):
+			continue
 		var p: Vector3 = people[id].global_position
 		var at := base + (Vector2(p.x, p.z) - here).rotated(turn) * k
 		if _inside(at, 5.0):

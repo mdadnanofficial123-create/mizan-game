@@ -10,8 +10,6 @@ const GLASS := Style.INK  # Panels.
 const TEXT := Style.CREAM
 const DIM := Color("b39c93")
 const BLUE := Color("4aa7f0")
-const FRIEND := Color("3f8f5b")
-const SORE := Color("b8483e")  # Somebody you have wronged, or who does not trust you.
 const MOST := 4.0  # Dots for a metre when closest.
 const RULER := [2000, 1000, 500, 200, 100, 50, 20]
 
@@ -250,21 +248,14 @@ func _draw_over() -> void:
 	if world.wide and art.ready:
 		_side(art)
 
-## Everybody you share something with: [name, place, colour]. The family first, then friends, then those you have wronged.
+## Who belongs to a mission that is open now: [name, place, colour]. Nobody else: whom you like or have wronged you know yourself.
 func yours() -> Array:
 	var out := []
-	for id: String in people:
-		var n: Node3D = people[id]
-		var t := GameState.trust(id)
-		if is_instance_valid(n) and n.visible and (id != "worker" or absf(t) >= 2.0):
-			out.append([str(n.data["name"]), Vector2(n.global_position.x, n.global_position.z), Style.BRASS if t > -8.0 else SORE, 200.0 + t])
-	var crowd: Node = player.get_parent().get("crowd")
-	for n: Node3D in crowd.strangers if crowd else []:
-		if is_instance_valid(n) and n.visible and n.has_meta("who"):
-			var t := GameState.trust(str(n.get_meta("key", "")))
-			if t >= 2.0 or t <= -4.0:
-				out.append([str(n.get_meta("who")).get_slice(",", 0), Vector2(n.global_position.x, n.global_position.z), FRIEND if t > 0.0 else SORE, t])
-	out.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3])
+	var missions: Node = player.get_parent().get("missions")
+	for id: String in missions.people_now() if missions else []:
+		var n: Node3D = people.get(id)
+		if n and is_instance_valid(n) and n.visible:
+			out.append([str(n.data["name"]), Vector2(n.global_position.x, n.global_position.z), Style.BRASS])
 	return out
 
 ## A person: a disc with the first letter of the name.
@@ -482,8 +473,8 @@ func _side(art: RefCounted) -> void:
 	var field := func(tone: Color) -> Callable:
 		return func(at: Vector2) -> void: Style.pane(over, Rect2(at + Vector2(0, -6), Vector2(21, 12)), 1.0, 4, tone)
 	if shown.size() > 0:
-		head.call("Your people" if known.size() <= shown.size() else "Your people, %d of %d" % [shown.size(), known.size()])
+		head.call("Your mission")
 		pairs.call(shown.map(func(p: Array) -> Array: return [p[0], func(at: Vector2) -> void: _face(at + Vector2(10, 0), p, minf(8.0, step * 0.46))]))
 	head.call("Land")
-	pairs.call([["Forest", field.call(Color("8fae7c"))], ["Fields", field.call(Color("cbd59b"))], ["Desert", field.call(Color("ead09c"))], ["Marsh", field.call(Color("a9c4a4"))], ["Not open yet", field.call(Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5))]])
+	pairs.call([["Forest", field.call(Color("8fae7c"))], ["Fields", field.call(Color("cbd59b"))], ["Desert", field.call(Color("ead09c"))], ["Marsh", field.call(Color("a9c4a4"))], ["One can enter", field.call(Art.ENTER)], ["Other houses", field.call(Art.CLOSED)], ["Not open yet", field.call(Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5))]])
 	over.draw_string(font, Vector2(20, size.y - 10), "* not built yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, DIM)

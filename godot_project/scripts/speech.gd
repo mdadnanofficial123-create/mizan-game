@@ -4,6 +4,7 @@ extends Node
 ## Qur'an, hadith, prayers and anything in Arabic letters are never spoken here: they need real recordings.
 ## Later, recordings or better voices can take the place of `_utter` without touching the rest.
 
+const Names := preload("res://scripts/names.gd")
 const Options := preload("res://scripts/options.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 ## Words a computer must not recite.
@@ -71,7 +72,7 @@ static func manner(heading: String, text: String, n: Node3D) -> Dictionary:
 			kind = "child"
 		elif heading.to_lower().contains("old") or heading.to_lower().contains("grand") or heading.begins_with("Hajj"):
 			kind = "elder"
-	var own := absi(hash(heading.get_slice(",", 0)))
+	var own := absi(hash(str(n.get_meta("key")) if n and n.has_meta("key") else heading.get_slice(",", 0)))
 	var pitch: float = {"child": 1.45, "elder": 0.84, "young_adult": 1.06}.get(kind, 0.96) + (own % 9 - 4) * 0.022
 	var rate: float = {"child": 1.1, "elder": 0.84}.get(kind, 0.98) + (own / 9 % 5 - 2) * 0.03
 	return {"female": female or kind == "child", "pitch": pitch, "rate": rate}
@@ -118,7 +119,7 @@ func _who(heading: String) -> Node3D:
 	for n: Node3D in game.crowd.everyone():
 		if not is_instance_valid(n) or not n.visible:
 			continue
-		var named: String = str(n.get_meta("who")) if n.has_meta("who") else str(n.data.get("name", "")) if "data" in n else ""
+		var named: String = Names.head(n) if n.has_meta("who") or "data" in n else ""
 		var d: float = n.global_position.distance_to(game.player.global_position)
 		if d < near and named != "" and (named == heading or named.get_slice(",", 0) == heading.get_slice(",", 0)):
 			best = n

@@ -11,6 +11,7 @@ const LET_GO := 270.0  # And one farther than this may go. The gap stops tiles t
 const BUDGET := 2000  # Microseconds for each frame.
 const FEW := 8  # Pieces for each frame: physics and the picture have work with each of them later in the frame.
 const SOON := 60.0  # Nearer than this there is no time for that.
+const CLOSE := 110.0  # After a jump the picture stays dark until everything up to here stands.
 const TURN := 1.2  # Seconds in which a finished tile appears over its light version, or goes again.
 const RUSH := 12000  # The same when somebody stands where nothing is yet.
 
@@ -88,6 +89,13 @@ func gap(k: Vector2i, p: Vector3) -> float:
 
 ## Tiles that are drawn at all.
 func _mine(_k: Vector2i) -> bool:
+	return true
+
+## Nothing missing close by. What is farther off comes softly by itself.
+func near_ready() -> bool:
+	for k: Vector2i in plots:
+		if _mine(k) and gap(k, at) < CLOSE and not here.has(k):
+			return false
 	return true
 
 ## Nothing missing within reach.

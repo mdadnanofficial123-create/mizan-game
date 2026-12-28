@@ -42,8 +42,8 @@ static func _old_quarter(w: Node3D) -> void:
 	w._flat(Vector2(108, 108), Vector3(-148, 0, -148), Color("b59c7c"), 0.01, Kit.ground_mat(Color("b59c7c"), 0.35))
 	var tones := ["d8c09a", "cfae84", "e0cda8", "c9a27a", "dcc7a4", "bfa07c"]
 	var rooms := {Vector2i(2, 3): [3, {"id": "old_masjid", "name": "Masjid al-Atiq", "kind": "masjid", "color": "e6dcc4", "sign": "1f7a78", "keeper": "elder", "who": "keeper of the masjid", "hours": [4, 22]}],
-		Vector2i(5, 3): [1, {"id": "coffee", "name": "Old Gate Coffee House", "kind": "cafe", "color": "c9a27a", "sign": "7a4a2a", "keeper": "trader", "who": "coffee maker", "hours": [6, 23]}],
-		Vector2i(3, 5): [0, {"id": "binder", "name": "Books and Bindings", "kind": "books", "color": "d8c09a", "sign": "5a3a28", "keeper": "elder", "who": "bookbinder"}],
+		Vector2i(5, 3): [1, {"id": "coffee", "name": "Coffee House", "kind": "cafe", "color": "c9a27a", "sign": "7a4a2a", "keeper": "trader", "who": "coffee maker", "hours": [6, 23]}],
+		Vector2i(3, 5): [0, {"id": "binder", "name": "Bookbinder", "kind": "books", "color": "d8c09a", "sign": "5a3a28", "keeper": "elder", "who": "bookbinder"}],
 		Vector2i(4, 2): [2, {"id": "herbs", "name": "Herbs and Honey", "kind": "shop", "color": "dcc7a4", "sign": "6f7a3c", "keeper": "grandmother", "who": "herbalist"}]}
 	var heights := [4.4, 6.6, 5.2, 7.4]
 	for i in 8:
@@ -125,13 +125,13 @@ static func _bazaar(w: Node3D) -> void:
 	w._flat(Vector2(76, 108), Vector3(-44, 0, -148), Color("c2a27e"), 0.01, Kit.ground_mat(Color("c2a27e"), 0.45))
 	var goods := [Color("c23b2e"), Color("e08a2e"), Color("d9a441"), Color("6f9a45"), Color("8a5a80"), Color("e6dcc0"), Color("3f6f8c")]
 	var signs := ["Lamps", "Copper", "Slippers", "Silk", "Baskets", "Nuts", "Soap", "Knives", "Tiles", "Rugs"]
-	var rooms := {1: {"id": "gold", "name": "Yaqut Jewellers", "kind": "shop", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "jeweller"}, 2: {"id": "carpets", "name": "Carpets of the East", "kind": "store", "color": "cfae84", "sign": "7c2f3d", "keeper": "trader", "who": "carpet seller"},
-		5: {"id": "sweets", "name": "Sweets of Abu Zayd", "kind": "cafe", "color": "e0cda8", "sign": "b5552e", "keeper": "trader", "who": "sweet maker"}, 8: {"id": "antiques", "name": "Old and Rare", "kind": "shop", "color": "c9a27a", "sign": "5a3a28", "keeper": "elder", "who": "antique seller"},
-		0: {"id": "lamps", "name": "Lamps of Noor", "kind": "shop", "color": "d8c09a", "sign": "8a5a3c", "keeper": "man", "who": "lamp maker"}, 4: {"id": "copper", "name": "Copper Alley", "kind": "store", "color": "cfae84", "sign": "9c4a36", "keeper": "elder", "who": "coppersmith"},
-		7: {"id": "nuts", "name": "Nuts and Spices", "kind": "shop", "color": "e0cda8", "sign": "6f7a3c", "keeper": "trader", "who": "spice seller"}, 9: {"id": "toys", "name": "The Kite Room", "kind": "shop", "color": "dcc7a4", "sign": "3d86b3", "keeper": "woman", "who": "toy maker"},
-		13: {"id": "soap", "name": "Soap and Roses", "kind": "shop", "color": "d8c09a", "sign": "8a5a80", "keeper": "sister", "who": "soap maker"}, 11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 3: {"id": "silk", "name": "Silk and Thread", "kind": "tailor", "color": "d8c09a", "sign": "7c2f3d", "keeper": "grandmother", "who": "silk seller", "sells": ["cloth", "scarf"]}, 6: {"id": "baskets", "name": "Baskets and Mats", "kind": "shop", "color": "d8c09a", "sign": "a8743f", "keeper": "elder", "who": "basket weaver", "sells": ["basket", "carpet"]},
+	var rooms := {1: {"id": "gold", "name": "Jeweller", "kind": "shop", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "jeweller"}, 2: {"id": "carpets", "name": "Carpets", "kind": "store", "color": "cfae84", "sign": "7c2f3d", "keeper": "trader", "who": "carpet seller"},
+		5: {"id": "sweets", "name": "Sweets", "kind": "cafe", "color": "e0cda8", "sign": "b5552e", "keeper": "trader", "who": "sweet maker"}, 8: {"id": "antiques", "name": "Antiques", "kind": "shop", "color": "c9a27a", "sign": "5a3a28", "keeper": "elder", "who": "antique seller"},
+		0: {"id": "lamps", "name": "Lamps", "kind": "shop", "color": "d8c09a", "sign": "8a5a3c", "keeper": "man", "who": "lamp maker"}, 4: {"id": "copper", "name": "Coppersmith", "kind": "store", "color": "cfae84", "sign": "9c4a36", "keeper": "elder", "who": "coppersmith"},
+		7: {"id": "nuts", "name": "Nuts and Spices", "kind": "shop", "color": "e0cda8", "sign": "6f7a3c", "keeper": "trader", "who": "spice seller"}, 9: {"id": "toys", "name": "Toys and Kites", "kind": "shop", "color": "dcc7a4", "sign": "3d86b3", "keeper": "woman", "who": "toy maker"},
+		13: {"id": "soap", "name": "Soap", "kind": "shop", "color": "d8c09a", "sign": "8a5a80", "keeper": "sister", "who": "soap maker"}, 11: {"id": "cloth_hall", "name": "Cloth Hall", "kind": "store", "color": "dcc7a4", "sign": "3f6f8c", "keeper": "woman", "who": "cloth merchant"}, 3: {"id": "silk", "name": "Silk and Thread", "kind": "tailor", "color": "d8c09a", "sign": "7c2f3d", "keeper": "grandmother", "who": "silk seller", "sells": ["cloth", "scarf"]}, 6: {"id": "baskets", "name": "Baskets and Mats", "kind": "shop", "color": "d8c09a", "sign": "a8743f", "keeper": "elder", "who": "basket weaver", "sells": ["basket", "carpet"]},
 		10: {"id": "blades", "name": "Knives and Tools", "kind": "shop", "color": "cfae84", "sign": "4b5157", "keeper": "man", "who": "tool maker", "sells": ["pan", "spade", "toolbox", "pots"]}, 12: {"id": "slippers", "name": "Slippers", "kind": "shoes", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "slipper maker", "sells": ["slippers", "leather"]},
-		15: {"id": "tiles", "name": "Tiles and Plates", "kind": "shop", "color": "e0cda8", "sign": "2f7d6b", "keeper": "sister", "who": "potter", "sells": ["plates", "pots"]}, 14: {"id": "barber", "name": "Barber Salim", "kind": "barber", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
+		15: {"id": "tiles", "name": "Tiles and Plates", "kind": "shop", "color": "e0cda8", "sign": "2f7d6b", "keeper": "sister", "who": "potter", "sells": ["plates", "pots"]}, 14: {"id": "barber", "name": "Barber", "kind": "barber", "color": "e0cda8", "sign": "3f6f8c", "keeper": "man", "who": "barber"}}
 	var n := 0
 	for k in 8:
 		for s: float in [-1.0, 1.0]:
@@ -223,7 +223,7 @@ static func _downtown(w: Node3D) -> void:
 	Rooms.build(w, Vector3(107, 0, -57), 18, 14, 0, {"id": "bank", "name": "Harbour Bank", "kind": "office", "color": "c9ced2", "sign": "1f4a3c", "floors": 5, "keeper": "man", "who": "bank clerk", "hours": [8, 16]})
 	Rooms.build(w, Vector3(167, 0, -57), 22, 14, 0, {"id": "mall", "name": "City Stores", "kind": "shop", "color": "d6c6b0", "sign": "b5552e", "floors": 2, "keeper": "woman", "who": "saleswoman", "hours": [9, 22]})
 	Rooms.build(w, Vector3(130, 0, -19.7), 15, 14, 0, {"id": "trust_office", "name": "Amanah House", "kind": "office", "color": "dcd6c4", "sign": "2f7d6b", "floors": 2, "keeper": "thobe", "who": "adviser", "hours": [8, 17]})
-	Rooms.build(w, Vector3(167, 0, -19.7), 20, 14, 0, {"id": "dealer", "name": "Rafiq Motors", "kind": "garage", "color": "e6e9e8", "sign": "c23b2e", "keeper": "man", "who": "car dealer", "hours": [8, 20]})
+	Rooms.build(w, Vector3(167, 0, -19.7), 20, 14, 0, {"id": "dealer", "name": "Car Dealer", "kind": "garage", "color": "e6e9e8", "sign": "c23b2e", "keeper": "man", "who": "car dealer", "hours": [8, 20]})
 	# The plaza.
 	w._flat(Vector2(42, 26), Vector3(118, 0, -131), Color("c9a184"), 0.02, Kit.ground_mat(Color("c9a184"), 0.5))
 	_fountain(w, Vector3(118, 0, -131), 4.0)
@@ -231,7 +231,7 @@ static func _downtown(w: Node3D) -> void:
 		w._tree(Vector3(x, 0, -140), 3.4, "palm")
 		w._bench(Vector3(x + 2.0, 0, -122), PI)
 	_lawn(w, Vector3(178, 0, -132), Vector2(42, 20), 5)
-	Rooms.build(w, Vector3(102, 0, -80), 9.0, 8.0, 0, {"id": "kitchen", "name": "Layla's Kitchen", "kind": "cafe", "color": "e0cda8", "sign": "7c2f3d", "keeper": "sister", "who": "cook", "hours": [7, 23]})
+	Rooms.build(w, Vector3(102, 0, -80), 9.0, 8.0, 0, {"id": "kitchen", "name": "Restaurant", "kind": "cafe", "color": "e0cda8", "sign": "7c2f3d", "keeper": "sister", "who": "cook", "hours": [7, 23]})
 	for p: Array in [["car", 154, -38.0, "7a2f34"], ["car", 160, -38.0, "c9ccd0"], ["van", 166, -38.0, "e9e6de"]]:
 		Streets.parked(w, p[0], Vector3(p[1], 0, float(p[2]) + 7.6), PI, Color(p[3]))
 
@@ -240,13 +240,13 @@ static func _downtown(w: Node3D) -> void:
 static func _works(w: Node3D) -> void:
 	for c: Vector3 in [Vector3(118, 0, 19.7), Vector3(178, 0, 19.7), Vector3(118, 0, 63.7), Vector3(178, 0, 63.7)]:
 		w._flat(Vector2(44, 24 if c.z < 40.0 else 33), c, Color("6a6d71"), 0.02, Kit.ground_mat(Color("6a6d71")))
-	Rooms.build(w, Vector3(106, 0, 22), 16, 13, 2, {"id": "garage", "name": "Idris Repairs", "kind": "garage", "color": "b8bcb8", "sign": "3f6f8c", "keeper": "worker", "who": "mechanic", "hours": [7, 21]})
-	Rooms.build(w, Vector3(130, 0, 22), 15, 12, 2, {"id": "courier", "name": "Swift Couriers", "kind": "store", "color": "cfc3b0", "sign": "d9772f", "keeper": "worker", "who": "dispatcher", "hours": [6, 22]})
-	Rooms.build(w, Vector3(168, 0, 22), 18, 13, 2, {"id": "warehouse", "name": "Noor Wholesale", "kind": "store", "color": "b0a898", "sign": "2f7d4f", "keeper": "trader", "who": "wholesaler", "hours": [5, 18]})
-	Rooms.build(w, Vector3(192, 0, 20), 14, 18, 2, {"id": "cold_store", "name": "Harbour Fish and Ice", "kind": "store", "color": "a4adb4", "sign": "33506e", "high": 9.0, "keeper": "worker", "who": "fish seller", "hours": [4, 16]})
+	Rooms.build(w, Vector3(106, 0, 22), 16, 13, 2, {"id": "garage", "name": "Car Repairs", "kind": "garage", "color": "b8bcb8", "sign": "3f6f8c", "keeper": "worker", "who": "mechanic", "hours": [7, 21]})
+	Rooms.build(w, Vector3(130, 0, 22), 15, 12, 2, {"id": "courier", "name": "Couriers", "kind": "store", "color": "cfc3b0", "sign": "d9772f", "keeper": "worker", "who": "dispatcher", "hours": [6, 22]})
+	Rooms.build(w, Vector3(168, 0, 22), 18, 13, 2, {"id": "warehouse", "name": "Wholesale", "kind": "store", "color": "b0a898", "sign": "2f7d4f", "keeper": "trader", "who": "wholesaler", "hours": [5, 18]})
+	Rooms.build(w, Vector3(192, 0, 20), 14, 18, 2, {"id": "cold_store", "name": "Fish and Ice", "kind": "store", "color": "a4adb4", "sign": "33506e", "high": 9.0, "keeper": "worker", "who": "fish seller", "hours": [4, 16]})
 	Rooms.build(w, Vector3(108, 0, 66), 20, 24, 2, {"id": "timber", "name": "Timber and Tools", "kind": "store", "color": "b8a994", "sign": "8a5a3c", "high": 10.0, "keeper": "worker", "who": "carpenter", "hours": [7, 19]})
 	Rooms.build(w, Vector3(134, 0, 72), 14, 14, 2, {"id": "outdoor", "name": "Sport and Outdoors", "kind": "shop", "color": "a9b0a8", "sign": "6f7a3c", "high": 8.0, "keeper": "man", "who": "outfitter", "hours": [8, 20], "sells": ["rod", "tent", "rope", "torch", "bat", "kite", "football", "shoes"]})
-	Rooms.build(w, Vector3(166, 0, 70), 18, 18, 2, {"id": "iron_gym", "name": "Iron House Gym", "kind": "gym", "color": "9aa6ad", "sign": "c23b2e", "high": 12.0, "floor": "3f4347", "keeper": "man", "who": "trainer", "hours": [5, 24]})
+	Rooms.build(w, Vector3(166, 0, 70), 18, 18, 2, {"id": "iron_gym", "name": "Gym", "kind": "gym", "color": "9aa6ad", "sign": "c23b2e", "high": 12.0, "floor": "3f4347", "keeper": "man", "who": "trainer", "hours": [5, 24]})
 	for i in 3:
 		Kit.put(w, Kit.lathe([Vector2(2.6, 0), Vector2(2.6, 8), Vector2(1.6, 9.2), Vector2(0, 9.6)], 16), Kit.mat(Color("d0d4d4"), 0.4), Vector3(186 + i * 6.4, 0, 72))
 		Kit.block(w, Vector3(4.6, 9, 4.6), Vector3(186 + i * 6.4, 4.5, 72))

@@ -2,6 +2,7 @@ extends Node
 ## Somebody runs after you: a shopkeeper, or the person you robbed. They run about as fast as you jog, look for a way
 ## round walls and get out of breath. Get away, or be caught by the arm and choose what to do.
 
+const Names := preload("res://scripts/names.gd")
 const FAST := 4.7  # Metres a second. You sprint faster than this, but not for ever.
 const GIVE_UP := 26.0  # Metres.
 
@@ -39,10 +40,10 @@ func begin(n: Node3D, what: String, worth: int, from_shop := "") -> void:
 	n.route = []
 	n.rest_pose = ""
 	game.Postures.release(n.model)
-	game.hud.show_toast("%s comes after you. Run, or stop and face it." % _name(), 4.0)
+	game.hud.show_toast("%s comes after you. Run, or stop and face it." % Names.start(who), 4.0)
 
 func _name() -> String:
-	return game.actions.name_of(who).get_slice(",", 0)
+	return Names.short(who)
 
 func _physics_process(delta: float) -> void:
 	if who == null:
@@ -150,7 +151,7 @@ func _run(way: Vector3, delta: float) -> void:
 func _lost() -> void:
 	var n := who
 	who = null
-	game.hud.show_toast("%s stops, bent over, hands on the knees. You got away. They will not forget your face." % game.actions.name_of(n).get_slice(",", 0), 5.0)
+	game.hud.show_toast("%s stops, bent over, hands on the knees. You got away. They will not forget your face." % Names.start(n), 5.0)
 	GameState.deed("people", "got_away", "Ran off with what was not yours", -4.0, {"choice": "ran", "barakah": -3.0, "harmed": _key(n), "who": [_key(n)]})
 	GameState.change_trust(_key(n), -20.0)
 	game.city.theft.report("theft", 0.75)

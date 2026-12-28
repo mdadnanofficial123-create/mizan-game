@@ -2,6 +2,7 @@ extends Node
 ## Everybody in the street lives somewhere, works somewhere and has two friends. Friends tell each other
 ## how you treated them, and the news of the street follows you about.
 
+const Names := preload("res://scripts/names.gd")
 const JOBS := {"man": ["the bank", "the paper mill", "City Hall", "the bus company", "a bakery"], "thobe": ["the masjid school", "a bookshop", "the college"], "worker": ["the Works", "the Docks", "the city gardens"], "woman": ["the clinic", "the college", "a tailor's shop", "City Hall"], "trader": ["the market"], "student": ["the college"], "sister": ["the college", "the library"], "elder": [], "grandmother": []}
 
 var game: Node3D
@@ -61,7 +62,7 @@ func line(n: Node3D) -> String:
 	var r := randf()
 	if t >= 5.0 and r < 0.4:
 		var f: Node3D = friends_of(n)[_seed(n) % 2]
-		return ["%s told me what you did. I was not surprised.", "I was just talking about you with %s.", "%s asks after you. Go by one day."].pick_random() % str(f.get_meta("who")).get_slice(",", 0)
+		return ["%s told me what you did. I was not surprised." % Names.start(f), "I was just talking about you with %s." % Names.mid(f), "%s asks after you. Go by one day." % Names.start(f)].pick_random()
 	if t >= 2.0 and r < 0.7:
 		var j := job_of(n)
 		return "I live in %s%s. Come by one day." % [home_of(n), ", and work at %s" % j if j != "" else ""]
@@ -109,12 +110,12 @@ func people() -> bool:
 	var list := known()
 	list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return GameState.trust(a.get_meta("key")) > GameState.trust(b.get_meta("key")))
 	while true:
-		var i: int = await game.sheet.open("People", "" if list.size() > 0 else "You know nobody here yet. Say salam to somebody.", list.map(func(n: Node3D) -> Dictionary: return {"text": n.get_meta("who"), "note": "%s, lives in %s" % [word(GameState.trust(n.get_meta("key"))).capitalize(), home_of(n)]}))
+		var i: int = await game.sheet.open("People", "" if list.size() > 0 else "You know nobody here yet. Say salam to somebody.", list.map(func(n: Node3D) -> Dictionary: return {"text": Names.head(n), "note": "%s, lives in %s" % [word(GameState.trust(n.get_meta("key"))).capitalize(), home_of(n)]}))
 		if i < 0:
 			return false
 		var n: Node3D = list[i]
 		var f := friends_of(n)
-		await game.popup.ask(n.get_meta("who"), "Lives in %s.%s Friends with %s and %s." % [home_of(n), " Works at %s." % job_of(n) if job_of(n) != "" else "", str(f[0].get_meta("who")).get_slice(",", 0), str(f[1].get_meta("who")).get_slice(",", 0)] if f.size() == 2 else "Lives in %s." % home_of(n), ["Close"])
+		await game.popup.ask(Names.head(n), "Lives in %s.%s Friends with %s and %s." % [home_of(n), " Works at %s." % job_of(n) if job_of(n) != "" else "", Names.mid(f[0]), Names.mid(f[1])] if f.size() == 2 else "Lives in %s." % home_of(n), ["Close"])
 	return false
 
 func paper() -> bool:

@@ -95,9 +95,9 @@ static func _apartments(w: Node3D) -> void:
 		Skyline.building(w, b[0], b[1], Color(b[2]))
 	if w.wide:
 		_row(w, Vector3(-28.35, 0, -52), 8.65, 11.0, 0, 11.0, "cbb39a", [
-			{"id": "bakery", "name": "Noor Bakery", "kind": "cafe", "sign": "b5552e", "keeper": "trader", "who": "baker", "hours": [5, 18], "sells": ["bread", "pastry", "fresh_bread", "date_cake", "sandwich"]},
-			{"id": "home_barber", "name": "Corner Barber", "kind": "barber", "sign": "3f6f8c", "keeper": "man", "who": "barber", "hours": [8, 21]},
-			{"id": "tailor", "name": "Needle and Thread", "kind": "tailor", "sign": "6b7f4a", "keeper": "elder", "who": "tailor", "hours": [8, 20], "sells": ["cloth", "scarf"]}])
+			{"id": "bakery", "name": "Bakery", "kind": "cafe", "sign": "b5552e", "keeper": "trader", "who": "baker", "hours": [5, 18], "sells": ["bread", "pastry", "fresh_bread", "date_cake", "sandwich"]},
+			{"id": "home_barber", "name": "Barber", "kind": "barber", "sign": "3f6f8c", "keeper": "man", "who": "barber", "hours": [8, 21]},
+			{"id": "tailor", "name": "Tailor", "kind": "tailor", "sign": "6b7f4a", "keeper": "elder", "who": "tailor", "hours": [8, 20], "sells": ["cloth", "scarf"]}])
 	else:
 		Skyline.building(w, Vector3(-19.7, 0, -52), Vector3(26, 11, 11), Color("cbb39a"))
 	for i in 0 if w.wide else 3:
@@ -187,7 +187,7 @@ static func _school_plot(w: Node3D) -> void:
 static func _east_side(w: Node3D) -> void:
 	if w.wide:
 		_row(w, Vector3(49.3, 0, -28.5), 7.2, 9.0, 0, 8.5, "cfc3b0", [
-			{"id": "cafe", "name": "Cafe Yasmin", "kind": "cafe", "sign": "8c5a3c", "keeper": "woman", "who": "owner of Cafe Yasmin", "hours": [7, 23], "sells": ["coffee", "sandwich", "pastry", "juice"]},
+			{"id": "cafe", "name": "Cafe", "kind": "cafe", "sign": "8c5a3c", "keeper": "woman", "who": "cafe owner", "hours": [7, 23], "sells": ["coffee", "sandwich", "pastry", "juice"]},
 			{"id": "phones", "name": "Phones", "kind": "shop", "sign": "3f6f8c", "keeper": "student", "who": "phone seller", "hours": [9, 21], "sells": ["headphones", "radio", "torch", "bulb"]},
 			{"id": "clothes", "name": "Clothes", "kind": "tailor", "sign": "7c2f3d", "keeper": "woman", "who": "dressmaker", "hours": [9, 21], "sells": ["scarf", "cloth", "umbrella", "sunglasses"]},
 			{"id": "shoes", "name": "Shoes", "kind": "shoes", "sign": "5d6b4c", "keeper": "man", "who": "shoe seller", "hours": [9, 21], "sells": ["shoes", "slippers"]},
@@ -206,7 +206,7 @@ static func _east_side(w: Node3D) -> void:
 		Streets.StreetGround.bollards(w, Vector3(x, 0, -22.7), Vector3(x, 0, -16.3), 5)
 	for i in 0 if w.wide else 5:
 		var x := 49.2 + i * 7.2
-		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe Yasmin", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
+		_shopfront(w, Vector3(x, 0, -23.95), 0.0, 6.4, ["Cafe", "Phones", "Clothes", "Shoes", "Toys"][i], [Color("8c5a3c"), Color("3f6f8c"), Color("7c2f3d"), Color("5d6b4c"), Color("c98a2e")][i], false)
 		_shopfront(w, Vector3(x, 0, -15.05), PI, 6.4, ["Books", "Sweets", "Glasses", "Perfume", "Flowers"][i], [Color("3f5d4c"), Color("b5552e"), Color("4b5a78"), Color("8a5a80"), Color("6b8f4a")][i], false)
 	for x: float in [50.0, 63.0, 76.0]:
 		w._tree(Vector3(x, 0, -19.5), 2.8)
@@ -264,7 +264,7 @@ static func _market(w: Node3D) -> void:
 	w._flat(Vector2(36, 27), Vector3(63.7, 0, 19.7), Color("c2a27e"), 0.02, Kit.ground_mat(Color("c2a27e"), 0.5))
 	if w.wide:
 		Rooms.build(w, Vector3(75.5, 0, 28.5), 12, 9, 2, {"id": "household", "name": "Household Goods", "kind": "shop", "color": "d2bb9c", "sign": "3f6f8c", "high": 9.0, "keeper": "shopkeeper", "who": "shopkeeper", "hours": [8, 20], "sells": ["pan", "toolbox", "screws", "tape", "bulb", "paint", "rope", "torch", "soap", "pots", "plates", "basket"]})
-		Rooms.build(w, Vector3(52, 0, 28.5), 12, 9, 2, {"id": "butcher", "name": "Hamza the Butcher", "kind": "butcher", "color": "c6b8a6", "sign": "9c3a30", "high": 8.0, "keeper": "trader", "who": "butcher", "hours": [8, 20], "sells": ["chicken", "lamb", "fish"]})
+		Rooms.build(w, Vector3(52, 0, 28.5), 12, 9, 2, {"id": "butcher", "name": "Butcher", "kind": "butcher", "color": "c6b8a6", "sign": "9c3a30", "high": 8.0, "keeper": "trader", "who": "butcher", "hours": [8, 20], "sells": ["chicken", "lamb", "fish"]})
 	else:
 		Skyline.building(w, Vector3(75.5, 0, 28.5), Vector3(12, 9, 9), Color("d2bb9c"))
 		Skyline.building(w, Vector3(52, 0, 28.5), Vector3(12, 8, 9), Color("c6b8a6"))

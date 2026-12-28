@@ -34,6 +34,8 @@ var rng := RandomNumberGenerator.new()
 var engine: AudioStream
 var player: Node3D  # In the open city, cars and lights far from the player rest.
 var sorting := 0.0
+var went := 0.0  # Metres a second the player covers, on whatever.
+var was_here := Vector3.ZERO
 var on_lane := {}  # [from, to] -> cars on that lane. Filled once per physics step.
 var on_curve := {}  # junction -> cars turning in it.
 var tick := 0
@@ -238,15 +240,19 @@ func _stay_near(delta: float) -> void:
 		return
 	sorting = 0.5
 	var here := player.global_position
+	# How fast one goes decides how far ahead a car may be set down: nobody meets one that was not there a moment ago.
+	went = lerpf(went, minf(here.distance_to(was_here) / 0.5, 70.0), 0.6)
+	was_here = here
+	var on := went * 4.0
 	for n: Vector2i in junctions:
 		junctions[n]["asleep"] = Roads.at(n).distance_to(here) > 135.0
 	var camera := get_viewport().get_camera_3d()
 	var edges := []
 	for c in cars:
-		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c.has("chase") or c["node"].position.distance_to(here) < 165.0:
+		if c["bus"] or c["rider"] or c["goal"] >= 0.0 or c.has("chase") or c["node"].position.distance_to(here) < 165.0 + on:
 			continue
 		if edges.is_empty():
-			edges = Roads.net().near(Vector2(here.x, here.z), 140.0)
+			edges = Roads.net().near(Vector2(here.x, here.z), 140.0 + on)
 			if edges.is_empty():
 				return
 		for i in 10:
@@ -254,7 +260,7 @@ func _stay_near(delta: float) -> void:
 			var way := e if rng.randf() < 0.5 else [e[1], e[0]]
 			var p := Roads.lane(way[0], way[1], 10.0)
 			var far := p.distance_to(here)
-			if Roads.open(e[0], e[1]) and far > 60.0 and far < 140.0 and room_at(way[0], way[1], 10.0, 12.0) and (camera == null or far > 110.0 or not camera.is_position_in_frustum(p + Vector3(0, 1, 0))):
+			if Roads.open(e[0], e[1]) and far > 60.0 + on * 0.5 and far < 140.0 + on and room_at(way[0], way[1], 10.0, 12.0) and (camera == null or far > 110.0 + on or not camera.is_position_in_frustum(p + Vector3(0, 1, 0))):
 				place_car(c, way[0], way[1], 10.0)
 				break
 

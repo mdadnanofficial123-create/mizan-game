@@ -50,6 +50,16 @@ func active_places() -> Array:
 			out.append(s["at"])
 	return out
 
+## Those of the family and the neighbours whom something you are doing now is about: only they stand on the map.
+func people_now() -> Array:
+	var out := []
+	for t: Dictionary in ChapterManager.open_missions():
+		if not t["completed"]:
+			for id: String in t.get("who", []) + [str(current_step(t).get("at", ""))]:
+				if not out.has(id):
+					out.append(id)
+	return out
+
 func run(t: Dictionary) -> void:
 	var s := current_step(t)
 	if s.has("lesson"):

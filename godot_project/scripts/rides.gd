@@ -1320,6 +1320,7 @@ func _physics_process(delta: float) -> void:
 			game.sound.motor(-1.0)
 		else:
 			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air(), car.rpm)
+		game.hud.minds(("Child ahead" if GameState.explore else "Somebody ahead") if car.braking and absf(car.speed) > 0.2 or car.braking and Input.is_action_pressed("move_forward") else "", get_physics_process_delta_time())
 		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
 		if not (saddle and stepping):  # Then the way off it leads the player.

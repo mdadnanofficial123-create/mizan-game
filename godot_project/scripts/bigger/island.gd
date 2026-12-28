@@ -56,6 +56,7 @@ func _process(delta: float) -> void:
 		ahead = ahead.lerp(((now - at) / maxf(delta, 0.001)).limit_length(60.0), minf(1.0, delta * 3.0))
 		at = now
 		hurry = gap(ribbons.key(Vector2(at.x, at.z)), at) < 1.0 and not here.has(ribbons.key(Vector2(at.x, at.z))) and at.z < FROM
+		hurry = hurry or (game.hud.fade.modulate.a > 0.97 and not near_ready())
 	super(delta)
 
 func _came(k: Vector2i, tile: Node3D) -> void:

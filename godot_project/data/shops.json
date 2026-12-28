@@ -251,7 +251,7 @@
   "haggle": true
  },
  "binder": {
-  "name": "Books and Bindings",
+  "name": "Bookbinder",
   "keeper": "The bookbinder",
   "hours": [
    7,
@@ -267,7 +267,7 @@
   "haggle": false
  },
  "gold": {
-  "name": "Yaqut Jewellers",
+  "name": "Jeweller",
   "keeper": "The jeweller",
   "hours": [
    9,
@@ -283,7 +283,7 @@
   "haggle": true
  },
  "carpets": {
-  "name": "Carpets of the East",
+  "name": "Carpets",
   "keeper": "The carpet seller",
   "hours": [
    9,
@@ -301,7 +301,7 @@
   "haggle": true
  },
  "sweets": {
-  "name": "Sweets of Abu Zayd",
+  "name": "Sweets",
   "keeper": "The sweet maker",
   "hours": [
    8,
@@ -319,7 +319,7 @@
   "haggle": false
  },
  "antiques": {
-  "name": "Old and Rare",
+  "name": "Antiques",
   "keeper": "The antique seller",
   "hours": [
    9,
@@ -357,7 +357,7 @@
   "haggle": true
  },
  "coffee": {
-  "name": "Old Gate Coffee House",
+  "name": "Coffee House",
   "keeper": "The coffee maker",
   "hours": [
    6,
@@ -373,8 +373,8 @@
   "haggle": false
  },
  "cafe": {
-  "name": "Cafe Yasmin",
-  "keeper": "Yasmin",
+  "name": "Cafe",
+  "keeper": "The cafe owner",
   "hours": [
    7,
    23
@@ -407,8 +407,8 @@
   "haggle": false
  },
  "kitchen": {
-  "name": "Layla's Kitchen",
-  "keeper": "Layla",
+  "name": "Restaurant",
+  "keeper": "The cook",
   "hours": [
    7,
    23
@@ -448,7 +448,7 @@
   "haggle": false
  },
  "warehouse": {
-  "name": "Noor Wholesale",
+  "name": "Wholesale",
   "keeper": "The wholesaler",
   "hours": [
    5,
@@ -495,7 +495,7 @@
   "haggle": true
  },
  "lamps": {
-  "name": "Lamps of Noor",
+  "name": "Lamps",
   "venue": "lamps",
   "keeper": "Lamp maker",
   "hours": [
@@ -511,7 +511,7 @@
   "haggle": true
  },
  "copper": {
-  "name": "Copper Alley",
+  "name": "Coppersmith",
   "venue": "copper",
   "keeper": "Coppersmith",
   "hours": [
@@ -548,7 +548,7 @@
   "haggle": true
  },
  "toys": {
-  "name": "The Kite Room",
+  "name": "Toys and Kites",
   "venue": "toys",
   "keeper": "Toy maker",
   "hours": [
@@ -564,7 +564,7 @@
   "haggle": true
  },
  "soap": {
-  "name": "Soap and Roses",
+  "name": "Soap",
   "venue": "soap",
   "keeper": "Soap maker",
   "hours": [
@@ -581,7 +581,7 @@
   "haggle": true
  },
  "tailor": {
-  "name": "Needle and Thread",
+  "name": "Tailor",
   "venue": "tailor",
   "keeper": "The tailor",
   "hours": [
@@ -809,7 +809,7 @@
   "haggle": true
  },
  "cold_store": {
-  "name": "Harbour Fish and Ice",
+  "name": "Fish and Ice",
   "venue": "cold_store",
   "keeper": "Fish seller",
   "hours": [

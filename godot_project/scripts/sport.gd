@@ -2,6 +2,7 @@ extends Node
 ## Friendly wrestling on the sand ring and a race around the pitch, both in the big park.
 ## Rules are said first, hands are shaken before and after, and nobody is hurt.
 
+const Names := preload("res://scripts/names.gd")
 const Tumble := preload("res://scripts/world/tumble.gd")
 const Interactable := preload("res://scripts/interactable.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -84,7 +85,7 @@ func _shake(n: Node3D) -> void:
 func wrestle() -> void:
 	var p: CharacterBody3D = game.player
 	var n := wrestler
-	var who: String = game.actions.name_of(n).get_slice(",", 0)
+	var who := Names.short(n)
 	if await game.popup.ask("Friendly wrestling", "%s: \"No hitting, no hands on the face or neck, and we stop when either one says so. Agreed?\"" % who, ["Agreed, bismillah", "Not now"], game.popup.LAST) != 0:
 		return
 	n.busy = true
@@ -177,7 +178,7 @@ func wrestle() -> void:
 func race() -> void:
 	var p: CharacterBody3D = game.player
 	var with: bool = runner.visible
-	var who: String = game.actions.name_of(runner).get_slice(",", 0)
+	var who := Names.mid(runner)
 	var best: float = float(GameState.steps.get("best_race", 0.0))
 	var text := "Once around the football pitch. Follow the gold rings. Sprinting tires you, so save your breath for the end. Esc leaves the race."
 	if best > 0.0:

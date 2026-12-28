@@ -2,6 +2,7 @@ extends Node
 ## People talk with each other. Two who meet stop, turn to each other and take turns: the one who speaks moves the mouth and the
 ## hands, the other listens and nods. Who stands close can read along at the bottom. What they say stands in data/talk.json.
 
+const Names := preload("res://scripts/names.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const HEARD := 7.0  # Metres.
 const MOST := 3  # Conversations at once.
@@ -56,7 +57,7 @@ func _subtitle() -> void:
 	if best.is_empty() or game.busy or game.rides.mode != "":
 		game.hud.overhear("", "", 0.0)
 		return
-	game.hud.overhear(str(best["speaks"].get_meta("who")).get_slice(",", 0), best["text"], clampf((HEARD - far) / 2.0, 0.0, 1.0))
+	game.hud.overhear(Names.short(best["speaks"]), best["text"], clampf((HEARD - far) / 2.0, 0.0, 1.0))
 
 ## Two who stand or walk close to each other, near enough to the player to be seen.
 func _find() -> void:
@@ -180,7 +181,7 @@ func with_you(n: Node3D, first: String) -> void:
 	for turn in 4:
 		var asks: Array = left.map(func(id: String) -> String: return topics[id]["ask"]) if turn < 3 else []
 		n.play(HANDS[turn % HANDS.size()])
-		var i: int = await game.popup.ask(n.get_meta("who"), "\"" + text + "\"", asks + ["Say goodbye"], asks.size())
+		var i: int = await game.popup.ask(Names.head(n), "\"" + text + "\"", asks + ["Say goodbye"], asks.size())
 		if not is_instance_valid(n) or i < 0 or i >= asks.size():
 			return
 		var id: String = left[i]
