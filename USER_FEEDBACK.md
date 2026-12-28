@@ -11,6 +11,7 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 
 | When | What the user said | Status |
 |---|---|---|
+| 28 Dec 12:27 | Can you just also go through everything that are there in the mechanics and everything that we haven't added, I will just give one example jumping out of moving vehicle, so you jump and fall and the vehicle goes ahead, now you give me the whole list of mechanics that we should add. Be creative as well as use other games with modern world settings references and add a bunch of mechanics and points that we are missing today | list in MECHANICS.md, spread over the batches |
 | 28 Dec 12:18 | No give the whole list of tasks that we have to do and then order them in quickest and highest ROI and tell which batch they come in | 15 batches at the top of TASK_QUEUE.md |
 | 28 Dec 12:17 | Make the game in a very smart way. And give me the exact priority order list in which you are going to work on all the tasks, and which all will be bundled in one go | order and bundles at the top of TASK_QUEUE.md |
 | 28 Dec 12:15 | Always keep all feedback in some file so that all the context remains and we can build and enhance on top of the initial feedback nothing should be lost at all | this file |

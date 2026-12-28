@@ -42,6 +42,8 @@ The details are in THE COMPLETE LIST and the lists below.
 
 **Batch 15, Finish, after a yes:** 60 Voices. 61 Sound and music. 62 Final picture, whole play-through, release.
 
+**New mechanics** (`MECHANICS.md`, 28 December 2026) go into these batches: A into 2 (jumping out of a moving vehicle first), B and F into 6, C into 7, D and E into 5, police part of D into 12, the rest of F into 9, G into 10 and 13.
+
 ## THE COMPLETE LIST (28 December 2026, 12:20; asked for by the user). This order counts, the lists below keep the details
 
 **A. Being worked on together (second push):** speed (fewer needless checks, 10 goods of a stall with physics, hidden things behind buildings not drawn), cloth and plants, vehicles, phone and reading, exact solid shapes, kitchen, homes and offices, faults found on the way.
