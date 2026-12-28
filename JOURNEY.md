@@ -26,6 +26,7 @@ Beside the story there is an open city. The user wants it to stand beside big co
 | 28 Dec, late evening | Audit, no push of game code | 60 play scripts filmed and looked at, 146 findings (`docs/AUDIT_2026-12-28.md`) | A clean test says nothing about how it looks |
 | 28 Dec, night | Godot looked through, no push of game code | 48 points of the engine compared with Mizan, real life and large games; costs measured (`docs/GODOT_CAPABILITIES.md`) | Measure first where the time goes: the processor, not the graphics card, was the brake |
 | 28 Dec, late night | Step 1 of the audit (`eef1445`) | The 15 small faults and the cheap features of Godot: water, camera, motorbike that falls, headlights, dents, room reflections, ground marks | A bot can pass without asking anything: the one for the water stall never measured the hand |
+| 29 Dec | Camera (`42c1e0b`) | One owner for every view, gliding instead of jumping, thin things fade before the player, train from inside, new settings. The story gets a full plan, the world its tasks | The bots had been clean before; only the films showed the camera inside a house wall and a wudu without hands |
 
 Size at push 3: about 50,000 lines of game code in 210 scripts, 70 bots with 1477 checks.
 

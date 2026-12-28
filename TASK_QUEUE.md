@@ -22,7 +22,7 @@ It takes the four foundations below, with the small faults before them. Not chos
 | | Foundation | What it means | Mends from the feedback |
 |---|---|---|---|
 | F1 | Walk and body | Real walking speed, one matching set of recordings, trial of motion matching (33) | walk, first step, jump |
-| F2 | Camera (built 29 Dec, waits for the play test) | The mouse decides the angle; the camera only comes closer or goes farther | camera that climbs |
+| F2 | Camera (done, pushed 29 Dec as `42c1e0b`) | The mouse decides the angle; the camera only comes closer or goes farther | camera that climbs |
 | F3 | Vehicles | One physical body with springs and tyres, from driving to rolling over; front wheels, bar and fork turn with the steering on every vehicle and the bicycle (C16) | jerk when tipping |
 | F4 | Actions | One runner for all actions: reachable place, things hang on the hand, can be stopped at any moment | water, shoes, umbrella, passing through the car; then jumping on and sliding over a car (M30) |
 
