@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 28 December 2026, late night, step 1 of the audit built
+Last updated: 28 December 2026, late night, step 1 of the audit pushed
 
 NOW
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
@@ -9,7 +9,7 @@ NOW
   Most of it comes from four weak foundations: walk and body, camera, vehicle physics, and actions that each take over the player on their own
   (docs/INVARIANT_CONTRACTS.md). Clean bots did not show it.
   DECIDED BY THE USER: Mode 1 (fix and perfect), in the order recommended by the audit.
-  STEP 1 BUILT: the 15 small faults of the audit, with A5, C9 and K9, and the cheap features of Godot (room reflections, ground marks, Doppler,
+  STEP 1 PUSHED as eef1445 (71 of 71 bots, 1498 checks, 86 pictures a second, 88 before in the same test): the 15 small faults of the audit, with A5, C9 and K9, and the cheap features of Godot (room reflections, ground marks, Doppler,
   own headlight with shadows, slider "Points worked out"). Seen on film and tested by bots, not played by a person yet. New bot `steady`;
   `tools/run/movie.sh` films every single picture and finds flicker. OPEN from this package: gamepad (N45), check before each shift (N10).
   NEXT: show the plans of the four foundations before starting: camera, walk and body, actions, vehicles.

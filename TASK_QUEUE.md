@@ -48,7 +48,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 6. Washing on the lines: taken in when it rains, by people too.
 7. Ducks and cats one can feed with bread from the bag; now they only show a text.
 
-**Step 1 of the audit. Built on 28 December 2026.** H1, H2, H3, V1, V9, K2, C11, C12, C15, E1, G4, A8, A20, I6, I8, with A5, C9, K9, and N9, N18, N19, N33, N43, N48 of `docs/GODOT_CAPABILITIES.md`.
+**Step 1 of the audit.** Out as `eef1445`: 71 of 71 bots clean, 1498 checks, extra tests clean, 86 pictures a second (88 before in the same test). H1, H2, H3, V1, V9, K2, C11, C12, C15, E1, G4, A8, A20, I6, I8, with A5, C9, K9, and N9, N18, N19, N33, N43, N48 of `docs/GODOT_CAPABILITIES.md`.
 - Open: N45 gamepad (sticks, triggers, rumble); N10 with the runner for actions (F4). Seen on the films and not mended: the free hand hangs in the air behind the back while leaning over the sink.
 
 **Push 3, the first minutes. Out on 28 December 2026 as `38f3133`.**
