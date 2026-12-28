@@ -2457,6 +2457,15 @@ func view() -> void:
 		await wait(0.4)
 		check(eye.jumps.is_empty() and eye.turned < 0.001, "on foot from %s it neither jumps nor turns by itself: %s" % [from[0], eye.says()])
 		check(eye.hidden * 20 <= eye.pictures, "and the player is seen (%d of %d pictures without)" % [eye.hidden, eye.pictures])
+	# Along a house wall: a house is hollow, and the camera once took the wall for a post and went into it.
+	for turned: float in [0.0, 0.2, 0.35, 0.5]:
+		p.global_position = Vector3(-200.08, 0.05, -115.55)
+		p.velocity = Vector3.ZERO
+		p.yaw = turned
+		p.pitch = -0.2
+		arm.cut()
+		await wait(0.3)
+		check(arm.cam.global_position.x < -198.65, "beside a wall it stays outside (%.2f m from it)" % (-198.5 - arm.cam.global_position.x))
 	# The mouse wins over any turn.
 	p.global_position = Vector3(6.2, 0.1, 40)
 	arm.look(0.0)

@@ -80,3 +80,7 @@ View through the eyes of the player and from the driver's seat (needs detailed v
 - The player's own hand overrides the camera, a pause after it, rays fanned out to both sides, softly in and out: https://www.unrealengine.com/tech-blog/six-ingredients-for-a-dynamic-third-person-camera
 - Asking ahead is better than reacting: https://gamedeveloper.com/design/real-time-cameras---navigation-and-occlusion
 - Numbers in the table are our own first values, not taken from another game.
+
+## Played through on film, 29 December
+
+At the user's wish the builder played it in place of the user: swimming and climbing out, ladder, fall and getting up, sitting, bicycle, plane, helicopter, free fall, parachute and landing, sinking car, coach, night on foot and in a car, race, market with the mouse going round, first wudu, wall edges; posts, trees and the bus once more. Found and mended: the camera went into a house along its wall; the first wudu showed only the head. Not played: wrestling, burning and overturned exits. Seen, not mended: a car that drives between camera and player may push the view closer at once.

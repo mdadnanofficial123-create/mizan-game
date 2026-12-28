@@ -52,7 +52,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	player.model.rotation.y = tap["yaw"]
 	player.reset_physics_interpolation()
 	# Seen from the open side, a little in front.
-	player.spring_arm.ask("scene", {"far": 2.4, "yaw": tap["yaw"] + (0.75 if at_home else -1.15), "pitch": -0.24, "turn": 0.0, "back": true})
+	player.spring_arm.ask("scene", {"far": 2.4, "up": 0.80, "wide": 68.0, "yaw": tap["yaw"] + (0.75 if at_home else -1.15), "pitch": -0.24, "turn": 0.0, "back": true})
 	player.spring_arm.cut()
 	var put := func(id: String, seconds: float) -> void:
 		Postures.take(player.model, Postures.on_seat(id, tap["high"], player.tall), seconds, "", RUB if id == "w_hands" else LIVES)

@@ -440,7 +440,10 @@ func _is_thin(space: PhysicsDirectSpaceState3D, at: Vector3, way: Vector3, out: 
 	for off: Vector3 in [right * 0.55, right.cross(way) * 0.55, right.cross(way) * 0.95]:
 		var free := true
 		for s: float in [-1.0, 1.0]:
-			var a := at - way * 0.25 + off * s
+			var from := at - way * 0.25
+			var a := from + off * s
+			# First to the side: a house is hollow to a ray, so one that began inside its wall would find nothing.
+			free = free and space.intersect_ray(PhysicsRayQueryParameters3D.create(from, a, 1, out)).is_empty()
 			free = free and space.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + way * 1.1, 1, out)).is_empty()
 		if free:
 			return true

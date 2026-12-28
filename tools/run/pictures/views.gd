@@ -300,3 +300,190 @@ func _cost() -> void:
 			arm._process(0.0001)
 		print("VIEW cost at %s: %.3f ms a picture" % [at, (Time.get_ticks_usec() - t) / 1.0e6])
 	await shoot("cost")
+
+# --- What was not seen before -------------------------------------------------
+
+func _swim() -> void:
+	await put(Vector3(-10, 0.0, 111.5), PI)
+	await during(1.2, 1, "floats")
+	key("move_forward", true)
+	await during(2.4, 2, "swims")
+	p.global_position = Vector3(20, -1.6, 101.7)
+	p.yaw = 0.0
+	p.model.rotation.y = PI
+	p.spring_arm.cut()
+	await wait(1.0)
+	await shoot("at the bank")
+	key("move_forward", false)
+	await press(KEY_SPACE)
+	await during(2.4, 4, "climbs out")
+	told("swimming")
+
+func _high() -> void:
+	var l: Dictionary = g.world.ladders[0]
+	await put(l["foot"] + Vector3(-0.3, 0.1, 0), 0.6)
+	await shoot("ladder below")
+	await press(KEY_E)
+	key("move_forward", true)
+	await during(6.0, 4, "ladder")
+	for i in 40:
+		if p.ladder.is_empty(): break
+		await wait(0.2)
+	key("move_forward", false)
+	await during(2.6, 3, "onto the roof")
+	told("ladder")
+	key("move_forward", true)
+	await during(2.0, 2, "roof")
+	key("move_forward", false)
+	await put(Vector3(-5, 5.0, 5))
+	await during(1.6, 4, "falls")
+	await during(2.4, 2, "gets up")
+	told("fall")
+
+func _sits() -> void:
+	for at: Vector3 in [Vector3(-13.6, 0.1, 24.4), Vector3(-16.6, 0.1, -17.9)]:
+		await put(at, 0.8)
+		await press(KEY_E)
+		await during(1.6, 3, "sits")
+		key("move_forward", true)
+		await wait(0.2)
+		key("move_forward", false)
+		await during(1.4, 1, "up")
+		told("seat")
+
+func _bicycle() -> void:
+	var r: Node = g.rides
+	r.bike.global_position = Vector3(1.75, 0.05, 44)
+	await put(Vector3(0.6, 0.1, 44), 0.4)
+	await shoot("before")
+	r.ride_bike()
+	await during(3.4, 3, "on")
+	key("move_forward", true)
+	await during(3.0, 2, "rides")
+	key("move_left", true)
+	await during(1.4, 2, "bends")
+	key("move_left", false)
+	key("move_forward", false)
+	await wait(2.0)
+	r.get_off_bike()
+	await during(2.6, 2, "off")
+	told("bicycle")
+
+func _air() -> void:
+	var a: Node = g.city.pilot
+	gs.earn(200)
+	for i in [0, 1]:
+		var c: Dictionary = a.crafts[i]
+		await put(c["node"].position + Vector3(3.5, 0.3, 0), 0.5)
+		await shoot("craft before")
+		a.take_off(c)
+		await during(2.0, 2, "in the craft")
+		c["node"].position = Vector3(-100, 110, 100)
+		c["node"].reset_physics_interpolation()
+		p.spring_arm.cut()
+		c.merge({"aloft": true, "speed": 40.0 if i == 0 else 0.0, "spin": 1.0, "throttle": 0.7}, true)
+		await during(1.5, 1, "flies")
+		key("move_right", true)
+		await during(1.5, 1, "bends")
+		key("move_right", false)
+		told("craft")
+		if i == 1:
+			a.jump()
+			await during(3.0, 3, "falls")
+			a.open_chute()
+			await during(5.0, 3, "hangs")
+			told("parachute")
+			p.global_position.y = 14.0
+			await during(6.0, 4, "lands")
+			told("landing")
+		else:
+			a.let_go()
+			await wait(0.3)
+
+func _sink() -> void:
+	var r: Node = g.rides
+	r._drive()
+	var car: CharacterBody3D = r.car
+	car.global_position = Vector3(20, 0.1, 106)
+	car.rotation.y = 0.0
+	car.speed = 8.0
+	key("move_forward", true)
+	await during(9.0, 6, "sinks")
+	key("move_forward", false)
+	await press(KEY_E)
+	await during(3.0, 3, "out")
+	told("sinking")
+
+func _night() -> void:
+	clock.hour = 22.5
+	await put(Vector3(6.2, 0.1, 40), 0.0)
+	key("move_forward", true)
+	await during(2.4, 2, "walks at night")
+	key("move_forward", false)
+	await _drives("sedan", "night")
+	clock.hour = 10.5
+
+func _coach() -> void:
+	var r: Node = g.rides
+	var bus := {}
+	for c: Dictionary in g.world.traffic.cars:
+		if c["bus"]:
+			bus = c
+	if bus.is_empty():
+		print("SHOT no bus")
+		return
+	r._board(bus, "bus")
+	await during(8.0, 6, "coach")
+	told("coach")
+
+func _race() -> void:
+	g.sport.race()
+	await wait(0.8)
+	await shoot("question")
+	await press(KEY_1)
+	await during(5.0, 4, "race begins")
+	key("move_forward", true)
+	key("run", true)
+	await during(3.0, 2, "race")
+	key("run", false)
+	key("move_forward", false)
+	told("race")
+
+func _crowd() -> void:
+	# Through the market with the mouse going round, as somebody plays.
+	await put(Vector3(46, 0.1, 14), -PI / 2)
+	key("move_forward", true)
+	for i in 8:
+		for k in 25:
+			p.spring_arm.by_hand(Vector2(0.03 * sin(i * 1.7), 0.002 * cos(i)))
+			await process_frame
+		await shoot("market %d %.2f" % [i, p.spring_arm.shown])
+	key("move_forward", false)
+	told("market by hand")
+
+func _stairs() -> void:
+	await put(Vector3(-1.2, 0.1, -20))
+	key("move_forward", true)
+	for i in 8:
+		p.spring_arm.by_hand(Vector2(0.4, 0))
+		await during(0.7, 1, "house %.2f" % p.spring_arm.shown)
+	key("move_forward", false)
+	told("house")
+
+func _own() -> void:
+	# The views that wudu, Qur'an and prayer ask for themselves.
+	await put(Vector3(-20, 0.1, -13))
+	g._wudu()
+	await during(5.0, 4, "wudu")
+	print("SHOT asked ", p.spring_arm.asked.keys(), " busy ", g.busy)
+	told("wudu")
+
+func _probe() -> void:
+	await put(Vector3(-198.49, 4.45, -115.9), 0.35)
+	key("move_forward", true)
+	var a: Node = p.spring_arm
+	for i in 26:
+		if i == 9: key("move_forward", false)
+		await wait(0.2)
+		print("SHOT at ", p.global_position, " pivot ", a.global_position, " cam ", a.cam.global_position, " shown ", a.shown, " side ", a.side, " apart ", a._apart, " in ", p.indoors, " froz ", p.frozen, " view ", a.name_now, " own ", a._own.size(), "/", a._spared.size(), " mask ", p.collision_layer)
+		if i > 1 and i % 2 == 0: await shoot("probe")
