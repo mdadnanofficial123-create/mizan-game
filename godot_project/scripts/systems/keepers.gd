@@ -372,7 +372,10 @@ func _find(j: Dictionary, who: String, from: Vector3, tall: float, not_me: Array
 	var start_ := _cell(j, from)
 	if not g.region.has_point(start_):
 		return {}
-	g.set_point_solid(start_, false)  # Wherever he stands, he can leave it.
+	for x in range(-1, 2):  # Wherever one stands, one can step out of it.
+		for z in range(-1, 2):
+			if g.region.has_point(start_ + Vector2i(x, z)):
+				g.set_point_solid(start_ + Vector2i(x, z), false)
 	var cells := {}
 	for o: Array in _lying(j):
 		if g.region.has_point(_cell(j, o[2])):
@@ -390,7 +393,7 @@ func _find(j: Dictionary, who: String, from: Vector3, tall: float, not_me: Array
 			continue
 		best.append([minf(many, 7.0) - 0.4 * from.distance_to(sum / many), sum / many])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for h: Array in best.slice(0, 4):
+	for h: Array in best.slice(0, 12 if who == "you" else 4):  # Whoever offers to help is not sent away for nothing.
 		var at: Vector3 = h[1]
 		at.y = j["at"].y
 		var sides := range(8).map(func(k: int) -> Vector3: return at + Vector3.BACK.rotated(Vector3.UP, k * TAU / 8.0) * REACH * tall / 1.78)

@@ -545,5 +545,11 @@
     "blender_name": "<thing>-<part>-<material>",
     "export_path": "godot_project/assets/ready/gear/reading.glb",
     "notes": "The book that is read in the hand; book_open, phone_open"
+  },
+  {
+    "id": "outdoors",
+    "blender_name": "<thing>-<part>-<material>",
+    "export_path": "godot_project/assets/ready/gear/outdoors.glb",
+    "notes": "made by tools/blender/outdoors.py; cat, crumb, drake, duck, wash_shirt, wash_towel, wash_trousers"
   }
 ]

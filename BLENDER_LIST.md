@@ -18,7 +18,7 @@ people (body part by body part, in every pose) and all vehicles (panel by panel)
 
 After every change in Blender the collision is checked again, because places can shift (user, 27 December 2026): `AGAIN=1 -s tests/solids.gd`, then `tests/fit.gd`.
 
-Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella, cat, sheep and trough among the finds in `director.gd` `_prop`, and the breaking by material.
+Batch 1 done on 27 December 2026 (`tools/blender/things.py`, 16 things) except: open umbrella (done since), cat (done on 28 December 2026 with joints and four colours, `tools/blender/outdoors.py`, together with ducks and washing), sheep and trough among the finds in `director.gd` `_prop`, and the breaking by material.
 
 Batch 2 done on 28 December 2026 (`indoor.py`, `goods.py`): nothing in `fittings.gd`, `joinery.gd` and `home.gd` is drawn by code any more except floors, walls, ceilings and roofs, and the few
 helpers of `joinery.gd` (`_box _wood _turned _rod cushion front leg case`) that `equipment.gd`, `masjid.gd` and `interiors.gd` still use. They go with batches 3 to 6.

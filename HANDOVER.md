@@ -35,6 +35,12 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 28 December 2026
 
+**PAUSE after push 3 (user, 28 December 2026): start nothing new until the user sends feedback.**
+
+**Push 3** (`mechanics-fixes`): `cutscene.gd` (scenes with camera, shared), `quran.gd`, `books.gd` `library()`, `taps.gd` (water), `shoes.gd`, `washing.gd`, `feeding.gd`, `cat.gd` and `duck.gd` (models in `tools/blender/outdoors.py`), `keepers.gd`,
+`saddle.gd` (getting on and off what is sat on astride, pedalling), lights of vehicles; `paces.gd` (first step, stopping, turning, stairs). Tests for it: bots `taps kindness keepers salah park_life rides`, `tests/gait.gd`, pictures in `tools/run/pictures`.
+What is still open in it: `TASK_QUEUE.md`, push 3. The acts of worship wait for a person of knowledge.
+
 **First, `git log origin/main` tells what is out.** `8be15a1` (28 December 2026) is the last push looked up, with the bundle below in it. The one before, `4f2f5ea`: no more lag at stalls (one budget, `tumble.gd`), wardrobe moved, soft change between simple and detailed houses,
 lens effects tuned (user: keep the tuned ones, on at first, each with its switch in the settings), one thing in the hand with the key T. Files: `GAME_SPEC.md`, section "Smooth play, soft changes, one thing in the hand". What was wrong and why: `BUG_LOG.md`.
 
@@ -75,7 +81,7 @@ Next: "PUSHES" at the top of `TASK_QUEUE.md`. Older state:
 
 ## 4. What to do next, in this order
 
-Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
+The user has paused the work after push 3: first their feedback, then the next push. Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
 
 1. Done: `198941f` is pushed.
 2. Done: `mechanics-fixes` holds all of `main`.
@@ -160,10 +166,10 @@ With every step the project files are brought up to date in the same commit (rul
 - Stall roofs let one through; torn cloth was not checked for trembling (section 4).
 - Stutters of 50 to 60 ms when something breaks for the first time (more than that fails `tests/lag.gd`). About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
 - New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.
-- Truck: the person jumps a little after getting out. Bus: the driver appears in the seat. Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.
+- Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.
 - Feet and knees go into walls for some frames while climbing (`tests/climbs.gd`). Fences and walls above 2.45 m cannot be climbed.
 - Clothes cut through or stretch in some movements (`tests/people_shapes.gd` does not pass). A head vanishes at the surface of the water. Somebody who was hit may get up right beside the traffic.
-- Landing gear and flaps cannot be seen. Phone and reading are posed, not recorded. Being caught by the police is still a scene of text.
+- Landing gear and flaps cannot be seen. Being caught by the police is still a scene of text.
 - Never played by a person as a whole: phases 1 to 5 were tested by bots; the user plays parts of it and reports.
 
 ## 10. What was built, from the start

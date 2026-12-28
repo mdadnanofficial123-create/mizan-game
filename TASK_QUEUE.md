@@ -17,6 +17,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 **Push 2, out on 28 December 2026 as `8be15a1`.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; settings page "Credits"; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
 
 **IDEAS FOR THE USER** (found by Claude unasked; since 28 December 2026 obvious ones are a yes by themselves if they work properly and cost no frames; 1 goes into push 3 with wudu, 2 with the reactions of people, 3 to 7 where their files are open anyway):
+(1, 2, 3, 4, 6 and 7 are built and in push 3.)
 1. Water one can use: sinks, taps and the fountain only show a text. Hands under the water, a sound, drops; the same moves serve wudu and washing up. Recommended with push 3, because wudu needs it.
 2. The keeper of a broken stall: today he stands in his wreckage and does nothing. He should shout, gather his fruit, and one can help him or pay; that is the game's own subject, making good what one did. Recommended with the smarter reactions.
 3. Kneeling to pick up, repair or plant: the recorded move `kneel_work` lies in the game and is never used. Quick.
@@ -36,7 +37,10 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
   CLS sitting down cross-legged. The user said yes to a page of credits (28 December 2026): `data/credits.json`, settings page "Credits"; take the mark "waits" off the row when the recordings are in the game. Mixamo has nothing for wudu, reading or namaz (searched 28 December: praying, wash, wipe, reading, book, face); CMU has 02_10 "wash self" and 79_90 "washing". `tools/motion/sheet.py` draws recordings.
 - Done, 28 December 2026 evening: prayer and wudu on recorded motion as scenes, Qur'an (`quran.gd`), an hour in the library, water at sinks, taps and fountains, shoes at the door, washing in the rain, ducks and cats.
   Still open: a dress with sleeves that roll up for wudu in the women's area; the wording and order of all acts by a person of knowledge; shoes in other people's homes and the madrasa; somebody who takes the washing down.
-- Vehicles (`rides.gd`, `drive_car.gd`): 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand, M30 slide over the bonnet.
+- Vehicles: 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand; getting on and off motorbikes, scooters, quads and bicycles, pedalling from recordings (`saddle.gd`). M30, slide over the bonnet, is moved on.
+- Keepers of broken stalls (`keepers.gd`): they call out, gather, can be helped or paid, and remember.
+
+**PAUSE after push 3 (user, 28 December 2026): nothing new until the user has played it and sent feedback.**
 
 **Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.
 
