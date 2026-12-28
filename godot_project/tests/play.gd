@@ -4552,12 +4552,13 @@ func pilot() -> void:
 	for c: Dictionary in a.crafts:
 		var n: Node3D = c["node"]
 		var q := PhysicsShapeQueryParameters3D.new()
-		var box := BoxShape3D.new()
-		box.size = a.KINDS[c["kind"]]["body"][0]
-		q.shape = box
 		q.exclude = [c["body"].get_rid()]
-		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(a.KINDS[c["kind"]]["mid"][0]) + 0.3, 0))
-		check(p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(), "the %s stands free at %s" % [c["kind"], n.global_position])
+		var free := true
+		for piece: Array in a._pieces(c):
+			q.shape = piece[0]
+			q.transform = n.global_transform * Transform3D(Basis.IDENTITY, piece[1])
+			free = free and p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+		check(free, "the %s stands free at %s" % [c["kind"], n.global_position])
 	# Renting needs skill.
 	p.global_position = small["node"].global_transform * Vector3(2.4, 0.1, 0)
 	await wait(0.6)

@@ -543,6 +543,24 @@ static func bounds(mesh: Mesh) -> AABB:
 		mesh.set_meta("box", box)
 	return mesh.get_meta("box")
 
+static var _faces := {}
+
+## The corners of a mesh, three for each triangle, also of one that is not on the graphics card yet. Models from files are asked once.
+static func corners(mesh: Mesh) -> PackedVector3Array:
+	if mesh.get_surface_count() == 0 and mesh.has_meta("plain"):
+		return mesh.get_meta("plain")[Mesh.ARRAY_VERTEX]
+	if mesh.resource_path == "":
+		return mesh.get_faces()
+	take()
+	var it: PackedVector3Array = _faces.get(mesh, PackedVector3Array())
+	lock.unlock()
+	if it.is_empty():
+		it = mesh.get_faces()  # Not under the lock, see `arrays`.
+		take()
+		_faces[mesh] = it
+		lock.unlock()
+	return it
+
 static func block(parent: Node, size: Vector3, pos := Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

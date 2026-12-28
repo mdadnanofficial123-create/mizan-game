@@ -9,11 +9,11 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Options := preload("res://scripts/options.gd")
 const Soundscape := preload("res://scripts/soundscape.gd")
 
-## lift: speed that carries the wings. push: metres a second faster every second. body: boxes that hit things.
+## lift: speed that carries the wings. push: metres a second faster every second. low: what is lower on it touches the ground. bulk: width and length of the cabin, for whoever stands in the way.
 const KINDS := {
-	"small": {"name": "small aeroplane", "badge": "Hudhud 172", "lift": 20.0, "cruise": 36.0, "top": 50.0, "push": 6.5, "climb": 0.45, "roll": 0.8, "turn": 9.8, "zoom": 11.0, "eye": 1.6, "door": 1.7, "rent": 25, "skill": 1, "body": [Vector3(1.2, 1.5, 6.0), Vector3(10.2, 0.4, 1.4)], "mid": [1.3, 2.2]},
-	"jet": {"name": "passenger plane", "badge": "Rukh 320", "lift": 38.0, "cruise": 78.0, "top": 105.0, "push": 7.0, "climb": 0.32, "roll": 0.55, "turn": 14.0, "zoom": 30.0, "eye": 3.6, "door": 3.2, "rent": 0, "skill": 0, "body": [Vector3(2.8, 2.8, 22.0), Vector3(24.0, 0.6, 4.0)], "mid": [2.7, 2.2]},
-	"heli": {"name": "helicopter", "badge": "Yasub H2", "lift": 0.0, "cruise": 38.0, "top": 38.0, "push": 9.0, "climb": 0.0, "roll": 0.35, "turn": 0.0, "zoom": 11.0, "eye": 1.7, "door": 1.7, "rent": 40, "skill": 2, "body": [Vector3(1.6, 1.9, 7.4), Vector3(4.6, 0.3, 4.6)], "mid": [1.35, 2.95]}}
+	"small": {"name": "small aeroplane", "badge": "Hudhud 172", "lift": 20.0, "cruise": 36.0, "top": 50.0, "push": 6.5, "climb": 0.45, "roll": 0.8, "turn": 9.8, "zoom": 11.0, "eye": 1.6, "door": 1.7, "rent": 25, "skill": 1, "low": 0.85, "bulk": Vector2(1.2, 6.0)},
+	"jet": {"name": "passenger plane", "badge": "Rukh 320", "lift": 38.0, "cruise": 78.0, "top": 105.0, "push": 7.0, "climb": 0.32, "roll": 0.55, "turn": 14.0, "zoom": 30.0, "eye": 3.6, "door": 3.2, "rent": 0, "skill": 0, "low": 1.7, "bulk": Vector2(2.8, 22.0)},
+	"heli": {"name": "helicopter", "badge": "Yasub H2", "lift": 0.0, "cruise": 38.0, "top": 38.0, "push": 9.0, "climb": 0.0, "roll": 0.35, "turn": 0.0, "zoom": 11.0, "eye": 1.7, "door": 1.7, "rent": 40, "skill": 2, "low": 0.75, "bulk": Vector2(1.6, 7.4)}}
 const ROOM := 1000.0  # Farther out than this, the tower calls you back.
 
 var game: Node3D
@@ -75,7 +75,7 @@ func _add(kind: String, n: Node3D, at: Vector3, yaw: float) -> void:
 		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # Else it jerks in front of the camera, which glides.
 		n.position = at
 		n.rotation.y = yaw
-		(Fitted.around(n, "craft " + kind, 0, 99.0, true) as AnimatableBody3D).sync_to_physics = false
+		Fitted.skin(n, true)
 		var a := AudioStreamPlayer3D.new()
 		a.name = "Hum"
 		a.stream = Soundscape.looped("engine")
@@ -390,6 +390,23 @@ func _turn_back(n: Node3D, at: Vector3, delta: float) -> void:
 		n.rotation.y = rotate_toward(n.rotation.y, atan2(mid.x - at.x, mid.z - at.z), delta * 0.8)
 		say("The tower: \"You are leaving our airspace. Turn back.\"")
 
+## What of a craft hits things: [[box, middle], ...], from its model. Not what stands on the ground.
+func _pieces(c: Dictionary) -> Array:
+	if not c.has("pieces"):
+		var out := []
+		var low: float = KINDS[c["kind"]]["low"]
+		Kit.take()
+		var all := Fitted.boxes("craft " + str(c["kind"]), Fitted.seen(c["node"]))
+		Kit.lock.unlock()
+		for b: AABB in all:
+			if b.end.y > low + 0.1:
+				var from := maxf(b.position.y, low)
+				var box := BoxShape3D.new()
+				box.size = Vector3(b.size.x, b.end.y - from, b.size.z)
+				out.append([box, Vector3(b.get_center().x, (from + b.end.y) / 2.0, b.get_center().z)])
+		c["pieces"] = out
+	return c["pieces"]
+
 ## Moves it, unless something stands there.
 func _go(c: Dictionary, at: Vector3) -> void:
 	var k: Dictionary = KINDS[c["kind"]]
@@ -400,14 +417,12 @@ func _go(c: Dictionary, at: Vector3) -> void:
 	skip.append(game.player.get_rid())
 	var was := n.position
 	n.position = at
-	for i in 2:
-		var q := PhysicsShapeQueryParameters3D.new()
-		var box := BoxShape3D.new()
-		box.size = k["body"][i] * Vector3(0.94, 0.8, 0.94)
-		q.shape = box
-		q.exclude = skip
-		q.collision_mask = 1
-		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(k["mid"][i]) + 0.15, 0))
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.exclude = skip
+	q.collision_mask = 1
+	for piece: Array in _pieces(c):
+		q.shape = piece[0]
+		q.transform = n.global_transform * Transform3D(Basis.IDENTITY, piece[1])
 		for hit: Dictionary in game.get_world_3d().direct_space_state.intersect_shape(q, 4):
 			if hit["collider"] is CharacterBody3D and hit["collider"] in game.crowd.everyone():
 				continue
@@ -432,7 +447,7 @@ func _sweep(c: Dictionary, fast: float) -> void:
 	var k: Dictionary = KINDS[c["kind"]]
 	for o: Node3D in game.crowd.around(n.global_position):
 		var q := n.to_local(o.global_position)
-		if not o.visible or o.has_meta("down") or o.has_meta("dead") or absf(q.x) > float(k["body"][0].x) * 0.5 + 0.5 or absf(q.z) > float(k["body"][0].z) * 0.5 + 0.8 + fast * 0.1 or absf(q.y) > 2.0:
+		if not o.visible or o.has_meta("down") or o.has_meta("dead") or absf(q.x) > float(k["bulk"].x) * 0.5 + 0.5 or absf(q.z) > float(k["bulk"].y) * 0.5 + 0.8 + fast * 0.1 or absf(q.y) > 2.0:
 			continue
 		if game.actions.is_child(o):
 			game.city.impact._jump_clear(o, n.basis.x * signf(q.x + 0.01) * 3.0)

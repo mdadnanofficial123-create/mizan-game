@@ -1,7 +1,8 @@
 extends RefCounted
-## Solid shapes that follow what can be seen. A thing is cut into small cubes, and those with something in them are put together
-## into boxes: the seat, the back and the arms of a sofa, the mattress and the head end of a bed, a table top and its legs.
-## The finished lists are in assets/ready/solids.json (made by tests/solids.gd). What is not in there is worked out when it is needed.
+## Solid shapes that follow what can be seen.
+## What stays where it is gets the very mesh that is seen (`exact`): hollow where it is hollow, and new by itself when the model is.
+## What moves is cut into small cubes, and those with something in them are put together into boxes. The finished lists are in
+## assets/ready/solids.json (made by tests/solids.gd). What is not in there is worked out when it is needed.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const FILE := "res://assets/ready/solids.json"
@@ -63,11 +64,6 @@ static func _around(meshes: Array) -> AABB:
 		out = b if i == 0 else out.merge(b)
 	return out
 
-static func _corners(mesh: Mesh) -> PackedVector3Array:
-	if mesh.get_surface_count() == 0 and mesh.has_meta("plain"):
-		return mesh.get_meta("plain")[Mesh.ARRAY_VERTEX]
-	return mesh.get_faces()
-
 ## Small cubes: those a surface runs through are solid, and those no air can reach from outside. They are joined into as few boxes
 ## as cover them; a thing that would need too many is looked at in bigger cubes.
 static func work_out(meshes: Array, whole: AABB) -> Array:
@@ -104,7 +100,7 @@ static func _cubes(meshes: Array, whole: AABB, cell: float) -> Array:
 	var hz: PackedFloat32Array = high[2]
 	var fine := minf(s.x, minf(s.y, s.z)) if n.y > 1 else minf(s.x, s.z)
 	for m: Array in meshes:
-		var v: PackedVector3Array = (m[1] as Transform3D) * _corners(m[0])
+		var v: PackedVector3Array = (m[1] as Transform3D) * firm(m[0])
 		for t in range(0, v.size() - 2, 3):
 			var a := v[t] - whole.position
 			var ab := v[t + 1] - v[t]
@@ -256,11 +252,84 @@ static func _full(air: PackedByteArray, n: Vector3i, row: int, from: Vector3i, t
 					return false
 	return true
 
-## One solid body for all boxes of a thing.
-static func put(parent: Node, key: String, meshes: Array, moving := false) -> PhysicsBody3D:
-	var body: PhysicsBody3D = AnimatableBody3D.new() if moving else StaticBody3D.new()
-	if moving:  # It goes where its parent goes. Otherwise it would stay behind, and a door would be solid where it hung when shut.
+static var _exact := {}  # The sum of all corners: the shape, which all things of this form share.
+
+## One solid body with the surface of these meshes [[mesh, where], ...]. `carried`: for what is moved about, but not by physics: a train, an aeroplane.
+static func exact(parent: Node, meshes: Array, carried := false) -> StaticBody3D:
+	var at := PackedVector3Array()
+	for m: Array in meshes:
+		at.append_array((m[1] as Transform3D) * firm(m[0]))
+	var cs := CollisionShape3D.new()
+	cs.shape = surface(at)
+	var body: StaticBody3D = AnimatableBody3D.new() if carried else StaticBody3D.new()
+	if carried:
 		(body as AnimatableBody3D).sync_to_physics = false
+	body.add_child(cs)
+	parent.add_child(body)
+	return body
+
+## Trunk, boughs and thick branches of a plant, as Flora.stand or Flora.tree puts it up. Twigs and leaves give way, and so does
+## what grows over the heads. All plants of one form share the shape.
+static func trunk(plant: Node3D) -> StaticBody3D:
+	var near := plant.get_child(0) as MeshInstance3D
+	var cs := CollisionShape3D.new()
+	cs.shape = surface(wood(near.mesh))
+	cs.transform = near.transform
+	var body := StaticBody3D.new()
+	body.add_child(cs)
+	plant.add_child(body)
+	return body
+
+const REACH := 3.5  # Of a plant in its own size.
+const TWIG := 0.012  # The narrowest side of a face on what is too thin to stop anybody.
+static var _wood := {}
+
+static func wood(mesh: Mesh) -> PackedVector3Array:
+	Kit.take()
+	if not _wood.has(mesh):
+		var all := firm(mesh)
+		var out := PackedVector3Array()
+		for i in range(0, all.size(), 3):
+			var a := all[i]
+			var b := all[i + 1]
+			var c := all[i + 2]
+			if minf(a.y, minf(b.y, c.y)) < REACH and minf(a.distance_to(b), minf(b.distance_to(c), c.distance_to(a))) > TWIG:
+				out.append_array([a, b, c])
+		_wood[mesh] = out
+	var it: PackedVector3Array = _wood[mesh]
+	Kit.lock.unlock()
+	return it
+
+## All that can be seen of a thing, solid as it is.
+static func skin(n: Node3D, carried := false) -> StaticBody3D:
+	return exact(n, seen(n), carried)
+
+## The meshes of a thing that can stop somebody: [[mesh, where], ...].
+static func seen(n: Node3D, from := 0, under := 99.0) -> Array:
+	var meshes := []
+	for i in range(from, n.get_child_count()):
+		_gather(n.get_child(i), Transform3D.IDENTITY, meshes, under)
+	return meshes
+
+## The solid surface through these corners, three for each triangle.
+static func surface(at: PackedVector3Array) -> ConcavePolygonShape3D:
+	var key := hash(at)
+	Kit.take()
+	if not _exact.has(key):
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(at)
+		shape.backface_collision = true
+		_exact[key] = shape
+	var it: ConcavePolygonShape3D = _exact[key]
+	Kit.lock.unlock()
+	return it
+
+## One solid body for a thing: its surface, or boxes when it moves.
+static func put(parent: Node, key: String, meshes: Array, moving := false) -> PhysicsBody3D:
+	if not moving:
+		return exact(parent, meshes)
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false  # It goes where its parent goes. Otherwise it would stay behind, and a door would be solid where it hung when shut.
 	for b: AABB in boxes(key, meshes):
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
@@ -272,11 +341,11 @@ static func put(parent: Node, key: String, meshes: Array, moving := false) -> Ph
 	return body
 
 ## The same for a thing that is put together from loose pieces: everything visible below this node, from this child on. Cloth and
-## roofs higher than `under` are left out, nobody bumps into them.
+## roofs higher than `under` are left out, and whatever sways in the wind.
 static func around(n: Node3D, key: String, from := 0, under := 99.0, moving := false) -> PhysicsBody3D:
-	var meshes := []
-	for i in range(from, n.get_child_count()):
-		_gather(n.get_child(i), Transform3D.IDENTITY, meshes, under)
+	var meshes := seen(n, from, under)
+	if not moving:
+		return exact(n, meshes)
 	Kit.take()
 	var body := put(n, key, meshes, moving)
 	Kit.lock.unlock()
@@ -287,7 +356,42 @@ static func _gather(n: Node, at: Transform3D, out: Array, under: float) -> void:
 		return
 	at = at * (n as Node3D).transform
 	var mi := n as MeshInstance3D
-	if mi and mi.mesh and mi.visibility_range_begin == 0.0 and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (at * (Kit.bounds(mi.mesh) as AABB)).position.y < under:
+	if mi and mi.mesh and mi.visibility_range_begin == 0.0 and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and (at * (Kit.bounds(mi.mesh) as AABB)).position.y < under and not sways(mi):
 		out.append([mi.mesh, at])
 	for c in n.get_children():
 		_gather(c, at, out, under)
+
+const SOFT := ["foliage", "leaves", "blades", "grass_wind", "far", "water"]  # The shaders of what gives way.
+
+static var _firm := {}
+
+## The corners of a mesh, three for each triangle, without its leaves.
+static func firm(mesh: Mesh) -> PackedVector3Array:
+	var gives := false
+	for s in mesh.get_surface_count():
+		gives = gives or soft(mesh.surface_get_material(s))
+	if not gives:
+		return Kit.corners(mesh)
+	Kit.take()
+	var out: PackedVector3Array = _firm.get(mesh, PackedVector3Array())
+	if out.is_empty():
+		for s in mesh.get_surface_count():
+			if soft(mesh.surface_get_material(s)):
+				continue
+			var a := mesh.surface_get_arrays(s)
+			var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if a[Mesh.ARRAY_INDEX] == null:
+				out.append_array(at)
+			else:
+				for i: int in a[Mesh.ARRAY_INDEX]:
+					out.append(at[i])
+		_firm[mesh] = out
+	Kit.lock.unlock()
+	return out
+
+## Cloth and leaves that hang in the wind stop nobody.
+static func sways(mi: GeometryInstance3D) -> bool:
+	return soft(mi.material_override)
+
+static func soft(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.get_file().get_basename() in SOFT

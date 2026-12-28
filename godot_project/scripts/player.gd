@@ -483,6 +483,10 @@ func mantle(flying := false) -> bool:
 		wall = _ray(base + Vector3(0, h * tall, 0), base + Vector3(0, h * tall, 0) + ahead * arm)
 		if not wall.is_empty():
 			break
+	var bar := 1.35 * tall
+	while wall.is_empty() and bar > 0.18 * tall:  # Between the wires or bars of a fence: from the top down until one is met.
+		wall = _ray(base + Vector3(0, bar, 0), base + Vector3(0, bar, 0) + ahead * arm)
+		bar -= 0.02
 	if wall.is_empty() or not _firm(wall["collider"]) or absf(wall["normal"].y) > 0.5:
 		refused = "nothing firm in front"
 		return false
@@ -493,7 +497,7 @@ func mantle(flying := false) -> bool:
 	var face_ := Vector3(wall["position"].x, base.y, wall["position"].z)
 	var most := 1.12 if indoors or swimming or tall < 1.4 else 1.52
 	var top := {}
-	for deep: float in [0.12, 0.05, 0.4]:
+	for deep: float in [0.12, 0.05, 0.02, 0.4]:
 		top = _ray(face_ + ahead * deep + Vector3(0, most * tall, 0), face_ + ahead * deep + Vector3(0, 0.14 * tall, 0))
 		if not top.is_empty() and top["normal"].y > 0.7:
 			break
@@ -530,9 +534,11 @@ func mantle(flying := false) -> bool:
 	var thick := 2.0
 	if not beyond.is_empty():
 		var back: Vector3 = beyond["at"]
-		var behind := _ray(Vector3(back.x, edge - 0.06, back.z), Vector3(face_.x, edge - 0.06, face_.z))
-		if not behind.is_empty():
-			thick = maxf(0.03, (behind["position"] - face_).dot(ahead))
+		for low: float in [0.06, 0.02]:  # A wire is thinner than a plank.
+			var behind := _ray(Vector3(back.x, edge - low, back.z), Vector3(face_.x, edge - low, face_.z) - ahead * 0.02)
+			if not behind.is_empty():
+				thick = maxf(0.03, (behind["position"] - face_).dot(ahead))
+				break
 	alive.feet_on = false
 	alive.solid = {"face": face_, "ahead": ahead, "top": edge, "thick": thick}
 	_leave_water()

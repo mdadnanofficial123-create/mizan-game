@@ -289,7 +289,7 @@ static func board(parent: Node, pos: Vector3, yaw: float, text: String, size: Ve
 		n.add_child(l)
 
 const Fitted := preload("res://scripts/world/fitted.gd")
-const FITTED := ["bench", "stall"]  # Solid as they are seen; the others are plain enough for one box.
+const PLAIN := ["pane"]  # Solid as one box; everything else is solid as it is seen.
 
 ## A thing by the road that a vehicle can break. `make` builds it in a node of its own, standing at `at`, and builds it again
 ## as wreckage. `size` and `middle` are the box that stops everybody. The kinds are in systems/breakage.gd.
@@ -298,7 +298,7 @@ func frail(kind: String, at: Transform3D, size: Vector3, middle: Vector3, make: 
 	n.transform = at
 	parent.add_child(n)
 	make.call(n)
-	var f := {"kind": kind, "node": n, "body": Fitted.around(n, "frail " + kind, 0, 1.9) if kind in FITTED else Kit.block(n, size, middle), "size": size, "middle": middle, "make": make, "parts": []}
+	var f := {"kind": kind, "node": n, "body": Kit.block(n, size, middle) if kind in PLAIN else Fitted.around(n, "frail " + kind, 0, 1.9 if kind == "stall" else 99.0), "size": size, "middle": middle, "make": make, "parts": []}
 	n.set_meta("frail", frails.size())
 	frails.append(f)
 	return f
@@ -420,7 +420,7 @@ func _room_light(id: String, pos: Vector3, reach := 8.0, energy := 0.8) -> void:
 
 func _tree(pos: Vector3, h := 3.4, kind := "") -> void:
 	Flora.tree(self, pos, h / 3.4, kind)
-	Kit.block(self, Vector3(0.4, 3, 0.4), pos + Vector3(0, 1.5, 0))
+	Fitted.trunk(get_child(-1))
 	trees.append(Vector3(pos.x, h, pos.z))
 
 func _bench(pos: Vector3, yaw: float) -> void:

@@ -5,6 +5,7 @@ extends SceneTree
 ## Needs a window: without one the places of repeated things cannot be read.
 ## godot --path godot_project -s tests/collisions.gd        Env: PART and PARTS, ONLY (air, open), MOST (lines, default 80)
 
+const Fitted := preload("res://scripts/world/fitted.gd")
 const CELL := 6.0
 const NEAR := 0.13  # So far may a shape stand out from what is seen.
 
@@ -156,16 +157,13 @@ func _air(cs: CollisionShape3D) -> void:
 ## anybody are one piece.
 func _open_all(things: Array) -> void:
 	const SQUARE := 0.2
-	var soft := _soft()
 	var marks := {}
 	for n in things.size():
 		var p: Array = things[n]
 		var box: AABB = p[0]
-		if box.end.y < 0.35 or box.position.y > 1.25 or box.size.x * box.size.z > 40000.0 or soft.has((p[3] as Node).get_instance_id()):
+		if box.end.y < 0.35 or box.position.y > 1.25 or box.size.x * box.size.z > 40000.0:
 			continue
-		if not faces.has(p[2]):
-			faces[p[2]] = (p[2] as Mesh).get_faces()
-		var v: PackedVector3Array = (p[1] as Transform3D) * (faces[p[2]] as PackedVector3Array)
+		var v: PackedVector3Array = (p[1] as Transform3D) * (Fitted.firm(p[2]) if not Fitted.soft((p[3] as GeometryInstance3D).material_override) else PackedVector3Array())
 		for i in range(0, v.size(), 3):
 			var a := v[i]
 			if absi(floori(a.x / 24.0)) % parts != part:
@@ -233,16 +231,3 @@ func _look_of(n: GeometryInstance3D, mesh: Mesh) -> String:
 	if m is StandardMaterial3D:
 		return "%s %s %s" % [_name(n), m.albedo_color.to_html(false), m.albedo_texture.resource_path.get_file() if m.albedo_texture else ""]
 	return "%s %s" % [_name(n), (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else ""]
-
-## Leaves, grass and flowers may be walked through.
-func _soft() -> Dictionary:
-	var out := {}
-	for n: Node in g.world.find_children("*", "GeometryInstance3D", true, false):
-		var m: Material = n.material_override
-		if m == null and n is MeshInstance3D and n.mesh and n.mesh.get_surface_count() > 0:
-			m = n.mesh.surface_get_material(0)
-		if m == null and n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh and n.multimesh.mesh.get_surface_count() > 0:
-			m = n.multimesh.mesh.surface_get_material(0)
-		if m is ShaderMaterial and m.shader and (m.shader.code.contains("sway") or m.shader.code.contains("wind")):
-			out[n.get_instance_id()] = 1
-	return out
