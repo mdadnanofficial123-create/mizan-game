@@ -34,7 +34,7 @@ The branches of the working copies exist only on this computer. GitHub has `main
 ## 3. State on 28 December 2026
 
 **Second push (from the user's play test of `247ff43`), on `mechanics-fixes`; `git log origin/main` tells whether it is out:** no more lag at stalls (one budget, `tumble.gd`), wardrobe moved, soft change between simple and detailed houses,
-lens effects tuned (the user still has to say whether they like them), one thing in the hand with the new key T. Files: `GAME_SPEC.md`, section "Smooth play, soft changes, one thing in the hand". What was wrong and why: `BUG_LOG.md`.
+lens effects tuned (user, 28 December 2026: keep the tuned ones, on at first, each with its switch in the settings), one thing in the hand with the new key T. Files: `GAME_SPEC.md`, section "Smooth play, soft changes, one thing in the hand". What was wrong and why: `BUG_LOG.md`.
 Next: the four saved jobs, `TASK_QUEUE.md` "SECOND PUSH", point 5. Older state:
 
 **On GitHub (looked up on 28 December 2026):** `198941f`, the crash version with solid broken pieces. Full test: 59 of 59 bots clean, 1157 checks. `C:\MyVibeGame` and `final-set` stand at the same commit.
