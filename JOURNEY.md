@@ -23,6 +23,7 @@ Beside the story there is an open city. The user wants it to stand beside big co
 | 28 Dec, morning | Push 1 (`4f2f5ea`) | No more heavy lag at stalls (11 to 14 pictures a second before, 35 to 50 after), houses change softly, tuned lens effects, one thing in the hand | Fewer things with real physics, as long as nobody can tell |
 | 28 Dec, afternoon | Push 2 (`8be15a1`) | Stalls without a jerk, books, umbrella and torch with two states, live wardrobe, fridge and stove, jumping out of a moving vehicle | Order by what somebody notices first |
 | 28 Dec, night | Push 3 (`38f3133`) | Everyday moves with stairs, scenes for namaz, wudu, Qur'an and library, keepers who can be helped, bikes one gets on and off, ducks and cats, 87 pictures a second | 70 of 70 bots clean, and still a few minutes of play showed many faults |
+| 28 Dec, late evening | Audit, no push of game code | 60 play scripts filmed and looked at, 146 findings (`docs/AUDIT_2026-12-28.md`) | A clean test says nothing about how it looks |
 
 Size at push 3: about 50,000 lines of game code in 210 scripts, 70 bots with 1477 checks.
 

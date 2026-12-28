@@ -267,6 +267,7 @@ All paths are inside `godot_project/`.
 - **Gait:** `--headless --fixed-fps 60 -s tests/gait.gd` (20 s, part of `tools/run/extra.sh`): fourteen everyday moves; feet that slide, turn or go into the ground, and jerks.
 - **Models:** `python tools/check_faces.py` finds faces turned inside out in all models (7 s). After `humans.py` run `tools/blender/plain_front.py`.
 - **Pictures of people:** `CLIP=idle bash tools/run/pic.sh bodies out.png` shows any clip on all eight bodies.
+- **What the player sees:** `PLAN=<bot> OUT=<path> EVERY=0.7` with a window and `-s ../tools/run/pictures/watch.gd` films a bot and prints jumps of camera, player and people; `tools/run/pic.sh closeup out.png` and `brolly` show moves from the side. Not part of the full test yet.
 - **Lag:** `--resolution 1920x1080 --disable-vsync -s tests/lag.gd`, alone on the computer. Three stalls hit at speed, a shop knocked over, crashes, a crowd in the rain at night (`ONLY=stalls,shop,cars,crowd`). The slowest 5 % of the pictures must stay under 55 ms.
 - **Soft change:** `--resolution 1280x720 --disable-vsync -s tests/approach.gd`, alone. Walks the distance of the change past house fronts and looks for jumps in the picture.
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.

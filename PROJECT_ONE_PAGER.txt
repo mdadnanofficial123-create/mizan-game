@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 28 December 2026, night, after the feedback on push 3
+Last updated: 28 December 2026, 22:30, after the audit of the open world
 
 NOW
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
@@ -11,6 +11,8 @@ NOW
   PAUSE AND BRAINSTORM: no game code was changed since push 3. The user has not chosen the way yet:
     a) the four foundations first, in one test street (recommended)   b) only walk and camera as a trial
     c) a test street in Unreal to compare                            d) only the faults that were named
+  AUDIT DONE (asked for by the user): 60 play scripts filmed, 146 findings with proof and a proposed order: docs/AUDIT_2026-12-28.md.
+  59 of the 60 scripts said "0 failures" while the faults were in plain sight. Nothing was changed in the game.
   New rules of work: two modes, "fix and perfect" and "new feature right the first time" (CLAUDE.md, .claude/skills).
   The whole story and the way ahead: JOURNEY.md. Order of all other work: "PUSHES" in TASK_QUEUE.md.
 

@@ -12,6 +12,9 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 The user: "Don't just start working let's just do a brainstorm here first". Causes: `docs/INVARIANT_CONTRACTS.md`. The story behind it: `JOURNEY.md`.
 
+**Audit done (28 December, late evening):** `docs/AUDIT_2026-12-28.md` holds 146 findings and a proposed order in 8 steps: small faults that need no new base, camera, walk and body, one owner for all actions, vehicles, people, fights, the rest.
+It takes the four foundations below, with the small faults before them. Not chosen yet.
+
 **Proposal: four foundations before anything new, each shown on film and judged by the user in one small test street.**
 
 | | Foundation | What it means | Mends from the feedback |

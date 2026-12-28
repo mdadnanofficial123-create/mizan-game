@@ -5,6 +5,7 @@ and not a feature. Newest first. When it is not clear whether something is meant
 
 | Date | Where | What one saw | Cause | What was done | State |
 |---|---|---|---|---|---|
+| 28 Dec 2026, audit | The whole open world | 146 findings: 23 bugs, 32 glitches and what is to be fixed, perfected or built anew | Each with its proof and code place or film in `docs/AUDIT_2026-12-28.md` | nothing yet, audit only | open |
 | 28 Dec 2026, push 3 | Free water stall (`taps.gd` `use`, `_outdoor`) | Drinking moves the player to the wudu area of the masjid | Water that is not in the list uses the nearest wudu tap, however far, and `_step_up` leads the player there | nothing yet. Same class: every action that leads the player to a place without a largest distance | open |
 | 28 Dec 2026, push 3 | Shoes at the door (`shoes.gd`) | A crouch that is not needed | It uses the general recording `pick_up`. The user wants no movement there: the shoe just comes off | nothing yet | open |
 | 28 Dec 2026, push 3 | Ducks and cats (`feeding.gd`) | One cannot feed them | Bread has to be in the bag, and nothing says so; a cat is full for 4 hours | nothing yet | open |
