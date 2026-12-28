@@ -63,7 +63,8 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 		node.material_override = Kit.window_mat()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(node)
-	for set_: Array in [[frames, 0.0, NEAR, false], [frames, NEAR, FAR, true], [extras, 0.0, 30.0, false], [extras, 30.0, 110.0, true]]:
+	# Each changes from the detailed to the light version for itself and softly, not a whole block at once: larger parts from farther away.
+	for set_: Array in [[frames, NEAR, FAR, false], [frames, NEAR, FAR, true], [extras, NEAR - 6.0, 110.0, false], [extras, NEAR - 6.0, 110.0, true]]:
 		for key: Array in set_[0]:
 			var list: Array = set_[0][key]
 			var mm := MultiMesh.new()
@@ -76,13 +77,8 @@ static func windows(w: Node3D, panes: Array, looks: Array) -> void:
 				mm.set_instance_color(i, list[i][1])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = mm
-			node.material_override = Kit.painted(0.8)
-			node.visibility_range_begin = set_[1]
-			node.visibility_range_begin_margin = 2.0 if set_[1] > 0.0 else 0.0
-			node.visibility_range_end = set_[2]
-			node.visibility_range_end_margin = 20.0 if set_[3] else 2.0
-			if set_[3]:
-				node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			node.material_override = Kit.worn(Kit.painted(0.8), 2 if set_[3] else 1, set_[1], set_[2], 0.0)
+			node.visibility_range_end = (set_[2] if set_[3] else set_[1] + Kit.SOFT) + 20.0  # Measured from the middle of the block.
 			if set_[3]:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			w.add_child(node)
@@ -212,7 +208,7 @@ static func hang(w: Node3D) -> void:
 
 static func draw_bays(w: Node3D) -> void:
 	# Close by with all the detail; from there on the light version, which also makes the shadows close by.
-	for pass_: Array in [[24.0, false, 0.0, NEAR + 20.0], [70.0, true, 0.0, 0.0], [70.0, true, 0.0, 90.0]]:
+	for pass_: Array in [[24.0, false, 0.0, NEAR + Kit.SOFT + 18.0], [70.0, true, 0.0, 0.0], [70.0, true, 0.0, 90.0]]:
 		var plain: bool = pass_[1]
 		var shadow: bool = plain and pass_[3] > 0.0
 		var groups := {}

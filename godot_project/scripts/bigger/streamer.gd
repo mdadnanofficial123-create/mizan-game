@@ -11,6 +11,7 @@ const LET_GO := 270.0  # And one farther than this may go. The gap stops tiles t
 const BUDGET := 2000  # Microseconds for each frame.
 const FEW := 8  # Pieces for each frame: physics and the picture have work with each of them later in the frame.
 const SOON := 60.0  # Nearer than this there is no time for that.
+const TURN := 1.2  # Seconds in which a finished tile appears over its light version, or goes again.
 const RUSH := 12000  # The same when somebody stands where nothing is yet.
 
 var ribbons: Ribbons
@@ -30,6 +31,7 @@ var at := Vector3.ZERO
 var ahead := Vector3.ZERO
 var start_ms := {}
 var hurry := false
+var turning := []  # Tiles that appear or go just now: {root, key, parts, share, out}
 
 ## Which buildings belong to this world.
 func wanted(_p: Array) -> bool:
@@ -107,7 +109,39 @@ func _next() -> Vector2i:
 				best = k
 	return best
 
-func _process(_delta: float) -> void:
+## The real houses do not pop up in place of the painted ones: they come through softly, and those are taken away when nothing of them shows any more.
+func _turn(root: Node3D, k: Vector2i, out: bool) -> void:
+	var share := 1.0 if out else 0.0
+	for i in range(turning.size() - 1, -1, -1):
+		if turning[i]["root"] == root:
+			share = turning[i]["share"]
+			turning.remove_at(i)
+	var parts := root.find_children("*", "GeometryInstance3D", true, false)
+	turning.append({"root": root, "key": k, "parts": parts, "share": share, "out": out})
+	if out and far.has(k):
+		far[k].visible = true
+	if hurry or DisplayServer.get_name() == "headless" or gap(k, at) < SOON:  # Nobody has seen the painted ones, or there is no time.
+		turning[-1]["share"] = 0.0 if out else 1.0
+	_turning(0.0)
+
+func _turning(delta: float) -> void:
+	for i in range(turning.size() - 1, -1, -1):
+		var q: Dictionary = turning[i]
+		q["share"] = clampf(q["share"] + (-delta if q["out"] else delta) / TURN, 0.0, 1.0)
+		for n: Variant in q["parts"]:
+			if is_instance_valid(n):
+				n.transparency = 1.0 - q["share"]
+		if q["share"] >= 1.0 and not q["out"]:
+			if far.has(q["key"]):
+				far[q["key"]].visible = false
+			turning.remove_at(i)
+		elif q["share"] <= 0.0 and q["out"]:
+			q["root"].visible = false
+			going.append(q["root"])
+			turning.remove_at(i)
+
+func _process(delta: float) -> void:
+	_turning(delta)
 	Kit.rush = hurry
 	var stop := Time.get_ticks_usec() + (RUSH if hurry else BUDGET)
 	if work >= 0 and WorkerThreadPool.is_task_completed(work):
@@ -130,8 +164,7 @@ func _process(_delta: float) -> void:
 			coming_root.add_child(c)
 		if coming.get_child_count() == 0:
 			coming_root.visible = true
-			if far.has(coming_key):
-				far[coming_key].visible = false
+			_turn(coming_root, coming_key, false)
 			here[coming_key] = coming_root
 			_came(coming_key, coming)
 			coming.free()
@@ -148,11 +181,8 @@ func _process(_delta: float) -> void:
 	for k: Vector2i in here.keys():
 		if gap(k, at) > LET_GO:
 			_left(k)
-			here[k].visible = false
-			going.append(here[k])
+			_turn(here[k], k, true)
 			here.erase(k)
-			if far.has(k):
-				far[k].visible = true
 	var gone := FEW if going.size() < 2 else 60 * going.size()  # Whoever moves fast must not leave a queue of old tiles behind.
 	while going.size() > 0 and gone > 0 and Time.get_ticks_usec() < stop:
 		gone -= 1

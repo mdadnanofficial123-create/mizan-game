@@ -122,19 +122,26 @@ static func _safe_painted(rough: float) -> ShaderMaterial:
 		_mats[key] = m
 	return _mats[key]
 
-## The same surface with streaks of rain and dirt from the street, for walls outside. `part` 1 shows only what is close, 2 only what is not.
-static func worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
+const SOFT := 14.0  # Metres over which the detailed version of a thing turns into the light one, see soft_change.gdshaderinc.
+
+## The same surface with streaks of rain and dirt from the street, for walls outside. `part` 1 shows only what is closer than `reach`, 2 only what is not, up to `last`.
+static func worn(m: ShaderMaterial, part := 0, reach := 42.0, last := 0.0, dirt := 1.0) -> ShaderMaterial:
 	take()
-	var it := _safe_worn(m, part)
+	var it := _safe_worn(m, part, reach, last, dirt)
 	lock.unlock()
 	return it
 
-static func _safe_worn(m: ShaderMaterial, part := 0) -> ShaderMaterial:
-	var key := "worn|%d|%d" % [m.get_instance_id(), part]
+static func _safe_worn(m: ShaderMaterial, part: int, reach: float, last: float, dirt: float) -> ShaderMaterial:
+	var key := "worn|%d|%d|%.0f|%.0f|%.0f" % [m.get_instance_id(), part, reach, last, dirt]
 	if not _mats.has(key):
 		var copy: ShaderMaterial = m.duplicate()
-		copy.set_shader_parameter("worn", 1.0)
-		copy.set_shader_parameter("part", part)
+		copy.set_shader_parameter("worn", dirt)
+		if part > 0:
+			copy.shader = load("res://assets/shaders/surface_soft.gdshader")
+			copy.set_shader_parameter("part", part)
+			copy.set_shader_parameter("reach", reach)
+			copy.set_shader_parameter("soft", SOFT)
+			copy.set_shader_parameter("last", last)
 		_mats[key] = copy
 	return _mats[key]
 

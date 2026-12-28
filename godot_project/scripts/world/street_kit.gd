@@ -65,7 +65,7 @@ static func _safe_coat(part: String, lod := 0) -> Material:
 	var key := "%s%d" % ["mark" if marks else ("split" if part == "split" else ""), lod]
 	if not _coats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/%s.gdshader" % ("crack" if part == "split" else ("street_mark" if marks else "street")))
+		m.shader = load("res://assets/shaders/%s.gdshader" % ("crack" if part == "split" else ("street_mark" if marks else ("street_soft" if lod > 0 else "street"))))
 		if part == "split":
 			m.set_shader_parameter("cracks", load("res://assets/textures/cracks.png"))
 		else:
@@ -73,6 +73,7 @@ static func _safe_coat(part: String, lod := 0) -> Material:
 		m.set_shader_parameter("patches", Kit._noise(0.012))
 		m.set_shader_parameter("part", lod)
 		m.set_shader_parameter("reach", NEAR)
+		m.set_shader_parameter("soft", Kit.SOFT)
 		_coats[key] = m
 	return _coats[key]
 
@@ -204,7 +205,7 @@ static func draw(w: Node3D) -> void:
 				if (key[1] as String).begins_with(id):
 					end = REACH[id]
 			if lod == 1:  # Measured from the middle of the tile, so with half a tile more.
-				node.visibility_range_end = NEAR + tile * 0.75
+				node.visibility_range_end = NEAR + Kit.SOFT + tile * 0.75
 			elif lod == 3:
 				node.visibility_range_end = minf(end, 70.0) + tile * 0.5
 			elif w.wide:
