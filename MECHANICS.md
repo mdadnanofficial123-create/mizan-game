@@ -93,3 +93,11 @@ User, 28 December 2026: "you should see things in a more wider way like multi op
 56. Camping: tent, fire, night under the stars (batch 10)
 57. Drone for pictures and searching (batch 10)
 
+## Scene, guided scene or small animation (28 December 2026, proposal, the user decides)
+
+| Kind | What it is | Camera and control | In Mizan |
+|---|---|---|---|
+| Cutscene | A directed, rare moment that matters | Own camera, soft way in and out, a key to skip; skipping gives the same result | Namaz, wudu, reading the Qur'an, sitting down to read in the library; beginning and end of a chapter |
+| Guided scene | The player acts, step by step, and learns | Own camera, waits for the player | The very first namaz, wudu and Qur'an reading |
+| Small animation set off by the player | Happens where one stands, one to five seconds, walking off ends it | The usual camera, control comes back at once | Eating, drinking, sleeping, sitting, greeting, giving, paying, doors, picking up, a book from a shelf, phone, changing clothes |
+| Move layered over walking | Upper body only, never stops the player | Control stays | Waving, umbrella, torch, holding something, a short look at the phone |

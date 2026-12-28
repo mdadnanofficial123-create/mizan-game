@@ -678,6 +678,8 @@ static func desk_things(n: Node3D, p: Vector3, yaw: float, luck: int) -> void:
 
 ## Real books in a bookcase of Joinery: they stand close together, with a gap here and there. One drawing for each bay and kind.
 static func library(case: Node3D, s: Vector3, luck: int) -> void:
+	case.add_to_group("bookcase")  # One can read here: books.gd.
+	case.set_meta("books", s)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = luck
 	var bays := Joinery.bays(s.x)

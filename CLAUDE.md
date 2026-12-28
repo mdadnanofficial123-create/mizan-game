@@ -52,6 +52,9 @@ Write what is not tested or not finished as plainly as what is.
   they touch, and whoever opens a file does everything that waits for the same file in one go. Computer first: one or two copies of the game at a time. (User, 28 December 2026.)
 - Mechanics are thought of widely: a thing may have several states and uses (an umbrella is open against rain or closed to strike with), where it makes sense, not everywhere. (User, 28 December 2026.)
 
+- Look at the game as somebody who plays it for the first time, and bring gaps and ideas unasked: a move that nothing sets off, a thing that only shows text, a scene that deserves more. A short list with a recommendation for each;
+  it stands in `TASK_QUEUE.md` under IDEAS FOR THE USER, and the user decides. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of

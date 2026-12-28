@@ -105,7 +105,9 @@ func use() -> void:
 		game.hud.show_toast(game.city.arms.words(), 3.0)
 		return
 	if held and held.has_meta("good"):
-		if game.city.stock.edible(held):
+		if game.city.books.is_book(held):
+			await game.city.books.read_held(held)
+		elif game.city.stock.edible(held):
 			var b := _release()
 			b.freeze = true
 			await game.city.stock.eat(b)

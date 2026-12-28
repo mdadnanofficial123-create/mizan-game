@@ -14,13 +14,17 @@ User: "highest ROI ... means overall game experience for someone who I show the 
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
 Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` (the batch numbers there are the old ones; the push here counts).
 
-**Push 2, in its full test.** 1 to 5; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+**Push 2, waits for the last parts of the stalls.** 1 to 5; 6 lying pieces leave the physics, 7 stutter at the first break; every ordinary book can be read; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
 
 **Push 3, the first minutes.**
 - Movement (`player.gd`, `alive.gd`, `rig.gd`, `tools/motion`): everyday moves perfected, part 1: start, stop, turn on the spot, walk to run, stairs, slopes. Film strip beside the recording; measured: sliding feet, hands that miss, jumps between moves, weight before the step. 33 trial of matched motion for it. M15 roll after a drop, M16 slide at a run.
 - Picture (shaders, `ground.gd`): 8 shimmer, light streaks, tint, thin line. 11 better road cracks.
-- Smooth play (`breakage.gd`, `loose.gd`, `ragdoll.gd`): 7 stutter at the first break, 6 lying pieces leave the physics.
 - People (`crowd.gd`): fade in and out with dots, not see-through (first part of 18).
+- Cutscenes (new `scripts/world/cutscene.gd`, used by all): 63 prebuilt scenes with camera shots, a soft way in and out, and a key to skip: namaz, wudu, reading the Qur'an (its own animation, never the one for books), reading in the library. Not for eating and sleeping.
+  Islamic acts: the very first time in the game teaches step by step; from the second time on it is the cutscene. Skipping gives the same result as watching. Order and form of each act go to a person of knowledge before they count as finished. No voice made by a computer. (User, 28 December 2026.)
+  Recorded movement, hands and things checked from close by in pictures.
+  Recordings: namaz from the database of the university in Izmir (IYTE, CC BY 4.0, 10 people as BVH, `third_party/motion/iyte_adl`): SJD prostration from sitting and back, RAI bow with hands on the knees, RTS down into the sitting of the prayer and up,
+  CLS sitting down cross-legged. Needs a yes to a page of credits. Mixamo has nothing for wudu, reading or namaz (searched 28 December: praying, wash, wipe, reading, book, face); CMU has 02_10 "wash self" and 79_90 "washing". `tools/motion/sheet.py` draws recordings.
 - Vehicles (`rides.gd`, `drive_car.gd`): 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand, M30 slide over the bonnet.
 
 **Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.

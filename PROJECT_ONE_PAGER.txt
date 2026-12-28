@@ -5,6 +5,7 @@ Last updated: 28 December 2026
 NOW
   28 December 2026, afternoon: 4f2f5ea is on GitHub. Built and in test for push 2: four joined jobs (cloth and plants; bus, truck, phone, reading; exact solid shapes; kitchen, homes and offices from Blender), more speed,
   umbrella and torch with two states (R), a wardrobe where clothes are tried on live, fridge and stove with pictures, jumping out of a moving vehicle (hold E), vehicle doors that stay as they were left.
+  Next small update: every ordinary book can be read where it stands (not the Qur'an, which gets its own animation); the full test runs up to six bots at a time as memory and processor allow.
   Order of all work, highest return first: "PUSHES" in TASK_QUEUE.md. All feedback of the user, word for word: USER_FEEDBACK.md.
   28 December 2026, morning, second push (from the user's play test): driving into a stall no longer lags (11 to 14 pictures a second before, 35 to 50 at the hit now, 60 after); house fronts change softly instead of popping up;
   haze, blur, glow and grain are weaker and sit where they belong; one thing in the hand at a time, sticks and umbrellas strike, T throws, B stores; the wardrobe door is free of the wall. New tests `lag` and `approach`.

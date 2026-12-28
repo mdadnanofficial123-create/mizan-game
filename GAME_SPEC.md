@@ -101,6 +101,7 @@ All paths are inside `godot_project/`.
 | Shop, errands, cats, football | `scripts/world/shops.gd`, `scripts/errands.gd`, `data/errands.json`, `scripts/world/cat.gd`, `football.gd` |
 | Clothes | `data/outfits.json`, `scripts/clothes.gd` (wardrobe: camera before the person, tried on live, dyes kept in `GameState.body["dyes"]` by group and outfit), `scripts/ui/wardrobe_screen.gd`, `scripts/world/character_look.gd` |
 | Kitchen | `scripts/systems/kitchen.gd`, `scripts/ui/fridge_screen.gd` (shelves, how fresh), `scripts/ui/stove_screen.gd` (dishes, ingredients that are there or missing) |
+| Reading ordinary books | `scripts/systems/books.gd`: every bookcase (`Interiors.library` marks it), R on a seat near one, the schoolbooks, a book in the hand or in the bag. The animation is `phone.read()`. The Qur'an is left out, it gets one of its own. Bot `reading` |
 | Doors of vehicles left open, jumping out | `scripts/world/ajar.gd`, `rides.gd` `jump_out`, `under_way()` = the player's vehicle that moves, also without a driver (`drive_car.gd` `alone`) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
@@ -266,7 +267,7 @@ All paths are inside `godot_project/`.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
   `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
-  `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
+  `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. How many run at a time follows the free memory and the processor, up to six (`tools/run/mizan_run.sh`).
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.
 

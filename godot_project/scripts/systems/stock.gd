@@ -552,6 +552,8 @@ func reachable() -> Array:
 
 ## In a home there is much that can be used beside what lies about. The stove or the desk is offered first, unless one turns to the thing.
 func _busy(shop: String, to: Vector3) -> bool:
+	if game.city.books.case_:  # Before a bookcase one reads.
+		return true
 	var p: CharacterBody3D = game.player
 	if shop != "" and not _home(shop) or not game.world.is_indoors(p.global_position):
 		return false
@@ -587,9 +589,10 @@ func fits(b: RigidBody3D) -> bool:
 func words(b: RigidBody3D) -> String:
 	var d := item(b)
 	var paid := "" if b.get_meta("shop", "") == "" else ("not yours" if _home(b.get_meta("shop")) else "not paid for")
-	var first := "Throw it" if not edible(b) else ("Drink it" if float(d.get("water", 0)) > float(d.get("food", 0)) else "Eat it")
+	var book: bool = game.city.books.is_book(b)
+	var first := "Read it" if book else "Throw it" if not edible(b) else ("Drink it" if float(d.get("water", 0)) > float(d.get("food", 0)) else "Eat it")
 	var more := []
-	if edible(b):
+	if edible(b) or book:
 		more.append("%s throws" % game.city.lift.Controls.named("throw"))
 	if fits(b):
 		more.append("%s puts it in your bag" % game.city.lift.Controls.named("bag"))

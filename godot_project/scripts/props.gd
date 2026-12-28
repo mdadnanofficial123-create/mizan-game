@@ -25,6 +25,11 @@ func use(p: Area3D) -> void:
 		game.player.act("cabinet_shut" if p.on else "cabinet_open")
 	else:
 		game.player.act(d.get("act", "interact"))
+	if p.place_id == "desk":  # The schoolbooks are really taken up. The Qur'an gets an animation of its own later.
+		await get_tree().create_timer(0.45, false).timeout
+		await game.city.phone.read()
+		_say(p)
+		return
 	var at := p.global_position
 	at.y = clampf(at.y, game.player.global_position.y + 0.5, game.player.global_position.y + game.player.tall)
 	game.player.touch(at)

@@ -231,11 +231,11 @@ func snap() -> void:
 
 # --- Reading -----------------------------------------------------------------
 
-## The player reads in a book for some moments, on the feet or on the seat, and turns a page.
-func read(seconds := 5.2) -> void:
+## The player reads in a book for some moments, on the feet or on the seat, and turns a page. Walking off ends it. False when it cannot be.
+func read(seconds := 5.2) -> bool:
 	var p: CharacterBody3D = game.player
 	if held or p.swimming or p.ride or p.down or p.carrying or game.rides.mode != "" or not p.ladder.is_empty():
-		return
+		return false
 	var was: bool = p.frozen
 	p.set_frozen(true)
 	var id := Held.reading(p.model, {} if p.seat.is_empty() else _seat_pose())
@@ -251,6 +251,8 @@ func read(seconds := 5.2) -> void:
 		while time < seconds and p.anim.current_animation == id:
 			await get_tree().process_frame
 			time += get_process_delta_time()
+			if time > 0.8 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3:
+				break
 			Held.leaf(book, p.anim.current_animation_position)
 			if not heard and Held.turn_of(p.anim.current_animation_position) > 0.3:
 				heard = true
@@ -263,6 +265,7 @@ func read(seconds := 5.2) -> void:
 				Postures.take(p.model, _seat_pose(), 0.4)
 	if not was:
 		p.set_frozen(false)
+	return id != ""
 
 # --- Notes -------------------------------------------------------------------
 

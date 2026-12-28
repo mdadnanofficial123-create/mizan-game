@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -196,6 +196,7 @@ func _initialize() -> void:
 		"smash_bus": await smash()
 		"rolls": await rolls()
 		"seats": await seats()
+		"reading": await reading()
 		"banter": await banter()
 		"tempers": await tempers()
 		"glass": await glass()
@@ -6004,6 +6005,86 @@ func seats() -> void:
 	await wait(3.4)
 	check(p.model.find_child("leaf", true, false) == null, "then it is put away")
 	p.set_frozen(false)
+
+## Wherever there is an ordinary book, using it starts the reading animation, and the Qur'an has none yet.
+func reading() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	clock.hour = 11.0
+	# Every bookcase of the library and the one at home, from where one can stand.
+	var places := {"library": g.world.venues["library"]["at"], "home": Vector3(-24.65, 0, -15.0)}
+	for id: String in places:
+		var cases: Array = get_nodes_in_group("bookcase").filter(func(n: Node3D) -> bool: return n.global_position.distance_to(places[id]) < (13.0 if id == "library" else 1.0))
+		var good := 0
+		for n: Node3D in cases:
+			var s: Vector3 = n.get_meta("books")
+			var own: Transform3D = n.global_transform.orthonormalized()
+			p.global_position = own * Vector3(0.3, 0.05, s.z / 2.0 + 0.6)
+			p.model.rotation.y = atan2(-own.basis.z.x, -own.basis.z.z)
+			await wait(0.7)
+			good += 1 if p.focus_prompt == "Take a book and read" else 0
+			if p.focus_prompt != "Take a book and read":
+				print("  prompt at %s: %s" % [n.global_position, p.focus_prompt])
+		check(cases.size() >= (6 if id == "library" else 1) and good == cases.size(), "%s: a book can be read at %d of %d bookcases" % [id, good, cases.size()])
+	await tap(KEY_E)
+	check(await _reads(), "a book from the bookcase at home is read")
+	check(not p.frozen and p.anim.current_animation != "read_book", "and put back")
+	# The schoolbooks on the desk in the bedroom.
+	check(await reach(g.world.props["desk"], Vector3(0, 0.05, 0)), "the desk offers itself")
+	await tap(KEY_E)
+	check(await _reads(), "the schoolbooks on the desk are read")
+	# The Qur'an keeps its words only.
+	for id: String in ["home_books", "masjid_books"]:
+		await reach(g.world.props[id], Vector3(0, 0.05, 0))
+		g.props.use(g.world.props[id])
+		check(not await _reads(), "%s: the Qur'an has no book animation" % id)
+	# On a seat of the library.
+	var seat: Dictionary = {}
+	for s: Dictionary in g.world.seats:
+		if s["pos"].distance_to(places["library"]) < 12.0 and seat.is_empty():
+			seat = s
+	p.global_position = seat["pos"] + Vector3(sin(seat["yaw"]), 0.05, cos(seat["yaw"])) * 0.6
+	p.sit(seat)
+	await wait(1.8)
+	await tap(KEY_R)
+	check(await _reads(), "a book is read on a seat in the library")
+	check(not p.seat.is_empty(), "and one still sits afterwards")
+	p.stand_up()
+	await wait(1.6)
+	# From the bag, and a held one, which stays in the hands. Walking off ends it.
+	g.city.bag.add("book")
+	g.city.uses["book"][1].call()
+	check(await _reads(), "the book in the bag is read")
+	var b: RigidBody3D = g.city.stock.wake(_nearest_good("book", Vector3(-17.8, 0.5, -12.1)), 0, true)[0]
+	p.global_position = Vector3(-17.5, 0.05, -11.0)
+	await g.city.lift.pick_up(b)
+	await wait(0.4)
+	check(p.focus_prompt.begins_with("Read it"), "a held book says so (%s)" % p.focus_prompt)
+	await tap(KEY_E)
+	check(await _reads(), "the held book is read")
+	check(g.city.lift.held == b and b.visible and p.carrying, "and is in the hands again")
+	g.city.lift._release()
+	await wait(0.4)
+	g.city.phone.read(20.0)
+	await wait(1.5)
+	Input.action_press("move_forward")
+	await wait(0.5)
+	Input.action_release("move_forward")
+	check(not p.frozen and p.model.find_child("leaf", true, false) == null, "walking off ends the reading")
+
+## Whether somebody begins to read with an open book in the hand; comes back when it is put away.
+func _reads() -> bool:
+	var p: CharacterBody3D = current_scene.player
+	var seen := false
+	for i in 90:
+		await physics_frame
+		seen = seen or (p.anim.current_animation.begins_with("read_book") and p.model.find_child("leaf", true, false) != null)
+	for i in 600:
+		if not p.anim.current_animation.begins_with("read_book") and not current_scene.busy:
+			break
+		await physics_frame
+	await wait(0.5)
+	return seen
 
 ## Out of a moving car: a tap only says how, holding the key throws one out, the car rolls on without a driver and stops by itself.
 func jumping_out() -> void:
