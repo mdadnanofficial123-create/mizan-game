@@ -31,7 +31,11 @@ The user judges it against big commercial games and wants AAA quality step by st
 
 The branches of the working copies exist only on this computer. GitHub has `main` and the tags.
 
-## 3. State on 27 December 2026
+## 3. State on 28 December 2026
+
+**Second push (from the user's play test of `247ff43`), on `mechanics-fixes`; `git log origin/main` tells whether it is out:** no more lag at stalls (one budget, `tumble.gd`), wardrobe moved, soft change between simple and detailed houses,
+lens effects tuned (the user still has to say whether they like them), one thing in the hand with the new key T. Files: `GAME_SPEC.md`, section "Smooth play, soft changes, one thing in the hand". What was wrong and why: `BUG_LOG.md`.
+Next: the four saved jobs, `TASK_QUEUE.md` "SECOND PUSH", point 5. Older state:
 
 **On GitHub (looked up on 28 December 2026):** `198941f`, the crash version with solid broken pieces. Full test: 59 of 59 bots clean, 1157 checks. `C:\MyVibeGame` and `final-set` stand at the same commit.
 
@@ -147,7 +151,7 @@ With every step the project files are brought up to date in the same commit (rul
 
 - `tools/blender/indoor.py` has two functions called `fridge_case` (the shop's glass-door fridge and the new hollow one at home). The later one wins, so the shop fridge is missing from `indoor.bin`. Nothing in the game places it now. Give one of them another name before the file is built again.
 - Stall roofs let one through; torn cloth was not checked for trembling (section 4).
-- Stutters of 50 to 85 ms when something breaks for the first time. About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
+- Stutters of 50 to 60 ms when something breaks for the first time (more than that fails `tests/lag.gd`). About 31 pictures a second in the slow parts of the last speed test; the goal is 60. Much graphics memory in Crescent Heights.
 - New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.
 - Truck: the person jumps a little after getting out. Bus: the driver appears in the seat. Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.
 - Feet and knees go into walls for some frames while climbing (`tests/climbs.gd`). Fences and walls above 2.45 m cannot be climbed.

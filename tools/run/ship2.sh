@@ -14,6 +14,12 @@ extra island_stress --resolution 640x360   # It counts stutters, so nothing runs
 r=0; for t in roads map street_line leave island_stress; do f="$S/extra_$t.txt"
   grep -q "^EXIT 0" "$f" && grep -q PASS "$f" && ! grep -qE "FAIL|SCRIPT ERROR|Failed to create|not enough room" "$f" || { r=1; echo "$t: $(grep -E 'FAIL|SCRIPT ERROR|EXIT' "$f" | head -3 | cut -c1-200)"; }; done
 [ $r = 0 ] || { echo "NOT PUSHED: extra tests"; exit 1; }
+# Smooth play: the worst cases, one by one and alone on the computer. A bot without a window does not notice lag.
+alone() { t=$1; n=$2; res=$3; shift 3; env "$@" bash "$Q" alone timeout 150 "$G" --path "$S/snap/godot_project" --resolution $res --disable-vsync -s tests/$t.gd </dev/null > "$S/extra_$n.txt" 2>&1; echo "EXIT $?" >> "$S/extra_$n.txt"
+  grep -q "RESULT $t: PASS" "$S/extra_$n.txt" && ! grep -qE "SCRIPT ERROR|SHADER ERROR" "$S/extra_$n.txt" || { echo "$n: $(grep -E 'FAIL|SCRIPT|EXIT' "$S/extra_$n.txt" | head -3 | cut -c1-200)"; r=1; }; }
+for w in stalls shop cars crowd; do alone lag lag_$w 1920x1080 ONLY=$w; done; alone approach approach 1280x720 A=1
+[ $r = 0 ] || { echo "NOT PUSHED: lag or sudden change"; exit 1; }
+bash "$Q" light timeout 200 "$G" --path "$S/snap/godot_project" --resolution 1920x1080 --disable-vsync -s tests/soak.gd </dev/null > "$S/extra_soak.txt" 2>&1 && ! grep -qE "SCRIPT ERROR|Parse Error" "$S/extra_soak.txt" || { echo "NOT PUSHED: long drive"; exit 1; }
 echo "bots and extra tests clean after $((SECONDS-t0)) s"
 if [ "$2" = nospeed ]; then echo "speed not compared this time"
 else echo "=== SPEED old new old new" >> "$O"; bash "$Q" alone bash "$R/ab.sh" "$MAIN" "$W" >> "$O" 2>&1; grep "mean fps" "$O"; fi

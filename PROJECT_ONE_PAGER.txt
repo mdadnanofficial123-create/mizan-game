@@ -3,6 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 28 December 2026
 
 NOW
+  28 December 2026, morning, second push (from the user's play test): driving into a stall no longer lags (11 to 14 pictures a second before, 35 to 50 at the hit now, 60 after); house fronts change softly instead of popping up;
+  haze, blur, glow and grain are weaker and sit where they belong; one thing in the hand at a time, sticks and umbrellas strike, T throws, B stores; the wardrobe door is free of the wall. New tests `lag` and `approach`.
+  For the user to decide: do the tuned lens effects look better now (sheet sent), or should one of them be off at first?
   28 December 2026: umbrellas and sticks fall and are picked up again; wardrobe, fridge and room doors hang on hinges, are solid open and shut, and push people aside (bot `hinges`); broken pieces are
   solid in their own shape; haze, motion blur, grain and bloom, each with a switch (all on; together about 1.1 ms a picture, no more flicker; the user has not decided yet what is on at first).
   Faults found on the way are in BUG_LOG.md, the largest: lit windows of towers broke up into noise at night. `tests/tour.gd` looks for flicker all over the city.

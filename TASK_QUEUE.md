@@ -8,7 +8,7 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## SECOND PUSH: GO ON HERE FIRST (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
+## SECOND PUSH: GO ON HERE FIRST. Points 0 to 4 and 6 are BUILT (28 December 2026, morning); point 5 is next (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
 
 0. Performance comes first (user): many assets and much physics are in now; plan it as a whole, without a loss of play or realism. Fewer objects at once are allowed where it is needed for smooth play.
    One budget for all physics (bodies awake, new bodies in one frame, soft cloths, broken pieces), shared by stock.gd, breakage.gd, wreck.gd, belongings.gd, in place of a limit in each; what is near and large goes first. Same for what is drawn and for scripts per frame.

@@ -229,8 +229,18 @@ All paths are inside `godot_project/`.
 - `tests/cost.gd` shows what each part of a frame costs. `tests/soak.gd` drives through the whole city for a minute.
 - Movement clips are kept in `user://clips` after they are first worked out. A changed script or body makes new ones.
 
+## Smooth play, soft changes, one thing in the hand (28 December 2026)
+
+- **Budget:** `scripts/systems/footing.gd` holds how many loose bodies may be awake and how many new ones may come (`GOODS`, `BITS`, `REST`). What is near and large gets a body; small goods beyond it fall in `scripts/systems/tumble.gd` without one, lie there and can be picked up.
+- **Soft change:** `assets/shaders/soft_change.gdshaderinc` with `surface_soft` and `street_soft`; `Kit.SOFT` is its length in metres. Tiles of the island: `_turn` in `scripts/bigger/streamer.gd`.
+- **Lens effects:** strengths are `haze_share` and `bloom_share` in `day_light.gd`, `blur_share` and `grain_share` in `lens.gd`; `Lens.pace` lets blur through only at speed. Pictures: `tools/run/pictures/tuned.gd`.
+- **One thing in the hand:** `scripts/systems/arms.gd` (`hand`, `ready`, `throw`, `words`). The umbrella that opens in the rain counts. Left mouse strikes, T (`throw`) throws, B (`weapon`) puts it into the bag or takes the last thing out again. While something is held, nothing else can be picked up.
+  What is thrown is a body of its own (`belongings.gd` `thrown`), not a copy. What needs both hands is thrown with T or left mouse, as before.
+
 ## Tests
 
+- **Lag:** `--resolution 1920x1080 --disable-vsync -s tests/lag.gd`, alone on the computer. Three stalls hit at speed, a shop knocked over, crashes, a crowd in the rain at night (`ONLY=stalls,shop,cars,crowd`). The slowest 5 % of the pictures must stay under 55 ms.
+- **Soft change:** `--resolution 1280x720 --disable-vsync -s tests/approach.gd`, alone. Walks the distance of the change past house fronts and looks for jumps in the picture.
 - **All scripts load:** run Godot with `--headless --path godot_project -s tests/check.gd`.
 - **Screen layout:** run Godot with `--path godot_project --resolution 1280x720 -s tests/hud.gd`. It fails when one part covers another.
 - **Phone, bag, journal and map pages:** `--resolution 1280x720 -s tests/screens.gd` opens each page and checks that it fits.
