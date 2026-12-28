@@ -1,6 +1,6 @@
 # Story notes
 
-**Status, 28 December 2026:** unchanged, nothing of it is built. The story comes after the open world, outline first, after a yes.
+**Status, 28 December 2026:** unchanged, nothing of it is built. Since 29 December the story itself stands in `STORY_PLAN.md` (waits for approval); the rules of writing here still count. The story comes after the open world, outline first, after a yes.
 
 Ideas and rules for the story, written on 26 December 2026 before the plan became open world first. They still count, but
 the order of building is in `PHASES_3_TO_13_PLAN.md`, and `GAME_DESIGN.md` wins where they differ. The systems named

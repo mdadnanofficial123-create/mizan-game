@@ -1,6 +1,6 @@
 # Story draft of the user, 29 December 2026, word for word
 
-Given while the camera was being built, with the question: "Give your feedback or suggestions for this storyline and overall stuff". The user's own words are mixed with answers of another assistant that they pasted along. **The user on 29 December: the new draft is the base they lean towards, parts of the present story may be carried over, the open world stays as decided. Nothing is fixed, nothing is built.**
+Given while the camera was being built, with the question: "Give your feedback or suggestions for this storyline and overall stuff". The user's own words are mixed with answers of another assistant that they pasted along. **The user on 29 December: the new draft is the base they lean towards, parts of the present story may be carried over, the open world stays as decided. Nothing is fixed, nothing is built.** The full plan made from it: `STORY_PLAN.md`.
 
 ---
 
