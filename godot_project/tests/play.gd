@@ -2548,6 +2548,7 @@ func layers_heard() -> void:
 	g.weather.set_to("storm", true)
 	await stand.call(Vector3(-60, 0.1, 60), 3.0)
 	check(loud.call("rain") > -8.0 and loud.call("roof") < -45.0, "in the open the rain itself is heard")
+	g.city.bag.add("umbrella")  # One that is not there cannot stay in the hand.
 	p.shelter(true)
 	await wait(3.0)
 	check(p.holds_brolly() and loud.call("brolly") > -12.0, "and drops on the umbrella (%.0f dB)" % loud.call("brolly"))
