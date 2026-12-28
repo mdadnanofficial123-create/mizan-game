@@ -6,15 +6,15 @@ static var file := "user://options.cfg"  # Tests use one of their own.
 const LIST := {
 	"move_forward": ["Forward", KEY_W, "Moving"], "move_back": ["Back", KEY_S, "Moving"], "move_left": ["Left", KEY_A, "Moving"], "move_right": ["Right", KEY_D, "Moving"],
 	"run": ["Run, more power", KEY_SHIFT, "Moving"], "jump": ["Jump, brake, air brake, go up", KEY_SPACE, "Moving"], "crouch": ["Crouch, less power, go down", KEY_CTRL, "Moving"],
-	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "handle": ["Open, close or switch what is in the hand", KEY_R, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"],
-	"rudder": ["In the air: rudder left, slide left", KEY_Z, "Doing"], "flaps": ["Flaps of an aeroplane", KEY_F, "Doing"],
-	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push. In the air: rudder right, slide right", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
+	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "handle": ["Open, close or switch what is in the hand", KEY_R, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"], "lights": ["Headlights", KEY_L, "Doing"], "hazard": ["Hazard lights", KEY_K, "Doing"],
+	"rudder": ["Car: indicator left. In the air: rudder left", KEY_Z, "Doing"], "flaps": ["Flaps of an aeroplane", KEY_F, "Doing"],
+	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push. Car: indicator right. In the air: rudder right", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
 	"hold_back": ["Hold your anger back", KEY_V, "Fighting"], "weapon": ["Take what you swing into the hand, or put it into the bag", KEY_B, "Fighting"], "throw": ["Throw what is in the hand", KEY_T, "Fighting"],
 	"bag": ["Bag", KEY_I, "Looking"], "phone": ["Phone", KEY_P, "Looking"], "notes": ["Journal", KEY_J, "Looking"], "map": ["Map", KEY_M, "Looking"], "goals": ["All goals", KEY_TAB, "Looking"]}
 
 ## What the same keys do in and on things, for the page with all keys.
 const WAYS := [
-	["Car, motorbike", "W and S drive and brake, A and D steer, Space is the hand brake, H the horn. Stop, then E to get out"],
+	["Car, motorbike", "W and S drive and brake, A and D steer, Space is the hand brake, H the horn. L switches the headlights, Z and X the indicators, K the hazard lights. Stop, then E to get out"],
 	["Bicycle", "WASD to ride, Shift to go faster, E to get off"],
 	["Aeroplane", "W rolls on the ground, S lifts the nose. In the air W dives, S climbs, A and D lean. Shift more power, Ctrl less, and it stays there. Space slows down, on the ground it brakes. Z and X rudder, F flaps. E jumps out"],
 	["Helicopter", "Space goes up, Ctrl goes down. W forward, S back, A and D turn, Z and X slide sideways. E gets out on the ground"],

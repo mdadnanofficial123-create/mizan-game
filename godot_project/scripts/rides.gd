@@ -2,6 +2,7 @@ extends Node3D
 ## Getting around: the bicycle, the bus, a lift from Father, and driving the family car.
 
 const Wheel := preload("res://scripts/world/wheel.gd")
+const Saddle := preload("res://scripts/world/saddle.gd")
 const ClimbIn := preload("res://scripts/world/climb_in.gd")
 const Aisle := preload("res://scripts/world/aisle.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -19,6 +20,7 @@ const CAR_HOME := Vector3(-21.0, 0.02, -7.1)
 var game: Node3D
 var player: CharacterBody3D
 var traffic: Node3D
+var saddle: RefCounted  # What the player sits on astride, or is getting on or off, see saddle.gd.
 var mode := ""  # "", "bike", "bus", "lift" or "drive"
 var bike: Node3D
 var bike_spot: Area3D
@@ -70,7 +72,7 @@ func setup(g: Node3D) -> void:
 	bike_spot = _spot("bicycle", 1.4, func() -> String: return "" if game.busy or mode != "" else "Ride the bicycle", func() -> void: ride_bike())
 	car = new_car({})
 	car_spot = _spot("car", 2.6, _car_prompt, func() -> void: game._guard(_use_car))
-	player.got_off.connect(func() -> void: leave_bike())
+	player.got_off.connect(func() -> void: get_off_bike())
 	park_all()
 
 func _spot(id: String, radius: float, prompt: Callable, use: Callable) -> Area3D:
@@ -110,6 +112,7 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 		game.sound.play("bump")
 		if GameState.explore:
 			game.city.law.crashed(c, force))
+	c.ticked.connect(func(on: bool) -> void: game.sound.play("click", null, -9.0, 1.25 if on else 1.05))
 	c.sliding.connect(func() -> void: game.sound.play("slide" if c.off_road else "skid"))
 	add_child(c)
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
@@ -120,6 +123,8 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 func park_all() -> void:
 	if mode == "bike":
 		leave_bike()
+	if player.anim:
+		bike.scale = Vector3.ONE * player.bike_size()
 	bike.position = BIKE_HOME
 	bike.rotation = Vector3(0, PI / 2, 0.12)
 	if not GameState.explore:
@@ -164,29 +169,226 @@ func _build_bike() -> Node3D:
 	return b
 
 func ride_bike() -> void:
-	if mode != "" or game.busy:
+	if mode != "" or game.busy or stepping:
 		return
 	mode = "bike"
 	game.hud.show_place("Nasim Classic", "Bicycle")
+	bike.scale = Vector3.ONE * player.bike_size()
 	bike_shape.disabled = true
+	var s := Saddle.new(player.model, bike, "bicycle", player.bike_size())
+	if Saddle.can(player.model, "bicycle") and player.global_position.distance_to(bike.global_position) < 4.0 and not await _climb_on(s, bike, 0.3, 0.9):
+		return
+	if saddle == null:  # No room on either side, or it is too far for the way there to be seen.
+		saddle = s
+		player.set_frozen(false)
+		player.global_position = bike.global_position
+		player.model.rotation = Vector3(0, bike.global_rotation.y, 0)
+		s.sit()
+	player.model.position = Vector3.ZERO
 	bike.reparent(player.model, false)
 	bike.position = Vector3.ZERO
 	bike.rotation = Vector3.ZERO
-	player.global_position = bike_spot.global_position
-	player.mount(bike)
+	player.get_node("CollisionShape3D").set_deferred("disabled", false)
+	player.set_frozen(false)
+	player.mount(bike, saddle)
 	game.hud.comment("WASD to ride, Shift to go faster, E to get off.")
 
+## Brakes, puts a foot down, swings the leg back and leaves it on its stand.
+func get_off_bike() -> void:
+	if mode != "bike" or stepping:
+		return
+	player.halts = true
+	while mode == "bike" and player.ride and (player.ride_speed > 0.1 or player.saddle.down < 0.9):
+		await get_tree().physics_frame
+	if mode != "bike" or player.ride == null:
+		return
+	var s: RefCounted = saddle
+	if not _free_side(s, bike, false):
+		leave_bike()
+		return
+	_put_bike(player.global_position, player.model.rotation.y, player.model.rotation.z)
+	player.ride = null
+	player.set_frozen(true)
+	if await _climb_off(s, bike):
+		mode = ""
+		bike_shape.set_deferred("disabled", false)
+
+func _put_bike(at: Vector3, turn: float, lean: float) -> void:
+	bike.reparent(self, false)
+	bike.scale = Vector3.ONE * player.bike_size()
+	bike.global_position = Vector3(at.x, _ground_under(at), at.z)
+	bike.rotation = Vector3(0, turn, lean)
+	bike.reset_physics_interpolation()
+
+## Off the bicycle at once, wherever and however: a fall, a faint, a door.
 func leave_bike() -> void:
 	if mode != "bike":
 		return
 	mode = ""
-	player.dismount()
+	stepping = false
 	var turn: float = player.model.rotation.y
-	bike.reparent(self, false)
-	bike.scale = Vector3.ONE * (1.0 if player.anim == null else player.bike_size())
-	bike.global_position = player.global_position + Vector3(0, -player.global_position.y, 0) + Vector3(0.55, 0, 0).rotated(Vector3.UP, turn)
-	bike.rotation = Vector3(0, turn, 0.12)
+	if player.ride:
+		var own: Array[RID] = [(bike_shape.get_parent() as StaticBody3D).get_rid()]
+		var aside := player.global_position
+		for x: float in [0.55, -0.55]:  # Beside them, unless a wall or a vehicle stands there.
+			if _room_at(player.global_position + Vector3(x, 0, 0).rotated(Vector3.UP, turn), own.duplicate()):
+				aside += Vector3(x, 0, 0).rotated(Vector3.UP, turn)
+				break
+		_put_bike(aside, turn, -0.12)
+	_unsaddle()
+	player.dismount()
+	player.Postures.release(player.model)
+	player.model.position = Vector3.ZERO
+	player.model.rotation = Vector3(0, turn, 0)
+	player.get_node("CollisionShape3D").set_deferred("disabled", false)
+	player.set_frozen(false)
 	bike_shape.set_deferred("disabled", false)
+
+# --- On and off a saddle -----------------------------------------------------
+
+func _unsaddle() -> void:
+	if saddle:
+		saddle.let_go()
+	saddle = null
+
+## Whoever is thrown sits on nothing any more, and gets on nothing any more.
+func off_saddle() -> void:
+	if mode == "bike":
+		leave_bike()
+	elif saddle and stepping:
+		stepping = false
+		_unsaddle()
+		if mode == "drive":
+			release(player.global_position)
+		else:
+			_stand_up()
+			player.get_node("CollisionShape3D").set_deferred("disabled", false)
+			player.set_frozen(false)
+
+## The nearer side, or the other one where a wall is in the way. False when there is no room at all.
+func _free_side(s: RefCounted, on: Node3D, before: bool) -> bool:
+	var own: Array[RID] = []
+	for b: Node in [on, on.get_parent()] + on.find_children("*", "CollisionObject3D", true, false):
+		if b is CollisionObject3D:
+			own.append((b as CollisionObject3D).get_rid())
+	# The side one stands on already; the left where that says nothing.
+	var near := -1.0 if before and (on.global_transform.affine_inverse() * player.global_position).x < -0.1 else (1.0 if before else float(s.side))
+	for side: float in [near, -near]:
+		s.side = side
+		if _room_at(s.beside() if before else s.off_at(), own):
+			return true
+	return false
+
+## Walks to its side and gets on. True also when there is no room for that; then `saddle` is null.
+func _climb_on(s: RefCounted, on: Node3D, wide: float, half: float, first := Callable()) -> bool:
+	if not _free_side(s, on, true):
+		return true
+	stepping = true
+	backs = false
+	step_began = Engine.get_physics_frames()
+	saddle = s
+	var how := mode
+	s.going = func() -> bool: return saddle == s and mode == how
+	player.set_frozen(true)
+	player.spring_arm.spare(car.get_rid())
+	var to: Vector3 = s.beside()
+	to.y = player.global_position.y
+	await _walk_round(on, to, s.side, wide, half)
+	if not s.going.call():
+		return false
+	var turn: float = on.global_rotation.y
+	if first.is_valid():
+		player._play("idle")
+		player.face(on.global_position)
+	if first.is_valid() and not await first.call() or backs and not first.is_valid():
+		stepping = false
+		_unsaddle()
+		if mode == "bike":
+			mode = ""
+			bike_shape.set_deferred("disabled", false)
+		player._play("idle")
+		player.get_node("CollisionShape3D").set_deferred("disabled", false)
+		player.set_frozen(false)
+		return false
+	if not s.going.call():
+		return false
+	var from := player.global_position
+	var seat_ := Vector3.ZERO if how == "bike" else Vector3(0, 0.24, 0) - on.global_basis.z * 0.2  # Where the player is counted as being, as in _physics_process.
+	var looks := Vector3(player.yaw, player.pitch, player.spring_arm.spring_length)
+	if not await s.get_on(func(k: float) -> void:
+			var x := smoothstep(0.0, 1.0, k)
+			_carry_player(from.lerp(on.global_position + seat_, x))
+			if how != "bike":  # The camera comes round behind the machine meanwhile, or it would jump there at the end.
+				player.yaw = lerp_angle(looks.x, turn + PI, x)
+				player.pitch = lerpf(looks.y, -0.3, x)
+				player.spring_arm.spring_length = lerpf(looks.z, half + 3.4, x)):
+		return false
+	stepping = false
+	return true
+
+## Off it, and onto the own feet beside it. False when something came between.
+func _climb_off(s: RefCounted, on: Node3D) -> bool:
+	stepping = true
+	step_began = Engine.get_physics_frames()
+	var how := mode
+	s.going = func() -> bool: return saddle == s and mode == how
+	var from := player.global_position
+	var to: Vector3 = s.off_at()
+	to.y = _ground_under(to)
+	var far: float = player.spring_arm.spring_length
+	if not await s.get_off(func(k: float) -> void:
+			player.spring_arm.spring_length = lerpf(far, player.zoom, smoothstep(0.0, 1.0, k))
+			_carry_player(from.lerp(to, smoothstep(0.0, 1.0, k)))):
+		return false
+	stepping = false
+	var before: Transform3D = player.alive.sk.global_transform
+	var turn: float = s.off_turn()
+	player.alive.flow(0.3)
+	_unsaddle()
+	if mode == "drive":
+		release(to)
+	else:
+		player.dismount()
+		player.Postures.release(player.model)
+		player.model.position = Vector3.ZERO
+		player.global_position = to
+		player.get_node("CollisionShape3D").set_deferred("disabled", false)
+		player.set_frozen(false)
+	player.model.rotation = Vector3(0, turn, 0)
+	_let_by(on)
+	player.anim.play("idle", 0.0)
+	player.alive.rebase(before)
+	player.reset_physics_interpolation()
+	return true
+
+## Whoever has just got off stands so close to the machine that it would push them away. It lets them be until they have walked off.
+func _let_by(on: Node3D) -> void:
+	var solid: Node = on.get_parent() if on.get_parent() is PhysicsBody3D else on.find_children("*", "PhysicsBody3D", true, false)[0]
+	player.add_collision_exception_with(solid)
+	player.spring_arm.spare((solid as PhysicsBody3D).get_rid())
+	while is_instance_valid(on) and saddle == null and player.global_position.distance_to(on.global_position) < 1.0:
+		await get_tree().create_timer(0.2, false).timeout
+	if is_instance_valid(solid):
+		player.remove_collision_exception_with(solid)
+		if mode == "":
+			player.spring_arm.settle(player.zoom)
+
+## The player goes along under a body that is led by something else.
+func _carry_player(at: Vector3) -> void:
+	var keep: Transform3D = player.model.global_transform
+	player.global_position = at
+	player.model.global_transform = keep
+
+## After the vehicle has moved: whoever sits on it goes with it, hands on the bar, and at a stop one foot goes down.
+func ride_along(delta: float) -> void:
+	if mode == "drive" and not stepping and saddle and is_instance_valid(car) and not is_instance_valid(car.tumbling):
+		car.leans = -saddle.side * saddle.rest_tilt() * smoothstep(0.0, 1.0, saddle.down)
+		saddle.ride(delta, absf(car.speed) < 0.7 and Input.get_action_strength("move_forward") < 0.1)
+
+func _saddle_of(c: CharacterBody3D) -> RefCounted:
+	var s := Saddle.new(player.model, c.hull, c.spec["model"])
+	s.leans = func(by: float) -> void: c.leans = by
+	return s
 
 # --- Bus ---------------------------------------------------------------------
 
@@ -269,7 +471,7 @@ func _get_out(at: Vector3) -> void:
 	seat["rider"] = false
 	seat = {}
 	mode = ""
-	player.global_position = at + Vector3(0, 0.1, 0)
+	player.global_position = Vector3(at.x, _ground_under(at), at.z)
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
 	player.spring_arm.settle(player.zoom)
@@ -283,6 +485,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		backs = true
 	if mode == "bike" and event.is_action_pressed("horn") and not event.is_echo():
 		game.sound.play("bell")
+	if mode == "drive" and not event.is_echo() and _lamp_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("interact") or event.is_echo():
 		return
 	if mode in ["bus", "lift"]:
@@ -294,6 +499,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling):
 		holding = 0.001
 		game.hud.show_toast("Too fast to get out. Slow down, or hold %s to jump." % preload("res://scripts/controls.gd").named("interact"), 1.6)
+
+## The switches of the lamps in the vehicle that is driven. True when the key was one of them.
+func _lamp_key(event: InputEvent) -> bool:
+	if event.is_action_pressed("rudder"):
+		car.indicate(1)
+	elif event.is_action_pressed("push"):
+		car.indicate(-1)
+	elif event.is_action_pressed("hazard"):
+		car.switch_hazard()
+	elif event.is_action_pressed("lights"):
+		car.switch_lights()
+	else:
+		return false
+	return true
 
 # --- Car ---------------------------------------------------------------------
 
@@ -396,26 +615,51 @@ func _at_door(side: float) -> Vector3:
 	return car.to_global(Vector3(side * (float(car.spec["wide"]) + 0.55), 0, hinge.z - 1.0))
 
 ## Walks to a place beside the vehicle, round the front or the back of it when they stand on the other side.
-func _walk_round(c: Node3D, to: Vector3, side: float) -> void:
+func _walk_round(c: Node3D, to: Vector3, side: float, wide := -1.0, half := -1.0) -> void:
+	if wide < 0.0:
+		wide = float(c.spec["wide"])
+		half = float(c.spec["half"])
 	var way: Array[Vector3] = []
-	var here := c.to_local(player.global_position)
-	if here.x * side < float(c.spec["wide"]) * 0.8:
-		var end := (float(c.spec["half"]) + 0.6) * (1.0 if here.z > 0.0 else -1.0)
-		if absf(here.z) < float(c.spec["half"]) + 0.3:
-			way.append(c.to_global(Vector3(signf(here.x) * (float(c.spec["wide"]) + 0.6), 0, end)))
-		way.append(c.to_global(Vector3(side * (float(c.spec["wide"]) + 0.6), 0, end)))
+	var here := c.global_transform.orthonormalized().affine_inverse() * player.global_position
+	if here.x * side < wide * 0.8:
+		var end := (half + 0.6) * (1.0 if here.z > 0.0 else -1.0)
+		if absf(here.z) < half + 0.3:
+			way.append(c.global_transform.orthonormalized() * (Vector3(signf(here.x) * (wide + 0.6), 0, end)))
+		way.append(c.global_transform.orthonormalized() * (Vector3(side * (wide + 0.6), 0, end)))
 	way.append(to)
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
+	# One way with round corners, that begins and ends gently. Leg after leg at full pace, the body jerked at every corner and stop.
+	var path := PackedVector3Array([player.global_position])
 	for p in way:
-		p.y = player.global_position.y
-		var far := player.global_position.distance_to(p)
-		if far < 0.08:
-			continue
-		player.face(p)
-		player._play("walk")
-		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		t.tween_property(player, "global_position", p, far / 2.6)
-		await t.finished
+		path.append(Vector3(p.x, player.global_position.y, p.z))
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.05
+	for p in path:
+		curve.add_point(p)
+	var far := curve.get_baked_length()
+	if far < 0.08:
+		return
+	player._play("walk")
+	var gone := 0.0
+	var pace := 0.0
+	var step := 1.0 / Engine.physics_ticks_per_second
+	var spin := 0.0
+	while gone < far - 0.002 and is_instance_valid(c):
+		pace = minf(minf(pace + step * 9.0, 2.6), 0.12 + sqrt(2.0 * 6.0 * (far - gone)))
+		gone = minf(far, gone + pace * step)
+		var round_ := minf(0.4, minf(gone, far - gone))
+		var at := Vector3.ZERO
+		for i in 7:
+			at += curve.sample_baked(gone + round_ * (i - 3) / 3.0) / 7.0
+		var on := at - player.global_position
+		if Vector2(on.x, on.z).length() > 0.004:
+			var by := angle_difference(player.model.rotation.y, atan2(on.x, on.z))
+			spin = move_toward(spin, clampf(by * 11.0, -8.0, 8.0), step * 70.0)
+			player.model.rotation.y += spin * step
+		player.global_position = at
+		player.anim.speed_scale = clampf(pace / 2.6, 0.4, 1.0)
+		await get_tree().physics_frame
+	player.anim.speed_scale = 1.0
 
 ## The front door of a bus: which can be used when there is room before it.
 func _gate_free(c: Node3D) -> bool:
@@ -510,6 +754,14 @@ func get_in(opened := false, first := Callable()) -> void:
 	if Aisle.has(c.spec["model"]) and _gate_free(c):
 		await _board_front(c, first)
 		return
+	if Saddle.has(c.spec["model"]) and Saddle.can(player.model, c.spec["model"]) and c.flood <= 0.2 and not c.state.get("burnt", false) and not c.over:
+		var s := _saddle_of(c)
+		if not await _climb_on(s, c.hull, float(c.spec["wide"]), float(c.spec["half"]), first):
+			return
+		if saddle == s:
+			car = c
+			_drive(true)
+			return
 	var door := _door()
 	if door.is_empty() or c.flood > 0.2 or c.state.get("burnt", false) or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
 		if first.is_valid():
@@ -777,13 +1029,14 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 		return
 	_let_down(spot, c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y)
 
-func _room_at(at: Vector3) -> bool:
+func _room_at(at: Vector3, but: Array[RID] = []) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var ball := SphereShape3D.new()
 	ball.radius = 0.28
 	q.shape = ball
 	q.transform.origin = at + Vector3(0, 0.9, 0)
-	q.exclude = [player.get_rid()]
+	but.append(player.get_rid())
+	q.exclude = but
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func _shut(made: Node3D, id: String) -> void:
@@ -798,6 +1051,12 @@ func get_out() -> void:
 	var c := car
 	if Aisle.has(c.spec["model"]) and _gate_free(c):
 		await _leave_front(c)
+		return
+	if saddle and not c.over and c.flood <= 0.0 and not c.has_node("Burning") and _free_side(saddle, c.hull, false):
+		c.speed = 0.0
+		c.driving = false
+		game.sound.motor(-1.0)
+		await _climb_off(saddle, c.hull)
 		return
 	var door := _door()
 	if door.is_empty() or c.over or c.flood > 0.0 or c.has_node("Burning") or (door[0] != "" and not Panels.split(Panels.model(c), c.spec["model"])):
@@ -814,7 +1073,7 @@ func get_out() -> void:
 		var ends := OUT_DONE if leaf else 3.1  # No door to shut.
 		var aside := maxf(0.0, float(c.spec["wide"]) + 0.16 - seat.x - 0.70) if leaf == null else 0.0
 		var spot := c.to_global((seat + Vector3(aside, 0, 0) + Wheel.hips_at(player.model, "car_out", ends).origin * player.model.scale) * Vector3(1, 0, 1))
-		spot.y = c.global_position.y
+		spot.y = _ground_under(spot)  # Two centimetres too high, and the body falls and lands with bent knees.
 		if _room_at(spot):
 			await _step_out(c, made, leaf, door, seat, spot, ends, aside)
 			stepping = false
@@ -843,7 +1102,7 @@ func get_out() -> void:
 		var seat_at: Vector3 = Wheel.root(player.model, c.spec["model"])
 		await Wheel.move(player.model, c.hull, Vector3(door[1] * (float(c.spec["wide"]) + 0.10), minf(seat_at.y, 0.25), seat_at.z), 0.0, Wheel.half(door[1]), 0.42).finished
 		if mode == "drive" and car == c:
-			await Wheel.move(player.model, c.hull, c.hull.to_local(at[0] - Vector3(0, 0.1, 0)), 0.0, player.Postures.pose("stand"), 0.42, "stand_up").finished
+			await Wheel.move(player.model, c.hull, c.hull.to_local(at[0]), 0.0, player.Postures.pose("stand"), 0.42, "stand_up").finished
 		stepping = false
 		if mode == "drive" and car == c:
 			release(at[0])
@@ -867,16 +1126,19 @@ func _drive(seated := false) -> void:
 		return
 	if car.over:
 		game.city.rollover.upright(car)
-	car.hull.rotation = Vector3.ZERO
+	car.hull.rotation = Vector3(0, 0, car.leans)  # Upright for one moment, a motorbike on the foot of its rider twitched.
 	car.driving = true
 	if not seated:  # It would play the standing pose for a moment.
 		player.set_frozen(true)
 	var open_air: bool = car.open_air()
 	player.model.visible = open_air or Wheel.has(car.spec["model"])
 	if open_air:
-		player.model.rotation = Vector3(0, car.rotation.y, 0)
-		player.anim.speed_scale = 1.0
-		player.anim.play("moto", 0.2)
+		if saddle == null:
+			saddle = _saddle_of(car)
+			player.model.rotation = Vector3(0, car.rotation.y, 0)
+			saddle.sit()
+		else:
+			saddle.rest()
 	player.get_node("CollisionShape3D").set_deferred("disabled", true)
 	player.spring_arm.spare(car.get_rid())
 	player.yaw = car.rotation.y + PI
@@ -964,6 +1226,8 @@ func thrown_off(push: Vector3) -> void:
 	game.hud.meter("", 0.0)
 	c.hull.rotation.z = 1.25  # The machine lies on its side until somebody lifts it.
 	player.model.rotation = Vector3(0, c.rotation.y, 0)
+	_unsaddle()
+	player.model.position = Vector3.ZERO
 	player.global_position = c.global_position + Vector3(0, 0.3, 0)
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
 	player.spring_arm.settle(player.zoom)
@@ -983,6 +1247,7 @@ func _beside(side: float) -> Array:
 		q.shape = ball
 		q.transform.origin = at + Vector3(0, 0.8, 0)
 		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			at.y = _ground_under(at)
 			return [at]
 	return []
 
@@ -996,6 +1261,8 @@ func _stop_driving(side := 1.0) -> void:
 
 ## Out of whatever carries the player, at once and without conditions: for a faint, an arrest or the end of a life.
 func let_go() -> void:
+	if saddle and stepping:
+		off_saddle()
 	match mode:
 		"drive":
 			car.speed = 0.0
@@ -1007,6 +1274,7 @@ func let_go() -> void:
 
 ## Off the seat: the body stands on its own feet again, where the player is.
 func _stand_up() -> void:
+	_unsaddle()
 	Wheel.let_go(player.model)
 	player.Postures.release(player.model)
 	player.model.position = Vector3.ZERO
@@ -1058,10 +1326,9 @@ func _physics_process(delta: float) -> void:
 			game.sound.motor(absf(car.speed) / float(car.spec["top"]), Input.get_action_strength("move_forward"), car.open_air(), car.rpm)
 		if car.state.has("fuel") and car.flood <= 0.0:
 			game.hud.meter("%d km/h    Fuel %d l" % [int(absf(car.speed) * 3.6), ceili(car.state["fuel"])], float(car.state["fuel"]) / float(car.spec["tank"]))
-		player.global_position = car.global_position + Vector3(0, 0.4 if not car.open_air() else 0.24, 0) - (car.basis.z * 0.2 if car.open_air() else Vector3.ZERO)
-		if car.open_air():
-			player.model.rotation = Vector3(car.hull.rotation.x, car.rotation.y, car.hull.rotation.z)
-		player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, float(car.spec["half"]) + 2.8 + absf(car.speed) * 0.09, minf(1.0, delta * 2.0))
+		if not (saddle and stepping):  # Then the way off it leads the player.
+			player.spring_arm.spring_length = lerpf(player.spring_arm.spring_length, float(car.spec["half"]) + 2.8 + absf(car.speed) * 0.09, minf(1.0, delta * 2.0))
+			player.global_position = car.global_position + Vector3(0, 0.4 if not car.open_air() else 0.24, 0) - (car.basis.z * 0.2 if car.open_air() else Vector3.ZERO)
 		if absf(car.speed) > 1.0 and not is_instance_valid(car.tumbling):
 			_follow_behind(car.rotation.y, delta)
 	for c in leaving.duplicate():

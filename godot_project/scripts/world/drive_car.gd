@@ -29,17 +29,24 @@ signal goes_over(side: float)
 signal splashed
 signal landed(force: float)
 signal worn_out(part: String)
+signal ticked(on: bool)  # The relay of the indicators.
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
-var alone := false  # The driver has jumped out: it rolls on by itself, off the accelerator, until it stands.
+var alone := false:  # The driver has jumped out: it rolls on by itself, off the accelerator, until it stands.
+	set(yes):
+		alone = yes
+		show_lamps()
 var driving := false:
 	set(yes):
 		driving = yes
 		if yes:
 			alone = false
-		if is_instance_valid(beam):
-			beam.visible = yes and lamps_work()
+			held = 0.0
+		else:
+			blink = 0
+			lights = -1.0
+		show_lamps()
 var water := Callable()  # What water lies at a place.
 var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
 var surface := 0.0  # Height of that water.
@@ -70,6 +77,7 @@ var braking := false
 var off_road := false
 var shape: CollisionShape3D
 var hull: Node3D
+var leans := 0.0  # On the foot of the rider, or on its stand.
 var above: Array[CollisionShape3D] = []  # The solid pieces of it, all but the first.
 var bulk := Vector3.ONE  # All of it, from a hand above the road.
 var beam: MeshInstance3D
@@ -111,12 +119,12 @@ func dress(color: Color) -> void:
 		c.queue_free()
 	var made := Car.build(spec["model"], color, true)
 	beam = made.get_node_or_null("beam")
-	beam.visible = driving and lamps_work()
 	if made.has_node("driver"):
 		made.get_node("driver").visible = false  # Whoever drives it sits there in person, see drivers.gd.
 	glazing = made.get_node_or_null("body_glass")
 	hull.add_child(made)
 	windows()
+	show_lamps()
 	var tall: float = maxf(1.25, Car.SIZE[spec["model"]].y) - 0.3
 	weight = float(load("res://scripts/systems/breakage.gd").WEIGHT.get(spec["model"], 1300.0))
 	bulk = Vector3(spec["wide"] * 2.0, tall, spec["half"] * 2.0)
@@ -225,8 +233,7 @@ func take(force: float, at: Vector3) -> void:
 		if part != "engine" and part != "tyres" and was >= 60.0 and float(state[part]) < 60.0:
 			worn_out.emit(part)
 	windows()
-	if is_instance_valid(beam):
-		beam.visible = driving and lamps_work()
+	show_lamps()
 
 var scraped := 0.0  # Seconds until scraping over the next kerb is heard and felt again.
 
@@ -248,7 +255,94 @@ func _on_belly() -> bool:
 func jolt(hard: float) -> void:
 	sway.z += hard
 
+# --- Lamps ---------------------------------------------------------------------
+
+const FLASH := Vector2(0.38, 0.72)  # Lit for so long, of so long.
+var lights := -1.0  # The headlights: -1 by themselves after dark, 0 off by hand, 1 on by hand.
+var blink := 0  # 1 the left indicator, -1 the right one, as the steering counts.
+var hazard := false
+var lit := false  # Whether the indicators are in the bright half of a flash.
+var flash := 0.0
+var held := 0.0  # Seconds the wheel has been held over at the pace of a corner.
+var turned := 0.0  # How far it has come round since the indicator was set, and for how long it has gone straight since.
+var faced := 0.0
+var straight := 0.0
+var brakes := false
+
+func has_indicators() -> bool:
+	return spec["model"] != "quad"
+
+func has_power() -> bool:
+	return lamps_work() and flood < 0.6 and not state.get("burnt", false)
+
+## The headlights the other way round from how they are now.
+func switch_lights() -> void:
+	var on := lights > 0.0 or (lights < 0.0 and Kit.night > 0.05)
+	lights = 0.0 if on else 1.0
+	show_lamps()
+
+## Sets the indicator of this side, or takes it back.
+func indicate(side: int) -> void:
+	blink = 0 if blink == side or not has_indicators() else side
+	_begin_flash()
+
+func switch_hazard() -> void:
+	hazard = not hazard and has_indicators()
+	_begin_flash()
+
+func _begin_flash() -> void:
+	flash = 0.0
+	turned = 0.0
+	faced = rotation.y
+	straight = 0.0
+	lit = false
+	show_lamps()
+
+## The indicators and the brake lamps, only while somebody drives or the hazard lights are on.
+func _mind_lamps(delta: float) -> void:
+	if driving:
+		_mind_turn(delta)
+	var stops := driving and (braking or Input.is_action_pressed("jump") or (speed > 0.3 and Input.is_action_pressed("move_back")))
+	var now := false
+	if (blink != 0 or hazard) and has_power():
+		now = fmod(flash, FLASH.y) < FLASH.x
+		flash += delta
+	if now != lit or stops != brakes:
+		if now != lit and driving:
+			ticked.emit(now)
+		lit = now
+		brakes = stops
+		show_lamps()
+
+## Whoever steers hard at the pace of a corner means to turn, so the indicator comes on by itself. It goes out when the turn is done.
+func _mind_turn(delta: float) -> void:
+	if blink == 0:
+		held = held + delta if absf(wheel) > 0.9 and speed > 1.5 and speed < 9.0 and not hazard else 0.0
+		if held > 0.35 and has_indicators():
+			blink = 1 if wheel > 0.0 else -1
+			_begin_flash()
+			turned = 0.3
+		return
+	turned += angle_difference(faced, rotation.y) * blink
+	faced = rotation.y
+	straight = straight + delta if absf(wheel) < 0.15 and absf(speed) > 1.0 else 0.0
+	if turned > 0.45 and straight > 0.5:
+		blink = 0
+		held = 0.0
+
+## Hands the state of all lamps to the model.
+func show_lamps() -> void:
+	if not is_instance_valid(hull) or hull.get_child_count() == 0:
+		return
+	var power := has_power()
+	var head := (lights if driving or alone else 0.0) if power else 0.0
+	if is_instance_valid(beam):
+		beam.visible = head != 0.0
+	Car.lamps(hull.get_child(-1), Vector4(head, 1.0 if lit and (hazard or blink > 0) else 0.0, 1.0 if lit and (hazard or blink < 0) else 0.0, 1.0 if brakes and power else 0.0))
+
 func _physics_process(delta: float) -> void:
+	if driving or hazard:
+		_mind_lamps(delta)
 	if is_instance_valid(tumbling):
 		return
 	if over:
@@ -507,7 +601,7 @@ func _settle() -> void:
 	pull = 0.0
 	wheel = 0.0
 	spin = 0.0
-	hull.rotation = Vector3(slope.x, 0.0, 0.0 if two_wheels() else slope.y)
+	hull.rotation = Vector3(slope.x, 0.0, leans if two_wheels() else slope.y)
 	hull.position = Vector3.ZERO
 	tip = 0.0
 	tip_v = 0.0
@@ -627,7 +721,7 @@ func _spring(delta: float, turn: float) -> void:
 		sway += ((goal - lean) * 95.0 - sway * 11.0) * delta * 0.5
 		lean += sway * delta * 0.5
 	lean = lean.clamp(Vector3(-0.09, -0.14, -0.10), Vector3(0.09, 0.14, 0.08))
-	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y)
+	hull.rotation = Vector3(slope.x + lean.x, 0.0, slope.y + lean.y + leans)
 	hull.position.y = lean.z + sin(absf(tip)) * float(spec["wide"]) * 0.85
 	hull.rotation.z += tip
 	hull.position.x = signf(tip) * -(1.0 - cos(tip)) * float(spec["wide"])

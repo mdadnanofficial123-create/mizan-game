@@ -24,7 +24,7 @@ func _initialize() -> void:
 			g.rides.bike.rotation = Vector3.ZERO
 			g.rides.bike_spot.global_position = Vector3(0, 0.1, 14)
 			g.player.global_position = Vector3(0.6, 0.1, 14)
-			g.rides.ride_bike()
+			await g.rides.ride_bike()
 		else:
 			for id: String in g.city.garage.kinds:
 				if g.city.garage.kinds[id]["model"] == kind:

@@ -81,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	elif seated:
 		Wheel.let_go(game.player.model)
 	seated = sits
+	r.ride_along(delta)
 
 func _hand_out() -> void:
 	for d in pool:

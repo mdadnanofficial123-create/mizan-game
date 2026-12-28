@@ -30,10 +30,12 @@ func spare(rid: RID) -> void:
 	if not _spared.has(rid):
 		_spared.append(rid)
 
-## On foot again: everything is in the way, also what they just got out of.
+## On foot again: everything is in the way, also what they just got out of. The length goes over to `far` by itself, see _physics_process
+## in player.gd. Set at once, the picture jumped by a metre whenever somebody got out.
 func settle(far: float) -> void:
 	_spared.clear()
-	spring_length = far
+	if absf(spring_length - far) > 12.0:
+		spring_length = far
 
 func _physics_process(delta: float) -> void:
 	var from := global_position

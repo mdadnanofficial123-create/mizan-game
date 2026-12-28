@@ -97,7 +97,7 @@ static func _worked_out(model: Node3D, sk: Skeleton3D) -> AnimationLibrary:
 	var H := float(Rig.info(sk)["H"])
 	var hips := (Rig.info(sk)["rest"][Rig.info(sk)["ix"]["hips"]] as Transform3D).origin.y
 	for id: String in Strokes.IDS:
-		lib.add_animation(id, _clip(sk, path, Strokes.frames(id, H, hips / 0.56), true))
+		lib.add_animation(id, _clip(sk, path, Strokes.frames(id, H, hips / 0.62), true))
 	_keep(lib, body, file)
 	return lib
 
