@@ -33,6 +33,8 @@ Write what is not tested or not finished as plainly as what is.
 
 - Glitches, flickers and bugs are mended on the way, one at a time, wherever they are found. Each goes into `BUG_LOG.md` and into the note to the user: where, what one saw, the cause, what was changed.
   If it may be meant to be so, ask before changing it. (User, 28 December 2026.)
+  A fault is solved as a class, not as the one case that was found: find the cause, look for every other place in the game with the same cause, think through the edge cases, mend it at the one place all of them share,
+  and let a test look for the whole class. `BUG_LOG.md` says which other places were looked at. (User, 28 December 2026.)
   Before going after a fault, look whether a task in `TASK_QUEUE.md`, `MECHANICS.md` or `BLENDER_LIST.md` will solve it anyway, also indirectly; then only note it there. (User, 28 December 2026.)
 
 - Nothing pops up or vanishes suddenly in sight: between the simple and the detailed version of a thing there is a soft change, without a loss of speed. The haze (volumetric fog) is there to help hide it. (User, 28 December 2026.)
