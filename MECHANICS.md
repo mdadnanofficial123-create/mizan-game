@@ -13,9 +13,26 @@ Rules that hold for all: nobody can hurt a child, no gambling, no stakes, motion
 
 Order (user, 28 December 2026): first what an open world of this kind should really have, the most common and obvious on top; then what is optional and makes play richer. The number behind each is its batch in `TASK_QUEUE.md`.
 
+## Things with several states or uses
+
+User, 28 December 2026: "you should see things in a more wider way like multi option things too". One key (R) changes the state of what is in the hand; the table is `STATES` in `arms.gd`. Only where it makes sense.
+
+| Thing | States and uses | Stage |
+|---|---|---|
+| Umbrella | open: shelter from rain, flies off in the wind when let go; closed: strikes, is thrown, goes into the bag; picked up as it lay | push 2 |
+| Torch | on: lights the way; off; strikes either way | push 2 |
+| Door of a vehicle | open, half open, shut, torn off; left open by a change of mind, by walking off at once, by jumping out, by pulling a driver out; pushed by whoever walks against it, falls shut when driving off | push 2 |
+| Bottle | full: drink or give; empty: fill at a tap, throw, strike; broken: sharp | push 3 |
+| Bucket | carry water, pour it out, put out a fire, stand on it upside down | push 3 |
+| Folding chair | folded: carry, strike; open: sit on it, give a seat to an elder | push 3 |
+| Trolley, wheelbarrow | push, load, ride, let it roll | push 3 |
+| Scarf, cloth | wear, cover the face, bandage, sling for the arm | push 6 |
+| Rope | tie down cargo, tow, climb down | push 5 |
+| Rug | roll out to pray or sit, roll up and carry | push 4 |
+
 ## Should be there
 
-1. Jump out of a moving vehicle: E at speed opens the door, one tumbles with the speed of the vehicle and is hurt by it; the vehicle rolls on and hits what is in its way. Same for bicycle, motorbike and boat (batch 2)
+1. (BUILT for cars and motorbikes, push 2; bicycle and boat open) Jump out of a moving vehicle: holding E at speed opens the door, one tumbles with the speed of the vehicle and is hurt by it; the vehicle rolls on and hits what is in its way. Same for bicycle, motorbike and boat (batch 2)
 2. Search area, road blocks and spike strips of the police (batch 12)
 3. Being heard and seen: crouching is quiet, running is loud, darkness hides (batch 5)
 4. Hide in bins, behind cars, in a market crowd (batch 5)

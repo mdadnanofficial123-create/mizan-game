@@ -6,7 +6,7 @@ static var file := "user://options.cfg"  # Tests use one of their own.
 const LIST := {
 	"move_forward": ["Forward", KEY_W, "Moving"], "move_back": ["Back", KEY_S, "Moving"], "move_left": ["Left", KEY_A, "Moving"], "move_right": ["Right", KEY_D, "Moving"],
 	"run": ["Run, more power", KEY_SHIFT, "Moving"], "jump": ["Jump, brake, air brake, go up", KEY_SPACE, "Moving"], "crouch": ["Crouch, less power, go down", KEY_CTRL, "Moving"],
-	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"],
+	"interact": ["Use, pick up, get in and out", KEY_E, "Doing"], "wheel": ["Actions and greetings", KEY_Q, "Doing"], "head": ["Cap or scarf", KEY_C, "Doing"], "handle": ["Open, close or switch what is in the hand", KEY_R, "Doing"], "horn": ["Horn or bell", KEY_H, "Doing"],
 	"rudder": ["In the air: rudder left, slide left", KEY_Z, "Doing"], "flaps": ["Flaps of an aeroplane", KEY_F, "Doing"],
 	"strike": ["Hit", -MOUSE_BUTTON_LEFT, "Fighting"], "block": ["Guard", -MOUSE_BUTTON_RIGHT, "Fighting"], "push": ["Push. In the air: rudder right, slide right", KEY_X, "Fighting"], "grab": ["Grab somebody, and throw", KEY_G, "Fighting"],
 	"hold_back": ["Hold your anger back", KEY_V, "Fighting"], "weapon": ["Take what you swing into the hand, or put it into the bag", KEY_B, "Fighting"], "throw": ["Throw what is in the hand", KEY_T, "Fighting"],
@@ -22,7 +22,7 @@ const WAYS := [
 	["Train", "W gives power, S brakes. E gets out while the doors are open"],
 	["Parachute", "First you fall: Space or E opens it. A and D turn, W dives, S floats and brakes before the ground"],
 	["Fight", "Left mouse strikes, hold right mouse to block. Space steps away. G grabs and throws, hold right mouse then to choke, E lets go"],
-	["In the hand", "One thing at a time. Left mouse strikes with a stick, an umbrella or a tool, T throws it, B puts it into the bag. What needs both hands is put down with E and thrown with T"],
+	["In the hand", "One thing at a time. Left mouse strikes with a stick, an umbrella or a tool, T throws it, B puts it into the bag. R opens and closes an umbrella and switches a torch. What needs both hands is put down with E and thrown with T"],
 	["Everywhere", "M map, Tab all goals, Esc pause"]]
 
 static var chosen := {}  # Only what differs from the list: id to code. Mouse buttons are below zero.

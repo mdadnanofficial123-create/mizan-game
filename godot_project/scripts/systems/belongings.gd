@@ -146,6 +146,7 @@ static func umbrella(w: Node3D, at: Transform3D, own: Color) -> RigidBody3D:
 			_gores.append((parts[part] as Mesh).create_convex_shape(true, false))
 	var size := at.basis.get_scale().x
 	var b := Loose.thing(w, "umbrella_open", at.origin, Things.hull("umbrella_open"), 0.98, 0.6, own, size)
+	b.set_meta("spread", true)
 	var first := b.get_child(0) as CollisionShape3D
 	for i in _gores.size():
 		var cs := first if i == 0 else CollisionShape3D.new()
@@ -188,7 +189,11 @@ func pick_up(b: RigidBody3D) -> void:
 	fallen.erase(f)
 	_remove(f)
 	game.city.bag.add(what)
+	var spread: bool = b.has_meta("spread")
 	game.city.arms.take_up(what)  # Into the hand, where one can see it. From there it is thrown or goes into the bag.
+	if spread and game.city.arms.hand == what:  # It stays as it lay: open.
+		game.city.arms.chosen[what] = true
+		game.hud.comment("The umbrella in your hand. " + game.city.arms.keys(), 4.0)
 	if not b.has_meta("owner"):  # One's own, thrown before.
 		return
 	var n: Variant = f[1]

@@ -75,7 +75,7 @@ All paths are inside `godot_project/`.
 | Getting stuck | `rides.let_go()` ends any ride at once (also `trains`, `boats`); use it whenever the player is taken elsewhere. `courtyard.gd` `_watch()` frees a player who walks freely for 6 s while the game still counts as busy, and prints `STUCK`: a bot that prints it has found a fault |
 | Damage to other vehicles | `scripts/systems/wreck.gd`: `others` holds dents, marks, push and smoke of traffic and parked vehicles, `inherit()` passes them on when one is taken. Not saved |
 | Vehicles to own | `data/vehicles.json`, `scripts/systems/garage.gd`, `scripts/world/drive_car.gd` |
-| How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox`, `lamps` and `glass` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`; `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
+| How vehicles handle | `scripts/world/drive_car.gd`: automatic gears, weight on the springs, grip and drag by what is under the wheels, damage to parts (`take()`). `scripts/world/ground.gd` knows the surface at any place (`at()`), drawn once from the map; `scripts/world/trail.gd` is dust, spray and tyre smoke. An owned vehicle keeps `steering`, `gearbox`, `lamps` and `glass` (0 to 100) and `pulls` in its state; older saves get full marks. Bot `handling`, `jumping` (out of a moving car, doors left open); `tests/handling.gd` (needs a window, `SHOT_DIR`) takes pictures |
 | Water | `scripts/world/afloat.gd` says how water carries a thing: the waves of `water.gdshader`, lift by weight and room, drag, and a current that is fast in the middle of the river. Loose things, wreckage, boats and swimmers use it. `scripts/systems/water.gd` makes splashes, rings and wakes and brings back what drifted away. Bot `water`, pictures `tests/water.gd` |
 | Wind on things | `scripts/systems/gusts.gd` pushes loose things, wreckage and whoever walks, in the same gusts that bend the trees; walls give shelter. Strength comes from `nature.wind`, which the weather sets. What was blown away comes back while nobody is near. Bot `wind` |
 | Surfaces and materials | `data/materials.json`, read by `ground.gd`: `surfaces` (grip, wet, drag, bumps, dust) and `materials` (density, how hard, friction, bounce, sound). Every module that needs such numbers takes them from here |
@@ -99,7 +99,9 @@ All paths are inside `godot_project/`.
 | Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
 | Masjid, wudu area, wudu | `scripts/world/masjid.gd`, `scripts/wudu.gd` |
 | Shop, errands, cats, football | `scripts/world/shops.gd`, `scripts/errands.gd`, `data/errands.json`, `scripts/world/cat.gd`, `football.gd` |
-| Clothes | `data/outfits.json`, `scripts/clothes.gd`, `scripts/world/character_look.gd` |
+| Clothes | `data/outfits.json`, `scripts/clothes.gd` (wardrobe: camera before the person, tried on live, dyes kept in `GameState.body["dyes"]` by group and outfit), `scripts/ui/wardrobe_screen.gd`, `scripts/world/character_look.gd` |
+| Kitchen | `scripts/systems/kitchen.gd`, `scripts/ui/fridge_screen.gd` (shelves, how fresh), `scripts/ui/stove_screen.gd` (dishes, ingredients that are there or missing) |
+| Doors of vehicles left open, jumping out | `scripts/world/ajar.gd`, `rides.gd` `jump_out`, `under_way()` = the player's vehicle that moves, also without a driver (`drive_car.gd` `alone`) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |
 | City sound | `scripts/soundscape.gd` |
@@ -107,7 +109,7 @@ All paths are inside `godot_project/`.
 | Layers of sound | `scripts/systems/layers.gd` says how much is heard of rain on roofs, cars and the umbrella, tyres by speed, ground and wet, wind by height and speed, people close by and the far city by the hour (`BUSY`). The loops in `assets/audio/layers/` are made from noise by `tools/make_layers.py`. Bot `layers` |
 | Doors and usable objects | `data/props.json`, `scripts/props.gd`, `scripts/world/fittings.gd`, `scripts/world/door.gd` |
 | HUD, maps, dialogue | `scripts/hud.gd`, `scripts/ui/minimap.gd`, `scripts/ui/city_map.gd` (both drawn from `scripts/ui/map_art.gd`; its land, signs and `data/world/map.json` come from `python tools/world/draw_map.py game`), `scripts/encounter_popup.gd` |
-| Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`. `sheet.skin = "phone"` shows any list on the phone |
+| Lists on the left, phone screen, drawn icons | `scripts/ui/sheet.gd`, `phone_screen.gd`, `bag_screen.gd`, `book_screen.gd`, `glyphs.gd`; `shelf_screen.gd` is the base of the wardrobe, fridge and stove. `sheet.skin = "phone"` shows any list on the phone |
 | A model for every item, and pictures of them | `scripts/world/goods.gd`, `scripts/ui/snapshots.gd`. A new item in `items.json` needs a model in `tools/blender/goods.py` |
 | Route guidance | `scripts/systems/guide.gd`, `scripts/ui/guide_panel.gd`. `guide.facing()` is where the player or the vehicle points |
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
@@ -237,7 +239,7 @@ All paths are inside `godot_project/`.
 - **Hidden behind buildings:** `_hides` in `scripts/world/massing.gd` puts a plain body inside every closed building, and what it covers is not drawn. A building one can look into must not get one. Check: `tools/run/pictures/hidden.gd` (speed and picture, with and without).
 - **Soft change:** `assets/shaders/soft_change.gdshaderinc` with `surface_soft` and `street_soft`; `Kit.SOFT` is its length in metres. Tiles of the island: `_turn` in `scripts/bigger/streamer.gd`.
 - **Lens effects:** strengths are `haze_share` and `bloom_share` in `day_light.gd`, `blur_share` and `grain_share` in `lens.gd`; `Lens.pace` lets blur through only at speed. Pictures: `tools/run/pictures/tuned.gd`.
-- **One thing in the hand:** `scripts/systems/arms.gd` (`hand`, `ready`, `throw`, `words`). The umbrella that opens in the rain counts. Left mouse strikes, T (`throw`) throws, B (`weapon`) puts it into the bag or takes the last thing out again. While something is held, nothing else can be picked up.
+- **One thing in the hand:** `scripts/systems/arms.gd` (`hand`, `ready`, `throw`, `words`). The umbrella that opens in the rain counts. Left mouse strikes, T (`throw`) throws, B (`weapon`) puts it into the bag or takes the last thing out again. While something is held, nothing else can be picked up. Things with two states stand in `STATES` (umbrella, torch); R (`handle`) changes them, and an umbrella picked up open stays open.
   What is thrown is a body of its own (`belongings.gd` `thrown`), not a copy. What needs both hands is thrown with T or left mouse, as before.
 
 ## Tests
@@ -263,7 +265,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
+  `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `wind` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. Run at most nine at a time.
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.

@@ -32,9 +32,12 @@ signal worn_out(part: String)
 
 var spec := {"model": "car", "top": 16.0, "push": 5.0, "grip": 1.0, "brake": 12.0, "tank": 40.0, "thirst": 1.0, "half": 2.1, "wide": 0.86, "steer": 1.0}
 var state := {}  # Fuel, wear and paint. Empty for the family car of the story, which needs no care.
+var alone := false  # The driver has jumped out: it rolls on by itself, off the accelerator, until it stands.
 var driving := false:
 	set(yes):
 		driving = yes
+		if yes:
+			alone = false
 		if is_instance_valid(beam):
 			beam.visible = yes and lamps_work()
 var water := Callable()  # What water lies at a place.
@@ -257,7 +260,9 @@ func _physics_process(delta: float) -> void:
 	if flood > 0.0:
 		_sink(delta)
 		return
-	if not driving:
+	if alone and absf(speed) < 0.2:
+		alone = false
+	if not driving and not alone:
 		speed = 0.0
 		slip = 0.0
 		if trail:
@@ -285,8 +290,8 @@ func _physics_process(delta: float) -> void:
 		top = minf(top, 4.5)
 	var push: float = spec["push"] * (1.0 + 0.15 * ups("engine"))
 	var dry: bool = state.has("fuel") and float(state["fuel"]) <= 0.0
-	var pedal := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
-	var hand_brake := Input.is_action_pressed("jump")
+	var pedal := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") if driving else 0.0
+	var hand_brake := driving and Input.is_action_pressed("jump")
 	var stop: float = spec["brake"] * minf(g, 1.0) * (0.6 + 0.4 * wear("brakes")) * (1.0 + 0.12 * ups("brakes"))
 	var strong := _engine(delta, top)
 	if hand_brake:
@@ -315,7 +320,7 @@ func _physics_process(delta: float) -> void:
 	if left < INF:  # The open part of the island ends there: it rolls to a stop before the rails, and can always go back.
 		speed = signf(speed) * minf(absf(speed), sqrt(14.0 * maxf(left - float(spec["half"]) - 8.2, 0.0)))
 	_mind_people()
-	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right") if driving else 0.0
 	var home := absf(steer) < absf(wheel) or steer * wheel < 0.0  # Going back to the middle is quicker.
 	wheel = move_toward(wheel, steer, delta * (8.0 if home else lerpf(6.5, 3.4, clampf(absf(speed) / 18.0, 0.0, 1.0))))
 	var turn: float = wheel * clampf(speed / 5.0, -1.0, 1.0) * lerpf(1.5, 0.7, clampf(absf(speed) / 18.0, 0.0, 1.0)) * float(spec["steer"]) * (1.25 if hand_brake else 1.0)
@@ -646,7 +651,7 @@ func _leave_trail(g: float) -> void:
 ## Always brakes for children. In the open city it does not brake for anybody else.
 func _mind_people() -> void:
 	braking = false
-	var pressing := Input.is_action_pressed("move_forward") if speed >= 0.0 else Input.is_action_pressed("move_back")
+	var pressing := driving and (Input.is_action_pressed("move_forward") if speed >= 0.0 else Input.is_action_pressed("move_back"))
 	var way := basis.z * (1.0 if speed >= 0.0 else -1.0)
 	for o: Array in people.call():
 		if (pressing or not state.is_empty()) and not o[2]:

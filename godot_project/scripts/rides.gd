@@ -31,6 +31,8 @@ const IN_OPEN := 1.7  # The door is open already.
 const IN_SAT := 3.35
 const OUT := 0.6
 const OUT_DONE := 4.3
+const STILL_OUT := 2.0  # Until then both feet are on the ground, and one can still change one's mind.
+const ON_FEET := 2.85  # Out and upright; the rest is shutting the door.
 const PACE := 1.5
 const CLOSER := 0.15  # The recorded car was wider than ours: this much nearer at the start.
 const HANDLE := Vector3(0.05, 0.85, -0.85)  # On the driver's door, from its hinge.
@@ -44,6 +46,9 @@ var marks := Marks.new()
 var trample := preload("res://scripts/world/trample.gd").new()
 const Panels := preload("res://scripts/world/panels.gd")
 var stepping := false  # Getting in or out.
+var step_began := 0
+var backs := false  # A step or E while getting in or out: one thinks better of it, or walks off at once. The door stays as it is then.
+var ajar := preload("res://scripts/world/ajar.gd").new()
 var leaving: Array[Dictionary] = []
 var mouse_rest := 0.0
 
@@ -54,6 +59,8 @@ func setup(g: Node3D) -> void:
 	add_child(marks)
 	trample.game = g
 	add_child(trample)
+	ajar.game = g
+	add_child(ajar)
 	var fumes := Fumes.new()
 	fumes.name = "Fumes"
 	fumes.game = game
@@ -272,6 +279,8 @@ func _get_out(at: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		mouse_rest = 1.5
+	if stepping and Engine.get_physics_frames() - step_began > 15 and not event.is_echo() and ["interact", "move_left", "move_right", "move_forward", "move_back"].any(func(a: String) -> bool: return event.is_action_pressed(a)):
+		backs = true
 	if mode == "bike" and event.is_action_pressed("horn") and not event.is_echo():
 		game.sound.play("bell")
 	if not event.is_action_pressed("interact") or event.is_echo():
@@ -282,6 +291,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling) and absf(car.speed) < (4.0 if car.has_node("Burning") or car.flood > 0.0 else 1.5):
 		get_viewport().set_input_as_handled()
 		get_out()
+	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling):
+		holding = 0.001
+		game.hud.show_toast("Too fast to get out. Slow down, or hold %s to jump." % preload("res://scripts/controls.gd").named("interact"), 1.6)
 
 # --- Car ---------------------------------------------------------------------
 
@@ -363,9 +375,13 @@ func _door() -> Array:
 		var rest: Transform3D = Panels.Car.parts(kind + "_parts")[id][1]
 		var hinge: Vector3 = car.to_global(rest.origin + Vector3(0, 0.9, 0))
 		var most := 1.0
+		var own: Array[RID] = [car.get_rid(), player.get_rid()]
+		var there := Panels.part(Panels.model(car), id)
+		if there and there.has_node("Solid"):  # It stands open already and is not in its own way.
+			own.append((there.get_node("Solid") as StaticBody3D).get_rid())
 		for k: float in [1.0, 0.8, 0.6, 0.45]:
 			var tip: Vector3 = hinge + car.global_basis * (Vector3(0, 0, -1).rotated(Vector3.UP, -side * 1.12 * k) * 1.05)
-			var ray := PhysicsRayQueryParameters3D.create(hinge + car.global_basis.x * side * 0.12, tip, 1, [car.get_rid(), player.get_rid()])
+			var ray := PhysicsRayQueryParameters3D.create(hinge + car.global_basis.x * side * 0.12, tip, 1, own)
 			most = k
 			if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 				break
@@ -505,8 +521,12 @@ func get_in(opened := false, first := Callable()) -> void:
 		_drive()
 		return
 	stepping = true
+	backs = false
+	step_began = Engine.get_physics_frames()
 	player.set_frozen(true)
 	player.spring_arm.spare(c.get_rid())
+	if not opened and door[0] != "" and ajar.open_of(Panels.model(c), door[0]) > 0.6:
+		opened = true  # Left open before.
 	if opened and door[0] != Panels.drivers_door(c.spec["model"]):  # That one cannot be used, so the other one has to be opened first.
 		opened = false
 	var side: float = door[1]
@@ -527,8 +547,13 @@ func get_in(opened := false, first := Callable()) -> void:
 	await _walk_round(c, to, side)
 	var made := Panels.model(c)
 	var leaf := Panels.part(made, door[0])
+	if backs and not first.is_valid():
+		_think_better(c, made, door, float(leaf.get_meta("open", 0.0)) if leaf else 0.0)
+		return
 	if seat_clip != Vector3.INF and (leaf or door[0] == ""):
-		await _step_in(c, made, leaf, door, seat_clip, begins, opened, aside)
+		await _step_in(c, made, leaf, door, seat_clip, begins, opened, aside, not first.is_valid())
+		if mode == "" and not stepping:  # Thought better of it.
+			return
 		var stays: bool = await first.call() if first.is_valid() and mode == "" and is_instance_valid(c) else true
 		stepping = false
 		if mode != "" or not is_instance_valid(c):
@@ -575,13 +600,36 @@ func get_in(opened := false, first := Callable()) -> void:
 		return
 	car = c
 	_drive()
+	ajar.forget(made, door[0])
 	_shut(made, door[0])
 	if not goes_on:
 		get_out()
 
+## Not in after all: they stand beside the vehicle again and can walk, and the door stays as far open as it is.
+func _think_better(c: CharacterBody3D, made: Node3D, door: Array, open: float) -> void:
+	var at := player.global_position
+	var turn: float = player.model.global_rotation.y
+	var sk: Skeleton3D = player.alive.sk
+	var before := sk.global_transform
+	player.alive.feet_on = true
+	player.Postures.release(player.model)
+	player.model.position = Vector3.ZERO
+	player.model.rotation = Vector3(0, turn, 0)
+	player.global_position = at
+	player._play("idle")
+	player.alive.rebase(before)
+	player.reset_physics_interpolation()
+	player.get_node("CollisionShape3D").set_deferred("disabled", false)
+	player.spring_arm.settle(player.zoom)
+	player.set_frozen(false)
+	stepping = false
+	backs = false
+	if door[0] != "" and Panels.part(made, door[0]):
+		ajar.leave(c, made, door[0], open)
+
 ## As recorded: hand on the handle, the door comes open, a leg in, down into the seat, the other leg, and the door is pulled shut.
 ## Times are those of the clip "car_in".
-func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, begins: float, opened: bool, aside := 0.0) -> void:
+func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3, begins: float, opened: bool, aside := 0.0, may_stop := false) -> void:
 	var p := player
 	var ground: float = c.hull.to_local(p.global_position).y
 	var stood := p.global_position
@@ -628,7 +676,16 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 		var keep: Transform3D = p.model.global_transform
 		p.global_position = stood.lerp(c.global_position + Vector3(0, 0.4, 0), smoothstep(begins + 0.4, IN_SAT, s))
 		p.model.global_transform = keep
-	await Wheel.act(p.model, c.hull, "car_in", ClimbIn.parts(kind, begins, IN_SAT, 1.76, 2.75, PACE), at, led).finished
+	var t := Wheel.act(p.model, c.hull, "car_in", ClimbIn.parts(kind, begins, IN_SAT, 1.76, 2.75, PACE), at, led)
+	while t.is_running():
+		if backs and may_stop and now[0] < STILL_OUT and is_instance_valid(c):
+			t.kill()
+			p.alive.tread = Callable()
+			if leaf:
+				_hold_leaf(leaf, HANDLE, false)
+			_think_better(c, made, door, clampf(stood_open if opened else float(door[2]) * smoothstep(1.02, 1.75, now[0]), 0.0, 1.0))
+			return
+		await get_tree().physics_frame
 	if not is_instance_valid(c) or mode != "":
 		p.alive.tread = Callable()
 		return
@@ -648,6 +705,8 @@ func _step_in(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3,
 	p.alive.tread = Callable()
 	if leaf:
 		_hold_leaf(leaf, PULL, false)
+		leaf.set_meta("open", 0.0)
+		ajar.forget(made, door[0])
 		Panels.solid(made, door[0], false)
 		game.sound.play("car_door_close", c.global_position)
 
@@ -698,12 +757,23 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 			heard[0] = true
 			game.sound.play("car_door_close", c.global_position)
 		_hold_leaf(leaf, (PULL if s < 2.0 else HANDLE) + Vector3(0, step.get("lift", 0.0), 0), s < 1.3 or s > 3.4 and s < 3.98)
-	await Wheel.act(p.model, c.hull, "car_out", ClimbIn.parts(kind, OUT, ends, 1.3, 2.6, PACE), at, led).finished
+	var t := Wheel.act(p.model, c.hull, "car_out", ClimbIn.parts(kind, OUT, ends, 1.3, 2.6, PACE), at, led)
+	var runs := false
+	while t.is_running():
+		runs = now[0] > ON_FEET and now[0] < 3.4 and leaf != null and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
+		if runs:  # Off at once: nobody shuts the door.
+			t.kill()
+			break
+		await get_tree().physics_frame
 	p.alive.tread = Callable()
 	if not is_instance_valid(c):
 		return
 	_hold_leaf(leaf, HANDLE, false)
 	if mode != "drive" or car != c:
+		return
+	if runs:
+		_let_down(Vector3(p.model.global_position.x, spot.y, p.model.global_position.z), p.model.global_rotation.y)
+		ajar.leave(c, made, door[0], float(door[2]))
 		return
 	_let_down(spot, c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y)
 
@@ -748,7 +818,8 @@ func get_out() -> void:
 		if _room_at(spot):
 			await _step_out(c, made, leaf, door, seat, spot, ends, aside)
 			stepping = false
-			if leaf and is_instance_valid(made) and mode == "":
+			if leaf and is_instance_valid(made) and mode == "" and ajar.open_of(made, door[0]) <= 0.0:
+				Panels.solid(made, door[0], false)
 				Panels.join(made)
 			return
 	if door[0] == "":
@@ -816,6 +887,70 @@ func _drive(seated := false) -> void:
 	if not GameState.explore or not GameState.city.get("drove", false):
 		GameState.city["drove"] = true
 		game.hud.comment("W and S to drive, A and D to steer, Space to brake. Stop, then E to get out. It stops by itself only for children. Watch out for everybody else.", 7.0)
+
+var holding := 0.0  # For so long the key has been held at speed.
+var rolling: CharacterBody3D  # A vehicle whose driver has jumped out.
+
+## The player's vehicle that moves: the one that is driven, or one that rolls on without a driver. Null when there is none.
+func under_way() -> CharacterBody3D:
+	if mode == "drive":
+		return car
+	return rolling if is_instance_valid(rolling) and rolling.alone else null
+
+func _hold(delta: float) -> void:
+	if rolling and (not is_instance_valid(rolling) or not rolling.alone):
+		if is_instance_valid(rolling) and not rolling.driving and GameState.explore:
+			game.city.garage.left(rolling)  # Where it came to rest.
+		rolling = null
+	if holding <= 0.0:
+		return
+	if mode != "drive" or stepping or not Input.is_action_pressed("interact"):
+		holding = 0.0
+		return
+	holding += delta
+	if holding > 0.45:
+		holding = 0.0
+		jump_out()
+
+## Out of a vehicle that moves. The body keeps the speed of the vehicle and tumbles until the ground has taken it; the faster, the more it hurts.
+## The vehicle rolls on by itself and hits what is in its way.
+func jump_out() -> void:
+	var c := car
+	var made := Panels.model(c)
+	var door := _door()
+	var side: float = signf(door[1]) if not door.is_empty() and float(door[1]) != 0.0 else 1.0
+	var out := float(c.spec["wide"]) + 0.75
+	var from := c.global_position + Vector3(0, 0.9, 0)
+	var free := func(s: float) -> bool:
+		var q := PhysicsRayQueryParameters3D.create(from, from + c.basis.x * s * (out + 0.5), 1, [c.get_rid(), player.get_rid()])
+		return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	if not free.call(side):
+		side = -side
+		door = []
+		if not free.call(side):
+			game.hud.show_toast("There is no room to jump.")
+			return
+	var fast: float = c.speed
+	var push: Vector3 = c.velocity * Vector3(0.9, 0, 0.9) + c.basis.x * side * 2.2 + Vector3(0, 1.4, 0)
+	var id: String = str(door[0]) if not door.is_empty() else ""
+	if id != "" and Panels.split(made, c.spec["model"]) and Panels.part(made, id):
+		game.sound.play("car_door_open", c.global_position)
+		Panels.swing(made, id, door[2], 0.16).finished.connect(func() -> void:  # Nobody shuts it behind them.
+			if is_instance_valid(c) and is_instance_valid(made):
+				ajar.leave(c, made, id, float(door[2])))
+	release(c.global_position + c.basis.x * side * out + Vector3(0, 0.35, 0))
+	c.speed = fast
+	c.alone = true
+	rolling = c
+	c.add_collision_exception_with(player)
+	player.add_collision_exception_with(c)
+	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
+		if is_instance_valid(c):
+			c.remove_collision_exception_with(player)
+			player.remove_collision_exception_with(c))
+	if GameState.explore:
+		game.city.body.throw(push, 1.2)
+		game.city.body.hurt(maxf(0.0, absf(fast) - 3.0) * 1.8, "a jump from a moving vehicle")
 
 ## The rider leaves the motorbike without wanting to.
 func thrown_off(push: Vector3) -> void:
@@ -895,6 +1030,7 @@ func release(at: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	mouse_rest = maxf(mouse_rest - delta, 0.0)
+	_hold(delta)
 	bike_spot.global_position = player.global_position if mode == "bike" else bike.global_position
 	if mode == "" and fleet.size() > 1:
 		for c in fleet:

@@ -8,7 +8,38 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## ORDER AND BATCHES (28 December 2026, second version: quickest and highest return first, as the user asked). Each batch is built together, gets one full test, then a push
+## PUSHES (28 December 2026, fourth order; this order counts)
+
+User: "highest ROI ... means overall game experience for someone who I show the game too - What are the things that he will notice first when he starts". So: first what one notices in the first minutes (picture, smooth play, how the
+character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
+Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` (the batch numbers there are the old ones; the push here counts).
+
+**Push 2, in its full test.** 1 to 5; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+
+**Push 3, the first minutes.**
+- Movement (`player.gd`, `alive.gd`, `rig.gd`, `tools/motion`): everyday moves perfected, part 1: start, stop, turn on the spot, walk to run, stairs, slopes. Film strip beside the recording; measured: sliding feet, hands that miss, jumps between moves, weight before the step. 33 trial of matched motion for it. M15 roll after a drop, M16 slide at a run.
+- Picture (shaders, `ground.gd`): 8 shimmer, light streaks, tint, thin line. 11 better road cracks.
+- Smooth play (`breakage.gd`, `loose.gd`, `ragdoll.gd`): 7 stutter at the first break, 6 lying pieces leave the physics.
+- People (`crowd.gd`): fade in and out with dots, not see-through (first part of 18).
+- Vehicles (`rides.gd`, `drive_car.gd`): 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand, M30 slide over the bonnet.
+
+**Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.
+
+**Push 5, many people and vehicles.** 34, 35 kits for people and vehicles, 37 numbers raised. 40 new clothes, 32 clothes that cut through. M8 ambulance, fire engine, tow truck. Everyday moves, part 2: doors, sitting, picking up, vehicles.
+
+**Push 6, driving and crashes.** 26 metal that bends, 27 parts that come off, 28 smoke and fire. M7 burst tyres, M10 on a moving truck, M20 shutters broken through, M21 fire that spreads, M22 passenger, M31 seat belt, M34 to M42 lock and alarm, tow rope, pushing, wheel change, wheelie, cargo, trailers, hydrants, power cut, M45 dirt and washing.
+
+**Push 7, fighting and climbing.** 30 fighting moves, 29 blood and bruises, 31 feet and knees in walls. M5 hang on an edge, M6 roof to roof, M14 drainpipes and ropes, M47, M48 leaning and balancing. M3 heard and seen, M4 hiding, M12 change clothes to be recognised less, M32, M33 throwing over and distracting.
+
+**Push 8, a larger and finer city.** 45 Crescent Heights with people and shops, 46 background beyond the edge, 39 surface relief, 41, 42 large models, 38 Blender batches.
+
+**Push 9, touch and use everything.** 10 goods on shelves can be bought. 12 small mismatches, 13 plain boxes, 14 doors, gates, lids, 15 people by part, vehicles by panel, 16 everything against everything. Things with several uses: bottle, bucket, folding chair, rug, rope. M50 trolley and wheelbarrow. M27 to M29, M46 helping people. M43, M44, M49 falling trees, traces, stuck lifts.
+
+**Push 10, wide world and free time.** 47 further districts, map 60 % bigger. 43 animals, 44 horse. M13 diving, M19 photo mode, M51 to M57 skateboard, fishing, rowing, gardening, kites, camping, drone.
+
+**After that, each only after a yes:** 25 story outline (text, can be read at any time) and 56 story; 50 to 52 and M2 law, police, court; 53 to 55, M18, M24 places, work, races; 48 Noor Quarter; 49 Mecca; 57 to 59 Mizan engine, home and family, dialogue; 60, 61, M17 voices, sound, music, radio; 62 finish and release.
+
+## ORDER AND BATCHES (the numbers; the order is that of PUSHES above). Each batch is built together, gets one full test, then a push
 
 The details are in THE COMPLETE LIST and the lists below.
 

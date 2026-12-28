@@ -48,6 +48,10 @@ Write what is not tested or not finished as plainly as what is.
 - Work ahead without being asked: smallest and quickest wins first, several small tasks side by side where they do not touch the same files, and what a look-up of large games teaches (`AAA_METHODS.md`).
   Only what has to open the game in Godot is held to one or two at a time. Faster work never costs quality, realism, picture, physics or pictures per second. (User, 28 December 2026.)
 
+- Order of work: first what brings most, which is what somebody who is shown the game notices in the first minutes (picture, smooth play, movement, living streets, driving), and among things of like worth the quickest first. Each push takes as many tasks as can run side by side: tasks are sorted into lanes by the files
+  they touch, and whoever opens a file does everything that waits for the same file in one go. Computer first: one or two copies of the game at a time. (User, 28 December 2026.)
+- Mechanics are thought of widely: a thing may have several states and uses (an umbrella is open against rain or closed to strike with), where it makes sense, not everywhere. (User, 28 December 2026.)
+
 ## Assets
 
 - Every asset is modelled in high quality in Blender by a script in `tools/blender`, not drawn by game code. It is made of

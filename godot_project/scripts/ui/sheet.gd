@@ -7,7 +7,7 @@ signal picked(index: int)
 const Style := preload("res://scripts/ui/style.gd")
 const Snapshots := preload("res://scripts/ui/snapshots.gd")
 
-var skin := ""  # "phone", "bag" or "book" while one of them is open. Then that screen shows the list.
+var skin := ""  # "phone", "bag" or "book", "fridge", "stove" or "wardrobe" while one of them is open. Then that screen shows the list.
 var pictures: Node  # pictures.of(item) is a picture of any item.
 var skins := {}
 var card: PanelContainer
@@ -52,7 +52,7 @@ func _ready() -> void:
 	box.add_child(foot)
 	pictures = Snapshots.new()
 	add_child(pictures)
-	for id: String in ["phone", "bag", "book"]:
+	for id: String in ["phone", "bag", "book", "fridge", "stove", "wardrobe"]:
 		skins[id] = load("res://scripts/ui/%s_screen.gd" % id).new()
 		add_child(skins[id])
 	hide()
@@ -103,11 +103,15 @@ func open(heading: String, about: String, list: Array, layout := "") -> int:
 		first.grab_focus()
 	var i: int = await picked
 	hide()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_let_go.call_deferred()  # When the next page opens at once, the mouse stays where it is.
 	PrayerClock.running = ran
 	if is_instance_valid(player) and not was_frozen:
 		player.set_frozen(false)
 	return i
+
+func _let_go() -> void:
+	if not visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _row(r: Dictionary, i: int) -> Button:
 	var b := Button.new()

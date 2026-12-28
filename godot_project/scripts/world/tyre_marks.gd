@@ -24,6 +24,7 @@ func _init() -> void:
 	plane.size = Vector2.ONE
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/tyre_mark.gdshader")
+	m.render_priority = -3  # On the ground, before glass and all else.
 	m.set_shader_parameter("life", LIFE)
 	plane.material = m
 	multimesh = MultiMesh.new()

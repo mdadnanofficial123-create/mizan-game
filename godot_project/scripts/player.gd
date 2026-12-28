@@ -421,6 +421,11 @@ func shelter(on: bool) -> void:
 		alive.shaft = brolly
 	if brolly and is_instance_valid(brolly) and brolly.visible != on:
 		brolly.visible = on
+		if on:  # It spreads from the shaft.
+			var full: float = brolly.get_meta("size", brolly.scale.y)
+			brolly.set_meta("size", full)
+			brolly.scale = Vector3(full * 0.12, full, full * 0.12)
+			brolly.create_tween().tween_property(brolly, "scale", Vector3.ONE * full, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func dodge() -> void:
 	var side := -1.0 if Input.is_action_pressed("move_left") else 1.0

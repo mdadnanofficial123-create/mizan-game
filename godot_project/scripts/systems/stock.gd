@@ -63,8 +63,9 @@ func _physics_process(delta: float) -> void:
 		if ran > 0.4:  # What stands on the ground is in the way of the feet.
 			jolt(p.global_position + Vector3(before.x, 0, before.z) * 0.12 + Vector3(0, 0.12, 0), 0.42, Vector3.ZERO, 3, true)
 	before = p.velocity
-	if game.rides.mode == "drive" and absf(game.rides.car.speed) > 1.5:
-		_driven(game.rides.car)
+	var moves: CharacterBody3D = game.rides.under_way()
+	if moves and absf(moves.speed) > 1.5:
+		_driven(moves)
 	turn = (turn + 1) % 3
 	var flying: Array = game.city.footing.moving
 	for i in range(turn, flying.size(), 3):  # Whatever flies takes along what it meets. Each is asked 20 times a second, and looks that much farther ahead.

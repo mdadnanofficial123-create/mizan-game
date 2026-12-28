@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -185,6 +185,7 @@ func _initialize() -> void:
 		"island": await island()
 		"breaks": await breaks()
 		"handling": await handling()
+		"jumping": await jumping_out()
 		"crashes": await crashes()
 		"smash": await smash()
 		"smash_car": await smash()
@@ -382,6 +383,8 @@ func objects() -> void:
 		await wait(0.4)
 		if popup.visible:
 			popup.choose(0)
+		if kind == "wardrobe":
+			await sheet("")
 		await settle()
 		await wait(0.3)
 		var worked: bool = g.hud.toast_box.visible
@@ -1154,6 +1157,8 @@ func belongings() -> void:
 	check(g.city.lift.near == brolly, "the player can reach it")
 	await g.city.lift.use()
 	check(g.city.bag.count("umbrella") == had + 1 and g.city.arms.hand == "umbrella", "it is in the hand")
+	await wait(0.3)
+	check(p.holds_brolly(), "it was picked up open and stays open, without rain")
 	await one_hand(g, old, brolly)
 	for i in 80:  # The owner of the stick gets up beside it.
 		if not old.has_meta("down"):
@@ -1180,6 +1185,27 @@ func belongings() -> void:
 	g.actions.lying = 0.05
 	await wait(3.0)
 	check(not wet.brolly.visible, "who lost the umbrella walks in the rain")
+	# Two states, one key.
+	var arms: Node = g.city.arms
+	p.global_position = LAWN + Vector3(0, 0.1, 6)
+	g.city.bag.add("umbrella")
+	if arms.hand != "umbrella":
+		arms.take_up("umbrella")
+	await wait(0.3)
+	if not p.holds_brolly():
+		arms.handle()
+	await wait(0.4)
+	arms.handle()
+	await wait(0.2)
+	check(not p.holds_brolly() and arms.shown.visible, "one key closes it, and it is a stick to strike with")
+	arms.handle()
+	await wait(0.4)
+	check(p.holds_brolly() and arms.may_open(), "and opens it again")
+	g.city.arms.ready()
+	check(not p.holds_brolly(), "a blow closes it")
+	await wait(1.9)
+	check(p.holds_brolly(), "afterwards it is open again")
+
 
 ## One thing in the hand: nothing else is picked up, it strikes, B puts it into the bag, T throws it, and it is still the same thing.
 func one_hand(g: Node3D, by: Node3D, _was: Variant) -> void:
@@ -3564,9 +3590,23 @@ func clothes() -> void:
 	await wait(1.0)
 	check(hat.call(), "C puts it on again")
 	g.clothes.change()
-	await pick("White thobe")
-	await wait(1.5)
-	check(gs.outfit == "thobe" and g.Look.wears(g.player.model, "thobe"), "the thobe is worn")
+	await wait(0.3)
+	var tiles: Array = g.sheet.skins["wardrobe"].find_children("*", "Button", true, false)
+	tiles[g.sheet.texts.find("White thobe")].grab_focus()
+	await wait(0.2)
+	check(g.Look.wears(g.player.model, "thobe") and gs.outfit == "everyday", "what is looked at is tried on, and not kept")
+	await sheet("White thobe")
+	await sheet("Dyed")
+	var dyed: String = gs.body["dyes"].values()[0]
+	check(g.player.model.get_meta("look")["thobe"] == dyed, "the thobe is dyed (%s)" % dyed)
+	await sheet("As it was bought")
+	await sheet("Take the cap off")
+	check(not hat.call(), "the cap comes off at the wardrobe")
+	await sheet("Put the cap on")
+	await sheet("")
+	await wait(0.6)
+	check(gs.outfit == "thobe" and g.Look.wears(g.player.model, "thobe") and hat.call(), "the thobe is worn")
+	check(g.get_viewport().get_camera_3d() == g.player.get_node("SpringArm3D/Camera3D") and not g.player.frozen, "the view goes back to the player, who can walk")
 	check(g.clothes.remark("father") != "" and g.clothes.remark("father") == "", "Father remarks on it once")
 	gs.body = {"skin": "#7d4f33", "face": "b", "top": "#3d86b3"}
 	g.clothes.wear()
@@ -4130,6 +4170,24 @@ func living() -> void:
 	await sheet("Lentil soup")
 	await calm_down()
 	check(gs.city["skills"].has("cooking") and bag.count("lentils", "store") == 1, "soup is cooked from what is at home")
+	# The fridge: groceries put away with their age, one taken, one eaten.
+	bag.list("store").clear()
+	bag.list().append(["apple", 3, gs.day - 1])
+	bag.list("store").append(["bread", 1, gs.day - 9])
+	g._guard(g.city.kitchen.fridge)
+	await sheet("Put away the food in your bag")
+	check(bag.count("apple", "store") == 3 and bag.count("apple") == 0, "groceries are put away")
+	check(bag.list("store").any(func(s: Array) -> bool: return s[0] == "apple" and int(s[2]) == gs.day - 1), "and keep their age")
+	await sheet("Throw out what is spoiled")
+	check(not bag.list("store").any(bag.spoiled), "what has spoiled is thrown out")
+	await sheet("Apple")
+	await sheet("Put one in the bag")
+	await sheet("Apple")
+	await sheet("Put all 2")
+	check(bag.count("apple") == 3 and bag.count("apple", "store") == 0, "one is taken, then the rest")
+	await sheet("")
+	await calm_down()
+	check(not g.sheet.visible and g.sheet.skin == "", "the fridge is closed")
 	# Repairs.
 	var r: Dictionary = g.city.repairs.list.filter(func(x: Dictionary) -> bool: return g.city.repairs.broken(x))[0]
 	bag.add(r["needs"])
@@ -5139,7 +5197,7 @@ func blocks() -> void:
 				free = k
 		var had: bool = g.sheet.visible and free >= 0
 		g.sheet.choose(free)
-		for k in 40:
+		for k in 160:  # Reading is as recorded and takes over five seconds; it goes on as soon as the hands are free.
 			await wait(0.1)
 			if g.sheet.visible:
 				g.sheet.choose(-1)
@@ -5946,3 +6004,114 @@ func seats() -> void:
 	await wait(3.4)
 	check(p.model.find_child("leaf", true, false) == null, "then it is put away")
 	p.set_frozen(false)
+
+## Out of a moving car: a tap only says how, holding the key throws one out, the car rolls on without a driver and stops by itself.
+func jumping_out() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	p.global_position = g.rides.CAR_HOME + Vector3(0, 0.1, 1.7)
+	await wait(0.3)
+	await tap(KEY_E)
+	await wait(4.0)
+	check(g.rides.mode == "drive", "in the car")
+	var c: CharacterBody3D = g.rides.car
+	for x: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(x)
+	c.global_position = Vector3(1.75, 0.02, 34)
+	c.rotation.y = PI
+	c.speed = 11.0
+	await tap(KEY_E)
+	await wait(0.3)
+	check(g.rides.mode == "drive" and g.hud.toast_box.visible, "a tap at speed only says how")
+	c.speed = 11.0
+	var health: float = g.city.body.health
+	key(KEY_E, true)
+	await wait(0.6)
+	key(KEY_E, false)
+	check(g.rides.mode == "" and p.down and c.alone, "holding it throws one out (mode '%s', down %s)" % [g.rides.mode, p.down])
+	check(c.speed > 7.0 and g.rides.under_way() == c, "the car rolls on (%.1f m/s)" % c.speed)
+	var from := c.global_position
+	var at := p.global_position
+	key(KEY_W, true)  # Nobody is at the pedals.
+	await wait(1.0)
+	key(KEY_W, false)
+	check(c.global_position.distance_to(from) > 4.0 and p.global_position.distance_to(at) > 1.0, "car %.1f m, player %.1f m farther" % [c.global_position.distance_to(from), p.global_position.distance_to(at)])
+	check(g.city.body.health < health, "it hurts (%.0f to %.0f)" % [health, g.city.body.health])
+	for i in 160:
+		await wait(0.1)
+		if not c.alone and not p.down:
+			break
+	check(not c.alone and absf(c.speed) < 0.3 and g.rides.under_way() == null, "it comes to rest")
+	check(not p.down and not p.frozen and p.global_position.y > -0.3, "one gets up again")
+	var road: Array = c.state.get("at", [])
+	check(road.is_empty() or Vector3(road[0], road[1], road[2]).distance_to(c.global_position) < 1.5, "the car is kept where it stands")
+	await doors_left(g, c)
+
+## Doors that nobody shuts: after a change of mind, after walking off at once. Pushed shut by walking, shut by driving off, torn off by traffic.
+func doors_left(g: Node, c: CharacterBody3D) -> void:
+	var p: CharacterBody3D = g.player
+	var ajar: Node = g.rides.ajar
+	c.global_position = Vector3(1.75, 0.02, 34)
+	c.rotation.y = PI
+	for d: Dictionary in ajar.doors.duplicate():
+		ajar._slam(d, 0.05)
+	await wait(0.4)
+	var beside := func(z: float) -> Vector3: return c.to_global(Vector3(float(c.spec["wide"]) + 1.0, 0.1, z))
+	p.global_position = beside.call(0.0)
+	await wait(0.4)
+	g.rides.get_in()
+	for i in 200:
+		await physics_frame
+		var leaf: Node3D = g.rides.Panels.part(g.rides.Panels.model(c), "door_fl")
+		if leaf and leaf.transform.basis.get_rotation_quaternion().angle_to((leaf.get_meta("rest") as Transform3D).basis.get_rotation_quaternion()) > 0.8:
+			break
+	await tap(KEY_S)
+	await wait(0.6)
+	var made: Node3D = g.rides.Panels.model(c)
+	check(g.rides.mode == "" and not g.rides.stepping and not p.frozen, "a change of mind: not in the car, and free to walk")
+	check(ajar.open_of(made, "door_fl") > 0.6, "the door stays open (%.2f)" % ajar.open_of(made, "door_fl"))
+	await wait(1.5)
+	check(ajar.open_of(made, "door_fl") > 0.6 and g.rides.Panels.part(made, "door_fl").has_node("Solid"), "and goes on standing open, solid")
+	# Walking against it from in front turns it towards shut.
+	var hinge: Vector3 = (g.rides.Panels.part(made, "door_fl").get_meta("rest") as Transform3D).origin
+	p.global_position = c.to_global(Vector3(hinge.x + 0.75, 0.1, hinge.z + 0.55))
+	p.yaw = c.rotation.y  # Forward is towards the back of the car.
+	var open: float = ajar.open_of(made, "door_fl")
+	key(KEY_W, true)
+	await wait(0.9)
+	key(KEY_W, false)
+	check(ajar.open_of(made, "door_fl") < open - 0.15, "walking against it pushes it (%.2f to %.2f)" % [open, ajar.open_of(made, "door_fl")])
+	# In by the open door, and out again at a run.
+	for d: Dictionary in ajar.doors.duplicate():
+		ajar.leave(c, made, d["id"], 1.0)
+	p.global_position = beside.call(0.0)
+	await wait(0.3)
+	await g.rides.get_in()
+	check(g.rides.mode == "drive" and ajar.open_of(made, "door_fl") <= 0.0, "one gets in by the open door and shuts it (mode '%s', stepping %s, open %.2f, at %s, focus car %s)" % [g.rides.mode, g.rides.stepping, ajar.open_of(made, "door_fl"), c.to_local(p.global_position), g.rides.car == c])
+	g.rides.get_out()
+	await wait(0.6)
+	key(KEY_W, true)
+	await wait(2.4)
+	key(KEY_W, false)
+	await wait(0.4)
+	check(g.rides.mode == "" and not g.rides.stepping and ajar.open_of(made, "door_fl") > 0.6, "who walks off at once leaves it open (%.2f)" % ajar.open_of(made, "door_fl"))
+	# Driving off shuts it.
+	c.driving = true
+	c.speed = 4.0
+	await wait(0.6)
+	check(ajar.doors.is_empty(), "driving off shuts it")
+	c.speed = 0.0
+	c.driving = false
+	await wait(0.2)
+	# Traffic takes it along.
+	if g.rides.Panels.split(made, c.spec["model"]):
+		ajar.leave(c, made, "door_fl", 1.0)
+		var leaf: Node3D = g.rides.Panels.part(made, "door_fl")
+		var node := Node3D.new()
+		g.world.add_child(node)
+		node.global_position = leaf.to_global(Vector3(0, 0, -0.8))
+		g.world.traffic.cars.append({"node": node, "v": 9.0, "wide": 0.9, "half": 2.1})
+		ajar._struck(ajar.doors[0])
+		g.world.traffic.cars.pop_back()
+		node.queue_free()
+		check(ajar.doors.is_empty() and str(c.state.get("lost", {}).get("door_fl", "off")) == "off", "a passing vehicle tears it off")

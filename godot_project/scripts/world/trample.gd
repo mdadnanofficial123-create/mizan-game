@@ -33,17 +33,17 @@ func _physics_process(delta: float) -> void:
 	bits_wait -= delta
 	RenderingServer.global_shader_parameter_set("trample_now", clock)
 	var mode: String = game.rides.mode
-	if mode == "drive":
-		var c: CharacterBody3D = game.rides.car
+	var c: CharacterBody3D = game.rides.under_way()
+	if c:
 		if c.fall <= 0.0 and c.flood <= 0.0:
 			bare = c.under in ["asphalt", "paving"]
 			_vehicle(c, c.spec["model"], c.velocity, c)
 			bare = false
 	elif mode in ["", "bike"] and game.player.is_on_floor():
 		_foot(game.player, 0.62 if mode == "" else 0.8)
-	for c: Dictionary in game.world.traffic.cars:
-		if c.has("chase") and not c.has("wreck") and c["node"].global_position.distance_squared_to(game.player.global_position) < 3600.0:
-			_vehicle(c["node"], c["kind"], c["node"].global_basis.z * float(c["v"]), null)
+	for other: Dictionary in game.world.traffic.cars:
+		if other.has("chase") and not other.has("wreck") and other["node"].global_position.distance_squared_to(game.player.global_position) < 3600.0:
+			_vehicle(other["node"], other["kind"], other["node"].global_basis.z * float(other["v"]), null)
 	wait -= delta
 	if stale and wait <= 0.0:
 		wait = 0.1

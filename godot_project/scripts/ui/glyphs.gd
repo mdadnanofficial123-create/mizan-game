@@ -17,6 +17,9 @@ static func bent(on: CanvasItem, box: Rect2, color: Color, round := 4, edge := C
 
 ## A rounded box that goes smoothly from one colour at the top to another at the bottom.
 static func shaded(on: CanvasItem, box: Rect2, top: Color, low: Color, round: float) -> void:
+	round = minf(round, minf(box.size.x, box.size.y) / 2.0)
+	if round < 0.5:  # Not laid out yet, or too thin to see.
+		return
 	var pts := PackedVector2Array()
 	var tones := PackedColorArray()
 	for corner in 4:

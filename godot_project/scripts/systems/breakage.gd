@@ -70,10 +70,9 @@ func _physics_process(delta: float) -> void:
 	if not GameState.explore:
 		return
 	time += delta
-	if game.rides.mode == "drive":
-		var c: CharacterBody3D = game.rides.car
-		if absf(c.speed) > SLOW and c.flood <= 0.0:
-			_ahead(c, delta)
+	var c: CharacterBody3D = game.rides.under_way()
+	if c and absf(c.speed) > SLOW and c.flood <= 0.0:
+		_ahead(c, delta)
 	for b: Variant in game.world.loose:
 		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 6.0:
 			_flies(b, b.of, delta)

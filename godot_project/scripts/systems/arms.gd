@@ -12,7 +12,11 @@ const KINDS := {
 	"bottle": [14.0, 0.14, 0.9, 1.0], "spade": [16.0, 0.55, 0.5, 0.02], "plank": [11.0, 0.45, 0.3, 0.16], "torch": [7.0, 0.10, 0.3, 0.03], "rod": [5.0, 0.6, 0.2, 0.2]}
 const LOOSE := [["pipe", Vector3(76, 0, -60)], ["plank", Vector3(70.5, 0, -57)], ["bottle", Vector3(-12, 0, 47)], ["bottle", Vector3(50.6, 0, 9)], ["stick", Vector3(-60, 0, 168)], ["pipe", Vector3(150, 0, 60)], ["bat", Vector3(-8, 0, 62)], ["bottle", Vector3(133, 0, 84)]]
 
+## What can be in two states in the hand: [what the key does when it is off, when it is on].
+const STATES := {"umbrella": ["opens it", "closes it"], "torch": ["switches it on", "switches it off"]}
+
 var game: Node3D
+var chosen := {}  # The state one chose for the thing in the hand: true is open or on. Without a choice the weather decides about the umbrella.
 var hand := ""
 var by_rain := false  # The umbrella came into the hand by itself, because it rains, and goes by itself too.
 var folded := false  # Put away in the rain, by choice.
@@ -72,12 +76,34 @@ func ready() -> Array:
 		_show()
 	return now()
 
-## Whether rain may open the umbrella.
+## Whether the umbrella is to be open: by choice, or else by the rain.
 func may_open() -> bool:
-	return hand in ["", "umbrella"] and not folded and shut <= 0.0
+	if shut > 0.0 or not hand in ["", "umbrella"]:
+		return false
+	if hand == "umbrella" and chosen.has("umbrella"):
+		return chosen["umbrella"]
+	return game.weather.raining() and not folded
+
+func is_on() -> bool:
+	return game.player.holds_brolly() if hand == "umbrella" else bool(chosen.get(hand, false))
+
+## Opens, closes or switches what is in the hand.
+func handle() -> void:
+	if not STATES.has(hand):
+		return
+	if hand == "umbrella" and game.player.indoors and not is_on():
+		game.hud.show_toast("Not in here. An umbrella opens outside.", 2.5)
+		return
+	chosen[hand] = not is_on()
+	by_rain = false
+	shut = 0.0
+	game.sound.play("cloth" if hand == "umbrella" else "click", game.player.global_position)
+	_show()
+	game.hud.comment(keys(), 3.0)
 
 func keys() -> String:
-	return "Left mouse strikes, %s throws, %s puts it into the bag." % [Controls.named("throw"), Controls.named("weapon")]
+	var more := "" if not STATES.has(hand) else "%s %s. " % [Controls.named("handle"), STATES[hand][1 if bool(chosen.get(hand, is_on())) else 0]]
+	return more + "Left mouse strikes, %s throws, %s puts it into the bag." % [Controls.named("throw"), Controls.named("weapon")]
 
 ## Why nothing else can be picked up.
 func words() -> String:
@@ -91,7 +117,7 @@ func throw() -> void:
 	if game.actions.is_child(p) and what in ["bottle", "pipe"]:
 		put_away()
 		return
-	shut = 1.6
+	shut = 1.6  # An open umbrella is shut first.
 	p.shelter(false)
 	_show()
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
@@ -137,6 +163,7 @@ func put_away() -> void:
 
 func _empty() -> void:
 	hand = ""
+	chosen.clear()
 	by_rain = false
 	if shown and is_instance_valid(shown):
 		shown.queue_free()
@@ -165,8 +192,21 @@ func _show() -> void:
 			shown.queue_free()
 		body = p.model
 		shown = hold(p.model, hand)
+		if hand == "torch":
+			var beam := SpotLight3D.new()
+			beam.name = "Beam"
+			beam.position.y = 0.2
+			beam.spot_range = 22.0
+			beam.spot_angle = 26.0
+			beam.light_energy = 5.0
+			beam.light_color = Color("fff0d2")
+			shown.get_child(0).add_child(beam)
 	if shown and is_instance_valid(shown):
 		shown.visible = game.city.phone.held == null and game.rides.mode == "" and not p.holds_brolly() and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
+		if hand == "torch":
+			var beam: SpotLight3D = shown.get_child(0).get_node("Beam")
+			beam.visible = is_on()
+			beam.global_basis = Basis.looking_at((p.model.global_basis.z.normalized() + Vector3(0, -0.22, 0)).normalized())  # The wrist holds it ahead, however the arm swings.
 
 ## Puts a thing into the right hand of any body. The shaft follows the thumb.
 func hold(model: Node3D, id: String) -> Node3D:
@@ -201,6 +241,10 @@ func used(at: Vector3) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not GameState.explore or event.is_echo() or game.busy or game.player.frozen:
+		return
+	if event.is_action_pressed("handle") and STATES.has(hand):
+		get_viewport().set_input_as_handled()
+		handle()
 		return
 	if event.is_action_pressed("throw") and hand != "" and game.fight._ready_to_act() and not game.city.grapple.active():
 		get_viewport().set_input_as_handled()

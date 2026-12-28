@@ -328,6 +328,18 @@ func _shed(base: Node3D, made: Node3D, kind: String, at: Vector3, force: float, 
 		if mi:
 			_fling_part(mi, r[0], base.global_position, v, force)
 
+## One part goes at once, however firm it still was: an open door that a passing vehicle takes along.
+func tear_off(c: CharacterBody3D, id: String, v: Vector3) -> void:
+	var made := Panels.model(c)
+	if not _apart(c.hull, made, c.spec["model"], c.state.get("marks", [])):
+		return
+	var mi := Panels.take_off(made, id)
+	if mi:
+		if not c.state.is_empty():
+			c.state.get_or_add("lost", {})[id] = "off"
+		_fling_part(mi, id, c.global_position, v * 0.6, v.length())
+		game.sound.play("crash", c.global_position)
+
 ## Takes the vehicle apart into its panels, with the dents it has.
 func _apart(base: Node3D, made: Node3D, kind: String, dents: Array) -> bool:
 	if made.has_meta("panels"):

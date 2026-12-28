@@ -492,7 +492,7 @@ func _think(c: Dictionary, delta: float, length: float, people: Array) -> void:
 		return
 	# The player comes up fast from behind: over to the kerb, and slower, until they are past.
 	var other := player.get_parent().get("rides") as Node if player else null
-	var fast: CharacterBody3D = other.car if other and other.mode == "drive" else null
+	var fast: CharacterBody3D = other.under_way() if other else null
 	if fast:
 		var to := fast.global_position - node.global_position
 		var back := -to.dot(node.basis.z)

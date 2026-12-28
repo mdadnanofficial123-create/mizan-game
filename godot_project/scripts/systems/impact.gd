@@ -22,8 +22,8 @@ func _physics_process(delta: float) -> void:
 		return
 	time += delta
 	var p: CharacterBody3D = game.player
-	if game.rides.mode == "drive":
-		var c: CharacterBody3D = game.rides.car
+	var c: CharacterBody3D = game.rides.under_way()
+	if c:
 		_let_through(c)
 		if absf(c.speed) > 1.6:
 			_sweep(c.global_position, c.basis, c.speed, float(c.spec["half"]), float(c.spec["wide"]), c)

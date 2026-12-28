@@ -61,10 +61,12 @@ func sheltered() -> bool:
 	return game.city.bag.has("umbrella") or game.rides.mode in ["bus", "lift", "drive", "train", "fly", "pilot"]
 
 func _process(delta: float) -> void:
-	if not GameState.explore or not PrayerClock.running:
+	if not GameState.explore:
 		return
 	var p: CharacterBody3D = game.player
-	p.shelter(game.weather.raining() and game.city.arms.may_open() and game.city.bag.has("umbrella") and not p.indoors and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and game.rides.mode == "" and not game.busy)
+	p.shelter(game.city.arms.may_open() and game.city.bag.has("umbrella") and not p.indoors and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and game.rides.mode == "" and not game.busy)
+	if not PrayerClock.running:
+		return
 	pass_time(delta / PrayerClock.seconds_per_hour * PrayerClock.pace)
 	if not p.seat.is_empty():
 		c["rested"] = maxf(rested(), minf(2.0, rested() + delta * 0.04))
