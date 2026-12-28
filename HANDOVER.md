@@ -37,11 +37,11 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 **PAUSE after push 3 (user, 28 December 2026): start nothing new until the user sends feedback.**
 
-**Push 3** (`mechanics-fixes`): `cutscene.gd` (scenes with camera, shared), `quran.gd`, `books.gd` `library()`, `taps.gd` (water), `shoes.gd`, `washing.gd`, `feeding.gd`, `cat.gd` and `duck.gd` (models in `tools/blender/outdoors.py`), `keepers.gd`,
+**Push 3, out as `38f3133`, 70 of 70 bots clean:** `cutscene.gd` (scenes with camera, shared), `quran.gd`, `books.gd` `library()`, `taps.gd` (water), `shoes.gd`, `washing.gd`, `feeding.gd`, `cat.gd` and `duck.gd` (models in `tools/blender/outdoors.py`), `keepers.gd`,
 `saddle.gd` (getting on and off what is sat on astride, pedalling), lights of vehicles; `paces.gd` (first step, stopping, turning, stairs). Tests for it: bots `taps kindness keepers salah park_life rides`, `tests/gait.gd`, pictures in `tools/run/pictures`.
 What is still open in it: `TASK_QUEUE.md`, push 3. The acts of worship wait for a person of knowledge.
 
-**First, `git log origin/main` tells what is out.** `8be15a1` (28 December 2026) is the last push looked up, with the bundle below in it. The one before, `4f2f5ea`: no more lag at stalls (one budget, `tumble.gd`), wardrobe moved, soft change between simple and detailed houses,
+**First, `git log origin/main` tells what is out.** `38f3133` (28 December 2026, night) is the last push looked up; `8be15a1` before it was push 2, with the bundle below in it. The one before, `4f2f5ea`: no more lag at stalls (one budget, `tumble.gd`), wardrobe moved, soft change between simple and detailed houses,
 lens effects tuned (user: keep the tuned ones, on at first, each with its switch in the settings), one thing in the hand with the key T. Files: `GAME_SPEC.md`, section "Smooth play, soft changes, one thing in the hand". What was wrong and why: `BUG_LOG.md`.
 
 **The bundle after it, on `mechanics-fixes`:** four jobs joined (stall roofs and awnings carry, torn cloth, clothes, lighter plants; front door of the bus, steps of the truck, phone as recorded, reading; exact solid shapes of street furniture, fixed furniture, aircraft, trees;

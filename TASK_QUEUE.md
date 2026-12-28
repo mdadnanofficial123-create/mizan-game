@@ -26,8 +26,8 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 6. Washing on the lines: taken in when it rains, by people too.
 7. Ducks and cats one can feed with bread from the bag; now they only show a text.
 
-**Push 3, the first minutes.**
-- Done, not pushed yet: slowest pictures of the long drive (18 slow ones instead of 58, `ahead.gd`); first step, stopping, turning on the spot, stairs, slopes (`paces.gd`, test `gait`); standing and getting up by gender and age; better cracks, soft worn paint, whole lamp posts; people come and go in dots.
+**Push 3, the first minutes. Out on 28 December 2026 as `38f3133`.**
+- Done: slowest pictures of the long drive (18 slow ones instead of 58, `ahead.gd`); first step, stopping, turning on the spot, stairs, slopes (`paces.gd`, test `gait`); standing and getting up by gender and age; better cracks, soft worn paint, whole lamp posts; people come and go in dots.
 - Moved on: 33 trial of matched motion, M15 roll after a drop, M16 slide at a run (none is in the five steps the user named for this push).
 - Measured for the user's idea that broken things vanish and come back after a while: it gains neither pictures (0.6 ms with 40 broken things near, nothing when far) nor memory (10 of 1,300 MB). As the user asked, not built for that reason. Today: back after 3 minutes when one is 130 m away.
 - Cutscenes (new `scripts/world/cutscene.gd`, used by all): 63 prebuilt scenes with camera shots, a soft way in and out, and a key to skip: namaz, wudu, reading the Qur'an (its own animation, never the one for books), reading in the library. Not for eating and sleeping.

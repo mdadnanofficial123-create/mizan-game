@@ -3,7 +3,8 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 28 December 2026
 
 NOW
-  28 December 2026, night, push 3 (branch mechanics-fixes; `git log origin/main` tells whether it is out). User: finish what was begun, full test, push, then a PAUSE: nothing new is begun until the user has played it and
+  28 December 2026, night, push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, worst cases and long drive clean, 87 pictures a second (82 before), slowest pictures 25 to 26 ms (33 to 35).
+  No more flicker than push 2. PAUSE now (user): nothing new is begun until the user has played it and
   sent new feedback. In it: slowest pictures of the long drive; everyday moves with stairs and slopes (test `gait`); standing and getting up by gender and age; people come and go in dots; better cracks; prayer, wudu, Qur'an and
   an hour in the library as scenes with a camera (first time taught step by step, a key skips); water one can use; shoes, washing on the lines; ducks and cats from Blender that are fed; keepers of broken stalls who can be helped;
   lights of vehicles by hand, truck and bus exit, getting on and off two-wheelers and quads, recorded pedalling.

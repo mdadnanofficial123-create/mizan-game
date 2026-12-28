@@ -2824,7 +2824,8 @@ func heaps() -> void:
 		q.collision_mask = 1 << 5
 		return g.get_world_3d().direct_space_state.intersect_shape(q, 200).filter(func(r: Dictionary) -> bool: return r["collider"] in h["bodies"]).size()
 	check(h["bodies"].all(func(p: RigidBody3D) -> bool: return p.global_position.distance_to(stands.origin) < 45.0 and p.global_position.y < 6.0), "nothing was flung over the city (%.0f m, %.0f m high)" % [h["bodies"].map(func(p: RigidBody3D) -> float: return p.global_position.distance_to(stands.origin)).max(), h["bodies"].map(func(p: RigidBody3D) -> float: return p.global_position.y).max()])
-	var places: Array = h["bodies"].map(func(p: RigidBody3D) -> Vector3: return p.global_position)
+	var those: Array = h["bodies"].duplicate()  # The list itself is made anew all the time.
+	var places: Array = those.map(func(p: RigidBody3D) -> Vector3: return p.global_position)
 	await wait(0.2)
 	check(solid.call() == 0 and h["bodies"].all(func(p: RigidBody3D) -> bool: return p.is_visible_in_tree()), "they are seen and cost nothing (%d still solid)" % solid.call())
 	await put.call(float(h["reach"]) + 5.0 - (h["middle"] - stands.origin).dot(way), 0.0)
@@ -2833,13 +2834,15 @@ func heaps() -> void:
 	await wait(0.6)
 	var most := 0.0
 	for k in places.size():
-		most = maxf(most, (places[k] as Vector3).distance_to(h["bodies"][k].global_position))
+		if not is_instance_valid(those[k]):
+			continue
+		most = maxf(most, (places[k] as Vector3).distance_to(those[k].global_position))
 	check(most < 0.06, "and none of them has jumped (%.3f m)" % most)
 	await put.call(float(h["reach"]) + 5.0 - (h["middle"] - stands.origin).dot(way), 11.0)
 	await wait(2.6)
 	var moved := 0
 	for k in places.size():
-		if is_instance_valid(h["bodies"][k]) and (places[k] as Vector3).distance_to(h["bodies"][k].global_position) > 0.1:
+		if is_instance_valid(those[k]) and (places[k] as Vector3).distance_to(those[k].global_position) > 0.1:
 			moved += 1
 	check(moved > 0, "a vehicle pushes them aside (%d)" % moved)
 	await put.call(45.0, 0.0)
