@@ -3,6 +3,7 @@ extends RefCounted
 ## gardens, and over the river the docks, farms, hills and the forest camp.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Washing := preload("res://scripts/world/washing.gd")
 const Fitted := preload("res://scripts/world/fitted.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
@@ -73,8 +74,7 @@ static func _old_quarter(w: Node3D) -> void:
 			Districts._door(w, c + Vector3(1.5, 0, side * 5.02), 0.0 if side > 0.0 else PI, Color(["6f4d34", "1f7a78", "7c2f3d", "3f6f8c"][(i + k * 3) % 4]))
 			if (i * 7 + k * 3) % 5 == 0:
 				Kit.limb(w, c + Vector3(-3, h - 0.3, side * 5.4), c + Vector3(3, h - 0.5, side * 5.4), 0.02, 0.02, Kit.mat(Color("6f4d34")), 4)
-				for q in 5:
-					Kit.box(w, Vector3(0.55, 0.7, 0.02), c + Vector3(-2.4 + q * 1.2, h - 0.75, side * 5.4), Kit.leaf([Color("f1eee6"), Color("c2706a"), Color("5b8fb0")][q % 3], h - 0.4))
+				Washing.hang(w, c + Vector3(-3, h - 0.3, side * 5.4), c + Vector3(3, h - 0.5, side * 5.4), 5)
 	# Arches over the main lane.
 	for z: float in [-187.0, -174.0, -122.0, -109.0]:
 		Kit.put(w, Kit.arch_wall(6.0, 4.2, 0.8, [Vector3(0, 2.6, 3.1)]), Kit.mat(Color("cfae84")), Vector3(-148, 0, z))

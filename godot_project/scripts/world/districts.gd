@@ -6,6 +6,8 @@ const Bridges := preload("res://scripts/world/bridges.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Canvas := preload("res://scripts/world/canvas.gd")
 const Things := preload("res://scripts/world/things.gd")
+const Washing := preload("res://scripts/world/washing.gd")
+const Duck := preload("res://scripts/world/duck.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const Loose := preload("res://scripts/world/loose.gd")
 const Skyline := preload("res://scripts/world/skyline.gd")
@@ -82,8 +84,7 @@ static func _garden_street(w: Node3D) -> void:
 	for x: float in [-66.0, -60.0]:
 		Kit.limb(w, Vector3(x, 0, -69), Vector3(x, 2.1, -69), 0.04, 0.04, Kit.mat(Color("6f4d34")), 6)
 	Kit.box(w, Vector3(6, 0.02, 0.02), Vector3(-63, 2.05, -69), Kit.mat(Color("d9d5ca")))
-	for i in 6:
-		Kit.box(w, Vector3(0.6, 0.75, 0.02), Vector3(-65.4 + i * 0.95, 1.65, -69), Kit.leaf([Color("f1eee6"), Color("5b8fb0"), Color("c2706a")][i % 3], 2.05))
+	Washing.hang(w, Vector3(-65.8, 2.05, -69), Vector3(-60.2, 2.05, -69), 6)
 	for d: Array in [[Vector3(-75, 0, -68.4), 0.0], [Vector3(-55, 0, -70.4), 0.0], [Vector3(-51, 0, -46.4), 0.0], [Vector3(-64, 0, -45.9), 0.0], [Vector3(-71.9, 0, -55), PI / 2]]:
 		_door(w, d[0], d[1])
 	for f in 3:
@@ -316,9 +317,9 @@ static func _big_park(w: Node3D) -> void:
 	w._map(c, Vector2(14, 14), Color("5f9fb5"))
 	for i in 5:
 		var d := c + Vector3(-3.0 + i * 1.5, 0.16, -1.0 + sin(i * 2.0) * 3.0)
-		Kit.blob(w, d, Vector3(0.24, 0.13, 0.15), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("7a6248")), 8)
-		Kit.blob(w, d + Vector3(0.2, 0.2, 0), Vector3(0.09, 0.08, 0.07), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("3f6b4a")), 7)
-		Kit.box(w, Vector3(0.09, 0.03, 0.05), d + Vector3(0.31, 0.19, 0), Kit.mat(Color("e08a2e")))
+		var duck := Duck.new()
+		duck.setup(d, c, i % 2 == 1, i / 2)
+		w.add_child(duck)
 	for t: Vector3 in [Vector3(-78, 0, 50.5), Vector3(-66, 0, 50.8), Vector3(-54, 0, 50.5), Vector3(-43, 0, 54), Vector3(-43, 0, 66), Vector3(-43, 0, 78), Vector3(-34, 0, 53), Vector3(-34, 0, 79), Vector3(-26, 0, 80), Vector3(-12, 0, 79), Vector3(-9, 0, 53), Vector3(-24, 0, 52), Vector3(-80, 0, 80), Vector3(-9, 0, 66)]:
 		w._tree(t, w.rng.randf_range(3.0, 4.2))
 	for b: Array in [[Vector3(-31, 0, 66), PI / 2], [Vector3(-20, 0, 55.2), 0.0], [Vector3(-60, 0, 53), 0.0], [Vector3(-68, 0, 53), 0.0], [Vector3(-20, 0, 77), PI]]:

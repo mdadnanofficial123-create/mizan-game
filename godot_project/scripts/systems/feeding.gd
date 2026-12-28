@@ -1,0 +1,152 @@
+extends Node
+## Bread from the bag for the ducks of the pond and the cats of the park. It is thrown or laid down in pieces, and they come and eat it.
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Things := preload("res://scripts/world/things.gd")
+const Service := preload("res://scripts/systems/service.gd")
+const POND := Vector3(-20, 0, 66)
+const EDGE := 9.2  # The rim of the pond, from its middle.
+const PIECES := 6  # That one bread is torn into here.
+const FULL := 4.0  # Hours until a cat wants more.
+const LONGEST := 45.0  # Seconds. What nobody eats is gone after that, when nobody looks.
+const DUCK_LINES := ["The two that were arguing have made peace, for as long as the bread lasts.", "They eat first and decide afterwards whether they trust you.",
+	"One of them takes a piece from under the beak of another. Nobody calls the police."]
+const CAT_LINES := ["Bread. Not what was ordered, but it is eaten to the last crumb.", "It eats with its ears turned to the street, as those do who live there.",
+	"A second look says: and tomorrow?"]
+
+var game: Node3D
+var spot: Area3D
+var ducks := []
+var cats := []
+var crumbs: Array[Node3D] = []
+var tick := 0.0
+
+func start() -> void:
+	# Not `small`: with bread in the bag, giving it comes before watching.
+	spot = game.place("feed_ducks", Vector3(0, -60, 0), 1.3, func() -> String: return "Throw some bread to the ducks" if _able() else "", feed_ducks, false)
+	for c: Area3D in get_tree().get_nodes_in_group("animals"):
+		c.prompt_source = func() -> String: return "Give the cat some bread" if wants(c) else c.prompt_text
+
+func _able() -> bool:
+	var p: CharacterBody3D = game.player
+	return game.city.on and game.city.bag.has("bread") and p.seat.is_empty() and not p.carrying and not p.swimming and not p.frozen and game.rides.mode == "" and game.city.lift.hand_free()
+
+func _hour() -> float:
+	return GameState.day * 24.0 + PrayerClock.hour
+
+func wants(c: Area3D) -> bool:
+	return c.fine and not c.scared and _able() and _hour() - float(c.get_meta("fed", -99.0)) > FULL
+
+## True when the cat gets bread now. Otherwise it is stroked.
+func offer(c: Area3D) -> bool:
+	if game.busy or not wants(c):
+		return false
+	game._guard(feed_cat.bind(c))
+	return true
+
+func feed_ducks() -> void:
+	var p: CharacterBody3D = game.player
+	var way := POND - p.global_position
+	way.y = 0.0
+	if not game.city.bag.take("bread"):
+		return
+	p.attend(p.global_position + way)
+	p.act("throw_far")
+	await game.actions.wait(0.36)
+	var from := Service.palm(p.model)
+	var side := way.normalized().cross(Vector3.UP)
+	for i in PIECES:
+		var to := p.global_position + way.normalized() * randf_range(2.9, 4.6) + side * randf_range(-1.1, 1.1)
+		var in_ := to - POND
+		in_.y = 0.0
+		_throw(from, POND + in_.limit_length(7.4) + Vector3(0, 0.13, 0), 0.62 + i * 0.05, true)
+	_kind("Fed the ducks", DUCK_LINES)
+
+func feed_cat(c: Area3D) -> void:
+	var p: CharacterBody3D = game.player
+	if not game.city.bag.take("bread"):
+		return
+	p.attend(c.global_position)
+	p.act("pick_up")
+	await game.actions.wait(0.5)
+	if not is_instance_valid(c):
+		return
+	var from := Service.palm(p.model)
+	var way := c.global_position - p.global_position
+	way.y = 0.0
+	way = way.normalized() if way.length() > 0.05 else p.model.global_basis.z
+	for i in PIECES:
+		var a := i * TAU / PIECES
+		_throw(from, Vector3(p.global_position.x, c.global_position.y + 0.012, p.global_position.z) + way * 0.55 + Vector3(cos(a), 0, sin(a)) * randf_range(0.05, 0.2), 0.22 + i * 0.02, false)
+	c.set_meta("fed", _hour())
+	_kind("Fed a street cat", CAT_LINES)
+
+## Counted once a day, however much bread there is.
+func _kind(label: String, lines: Array) -> void:
+	game.hud.comment(lines[randi() % lines.size()], 4.5)
+	game.actions._reward("feed_animals", null, label, 1.5, 1.0)
+
+func _throw(from: Vector3, to: Vector3, seconds: float, water: bool) -> void:
+	var n := Things.whole("crumb", Color.WHITE, randf_range(1.3, 2.0))
+	Kit.fade_far(n, 35.0, 8.0)
+	n.rotation = Vector3(randf(), randf() * TAU, randf()) * (0.4 if water else 0.2)
+	n.set_meta("water", water)
+	game.world.add_child(n)
+	n.global_position = from
+	crumbs.append(n)
+	var high := 0.7 if water else 0.05
+	var t := n.create_tween()
+	t.tween_method(func(k: float) -> void: n.global_position = from.lerp(to, k) + Vector3(0, high * 4.0 * k * (1.0 - k), 0), 0.0, 1.0, seconds)
+	t.tween_callback(func() -> void:
+		n.set_meta("lies", Time.get_ticks_msec())
+		if water:
+			game.city.water.ring(to, 0.45, 0.4, 1.3))
+
+func _physics_process(delta: float) -> void:
+	tick -= delta
+	if tick > 0.0 or game.world == null or game.player == null:
+		return
+	tick = 0.2
+	if ducks.is_empty():
+		ducks = get_tree().get_nodes_in_group("ducks")
+		cats = get_tree().get_nodes_in_group("animals")
+	var here: Vector3 = game.player.global_position
+	var off := Vector2(here.x - POND.x, here.z - POND.z).length()
+	for d: Node3D in ducks:
+		d.set_process(off < 75.0)
+	if spot:
+		spot.global_position = here if off < EDGE + 2.2 and off > 7.0 and here.y < 1.0 else Vector3(0, -60, 0)
+	if not crumbs.is_empty():
+		_serve()
+
+## Everyone who is hungry gets the nearest piece that nobody else is after.
+func _serve() -> void:
+	var taken := []
+	for i in range(crumbs.size() - 1, -1, -1):
+		var c := crumbs[i]
+		if c.has_meta("eaten"):
+			crumbs.remove_at(i)
+			c.create_tween().tween_property(c, "scale", Vector3.ONE * 0.01, 0.15)
+			get_tree().create_timer(0.2, false).timeout.connect(c.queue_free)
+			if c.get_meta("water"):
+				game.city.water.ring(c.global_position, 0.6, 0.3, 1.4)
+		elif c.has_meta("lies") and Time.get_ticks_msec() - int(c.get_meta("lies")) > LONGEST * 1000.0 and not game.crowd.watched(c.global_position):
+			crumbs.remove_at(i)
+			c.queue_free()
+	for a: Node3D in ducks + cats:
+		if is_instance_valid(a.bite):
+			taken.append(a.bite)
+	for a: Node3D in ducks + cats:
+		var wet: bool = a in ducks
+		if is_instance_valid(a.bite) or (not wet and (not a.fine or a.scared)):
+			continue
+		var near := 16.0 if wet else 9.0
+		for c in crumbs:
+			var far := a.global_position.distance_to(c.global_position)
+			if c.has_meta("lies") and not c.has_meta("eaten") and c.get_meta("water") == wet and far < near and not c in taken:
+				near = far
+				a.bite = c
+		if is_instance_valid(a.bite):
+			taken.append(a.bite)
+			if not wet:
+				a.set_meta("fed", _hour())

@@ -280,6 +280,8 @@ func _park_life() -> void:
 		var cat := Cat.new()
 		cat.setup(c[0], Color(c[1]), Color(c[2]))
 		cat.used.connect(func(_s: Area3D) -> void:
+			if city.feeding.offer(cat):
+				return
 			player.act("pick_up")
 			cat.stroke(hud))
 		add_child(cat)

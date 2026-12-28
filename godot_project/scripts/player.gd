@@ -93,6 +93,9 @@ func _ready() -> void:
 
 ## Gives the player the body and clothes of the current life stage.
 func dress(body_kind: String, look: Dictionary) -> void:
+	var unshod: bool = model.get_meta("unshod", false)
+	if unshod:  # Other clothes, but the shoes stay at the door.
+		look["barefoot"] = true
 	if Look.body_name(body_kind, look) == Look.skeleton_of(model).get_meta("body"):
 		Look.apply(model, body_kind, look)
 		return
@@ -100,6 +103,7 @@ func dress(body_kind: String, look: Dictionary) -> void:
 	var turn := model.rotation.y
 	model.queue_free()
 	_use_model(Look.person(kind, look), turn)
+	model.set_meta("unshod", unshod)
 
 func _use_model(m: Node3D, turn: float) -> void:
 	model = m
