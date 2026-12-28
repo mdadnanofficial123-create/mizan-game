@@ -522,8 +522,8 @@ static func _bent(sheets: Array, whole: Array, into: Transform3D, at: Vector3, r
 	for s in sheets.size():
 		var a: Array = (sheets[s] as Array).duplicate()
 		out.append(a)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var v := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()  # Or the dent goes into the sheet of every vehicle of this kind.
+		var n := (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
 		var was: PackedVector3Array = whole[s][Mesh.ARRAY_VERTEX]
 		for i in v.size():
 			if v[i].distance_squared_to(here) > reach * reach:

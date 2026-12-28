@@ -2851,6 +2851,13 @@ func heaps() -> void:
 func breaks() -> void:
 	var g := await quiet()
 	var b: Node = g.city.breakage
+	# A dent belongs to one thing alone: the sheets it is worked out from serve all others of its kind.
+	var sheet := SphereMesh.new().get_mesh_arrays()
+	var before := (sheet[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var bent: Array = g.city.wreck._bent([sheet], [sheet], Transform3D.IDENTITY, Vector3(0.5, 0, 0), 1.0, 0.3, 0.4)
+	check(not bent.is_empty() and bent[0][Mesh.ARRAY_VERTEX] != before and sheet[Mesh.ARRAY_VERTEX] == before, "a dent in one vehicle is not in the others")
+	var finer: Array = g.city.stock._finer(sheet, Vector3(0.5, 0, 0), 0.15)
+	check((finer[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() > before.size() and sheet[Mesh.ARRAY_VERTEX] == before, "nor one in a tin in the other tins")
 	var car: CharacterBody3D = g.rides.car
 	for c: Dictionary in g.world.traffic.cars.duplicate():
 		g.world.traffic.remove_car(c)

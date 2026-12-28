@@ -63,6 +63,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		if not b.can_process():  # Wreckage that had left the physics: the wind takes it up again.
 			game.city.breakage.heaps.rouse(b.global_position, 0.5)
+			if not b.can_process():
+				open.erase(b)
+				continue
 		b.sleeping = false
 		b.set_meta("blown", true)
 		# It takes hold a little above the middle, so that tall things tip.

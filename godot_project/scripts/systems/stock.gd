@@ -457,9 +457,9 @@ func _bent(b: Variant, layers: Array, stuff: Array) -> void:
 ## A flat side has corners only at its rim. Round the blow it gets more of them, so that it can bend: every long edge near the
 ## place is halved, for both triangles that share it, so no gap opens.
 func _finer(data: Array, spot: Vector3, wide: float) -> Array:
-	var v: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
-	var c: PackedColorArray = data[Mesh.ARRAY_COLOR] if data[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var v := (data[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()  # What comes in belongs to all things of this kind.
+	var n := (data[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var c := (data[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate() if data[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX] if data[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 	if c.size() != v.size():
 		c.resize(v.size())

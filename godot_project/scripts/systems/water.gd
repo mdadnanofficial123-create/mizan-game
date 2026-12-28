@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 		f.initial_velocity_min = 0.35 + 0.45 * fast
 		f.initial_velocity_max = 0.5 + 0.6 * fast
 	for b: Variant in game.city.breakage.pieces:
-		if is_instance_valid(b) and b.global_position.y < 0.0:
+		if is_instance_valid(b) and b.global_position.y < 0.0 and b.can_process():  # Not what has left the physics (heaps.gd).
 			_piece(b, delta)
 
 func _foam(boat: Dictionary) -> void:

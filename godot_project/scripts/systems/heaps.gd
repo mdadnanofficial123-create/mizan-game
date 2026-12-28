@@ -16,6 +16,7 @@ func step(delta: float, hurt: Dictionary) -> void:
 	var held: Variant = game.city.lift.held
 	for i: int in heaps.keys():
 		if not hurt.has(i):
+			_put(heaps[i], false)  # Or what is left of it could never be touched again.
 			heaps.erase(i)
 	for i: int in hurt:
 		var h: Dictionary = heaps.get_or_add(i, {"bodies": [], "middle": Vector3.ZERO, "reach": 0.0, "calm": 0.0, "age": 0.0, "out": false})
