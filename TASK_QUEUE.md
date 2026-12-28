@@ -10,7 +10,7 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 
 ## SECOND PUSH: GO ON HERE FIRST. Points 0 to 4 and 6 are BUILT (28 December 2026, morning); point 5 is next (user's play test of 247ff43, which is on GitHub and in C:/MyVibeGame)
 
-STATE, 28 December 2026, about 11:30: points 0 to 4 are in their full test in `final-set` (`ship2.sh`, it pushes by itself when all is clean; the first run was cut off at 38 of 62 bots when the app closed; its one failure was the bot `layers`, corrected).
+PUSHED 28 December 2026, about 11:59: points 0 to 4 as `4f2f5ea`, full test clean (61 bots, lag, soft change, long drive), the user's copy is updated. How it went: they were in their full test in `final-set` (`ship2.sh`, it pushes by itself when all is clean; the first run was cut off at 38 of 62 bots when the app closed; its one failure was the bot `layers`, corrected).
 Point 5: all four saved jobs are reviewed and JOINED in `mechanics-fixes`, scripts load. Still to do with them: bots `canvas seats homely` and the rest, `tests/solids.gd` (AGAIN=1), `tests/fit.gd`, pictures of homes, awnings, bus, clothes, then `lag` and the full test.
 
 00. User, 28 December 2026, midday: improve the pictures a second further, at the stalls and in other places. Stall goods are all the same and nobody picks up all of them: far fewer loose ones with physics (400 was far too many). Measured with `tools/run/pictures/costs.gd`.
@@ -39,6 +39,7 @@ where it is too dear, a cheaper calculation that looks the same, as large modern
 What there is already: traffic runs along its lanes by calculation, small goods fall by calculation (`tumble.gd`), far streets are simple versions, 10 goods of a stall have physics.
 Measured 28 December (stalls, 1920x1080): 32 cars 0.7 ms a step (22 microseconds each), 193 people 0.9 ms, 4600 draw calls 5 ms, graphics card 11.6 ms. The card and the drawing are the tighter limits, not the physics.
 
+The full plan with ideas for the life of the city: `BUSTLING_CITY_PLAN.md`. Added by the user: people simple far away and detailed near by, also faces and sitting; very far ones not drawn; the same for cars.
 Proposal, NOT approved yet and not started. Each step is measured with `costs.gd` and `clock.gd`:
 1. Three stages for each person and vehicle. Near: everything as today. Middle: calculated movement, simple contact, half as many decisions. Far: only a place on a route, drawn as one of many. It changes stage unseen or softly.
    What is touched, hit or pushed goes to the first stage at once, so that every blow is still real.
