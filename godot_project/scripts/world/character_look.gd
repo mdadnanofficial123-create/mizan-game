@@ -22,6 +22,10 @@ const EYES := ["#4a2f1a", "#5d3c20", "#39251a", "#6b5a34", "#3e4a3a"]
 const FACES := ["a", "b", "c", "d", "e", "f"]
 const FAR := [0.004, 0.010, 0.022, 0.045]  # How far off a corner may be, in metres, for each simpler version of a person.
 
+## Clothes that cover others, in the order of COVERS in tools/people_weights.py.
+const COVERS := ["abaya", "thobe", "kurta", "shirt", "tee", "polo", "sweater", "jacket", "suit", "overalls", "vest", "apron", "scarf"]
+const APRONS := ["#d8c9a8", "#38424f", "#7c2f3d"]  # Canvas, dark blue, red: the first that stands out from what is worn beneath.
+
 static var _bodies := {}
 static var _meshes := {}
 static var _bent := {}  # Layers of a fuller, thinner or stronger body.
@@ -161,10 +165,17 @@ static func layers(kind: String, look: Dictionary) -> Array:
 	if str(look.get("vest", "")) != "":
 		out.append_array([["vest", Color(str(look["vest"])), weave], ["vest_trim", Color("f4ecae"), weave]])
 	if str(look.get("apron", "")) != "":
-		out.append(["apron", Color(str(look["apron"])), weave])
+		var apron := Color(str(look["apron"]))
+		for c: String in APRONS:
+			if _alike(apron, top):  # In the colour of the shirt it would look like one torn garment.
+				apron = Color(c)
+		out.append(["apron", apron, weave])
 	if str(look.get("bag", "")) != "" and not look.get("barefoot", false):  # Put down for wudu and prayer.
 		out.append(["bag", Color(str(look["bag"])), weave])
 	return out
+
+static func _alike(a: Color, b: Color) -> bool:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length() < 0.32
 
 ## The painted eye that comes nearest to a colour.
 static func _eyes(c: Color) -> int:
@@ -249,13 +260,13 @@ static func _body(body: String) -> Dictionary:
 		parts[String(mi.name).replace(".", "_")] = mi.mesh  # Worked out when somebody first wears it.
 		mi.get_parent().remove_child(mi)
 		mi.free()
-	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count(), "pull": _pull(body)}
+	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count(), "pull": _pull(body), "hid": _hid(body)}
 	return _bodies[body]
 
 static func _part(body: String, layer: String) -> Array:
 	var parts: Dictionary = _body(body)["parts"]
 	if parts[layer] is ArrayMesh:
-		parts[layer] = _layer(parts[layer], _body(body)["pull"].get(layer, []))
+		parts[layer] = _layer(parts[layer], _body(body)["pull"].get(layer, []), _body(body)["hid"].get(layer, {}), layer in ["apron", "vest", "vest_trim"])
 	return parts[layer]
 
 ## Where the bones pull at the clothes more evenly than in the model, so that nothing tears in a deep pose (tools/people_weights.py):
@@ -271,6 +282,55 @@ static func _pull(body: String) -> Dictionary:
 			d.slice(from + n * 24, from + n * 40).to_int32_array(), d.slice(from + n * 40, from + n * 56).to_float32_array()]
 		at = from + n * 56
 	return out
+
+## Which corners of a cloth lie beneath another cloth: {layer: {place of the corner: a bit for each of COVERS}}.
+static func _hid(body: String) -> Dictionary:
+	var out := {}
+	var d := FileAccess.get_file_as_bytes("res://assets/ready/people/%s_hid.bin" % body)
+	var at := 0
+	while at < d.size():
+		var n := d.decode_u32(at + 16)
+		var from := at + 20
+		var f := d.slice(from, from + n * 12).to_float32_array()
+		var bits := d.slice(from + n * 12, from + n * 16).to_int32_array()
+		var of := {}
+		for k in n:
+			of[Vector3(f[k * 3], f[k * 3 + 1], f[k * 3 + 2])] = bits[k]
+		out[d.slice(at, at + 16).get_string_from_ascii()] = of
+		at = from + n * 16
+	return out
+
+## Leaves out the faces that lie wholly beneath what is worn over them, so that they cannot come through in any pose.
+static func _seen(ix: PackedInt32Array, bits: PackedInt32Array, worn: int) -> PackedInt32Array:
+	if bits.is_empty() or worn == 0:
+		return ix
+	var out := ix.duplicate()
+	var k := 0
+	for i in range(0, ix.size(), 3):
+		if not (bits[ix[i]] & worn and bits[ix[i + 1]] & worn and bits[ix[i + 2]] & worn):
+			out[k] = ix[i]
+			out[k + 1] = ix[i + 1]
+			out[k + 2] = ix[i + 2]
+			k += 3
+	out.resize(k)
+	return out
+
+## The light on a cloth that was laid anew.
+static func _shade_anew(a: Array) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var sum := {}
+	for i in range(0, ix.size(), 3):
+		var n := (v[ix[i + 2]] - v[ix[i]]).cross(v[ix[i + 1]] - v[ix[i]])
+		for k in 3:
+			var key := v[ix[i + k]].snappedf(0.0005)
+			sum[key] = sum.get(key, Vector3.ZERO) + n
+	var was: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		var n: Vector3 = sum.get(v[i].snappedf(0.0005), Vector3.ZERO)
+		if n.length_squared() > 1e-16:
+			was[i] = n.normalized()
+	a[Mesh.ARRAY_NORMAL] = was
 
 static func _ease(a: Array, pull: Array) -> void:
 	var where := {}
@@ -292,10 +352,16 @@ static func _ease(a: Array, pull: Array) -> void:
 	a[Mesh.ARRAY_WEIGHTS] = share
 
 ## The corners of a layer, its simpler versions for far away, and how it fits the other faces.
-static func _layer(mesh: ArrayMesh, pull: Array) -> Array:
+static func _layer(mesh: ArrayMesh, pull: Array, hid: Dictionary, laid: bool) -> Array:
 	var a := mesh.surface_get_arrays(0)
+	var bits := PackedInt32Array()
+	if not hid.is_empty():
+		for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+			bits.append(hid.get(p, 0))
 	if not pull.is_empty():
 		_ease(a, pull)
+		if laid:
+			_shade_anew(a)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var im := ImporterMesh.new()
 	var plain := []
@@ -319,6 +385,7 @@ static func _layer(mesh: ArrayMesh, pull: Array) -> Array:
 					to[k] += v[k]
 			fits[String(mesh.get_blend_shape_name(i))] = to
 	a.append(fits)
+	a.append(bits)
 	return a
 
 static func _vertices(body: String, layer: String, shape: Vector2, face: String) -> PackedVector3Array:
@@ -381,6 +448,10 @@ static func _surface(mesh: ArrayMesh, body: String, list: Array, shape: Vector2,
 	var far := []
 	for k in FAR:
 		far.append(PackedInt32Array())
+	var worn := 0
+	for l: Array in list:
+		if l[0] in COVERS:
+			worn |= 1 << COVERS.find(l[0])
 	for l: Array in list:
 		var layer: String = l[0]
 		if not parts.has(layer):
@@ -422,14 +493,15 @@ static func _surface(mesh: ArrayMesh, body: String, list: Array, shape: Vector2,
 		which.resize(tint.size())
 		which.fill(Vector2(where[0], where[1]))
 		pic.append_array(which)
-		ix.append_array(_moved(a[Mesh.ARRAY_INDEX], first))
+		var bits: PackedInt32Array = a[Mesh.ARRAY_MAX + 2]
+		ix.append_array(_moved(_seen(a[Mesh.ARRAY_INDEX], bits, worn), first))
 		for k in FAR.size():
 			var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 			for f: Array in a[Mesh.ARRAY_MAX]:
 				if f[0] <= FAR[k]:
 					best = f[1]
 			var more: PackedInt32Array = far[k]  # Written back, because a cast hands out a copy.
-			more.append_array(_moved(best, first))
+			more.append_array(_moved(_seen(best, bits, worn), first))
 			far[k] = more
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

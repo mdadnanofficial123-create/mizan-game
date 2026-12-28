@@ -255,17 +255,10 @@ func _murmur(j: Dictionary, text: String) -> void:
 	game.city.banter.alone.append(said)
 	get_tree().create_timer(4.0, false).timeout.connect(func() -> void: game.city.banter.alone.erase(said))
 
-## In a long dress the recorded kneeling does not look right from close by: the legs come through the cloth. Until that is mended she
-## stands by her stall and looks, and can be helped and paid like the others.
-func _stands_by(j: Dictionary) -> bool:
-	return game.actions.female(j["n"])
-
 func _may_work(j: Dictionary) -> bool:
-	if _stands_by(j):
-		return false
 	var here: Vector3 = game.city.breakage._here()
 	var mine: float = here.distance_squared_to(j["at"])
-	return jobs.filter(func(o: Dictionary) -> bool: return not is_same(o, j) and not _stands_by(o) and not o["stage"] in ["away", "night", "done"] and here.distance_squared_to(o["at"]) < mine).size() < HANDS
+	return jobs.filter(func(o: Dictionary) -> bool: return not is_same(o, j) and not o["stage"] in ["away", "night", "done"] and here.distance_squared_to(o["at"]) < mine).size() < HANDS
 
 # --- Finding a place to work -------------------------------------------------
 
