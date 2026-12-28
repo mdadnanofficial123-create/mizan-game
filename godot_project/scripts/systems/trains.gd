@@ -365,9 +365,9 @@ func _see(dark := false) -> void:
 	arm.leave("inside")
 	arm.leave("train")
 	if outside:
-		arm.ask("train", {"at": func() -> Vector3: return c.get_global_transform_interpolated().origin, "behind": func() -> float: return c.rotation.y + PI + 0.9, "yaw": c.rotation.y + PI + 0.9, "pitch": -0.15, "turn": 0.0, "as_long": here})
+		arm.ask("train", {"of": c, "at": func() -> Vector3: return c.get_global_transform_interpolated().origin, "behind": func() -> float: return c.rotation.y + PI + 0.9, "yaw": c.rotation.y + PI + 0.9, "pitch": -0.15, "turn": 0.0, "as_long": here})
 	else:
-		arm.ask("inside", {"at": func() -> Vector3: return c.get_global_transform_interpolated() * eye, "along": c, "yaw": c.rotation.y + PI + (0.0 if cab else -0.18), "pitch": -0.06 if cab else -0.25, "turn": 0.0, "as_long": here})
+		arm.ask("inside", {"of": c, "at": func() -> Vector3: return c.get_global_transform_interpolated() * eye, "along": c, "yaw": c.rotation.y + PI + (0.0 if cab else -0.18), "pitch": -0.06 if cab else -0.25, "turn": 0.0, "as_long": here})
 	arm.cut()
 
 func _take_cab(t: Dictionary) -> void:

@@ -5,6 +5,8 @@ and not a feature. Newest first. When it is not clear whether something is meant
 
 | Date | Where | What one saw | Cause | What was done | State |
 |---|---|---|---|---|---|
+| 29 Dec 2026, camera (`view.gd` `_choose`; found by the full test) | Engine errors when a vehicle disappears from under the player | A view asked its questions about a thing that was gone | Each view names what it belongs to ("of") and is given back first: car, door, coach, boat, small plane, train, fight, bystander | mended |
+| 29 Dec 2026, spoken lines (`names.gd`) | The check of all spoken lines could not start | The script needed the running game to load | Looks the game up by hand | mended |
 | 29 Dec 2026, test (`play.gd` `heaps`) | The bot says now and then that a car pushes no piece | It drives past them: the pieces roll somewhere else each time | It drives at the piece nearest to its way. The game itself was right | mended |
 | 29 Dec 2026, walking (`alive.gd` `_plant`; seen by the user) | The whole body slants at the first step and when a run begins | "Dragged foot": a foot the ground lets go of because it is out of reach (17 cm) was taken hold of again at once, on and on, up to 60 cm behind the body | It has to be lifted first; a low foot that already swings is not held. Shared by all bodies, so people in the street too. `tools/run/pictures/firststep.gd` measures it | mended |
 | 29 Dec 2026, first step (`paces.gd`; seen by the user) | Clunky, leans | A recording that speeds up, slows down and speeds up, played at double speed, with a lean of the game on top of its own | The first step comes out of the walk itself, speed grows evenly; no lean on top of a recorded move | mended |

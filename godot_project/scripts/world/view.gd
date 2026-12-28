@@ -213,7 +213,9 @@ func _process(delta: float) -> void:
 ## The view that counts now. Views whose reason is gone are given back.
 func _choose() -> Dictionary:
 	for id: String in asked.keys():
-		if asked[id].has("as_long") and (not (asked[id]["as_long"] as Callable).is_valid() or not (asked[id]["as_long"] as Callable).call()):
+		if asked[id].has("of") and not is_instance_valid(asked[id]["of"]):  # What it belongs to is gone. Its questions would ask nothing.
+			leave(id)
+		elif asked[id].has("as_long") and (not (asked[id]["as_long"] as Callable).is_valid() or not (asked[id]["as_long"] as Callable).call()):
 			leave(id)
 	if not asked.is_empty():
 		return asked[asked.keys().back()]

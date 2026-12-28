@@ -217,7 +217,7 @@ func _begin(what: String) -> void:
 	p.spring_arm.spare((small.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
 	small.position = Vector3(Airport.RUNWAY, 0, 172)
 	small.rotation = Vector3.ZERO
-	p.spring_arm.ask("craft", {"yaw": PI, "pitch": -0.2, "turn": 0.0, "behind": func() -> float: return small.rotation.y + PI, "as_long": func() -> bool: return flying != ""})
+	p.spring_arm.ask("craft", {"of": small, "yaw": PI, "pitch": -0.2, "turn": 0.0, "behind": func() -> float: return small.rotation.y + PI, "as_long": func() -> bool: return flying != ""})
 	p.spring_arm.cut()
 	hum.play()
 	await game.hud.fade_to(0.0)

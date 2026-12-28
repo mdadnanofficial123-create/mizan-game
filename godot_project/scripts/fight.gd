@@ -435,7 +435,7 @@ func _physics_process(delta: float) -> void:
 ## Both in the picture, from beside and behind the player. While two hold each other the view stands still: there it steers.
 func _see(n: Node3D) -> void:
 	var p: CharacterBody3D = game.player
-	p.spring_arm.ask("fight", {"as_long": func() -> bool: return foe == n and is_instance_valid(n) and game.rides.mode == "",
+	p.spring_arm.ask("fight", {"of": n, "as_long": func() -> bool: return foe == n and is_instance_valid(n) and game.rides.mode == "",
 		"at": func() -> Vector3: return p.get_global_transform_interpolated().origin + (n.global_position - p.global_position).limit_length(4.0) * 0.42,
 		"behind": func() -> float:
 			var line := p.global_position - n.global_position

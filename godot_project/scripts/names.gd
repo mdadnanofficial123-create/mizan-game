@@ -3,11 +3,16 @@ extends RefCounted
 ## a story have one, and whoever told you theirs (GameState.city "names", by the hidden key; the ledger will write it).
 ## What you did to somebody hangs on that key, never on the words here.
 
+## The names one was told. Looked up by hand, because checks load this script without a running game.
+static func _told() -> Dictionary:
+	var state := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState")
+	return state.city.get("names", {}) if state else {}
+
 ## As a heading or before what they say: "Student", "Yusuf".
 static func head(n: Node3D) -> String:
 	if "data" in n:
 		return str(n.data["name"])
-	var told: String = str(GameState.city.get("names", {}).get(n.get_meta("key", ""), ""))
+	var told: String = str(_told().get(n.get_meta("key", ""), ""))
 	return told if told != "" else str(n.get_meta("who", "Somebody"))
 
 ## Without what follows the comma: "Hajj Yunus" of "Hajj Yunus, a patient".
@@ -15,7 +20,7 @@ static func short(n: Node3D) -> String:
 	return head(n).get_slice(",", 0)
 
 static func has_name(n: Node3D) -> bool:
-	return "data" in n or not n.has_meta("role") or GameState.city.get("names", {}).has(n.get_meta("key", ""))
+	return "data" in n or not n.has_meta("role") or _told().has(n.get_meta("key", ""))
 
 ## Inside a sentence: "the student", "Yusuf".
 static func mid(n: Node3D) -> String:

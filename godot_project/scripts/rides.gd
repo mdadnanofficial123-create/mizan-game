@@ -461,7 +461,7 @@ func _board(c: Dictionary, how: String) -> void:
 	var n: Node3D = c["node"]
 	player.spring_arm.ask("coach", {"far": 10.0 if how == "bus" else 5.6, "up": 2.8 if how == "bus" else 1.7, "yaw": n.rotation.y + PI, "pitch": -0.22, "turn": 0.0,
 		"at": func() -> Vector3: return n.get_global_transform_interpolated().origin, "behind": func() -> float: return n.rotation.y + PI,
-		"as_long": func() -> bool: return is_instance_valid(n) and mode == how})
+		"of": n, "as_long": func() -> bool: return is_instance_valid(n) and mode == how})
 	player.spring_arm.cut()
 
 func _get_out(at: Vector3) -> void:
@@ -1350,7 +1350,7 @@ func _see_vehicle() -> void:
 	var c := car
 	var kind: String = c.spec["model"]
 	var id := "bike" if Saddle.has(kind) else ("heavy" if kind in ["truck", "bus"] else "car")
-	var more := {"as_long": func() -> bool: return is_instance_valid(c) and mode == "drive" and car == c and not (saddle and stepping),
+	var more := {"of": c, "as_long": func() -> bool: return is_instance_valid(c) and mode == "drive" and car == c and not (saddle and stepping),
 		"at": func() -> Vector3: return c.get_global_transform_interpolated().origin,
 		"behind": func() -> float: return c.rotation.y + PI if absf(c.speed) > 1.0 and not is_instance_valid(c.tumbling) else NAN,
 		"yaw": c.rotation.y + PI, "pitch": -0.17 if id == "heavy" else -0.2, "turn": 1.0}
@@ -1367,6 +1367,6 @@ func _see_vehicle() -> void:
 ## Getting in and out is seen from outside, from behind and beside the door. The hull never lies between.
 func _see_door(c: Node3D, side: float, along := 0.2) -> void:
 	var beside := side * (float(c.spec["wide"]) + 0.55)
-	player.spring_arm.ask("door", {"as_long": func() -> bool: return is_instance_valid(c) and stepping,
+	player.spring_arm.ask("door", {"of": c, "as_long": func() -> bool: return is_instance_valid(c) and stepping,
 		"at": func() -> Vector3: return c.get_global_transform_interpolated() * Vector3(beside, 0, along),
 		"yaw": c.rotation.y + PI - side * 0.85, "pitch": -0.18, "turn": 0.9, "far": 3.4 + float(c.spec["half"]) * 0.35})

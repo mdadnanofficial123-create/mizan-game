@@ -99,7 +99,7 @@ func _board(b: Dictionary) -> void:
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 	p.spring_arm.spare(b["node"].get_rid())
 	var n: Node3D = b["node"]
-	p.spring_arm.ask("boat", {"yaw": n.rotation.y + PI, "pitch": -0.22, "behind": func() -> float: return n.rotation.y + PI, "as_long": func() -> bool: return not mine.is_empty()})
+	p.spring_arm.ask("boat", {"of": n, "yaw": n.rotation.y + PI, "pitch": -0.22, "behind": func() -> float: return n.rotation.y + PI, "as_long": func() -> bool: return not mine.is_empty()})
 	Postures.take(p.model, Postures.on_seat("tiller", 0.36, p.tall), 0.4)
 	game.sound.play("engine_start", null, -6.0, 1.4)
 	game.hud.comment("W and S for the motor, A and D to steer. E steps off near the bank, or into the water.", 6.0)

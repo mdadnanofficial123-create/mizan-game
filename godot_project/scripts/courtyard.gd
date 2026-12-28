@@ -489,7 +489,7 @@ func see_both(n: Node3D) -> void:
 	var from := atan2(line.x, line.z)
 	var by := 0.75 if angle_difference(from, player.yaw) >= 0.0 else -0.75
 	player.spring_arm.ask("talk", {"at": func() -> Vector3: return player.get_global_transform_interpolated().origin.lerp(n.global_position, 0.45) if is_instance_valid(n) else Vector3.INF,
-		"yaw": from + by, "pitch": -0.08, "turn": 0.9, "as_long": func() -> bool: return busy and is_instance_valid(n)})
+		"yaw": from + by, "pitch": -0.08, "turn": 0.9, "of": n, "as_long": func() -> bool: return busy and is_instance_valid(n)})
 
 func _speak(id: String, n: Node3D) -> void:
 	if await fight.sorry(n):
