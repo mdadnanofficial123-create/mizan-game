@@ -180,6 +180,18 @@ func _look(space: PhysicsDirectSpaceState3D, f: Dictionary, at: Vector3, v: Vect
 		hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 6.0, 0), 1, under))
 	f["floor"] = hit["position"].y + 0.004 if not hit.is_empty() else -INF
 
+## A hand puts it there, the way round it lies.
+func lay(n: MultiMeshInstance3D, i: int, at: Vector3) -> void:
+	for k in range(flying.size() - 1, -1, -1):
+		if flying[k]["i"] == i and flying[k]["n"] == n:
+			flying.remove_at(k)
+	var s: Dictionary = n.get_meta("stock")
+	var place: Transform3D = n.global_transform * (s["places"][i] as Transform3D)
+	place.origin = at - place.basis * box_of(s).get_center()
+	s["places"][i] = n.global_transform.affine_inverse() * place
+	s["box"] = (s["box"] as AABB).merge((s["places"][i] as Transform3D) * box_of(s))
+	n.multimesh.set_instance_transform(i, s["places"][i])
+
 static func _flat_side(q: Quaternion, half: Vector3) -> Quaternion:
 	var b := Basis(q)
 	var best := Vector3.UP

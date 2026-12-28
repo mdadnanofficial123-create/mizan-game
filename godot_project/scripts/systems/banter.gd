@@ -10,6 +10,7 @@ const HANDS := ["talk", "talk_open", "talk_count"]
 var game: Node3D
 var words: Dictionary = GameState.load_json("res://data/talk.json")
 var chats: Array[Dictionary] = []
+var alone: Array[Dictionary] = []  # Somebody who speaks to nobody in particular: {speaks, text}. See keepers.gd.
 var said := {}  # Which conversations were heard lately, so that they do not come back at once.
 var spoke := {}  # Who talked, and when.
 var wait := 2.0
@@ -46,7 +47,7 @@ func _process(delta: float) -> void:
 func _subtitle() -> void:
 	var best := {}
 	var far := HEARD
-	for c in chats:
+	for c in chats + alone:
 		if c.has("speaks") and is_instance_valid(c["speaks"]):
 			var d: float = game.player.global_position.distance_to(c["speaks"].global_position)
 			if d < far:
