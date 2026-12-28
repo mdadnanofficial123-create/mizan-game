@@ -92,7 +92,8 @@ func _free(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
 	return space.intersect_shape(q, 1).is_empty()
 
 func _look(near: Array, at: Vector3, far: float, label: String) -> void:
-	var from: Vector3 = at + Vector3(0, 0.87 * g.player.tall, 0)
+	g.player.indoors = label.begins_with("room")  # In a room nothing counts as thin.
+	var from: Vector3 = at + Vector3(0, float(OS.get_environment("EYE")) if OS.has_environment("EYE") else 0.87 * g.player.tall, 0)
 	for a in 16:
 		for pitch: float in [-0.45, -0.1]:
 			var way := (Basis(Vector3.UP, a * TAU / 16) * Basis(Vector3.RIGHT, pitch)).z

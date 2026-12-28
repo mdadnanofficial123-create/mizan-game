@@ -1,6 +1,6 @@
 # Story draft of the user, 29 December 2026, word for word
 
-Given while the camera was being built, with the question: "Give your feedback or suggestions for this storyline and overall stuff". The user's own words are mixed with answers of another assistant that they pasted along. **Nothing in it is decided or built yet.**
+Given while the camera was being built, with the question: "Give your feedback or suggestions for this storyline and overall stuff". The user's own words are mixed with answers of another assistant that they pasted along. **The user on 29 December: the new draft is the base they lean towards, parts of the present story may be carried over, the open world stays as decided. Nothing is fixed, nothing is built.**
 
 ---
 
@@ -420,5 +420,5 @@ Rupees / Indian street slang → Neutral currency (e.g., credits, dinars, or a f
 5. **Names:** the villain not Qureshi (the tribe of the Prophet, peace be upon him). Good and bad people of every background, Muslims too.
 6. **Order at the end:** council, debts settled, journey, home, closing. No meters, villains or failing on the sacred maps; all of it reviewed by a person of knowledge.
 7. **Size:** the city there is becomes the city of act II. First one slice: the village with 5 to 6 missions, about 2 hours, and only then the rest.
-8. **One hero** in the story; the woman stays in the open city; old saves keep opening.
+8. **One hero** in the story; the woman stays in the open city; saves of the open city keep opening; what happens to saves of the present story is to be asked, because it is replaced.
 9. **More missions:** Iftar for Forty, The Wrong Trunk, The Leaked Paper, Ten Minutes in a Lift, The Water Auction, Night at the Well, The Driving Lesson.
