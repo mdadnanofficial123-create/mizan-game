@@ -116,7 +116,7 @@ func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := fals
 			var where: Transform3D = s["places"][i]
 			var middle := where * box.get_center()
 			var half := box.size * where.basis.get_scale() * 0.5
-			if (here - here.clamp(middle - half, middle + half)).length() < reach:
+			if (here - here.clamp(middle - half, middle + half)).length() < reach and (not by_player or _open(_chest(), n.global_transform * middle)):
 				many += 1
 				shop = s["shop"]
 				if not _worth(s["id"]):
@@ -157,6 +157,34 @@ func _driven(c: CharacterBody3D) -> void:
 				kicked += 1
 				if kicked > 7:
 					break
+
+func _chest() -> Vector3:
+	return (game.player as Node3D).global_position + Vector3(0, 1.3, 0)
+
+## Whether nothing of the house is between: no wall, no closed door, no pane. Furniture and loose things do not count.
+func _open(from: Vector3, to: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var past: Array[RID] = [game.player.get_rid()]
+	for turn in 8:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, past))
+		if hit.is_empty():
+			return true
+		if not _furniture(hit["collider"]):
+			return (hit["position"] as Vector3).distance_to(to) < 0.04  # It hangs on this wall.
+		past.append(hit["rid"])
+	return true
+
+func _furniture(c: Node) -> bool:
+	if c is RigidBody3D or c is CharacterBody3D:
+		return true
+	var up := c
+	while up != null and up != game.world:
+		if up.has_meta("frail"):
+			return false
+		if up.has_meta("inside"):
+			return true
+		up = up.get_parent()
+	return false
 
 func _gone(n: Node3D, i: int) -> bool:
 	return i in (n.get_meta("gone", []) as Array)
@@ -234,8 +262,18 @@ func _seen(shop: String) -> void:
 	if shop == "" or told.get(shop, -1) == GameState.day:
 		return
 	told[shop] = GameState.day
-	GameState.change_trust("shop_" + shop, -3.0)
-	game.hud.comment("Things come down from the shelf. The keeper looks up.", 3.0)
+	GameState.change_trust(owner_of(shop), -3.0)
+	game.hud.comment("Something falls over. The family turns round." if _home(shop) else "Things come down from the shelf. The keeper looks up.", 3.0)
+
+## Goods in the home of others carry "home:" and the name of that home, those of a shop its name. Whose trust it is.
+func owner_of(shop: String) -> String:
+	if _home(shop):
+		var host: Node3D = game.city.homes.host(shop.trim_prefix("home:"))
+		return game.actions.id_of(host) if host else shop
+	return "shop_" + shop
+
+func _home(shop: String) -> bool:
+	return shop.begins_with("home:")
 
 # --- Blows -------------------------------------------------------------------
 
@@ -493,7 +531,25 @@ func reachable() -> Array:
 		var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 0.3, 0), to, 1, [p.get_rid()]))
 		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(to) > 0.5:
 			return []
+		if not _open(from + Vector3(0, 0.3, 0), to) or _busy(best[0].get_meta("stock")["shop"], to - from):
+			return []
 	return best
+
+## In a home there is much that can be used beside what lies about. The stove or the desk is offered first, unless one turns to the thing.
+func _busy(shop: String, to: Vector3) -> bool:
+	var p: CharacterBody3D = game.player
+	if shop != "" and not _home(shop) or not game.world.is_indoors(p.global_position):
+		return false
+	var ahead: Vector3 = p.model.global_basis.z.normalized()
+	var straight := Vector3(to.x, 0, to.z).normalized().dot(ahead)
+	for spot: Node3D in get_tree().get_nodes_in_group("interactable"):
+		if spot == game.city.lift.spot:
+			continue
+		var way := spot.global_position - p.global_position
+		way.y = 0.0
+		if way.length() < float(spot.get("radius")) and (way.length() < 0.45 or way.normalized().dot(ahead) > straight) and str(spot.call("prompt")) != "":
+			return true
+	return false
 
 func item(b: RigidBody3D) -> Dictionary:
 	return game.city.bag.items.get(b.get_meta("good", b.get_meta("item", "")), {})
@@ -515,14 +571,16 @@ func fits(b: RigidBody3D) -> bool:
 
 func words(b: RigidBody3D) -> String:
 	var d := item(b)
-	var paid := "" if b.get_meta("shop", "") == "" else ", not paid for"
+	var paid := "" if b.get_meta("shop", "") == "" else ("not yours" if _home(b.get_meta("shop")) else "not paid for")
 	var first := "Throw it" if not edible(b) else ("Drink it" if float(d.get("water", 0)) > float(d.get("food", 0)) else "Eat it")
 	var more := []
 	if edible(b):
 		more.append("%s throws" % game.city.lift.Controls.named("throw"))
 	if fits(b):
 		more.append("%s puts it in your bag" % game.city.lift.Controls.named("bag"))
-	return first + (" (%s%s)" % [", ".join(more), paid] if more.size() > 0 else "")
+	if paid != "":
+		more.append(paid)
+	return first + (" (%s)" % ", ".join(more) if more.size() > 0 else "")
 
 func eat(b: RigidBody3D) -> void:
 	var id: String = b.get_meta("good")
@@ -538,8 +596,11 @@ func taken(b: RigidBody3D, text: String) -> void:
 	if shop == "":
 		return
 	var id: String = b.get_meta("good")
-	GameState.deed("people", "shoplift", text % game.city.bag.name_of(id).to_lower(), -5.0, {"choice": id, "barakah": -4.0, "harmed": "shop_" + shop, "who": ["shop_" + shop]})
-	GameState.change_trust("shop_" + shop, -8.0)
+	var whose := owner_of(shop)
+	if _home(shop):
+		text = text.replace("from a shop", "from the %s home" % game.world.homes[shop.trim_prefix("home:")]["family"]).replace("without paying", "without asking")
+	GameState.deed("people", "shoplift", text % game.city.bag.name_of(id).to_lower(), -5.0, {"choice": id, "barakah": -4.0, "harmed": whose, "who": [whose]})
+	GameState.change_trust(whose, -8.0)
 	game.city.theft.report("theft", 0.0)
 
 # --- Things by the road ------------------------------------------------------

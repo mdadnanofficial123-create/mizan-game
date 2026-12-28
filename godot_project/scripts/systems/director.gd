@@ -522,6 +522,14 @@ func answered(r: Dictionary, pick: int) -> void:
 
 # --- Things in the scene -----------------------------------------------------
 
+## A thing from Blender that lies there.
+func _lay(node: Node3D, id: String, at: Vector3, size := 1.0) -> Node3D:
+	var made := Things.whole(id, Color.WHITE, size)
+	made.position = at
+	made.rotation.y = rng.randf() * TAU
+	node.add_child(made)
+	return made
+
 func _prop(node: Node3D, id: String, i: int) -> void:
 	var beside := Vector3(1.1 + i * 0.7, 0, -0.1)
 	match id:
@@ -535,13 +543,14 @@ func _prop(node: Node3D, id: String, i: int) -> void:
 			node.add_child(Things.whole("wallet"))
 			node.get_child(-1).position.y = 0.012
 		"groceries", "oranges":
-			var tone := Color("e0842c") if id == "oranges" else Color("b5653f")
-			for k in (14 if id == "oranges" else 7):
-				Kit.blob(node, Vector3(rng.randf_range(-1.6, 1.6), 0.05, rng.randf_range(-1.0, 0.6)), Vector3.ONE * 0.05, Kit.mat(tone), 8)
+			var what: Array = ["orange"] if id == "oranges" else ["tomato", "bread", "potato", "tomato_tin", "onion", "milk"]
+			for k in 6:
+				_lay(node, what[k % what.size()], Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.0, 0.6)))
 			if id == "oranges":
-				Kit.box(node, Vector3(1.1, 0.5, 0.7), Vector3(1.4, 0.45, 0.3), Kit.mat(Color("8a6748")), true)
+				var box := _lay(node, "crate", Vector3(1.4, 0.25, 0.3), 0.5)
+				Kit.block(node, Vector3.ONE * 0.5, box.position)
 			else:
-				Kit.box(node, Vector3(0.34, 0.05, 0.4), Vector3(0.6, 0.03, -0.2), Kit.mat(Color("d9c48f")))
+				_lay(node, "bean_sack", Vector3(0.6, 0, -0.2))
 		"branch":
 			game.world.Flora.stand(node, Vector3(0, 0.02, -0.5), "branch", 0, Basis.from_scale(Vector3.ONE * 2.2))
 			for k in 4:
@@ -559,12 +568,9 @@ func _prop(node: Node3D, id: String, i: int) -> void:
 			node.add_child(made)
 			Kit.block(node, Vector3.ONE * 0.5, made.position)
 		"pot":
-			for k in 9:
-				var piece := Kit.box(node, Vector3(0.12, 0.02, 0.09), Vector3(rng.randf_range(-0.4, 0.4), 0.02, rng.randf_range(-0.5, 0.1)), Kit.mat(Color("2f5f8c"), 0.3))
-				piece.rotation.y = rng.randf() * TAU
+			_lay(node, "broken_pot", Vector3(0, 0, -0.2))
 		"carpet":
-			Kit.box(node, Vector3(1.3, 0.02, 0.85), beside + Vector3(0.2, 0.02, -0.2), Kit.mat(Color("8a2f35")))
-			Kit.box(node, Vector3(1.0, 0.022, 0.55), beside + Vector3(0.2, 0.022, -0.2), Kit.mat(Color("d9a441")))
+			game.world.Joinery.stamp(node, "find carpet", beside + Vector3(0.2, 0.012, -0.2), 0.1, func(q: Node3D) -> void: game.world.Joinery.rug(q, Vector2(1.3, 0.85), Color("8a2f35"), Color("33506e")))
 		"sheep":
 			Kit.blob(node, Vector3(1.6, 0.55, -0.6), Vector3(0.28, 0.27, 0.42), Kit.mat(Color("efe9dc")), 10, 0.14)
 			Kit.blob(node, Vector3(1.6, 0.72, -0.12), Vector3(0.1, 0.12, 0.16), Kit.mat(Color("3a332e")), 8)

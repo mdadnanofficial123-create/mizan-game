@@ -49,20 +49,17 @@ static func build(world: Node3D) -> void:
 	_fridge(world, white)
 	_wardrobe(world, wood)
 	# Shop.
-	Kit.box(world, Vector3(0.7, 2.0, 1.7), Vector3(8.5, 1.0, 9.6), Kit.mat(Color("3d86b3"), 0.4), true)
-	Kit.box(world, Vector3(0.04, 1.6, 1.5), Vector3(8.87, 1.05, 9.6), Kit.mat(Color("cfe8ee"), 0.15, false, 0.35))
-	for row in 4:
-		Kit.box(world, Vector3(0.12, 0.02, 1.46), Vector3(8.92, 0.33 + row * 0.4, 9.6), Kit.mat(Color("f4f3ee")))
-		for i in 11:
-			_bottle(world, Vector3(8.93, 0.34 + row * 0.4, 8.95 + i * 0.13), [Color("e08a2e"), Color("c2453c"), Color("cfe6ee"), Color("6f9a45")][(i / 3 + row) % 4], 0.26)
-	Kit.box(world, Vector3(0.3, 0.02, 0.22), Vector3(16.1, 1.01, 10.0), Kit.mat(Color("fbf7ea")))
-	Kit.put(world, Kit.lathe([Vector2(0.09, 0), Vector2(0.09, 0.16), Vector2(0, 0.16)], 12), Kit.mat(Color("d9a441"), 0.4), Vector3(16.1, 1.0, 10.35))
+	Kit.shop = "shop"
+	for k in 2:
+		Interiors.drinks_fridge(world, world, Vector3(8.49, 0.03, 9.6 + (k - 0.5) * 0.74), PI / 2.0, [["cola", "juice", "water_bottle"], ["milk", "soda", "water_bottle"]][k], Color("3d86b3"), "shop")
+	Kit.shop = ""
+	Joinery.stamp(world, "money tin", Vector3(16.1, 1.0, 10.35), 0.0, func(q: Node3D) -> void: Joinery.Indoor.model(q, "money_tin", []))
 	# Masjid.
 	_shelf(world, Vector3(26.2, 0, -19.0), Vector3(0.4, 1.8, 1.8))
 	world.props["swing"].lid = world.swings[0]
 	# Light switches.
-	for at: Array in [["light_living", Vector3(-11.7, 1.2, -9.14)], ["light_bedroom", Vector3(-18.4, 1.2, -14.6)], ["light_kitchen", Vector3(-16.3, 1.2, -14.6)], ["light_bathroom", Vector3(-10.84, 1.2, -16.4)], ["light_masjid", Vector3(21.6, 1.2, -11.67)]]:
-		Kit.box(world, Vector3(0.1, 0.14, 0.03), at[1], white)
+	for at: Array in [["light_living", Vector3(-11.7, 1.2, -9.125), PI], ["light_bedroom", Vector3(-18.4, 1.2, -14.58), PI], ["light_kitchen", Vector3(-16.3, 1.2, -14.58), PI], ["light_bathroom", Vector3(-10.875, 1.2, -16.4), PI / 2.0], ["light_masjid", Vector3(21.6, 1.2, -11.625), PI]]:
+		Joinery.stamp(world, "light switch", at[1], at[2], func(q: Node3D) -> void: Joinery.Indoor.model(q, "light_switch", []))
 		world.props[at[0]].lamps.assign(world.room_lights[at[0]])
 
 ## A case for copies of the Qur'an along a side wall. `size` is depth, height, length.
@@ -87,10 +84,6 @@ static func _cupboard(world: Node3D, id: String, at: Vector3, tones: Array, door
 	world.props[id].lid = all[0]
 	world.props[id].leaves = all
 	return all[0]
-
-static func _bottle(parent: Node, pos: Vector3, color: Color, h := 0.24) -> void:
-	Kit.put(parent, Kit.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, h * 0.78), Vector2(0.026, h * 0.92), Vector2(0.026, h)], 9), Kit.mat(color, 0.25), pos)
-	Kit.put(parent, Kit.lathe([Vector2(0.03, 0), Vector2(0.03, 0.025), Vector2(0, 0.02)], 8), Kit.mat(Color("f4f3ee")), pos + Vector3(0, h, 0))
 
 static func _fridge(world: Node3D, white: Material) -> void:
 	var c := Vector3(-11.72, 0.02, -19.42)

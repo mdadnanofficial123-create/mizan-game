@@ -181,8 +181,8 @@ def gondola(p):
             p.box((w - .075, .026, d), (0, y, s * (d / 2 + .005)), A, WOOD, .003); p.box((w - .08, .038, .008), (0, y + .002, s * (d + .008)), hexa("e8dfc6"), PLAIN, .002)
             for i in range(4): p.box((.085, .030, .003), ((i - 1.5) * .34, y + .002, s * (d + .0135)), hexa("c8473a") if (i + int(y * 9)) % 4 == 0 else hexa("fbfaf4"), PLAIN, 0)
     p.box((w - .03, .03, .46), (0, 1.345, 0), A, WOOD, .006); p.box((w * .62, .19, .022), (0, 1.555, 0), B, WOOD, .008)
-def fridge_case(p):
-    """A tall fridge with a glass door for drinks. The game fills the boards at .30 + .33 k and adds the pane."""
+def drinks_fridge(p):
+    """A tall fridge with a glass door for drinks, .72 x 2.01 x .66. The game fills the boards at .29 + .285 k and adds the pane."""
     c = dark(A, 1); w, d = .72, .66
     for x in (-1, 1): p.box((.035, 1.92, d), (x * (w / 2 - .018), 1.0, 0), c, PLAIN, .008)
     p.box((w, .24, d), (0, .14, 0), c, PLAIN, .010); p.box((w, .30, d), (0, 1.86, 0), c, PLAIN, .010); p.box((w - .04, 1.90, .03), (0, 1.0, -d / 2 + .02), hexa("eef2f2"), PLAIN, 0)
@@ -440,9 +440,9 @@ def screen(p):
         root = Vector((x, .50, z)); tip = root + lean; p.tube([root, root + lean * .5 + Vector((0, .02, 0)), tip], .004, hexa("4d6b38"), PLAIN, 4)
         for k in range(7): t = .3 + .1 * k; a = k * 2.4 + i; g = rnd.uniform(.75, 1.15); p.leaf(root + lean * t, .13, (math.cos(a), .35, math.sin(a)), tuple(q * g for q in hexa("5d8246")))
 def dome_lamp(p):
-    """A hanging lamp: the ceiling is at y = 0, the light at about -.75. The game adds the bulb."""
-    p.turned([(0, 0), (.055, 0), (.055, -.018), (.02, -.03), (0, -.03)][::-1], (0, 0, 0), B, METAL, 20); p.tube([(0, -.02, 0), (0, -.60, 0)], .0045, DARK, PLAIN, 6)
-    p.turned([(.215, -.82), (.222, -.815), (.216, -.77), (.185, -.70), (.12, -.645), (.05, -.62), (.034, -.60), (.034, -.565), (0, -.56)], (0, 0, 0), A, PLAIN, 36); p.turned([(0, -.628), (.048, -.628), (.117, -.652), (.180, -.706), (.210, -.772), (.215, -.82)], (0, 0, 0), hexa("f4e6c4"), PLAIN, 36)
+    """The shade of a hanging lamp: its cord ends at y = 0. Cord, rose and bulb are pieces of their own, for all hanging lamps."""
+    p.turned([(.215, -.26), (.222, -.255), (.216, -.21), (.185, -.14), (.12, -.085), (.05, -.06), (.034, -.04), (.034, -.005), (0, 0)], (0, 0, 0), A, PLAIN, 36); p.turned([(0, -.068), (.048, -.068), (.117, -.092), (.180, -.146), (.210, -.212), (.215, -.26)], (0, 0, 0), hexa("f4e6c4"), PLAIN, 36)
+def dome_glow(p): p.pillow((.11, .13, .11), (0, -.16, 0), WHITE_, None, 1, 1, 0, None, 0, 18, 10, PLAIN)
 def wall_lamp(p):
     """On a wall at z = 0, the middle at y = 0."""
     p.turned([(0, 0), (.05, 0), (.05, .014), (.03, .022), (0, .022)], (0, 0, 0), BRASS, METAL, 20, R(math.pi / 2, "X")); p.tube([(0, 0, .015), (0, -.02, .09), (0, .01, .14), (0, .05, .145)], .007, BRASS, METAL, 8)
@@ -460,10 +460,421 @@ def extinguisher(p):
     c = hexa("c2281f"); p.turned([(0, 0), (.068, 0), (.072, .015), (.072, .36), (.058, .41), (.026, .435), (.022, .47), (0, .47)], (0, 0, .095), c, PLAIN, 26); p.box((.05, .10, .02), (0, .30, .012), STEEL, METAL, .003); p.box((.022, .02, .12), (0, .49, .115), DARK, PLAIN, .004); p.box((.022, .014, .13), (0, .525, .12), DARK, PLAIN, .004, R(-.2, "X"))
     p.tube([(.02, .47, .10), (.085, .46, .11), (.095, .36, .11), (.085, .16, .115)], .010, DARK, PLAIN, 8); p.turned([(0, 0), (.009, 0), (.020, -.08), (0, -.08)][::-1], (.085, .16, .115), DARK, PLAIN, 12); p.box((.10, .13, .004), (0, .21, .166), CREAM, PLAIN, 0)
 
+# --- Hanging lamps, clock, cloth: what gives a room its look
+def lamp_rose(p): p.turned([(0, 0), (.065, 0), (.060, -.015), (.030, -.045), (.012, -.052), (0, -.052)][::-1], (0, 0, 0), B, METAL, 24)
+def lamp_cord(p):
+    """One metre from y = 0 down. The game makes it as long as it has to be."""
+    p.tube([(0, 0, 0), (0, -1, 0)], .0055, B, METAL, 8)
+def lantern_lamp(p):
+    """Brass bands with small stars round a lit glass. The cord ends at y = 0."""
+    ribs = [(.018, .05), (.055, .005), (.160, -.08), (.163, -.14), (.160, -.20), (.098, -.325), (.020, -.36)]
+    for i in range(8): a = math.tau * i / 8; p.tube([(math.cos(a) * r, y, math.sin(a) * r) for r, y in ribs], .0055, BRASS, METAL, 7)
+    for r, y in ((.160, -.08), (.163, -.14), (.160, -.20)): p.tube([(math.cos(math.tau * i / 40) * r, y, math.sin(math.tau * i / 40) * r) for i in range(41)], .0048, BRASS, METAL, 6)
+    for i in range(16):
+        a = math.tau * (i + .5) / 16; t = R(-a + math.pi / 2, "Y")
+        for y in (-.11, -.17):
+            for k in (0, math.pi / 4): p.box((.022, .022, .0025), (math.cos(a) * .160, y, math.sin(a) * .160), BRASS, METAL, 0, t @ R(k, "Z"))
+    p.turned([(0, -.44), (.010, -.436), (.018, -.41), (.008, -.385), (.030, -.355), (.026, -.345), (0, -.345)], (0, 0, 0), BRASS, METAL, 20); p.turned([(.052, .0), (.056, .006), (.030, .030), (.016, .052), (.008, .070), (0, .070)], (0, 0, 0), BRASS, METAL, 24)
+def lantern_glow(p): p.turned([(0, -.345), (.086, -.325), (.146, -.205), (.150, -.14), (.146, -.08), (.050, -.003), (0, -.002)], (0, 0, 0), WHITE_, PLAIN, 24)
+ARMS = [(math.cos(math.tau * i / 6), math.sin(math.tau * i / 6)) for i in range(6)]
+def crown_lamp(p):
+    """Six arms with cups round a turned middle. The cord ends at y = 0."""
+    p.turned([(0, -.125), (.012, -.12), (.030, -.10), (.018, -.085), (.050, -.04), (.044, -.015), (.020, .02), (.030, .05), (.024, .075), (.008, .10), (0, .12)], (0, 0, 0), BRASS, METAL, 28)
+    for x, z in ARMS:
+        p.tube([(x * .34 * t, -.03 - math.sin(t * math.pi) * .09 + t * .04, z * .34 * t) for t in [i / 14 for i in range(15)]], .0075, BRASS, METAL, 8); p.tube([(x * (.16 + math.cos(t) * .030), -.075 + math.sin(t) * .030, z * (.16 + math.cos(t) * .030)) for t in [i * .5 for i in range(9)]], .004, BRASS, METAL, 6)
+        p.turned([(0, .004), (.028, .004), (.038, .016), (.035, .020), (.013, .020), (.013, .064), (0, .064)], (x * .34, 0, z * .34), BRASS, METAL, 20)
+def crown_glow(p): [p.turned([(0, .060), (.020, .062), (.044, .090), (.049, .130), (.030, .160), (0, .172)], (x * .34, 0, z * .34), WHITE_, PLAIN, 16) for x, z in ARMS]
+def panel_lamp(p):
+    """A flat lamp let into the ceiling, 1.24 x .64."""
+    p.sweep([(0, 0), (0, -.030), (.030, -.030), (.040, -.012), (.040, 0)], [(-.62, 0, -.32), (-.62, 0, .32), (.62, 0, .32), (.62, 0, -.32)], hexa("dfe3e4"), METAL, closed=True, up=Vector((0, 1, 0)))
+def panel_glow(p): p.box((1.17, .008, .57), (0, -.010, 0), WHITE_, PLAIN, 0)
+def wall_clock(p):
+    """Round, .48 wide, the wall at z = 0. The hands are pieces of their own and turn at z = .046."""
+    m = R(math.pi / 2, "X"); p.turned([(0, 0), (.235, 0), (.240, .008), (.238, .030), (.226, .046), (.214, .048), (.206, .040), (.204, .030), (0, .030)], (0, 0, 0), A, WOOD, 56, m); p.turned([(0, .0305), (.2035, .0305), (.2035, .0315), (0, .0315)], (0, 0, 0), hexa("f7f4ea"), PLAIN, 48, m)
+    p.tube([(math.cos(math.tau * i / 56) * .206, math.sin(math.tau * i / 56) * .206, .041) for i in range(57)], .0030, BRASS, METAL, 6)
+    for i in range(60): t = math.tau * i / 60; big = i % 5 == 0; r = .178 if big else .190; p.box((.013 if i % 15 == 0 else .008 if big else .0024, .034 if big else .010, .0012), (math.sin(t) * r, math.cos(t) * r, .0322), hexa("2b2420"), PLAIN, 0, R(-t, "Z"))
+def hand(p, l, w): p.sweep([(-w / 2, 0), (-w / 2, .0022), (w / 2, .0022), (w / 2, 0)], [(0, -l * .18, 0), (0, l * .96, 0)], hexa("2b2420"), PLAIN); p.box((w * .5, l * .10, .0022), (0, l * .97, .0011), hexa("2b2420"), PLAIN, 0); p.turned([(0, 0), (.011, 0), (.010, .005), (0, .006)], (0, 0, 0), BRASS, METAL, 18, R(math.pi / 2, "X"))
+def clock_hour(p): hand(p, .105, .013)
+def clock_minute(p): hand(p, .165, .009)
+def curtains(p):
+    """Two curtains on a brass rod for a window 1.6 wide, hanging 1.7 down. The middle of the rod is the origin and .07 from the wall at z = 0."""
+    w, h = 1.6, 1.7; p.tube([(-w / 2 - .14, 0, .07), (w / 2 + .14, 0, .07)], .0125, BRASS, METAL, 12)
+    for s in (-1, 1):
+        p.turned([(0, 0), (.013, 0), (.013, .008), (.020, .014), (.029, .030), (.024, .048), (.010, .058), (0, .062)], (s * (w / 2 + .14), 0, .07), BRASS, METAL, 18, R(-s * math.pi / 2, "Z")); p.tube([(s * (w / 2 + .06), 0, .004), (s * (w / 2 + .06), 0, .07)], .009, BRASS, METAL, 8); p.turned([(0, 0), (.028, 0), (.026, .006), (0, .008)], (s * (w / 2 + .06), 0, 0), BRASS, METAL, 18, R(math.pi / 2, "X"))
+        broad = w / 2 * .38 + .10; n, m = 33, 10; old = set(p.bm.faces); two = []
+        for back in (0, 1):
+            g = []
+            for k in range(m + 1):
+                v = k / m; waist = 1 - .40 * math.exp(-((v - .62) / .14) ** 2); row = []
+                for i in range(n + 1):
+                    u = i / n; f = math.sin(u * math.tau * 5.5 + .5 * math.sin(v * 4)) * .027 * (.55 + .6 * v) * (1 - .35 * (1 - waist)); row.append(p.bm.verts.new((s * (w / 2 + .10 - u * broad * waist), -.012 - v * (h - .012) + .006 * math.sin(u * 40) * (v > .99), .07 + f - back * .003)))
+                g.append(row)
+            two.append(g)
+            for r0, r1 in zip(g, g[1:]):
+                for i in range(n): q = (r0[i], r1[i], r1[i + 1], r0[i + 1]); p.bm.faces.new(q if (s < 0) == (back == 1) else q[::-1])
+        f0, f1 = two; edge = [(0, i) for i in range(n + 1)] + [(k, n) for k in range(1, m + 1)] + [(m, i) for i in range(n - 1, -1, -1)] + [(k, 0) for k in range(m - 1, 0, -1)]
+        for (a, b), (c, d) in zip(edge, edge[1:] + edge[:1]): p.bm.faces.new((f0[a][b], f0[c][d], f1[c][d], f1[a][b]))
+        p._own(set(p.bm.faces) - old, A, CLOTH); y = -h * .62; x0 = s * (w / 2 + .10); half = broad * .60 / 2
+        p.tube([(x0 - s * half + math.cos(t) * (half + .010), y + .012 * math.sin(t), .0685 + math.sin(t) * .030) for t in [math.tau * i / 26 for i in range(27)]], .011, dark(A, .72), CLOTH, 8)
+        for i in range(7): x = s * (w / 2 + .085 - i / 6 * (broad - .03)); p.tube([(x, math.cos(t) * .019, .07 + math.sin(t) * .019) for t in [math.tau * k / 16 for k in range(17)]], .0030, BRASS, METAL, 5)
+def woven(p, nx, nz, cell, look, y=.007):
+    """A carpet: a thick underside, and on it the pattern in small knots of colour. Equal neighbours are one face, so nothing lies on top of anything and nothing flickers."""
+    p.box((nx * cell, y - .0005, nz * cell), (0, (y - .0005) / 2, 0), dark(B, .75), CLOTH, 0); free = {(i, k): look(i, k) for i in range(nx) for k in range(nz)}; done = set(); mark = lambda c: (tuple(c), getattr(c, "n", 0)); count = 0
+    for k in range(nz):
+        for i in range(nx):
+            if (i, k) in done: continue
+            c = free[i, k]; w = 1; d = 1
+            while (i + w, k) in free and (i + w, k) not in done and mark(free[i + w, k]) == mark(c): w += 1
+            while all((x, k + d) in free and (x, k + d) not in done and mark(free[x, k + d]) == mark(c) for x in range(i, i + w)): d += 1
+            done |= {(x, z) for x in range(i, i + w) for z in range(k, k + d)}; old = set(p.bm.faces); x0, z0 = (i - nx / 2) * cell, (k - nz / 2) * cell
+            count += 1; h = y + count % 37 * 1.2e-5  # A hair apart, so that finish() does not join them and turn some over.
+            p.bm.faces.new([p.bm.verts.new(q) for q in ((x0, h, z0), (x0, h, z0 + d * cell), (x0 + w * cell, h, z0 + d * cell), (x0 + w * cell, h, z0))]); p._own(set(p.bm.faces) - old, c, CLOTH)
+def rug(p):
+    """2.4 x 1.6 m. A is the field, B the border. Steps and diamonds, as they are knotted."""
+    nx, nz, cell = 80, 53, .030; light = hexa("e9dcc0"); deep = dark(A, .70); warm = hexa("c99a4a")
+    def look(i, k):
+        x, z = min(i, nx - 1 - i), min(k, nz - 1 - k); e = min(x, z); cx, cz = abs(i - (nx - 1) / 2), abs(k - (nz - 1) / 2)
+        if e < 1: return dark(B, .8)
+        if e < 2: return light
+        if e < 8:
+            t = (i if z == e and z <= x else k) % 8; r = abs(t - 3.5) + abs(e - 4.5); return light if r < 1.6 else warm if r < 2.6 else B
+        if e < 9: return light
+        if e < 10: return deep
+        q = cx / 1.35 + cz
+        for r, c in ((2, light), (4, B), (6, light), (9, deep), (10, light), (13, B), (14, light)):
+            if q < r + (1 if int(cx) % 4 < 2 else 0) * (r > 8): return c
+        r = abs((i - 10) % 10 - 4.5) + abs((k - 10) % 11 - 5); return deep if r < 1.6 else warm if 2.6 < r < 3.6 else A
+    woven(p, nx, nz, cell, look); rnd = random.Random(3)
+    for s in (-1, 1):
+        for i in range(34): z = (i - 16.5) * .0465; x = s * nx * cell / 2; q = rnd.uniform(-.014, .014); p.tube([(x, .004, z), (x + s * .035, .005, z + q * .5), (x + s * .075, .003, z + q)], .0032, light, CLOTH, 4)
+def prayer_rug(p):
+    """.85 x 1.45 m with a niche. It stays where it lies. The head is at -z. A is the field."""
+    nx, nz, cell = 34, 58, .025; gold = hexa("d9a441"); pale = hexa("d9c48f")
+    def look(i, k):
+        x, z = min(i, nx - 1 - i), min(k, nz - 1 - k); e = min(x, z); cx = abs(i - (nx - 1) / 2)
+        if e < 1: return dark(A, .6)
+        if e < 2: return gold
+        if e < 5: return pale if (i + k) % 6 == 0 else dark(A, .8)
+        if e < 6: return gold
+        top = 9 + max(0, cx - 1) * 1.05
+        if k < top: return dark(A, .8) if (i + k) % 5 else pale
+        if k < top + 1.6: return gold
+        if cx < 1 and k < 22 or cx < 2.5 and 22 <= k < 27: return pale
+        if cx > 9.4: return dark(A, .85)
+        return A
+    woven(p, nx, nz, cell, look)
+    for s in (-1, 1): [p.tube([((i - 11.5) * .035, .004, s * .725), ((i - 11.5) * .035, .003, s * .765)], .003, pale, CLOTH, 4) for i in range(24)]
+def doormat(p):
+    """1.0 x .55 m of coir."""
+    p.box((1.0, .014, .55), (0, .007, 0), dark(A, .85), CLOTH, .004, None, 1); p.sweep([(0, .013), (0, .0175), (.030, .0175), (.030, .013)], [(-.46, 0, -.235), (-.46, 0, .235), (.46, 0, .235), (.46, 0, -.235)], hexa("2f2a24"), CLOTH, closed=True, up=Vector((0, 1, 0)))
+    for i in range(9): p.box((.032, .005, .36), ((i - 4) * .092, .0155, 0), A if i % 2 else dark(A, .6), CLOTH, .002, R(.35, "Y"), 1)
+
+# --- More for homes
+def hood(p):
+    """Over a stove, .90 wide, its foot at y = 0, the pipe goes up to 1.24."""
+    old = set(p.bm.faces); rows = [[(-.43, y, -.17), (.43, y, -.17), (.43, y, .25), (-.43, y, .25)] for y in (0, .060)] + [[(-.13, .29, -.16), (.13, .29, -.16), (.13, .29, .06), (-.13, .29, .06)]]; v = [[p.bm.verts.new(q) for q in r] for r in rows]
+    for a, b in zip(v, v[1:]):
+        for i in range(4): p.bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]))
+    p.bm.faces.new(v[0]); p.bm.faces.new(v[2][::-1]); p._own(set(p.bm.faces) - old, STEEL, METAL); p.box((.24, .96, .20), (0, .76, -.05), STEEL, METAL, .006); p.box((.875, .012, .43), (0, .060, .040), hexa("c9d0d3"), METAL, .003)
+    for x in (-.21, .21): p.box((.39, .006, .32), (x, -.002, .03), hexa("6d7478"), METAL, .002); [p.box((.37, .004, .005), (x, -.006, -.10 + i * .032), STEEL, METAL, 0) for i in range(9)]
+    for x in (-.33, .33): p.box((.09, .005, .045), (x, -.0045, .222), hexa("fff4d8"), PLAIN, .002)
+    for i in range(4): p.turned([(0, 0), (.010, 0), (.009, .008), (0, .009)], (-.06 + i * .04, .030, .250), DARK, PLAIN, 14, R(math.pi / 2, "X"))
+def bookcase(p):
+    """One bay of an open bookcase, 1.10 x 2.15 x .36, empty. Boards at .10 + .398 k. The game puts bays side by side and real books in."""
+    w = 1.10; p.box((w - .02, 2.09, .012), (0, 1.065, -.172), dark(A, .78), WOOD, 0); p.box((w - .03, .075, .02), (0, .040, .150), dark(A, .88), WOOD, .003)
+    for x in (-1, 1): p.box((.026, 2.10, .35), (x * (w / 2 - .013), 1.05, 0), A, WOOD, .003); p.box((.030, 2.02, .012), (x * (w / 2 - .015), 1.06, .176), dark(A, .92), WOOD, .004)
+    for k in range(5): p.box((w - .05, .022, .335), (0, .089 + k * .398, 0), A, WOOD, .003)
+    for k, o in enumerate((0, .018, .034)): p.box((w, .020, .345 + o), (0, 2.095 + k * .0195, o / 2), A if k != 1 else dark(A, .92), WOOD, .005)
+def speaker(p):
+    p.box((.24, .93, .27), (0, .485, 0), A, WOOD, .008); p.box((.22, .02, .25), (0, .010, 0), DARK, PLAIN, 0); p.box((.205, .86, .010), (0, .490, .137), DARK, CLOTH, .004)
+    for y, r in ((.80, .035), (.60, .075), (.37, .085)): p.turned([(r * .55, .002), (r * .92, .010), (r, .006), (r * 1.08, .004), (r * 1.08, 0), (0, 0), (0, .006), (r * .28, .008), (r * .36, .002)], (0, y, .142), hexa("33383d"), PLAIN, 30, R(math.pi / 2, "X"))
+    p.box((.05, .012, .002), (0, .10, .143), BRASS, METAL, 0)
+def coat_rack(p):
+    """1.7 high, with a coat and a cap."""
+    h = 1.7; p.turned([(0, .10), (.030, .10), (.024, .30), (.030, .85), (.021, .89), (.020, h - .08), (.034, h - .05), (.020, h - .01), (0, h)], (0, 0, 0), A, WOOD, 20)
+    for i in range(4): a = math.tau * i / 4 + .4; d = Vector((math.cos(a), 0, math.sin(a))); up = Vector((0, 1, 0)); p.tube([up * .26, d * .10 + up * .20, d * .22 + up * .03, d * .25 + up * .016], .016, A, WOOD, 10); p.tube([up * (h - .17), d * .09 + up * (h - .13), d * .14 + up * (h - .08), d * .15 + up * (h - .02)], .0105, A, WOOD, 9); p.turned([(0, 0), (.016, .004), (.016, .018), (0, .024)], d * .15 + up * (h - .026), A, WOOD, 12)
+    m = Matrix.Translation((math.cos(.4) * .15, 0, math.sin(.4) * .15)); old = set(p.bm.faces); rows = []; n = 28
+    for y, a, b in ((h - .07, .030, .030), (h - .12, .11, .055), (h - .19, .165, .070), (h - .45, .15, .080), (h - .75, .16, .090), (h - .98, .175, .095)): rows.append([p.bm.verts.new(m @ Vector((math.cos(t) * a * (1 + .10 * math.sin(t * 6) * (h - y)), y + .008 * math.sin(t * 5), math.sin(t) * b * (1 + .16 * math.sin(t * 7 + 1) * (h - y))))) for t in [math.tau * i / n for i in range(n)]])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n): p.bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    p.bm.faces.new(rows[0]); p.bm.faces.new(rows[-1][::-1]); p._own(set(p.bm.faces) - old, B, CLOTH)
+    for s in (-1, 1): p.tube([m @ Vector(q) for q in ((s * .13, h - .16, 0), (s * .185, h - .32, .02), (s * .19, h - .56, .035), (s * .18, h - .74, .05))], .040, dark(B, .92), CLOTH, 12)
+    a = .4 + math.pi; p.turned([(.098, 0), (.108, .015), (.095, .065), (.045, .105), (0, .112)], (math.cos(a) * .15, h - .055, math.sin(a) * .15), hexa("8c3b3b"), CLOTH, 26)
+def trash_bin(p):
+    """With a pedal, .32 wide, .48 high."""
+    p.turned([(0, 0), (.138, 0), (.142, .012), (.158, .400), (.166, .404), (.166, .420), (.150, .450), (.090, .472), (0, .480)], (0, 0, 0), STEEL, METAL, 36); p.turned([(.143, .002), (.147, .002), (.147, .026), (.143, .026)], (0, 0, 0), DARK, PLAIN, 32); p.box((.075, .012, .055), (0, .020, .165), DARK, PLAIN, .004); p.box((.05, .035, .03), (0, .415, -.160), DARK, PLAIN, .006)
+def television(p):
+    """1.62 wide on a foot. The front looks to +z, the game puts the live picture on it at z = .031, 1.54 x .866 round y = .60."""
+    p.box((1.62, .95, .035), (0, .59, .008), hexa("17191c"), PLAIN, .008, None, 3); p.box((1.0, .60, .05), (0, .52, -.020), hexa("1f2226"), PLAIN, .018, None, 3); p.box((1.545, .872, .002), (0, .60, .0260), hexa("0b0d0f"), PLAIN, 0)
+    p.box((.08, .16, .04), (0, .09, -.02), hexa("17191c"), PLAIN, .008); p.box((.52, .018, .23), (0, .009, -.005), hexa("22262a"), METAL, .006); [p.box((.50, .004, .002), (0, .40 + i * .02, -.046), hexa("0b0d0f"), PLAIN, 0) for i in range(8)]; p.box((.05, .008, .002), (0, .138, .0265), STEEL, METAL, 0)
+def window_frame(p):
+    """The inside of a window, 1.4 x 1.3 (glass), the middle in the origin, the wall at z = 0 and the room at +z."""
+    c = hexa("f7f5ee"); w, h = 1.4, 1.3; path = lambda x, y: [(-x, -y, 0), (-x, y, 0), (x, y, 0), (x, -y, 0)]
+    p.sweep([(.020, 0), (.020, .020), (.012, .030), (-.030, .030), (-.045, .016), (-.075, .016), (-.075, 0)], path(w / 2, h / 2), c, WOOD, closed=True); p.box((.060, h, .034), (0, 0, .017), c, WOOD, .006)
+    p.box((w + .24, .030, .045), (0, -h / 2 - .060, .0225), c, WOOD, .010, None, 3); p.box((w + .16, .035, .020), (0, -h / 2 - .092, .010), c, WOOD, .005)
+    p.box((.018, .10, .010), (.0, -.05, .038), BRASS, METAL, .003); p.tube([(0, -.02, .040), (0, -.02, .060), (0, -.13, .062)], .0065, BRASS, METAL, 8)
+def day_pane(p): p.box((1.4, 1.3, .006), (0, 0, .003), WHITE_, PLAIN, 0)
+def text_frame(p):
+    """1.5 x .55 for a line of writing, which the game sets. A is the ground."""
+    w, h = 1.5, .55; p.box((w, h, .012), (0, 0, .008), A, PLAIN, 0); p.sweep([(.010, 0), (.010, .018), (.002, .024), (-.012, .018), (-.022, .026), (-.045, .020), (-.045, 0)], [(-w / 2, -h / 2, 0), (-w / 2, h / 2, 0), (w / 2, h / 2, 0), (w / 2, -h / 2, 0)], hexa("6f4d34"), WOOD, closed=True); p.sweep([(.0, .0140), (.0, .0155), (.006, .0155), (.006, .0140)], [(-w / 2 + .035, -h / 2 + .035, 0), (-w / 2 + .035, h / 2 - .035, 0), (w / 2 - .035, h / 2 - .035, 0), (w / 2 - .035, -h / 2 + .035, 0)], BRASS, METAL, closed=True)
+def light_switch(p): p.box((.086, .086, .010), (0, 0, .005), WHITE_, PLAIN, .003); p.box((.050, .058, .007), (0, 0, .012), WHITE_, PLAIN, .003, R(.10, "X"))
+def wall_mirror(p):
+    """.75 x .90, the middle in the origin, the wall at z = 0."""
+    p.box((.75, .90, .008), (0, 0, .006), hexa("d9e8ec"), METAL, .003); p.sweep([(.006, 0), (.006, .016), (-.012, .016), (-.012, 0)], [(-.375, -.45, 0), (-.375, .45, 0), (.375, .45, 0), (.375, -.45, 0)], STEEL, METAL, closed=True)
+    p.box((.60, .012, .10), (0, -.50, .055), hexa("cfe2e8"), PLAIN, .003); [p.tube([(x, -.508, .004), (x, -.508, .10)], .006, STEEL, METAL, 8) for x in (-.24, .24)]
+def drain(p):
+    """A grate in the floor under a low tap, .45 x .45."""
+    p.box((.45, .008, .45), (0, .004, 0), hexa("8fa3a6"), METAL, .002); p.box((.40, .002, .40), (0, .0085, 0), hexa("23282c"), PLAIN, 0); [p.box((.40, .006, .014), (0, .011, -.18 + i * .0327), hexa("9fb0b4"), METAL, .002, None, 1) for i in range(12)]
+def towel_rail(p):
+    """1.1 wide with two towels, the wall at z = 0, the bar at y = 0. A and B are the towels."""
+    p.tube([(-.55, 0, .07), (.55, 0, .07)], .011, STEEL, METAL, 12)
+    for x in (-.54, .54): p.tube([(x, 0, .004), (x, 0, .07)], .009, STEEL, METAL, 8); p.turned([(0, 0), (.025, 0), (.022, .008), (0, .010)], (x, 0, 0), STEEL, METAL, 18, R(math.pi / 2, "X"))
+    for c, x0, w, l, l2 in ((A, -.26, .45, .68, .50), (B, .25, .42, .58, .42)):
+        old = set(p.bm.faces); n = 16; prof = [(-l2, -.017)] + [(-l2 * k / 6, -.016) for k in (5, 4, 3, 2, 1)] + [(.004, -.014), (.014, 0), (.004, .014)] + [(-l * k / 8, .017) for k in range(1, 9)]; g = []
+        for q in (0, .006): g.append([[p.bm.verts.new((x0 + (i / n - .5) * w, y + q * (y > 0), .07 + z + math.copysign(q, z) * (z != 0) + .004 * math.sin(i * 1.1 + y * 3) * min(1, -y * 5) * (y < 0))) for i in range(n + 1)] for y, z in prof])
+        for side in (0, 1):
+            for a, b in zip(g[side], g[side][1:]):
+                for i in range(n): q = (a[i], a[i + 1], b[i + 1], b[i]); p.bm.faces.new(q if side else q[::-1])
+        m = len(prof) - 1; rim = [(0, i) for i in range(n + 1)] + [(k, n) for k in range(1, m + 1)] + [(m, i) for i in range(n - 1, -1, -1)] + [(k, 0) for k in range(m - 1, 0, -1)]
+        for (a, b), (e, d) in zip(rim, rim[1:] + rim[:1]): p.bm.faces.new((g[0][a][b], g[0][e][d], g[1][e][d], g[1][a][b]))
+        p._own(set(p.bm.faces) - old, c, CLOTH); p.box((w + .002, .040, .0265), (x0, -l + .07, .0775), dark(c, .75), CLOTH, .002, None, 1)
+def shower(p):
+    """A corner shower, 1.15 x 2.1 x 1.0: tray, two walls of tiles, a frame on the left in which the game sets the glass, tap and rose. The wall is at -z, the way in at +z."""
+    w, d = 1.15, 1.0; p.box((w, .07, d), (0, .035, 0), WHITE_, CER, .016, None, 3); p.box((w - .14, .004, d - .14), (0, .071, 0), hexa("dfe6e6"), CER, 0); p.turned([(0, 0), (.045, 0), (.042, .004), (0, .005)], (0, .072, 0), STEEL, METAL, 22)
+    p.box((w, 2.03, .020), (0, 1.085, -d / 2 + .010), hexa("cfe0df"), CER, .002); p.box((.020, 2.03, d - .02), (w / 2 - .010, 1.085, .010), hexa("cfe0df"), CER, .002)
+    for x in (-w / 2 + .012,):
+        for z in (-d / 2 + .03, d / 2 - .015): p.box((.022, 1.95, .026), (x, 1.045, z), STEEL, METAL, .004)
+        p.box((.022, .022, d - .03), (x, 2.02, .0), STEEL, METAL, .004); p.box((.022, .020, d - .03), (x, .080, .0), STEEL, METAL, .004)
+    p.tube([(0, 1.02, -d / 2 + .055), (0, 1.98, -d / 2 + .055), (0, 2.05, -d / 2 + .09), (0, 2.06, -d / 2 + .30)], .0105, STEEL, METAL, 10); p.turned([(0, 0), (.016, 0), (.020, -.020), (.100, -.030), (.102, -.040), (0, -.040)][::-1], (0, 2.065, -d / 2 + .31), STEEL, METAL, 32)
+    p.box((.26, .045, .050), (0, 1.02, -d / 2 + .055), STEEL, METAL, .012, None, 3)
+    for s in (-1, 1): p.turned([(0, 0), (.024, 0), (.022, .034), (0, .037)], (s * .130, 1.02, -d / 2 + .055), STEEL, METAL, 18, R(-s * math.pi / 2, "Z"))
+    p.box((.26, .010, .10), (.36, 1.18, -d / 2 + .070), hexa("cfe2e8"), PLAIN, .002)
+def money_tin(p):
+    """A tin with a slot, and the note beside it that says to pay."""
+    p.turned([(0, 0), (.090, 0), (.090, .004), (.087, .006), (.087, .150), (.092, .152), (.092, .172), (.086, .176), (0, .176)], (0, 0, 0), hexa("d9a441"), METAL, 36); p.box((.050, .002, .006), (0, .1765, 0), hexa("1b1714"), PLAIN, 0); p.box((.10, .07, .001), (0, .080, .0875), CREAM, PLAIN, 0)
+    p.box((.30, .002, .22), (0, .001, -.35), hexa("fbf7ea"), PLAIN, 0); [p.box((.22 - .05 * (i % 3 == 2), .0006, .006), (0, .0023, -.42 + i * .024), hexa("4a4038"), PLAIN, 0) for i in range(6)]
+def tile_panel(p):
+    """One square metre of tiled wall, the wall at z = 0. A is the glaze."""
+    p.box((1, 1, .012), (0, 0, .006), A, CER, .003)
+def plant_pot(p):
+    """A clay pot with its saucer and earth, .49 wide and .45 high."""
+    r = .23; p.turned([(0, .002), (r * .66, .002), (r * .72, .036), (r * .94, .350), (r * 1.06, .360), (r * 1.06, .450), (r * .95, .450), (r * .90, .400), (0, .400)], (0, 0, 0), A, PLAIN, 40); p.turned([(0, 0), (r * .82, 0), (r * .98, .030), (r * .93, .030), (r * .80, .010), (0, .010)], (0, 0, 0), dark(A, .88), PLAIN, 36); p.turned([(0, .390), (r * .905, .390), (r * .905, .399), (r * .75, .409), (r * .50, .404), (r * .28, .415), (0, .418)], (0, 0, 0), hexa("4a3626"), PLAIN, 30)
+
+# --- Parts of the room, by the metre. The game makes them as long as the wall
+def skirting(p): p.sweep([(0, 0), (.018, 0), (.018, .085), (.012, .100), (.006, .110), (0, .110)], [(0, 0, .5), (0, 0, -.5)], A, WOOD, up=Vector((0, 1, 0)))
+def cornice(p): p.sweep([(0, 0), (0, -.095), (.018, -.095), (.024, -.080), (.036, -.064), (.060, -.046), (.070, -.028), (.092, -.022), (.092, 0)], [(0, 0, .5), (0, 0, -.5)], A, PLAIN, up=Vector((0, 1, 0)))
+def ceiling_beam(p): p.box((1.0, .16, .14), (0, -.08, 0), A, WOOD, .010)
+def ceiling_bar(p): p.sweep([(-.050, 0), (-.050, -.018), (-.036, -.030), (-.030, -.050), (.030, -.050), (.036, -.030), (.050, -.018), (.050, 0)], [(-.5, 0, 0), (.5, 0, 0)], A, PLAIN, up=Vector((0, 1, 0)))
+def ceiling_rose(p):
+    p.turned([(0, -.036), (.10, -.036), (.13, -.030), (.16, -.018), (.24, -.026), (.27, -.026), (.30, -.012), (.40, -.017), (.43, -.014), (.45, 0), (0, 0)], (0, 0, 0), A, PLAIN, 56)
+    for i in range(24): a = math.tau * i / 24; p.pillow((.060, .016, .026), (math.cos(a) * .205, -.020, math.sin(a) * .205), A, R(-a, "Y"), .8, .8, 0, None, 0, 12, 6, PLAIN)
+def chair_rail(p): p.sweep([(0, -.024), (.010, -.024), (.016, -.012), (.026, -.006), (.026, .012), (.014, .022), (0, .022)], [(0, 0, .5), (0, 0, -.5)], A, WOOD, up=Vector((0, 1, 0)))
+def wall_panel(p): p.sweep([(0, 0), (.004, .012), (.016, .012), (.025, .004), (.025, 0)], [(-.5, -.3125, 0), (-.5, .3125, 0), (.5, .3125, 0), (.5, -.3125, 0)], A, WOOD, closed=True)
+def door_board(p, w, cells):
+    """A leaf 2.3 high and .05 thick round the origin, with panels on both sides."""
+    h = 2.3; p.box((w, h, .030), (0, 0, 0), dark(A, .94), WOOD, .002)
+    for s in (-1, 1):
+        m = Matrix() if s > 0 else R(math.pi, "Y"); old = set(p.bm.verts); x = [-w / 2 + .055 + i * (w - .11) / cells for i in range(cells + 1)]
+        for q in x: p.box((.11, h, .012), (q, 0, .019), A, WOOD, .003)
+        for y, t in ((-h / 2 + .10, .20), (-.07, .14), (h / 2 - .06, .12)): p.box((w - .02, t, .0118), (0, y, .019), A, WOOD, .003)
+        for i in range(cells):
+            c = (x[i] + x[i + 1]) / 2; k = (w - .11) / cells - .11
+            for lo, hi in ((-h / 2 + .20, -.14), (0, h / 2 - .12)): p.sweep([(0, 0), (0, .009), (-.010, .010), (-.024, .003), (-.040, .001), (-.055, .008), (-.055, 0)], [(c - k / 2, lo, .015), (c - k / 2, hi, .015), (c + k / 2, hi, .015), (c + k / 2, lo, .015)], A, WOOD, closed=True); p.box((k - .10, hi - lo - .10, .008), (c, (lo + hi) / 2, .019), A, WOOD, .002)
+        for v in set(p.bm.verts) - old: v.co = m @ v.co
+def door_leaf1(p): door_board(p, .70, 1)
+def door_leaf2(p): door_board(p, 1.20, 2)
+def door_handle(p):
+    """On a face at z = 0, the grip goes to -x."""
+    p.box((.045, .20, .006), (0, -.02, .003), BRASS, METAL, .003); p.turned([(0, 0), (.014, 0), (.011, .006), (.009, .050), (0, .050)], (0, .02, .004), BRASS, METAL, 14, R(math.pi / 2, "X")); p.tube([(.004, .02, .050), (-.030, .021, .053), (-.085, .017, .052), (-.112, .014, .046)], .0085, BRASS, METAL, 10)
+    p.turned([(0, 0), (.007, 0), (.007, .002), (0, .002)], (0, -.075, .006), DARK, PLAIN, 12, R(math.pi / 2, "X"))
+
+# --- Shops, reading room, clinic, barber
+def rack(p):
+    """One bay of an open wall unit, 1.10 x 2.18 x .44. Boards at .12 + .52 k; its back is at -z."""
+    w = 1.10; p.box((w, 2.08, .02), (0, 1.04, -.205), dark(A, .75), WOOD, 0); p.box((w - .02, .09, .38), (0, .045, 0), dark(A, .65), WOOD, .002)
+    for x in (-1, 1): p.box((.030, 2.10, .42), (x * (w / 2 - .015), 1.05, 0), dark(A, .92), WOOD, .004)
+    for k in range(4):
+        y = .102 + k * .52; p.box((w - .05, .028, .40), (0, y, 0), A, WOOD, .003); p.box((w - .055, .036, .008), (0, y - .002, .206), hexa("f1ead2"), PLAIN, .002)
+        for i in range(2): p.box((.09, .028, .003), ((i - .5) * .52, y - .002, .2115), hexa("c23b2e") if (i + k) % 3 == 0 else hexa("fbfaf4"), PLAIN, 0)
+    p.sweep([(0, 0), (0, .030), (-.012, .038), (-.022, .056), (-.036, .064), (-.036, .078), (.02, .078), (.02, 0)], [(-w / 2, 2.10, .215), (w / 2, 2.10, .215)], A, WOOD, up=Vector((0, 1, 0))); p.box((w, .020, .44), (0, 2.11, 0), A, WOOD, .002)
+def small_table(p):
+    """1.1 x .42 x .6 on turned legs, for the middle of a hall."""
+    p.box((1.1, .030, .60), (0, .405, 0), A, WOOD, .010, None, 3)
+    for z in (-1, 1): p.box((.94, .060, .018), (0, .360, z * .235), dark(A, .92), WOOD, .003)
+    for x in (-1, 1):
+        p.box((.018, .060, .46), (x * .485, .360, 0), dark(A, .92), WOOD, .003)
+        for z in (-1, 1): p.turned([(0, 0), (.016, 0), (.020, .010), (.015, .030), (.024, .18), (.031, .26), (.020, .285), (.032, .305), (.032, .325), (.024, .335), (.036, .350), (.036, .392), (0, .392)], (x * .485, 0, z * .235), A, WOOD, 16)
+def writing_table(p):
+    """A teacher's table, 1.6 x .77 x .70 with three drawers at +z."""
+    p.box((1.6, .032, .70), (0, .754, 0), A, WOOD, .010, None, 3); p.box((1.44, .12, .56), (0, .680, 0), dark(A, .92), WOOD, .003)
+    for i in range(3): x = (i - 1) * .47; p.box((.45, .095, .016), (x, .680, .286), A, WOOD, .004); p.field(x, .680, .292, .40, .070, A, WOOD, .004); p.turned([(0, 0), (.007, 0), (.007, .012), (.015, .018), (.012, .028), (0, .030)], (x, .680, .300), BRASS, METAL, 14, R(math.pi / 2, "X"))
+    for x in (-1, 1):
+        for z in (-1, 1): p.turned([(0, 0), (.020, 0), (.026, .012), (.019, .05), (.026, .25), (.034, .43), (.022, .48), (.038, .51), (.038, .54), (.026, .56), (.040, .585), (.040, .735), (0, .735)], (x * .74, 0, z * .29), A, WOOD, 16)
+def open_book(p, at, turn, w, d, cover, line, m0=Matrix()):
+    """Two sides that rise a little to the middle."""
+    m = m0 @ Matrix.Translation(at) @ R(turn, "Y"); n = 9
+    for s in (-1, 1):
+        old = set(p.bm.faces); prof = [(0, .010)] + [(w * k / n, .010 + .018 * math.sin(math.pi * min(1, k / n * .75 + .25)) ** 1.5) for k in range(1, n + 1)]
+        a, b = [[p.bm.verts.new(m @ Vector((s * x, y, z))) for x, y in prof] + [p.bm.verts.new(m @ Vector((s * w, .005, z))), p.bm.verts.new(m @ Vector((0, .005, z)))] for z in (-d / 2, d / 2)]; k = len(a)
+        for i in range(k): p.bm.faces.new((a[i], a[(i + 1) % k], b[(i + 1) % k], b[i]))
+        p.bm.faces.new(a); p.bm.faces.new(b[::-1]); p._own(set(p.bm.faces) - old, hexa("fbf6e6"), PLAIN)
+        for i in range(9): z = -d * .36 + i * d * .09; y = .010 + .018 * math.sin(math.pi * .60) ** 1.5; old = set(p.bm.faces); q = [(s * w * .20, .0), (s * w * .84, .0)]; pts = [(s * w * (.20 + .64 * t), .0106 + .018 * math.sin(math.pi * min(1, (.20 + .64 * t) * .75 + .25)) ** 1.5) for t in (0, .25, .5, .75, 1)]; g = [[p.bm.verts.new(m @ Vector((x, h, z + e * .0022))) for x, h in pts] for e in (-1, 1)]; [p.bm.faces.new((g[0][j], g[1][j], g[1][j + 1], g[0][j + 1]) if s > 0 else (g[0][j], g[0][j + 1], g[1][j + 1], g[1][j])) for j in range(4)]; p._own(set(p.bm.faces) - old, line, PLAIN)
+    old = set(p.bm.verts); p.box((w * 2 + .016, .005, d + .014), (0, .0025, 0), cover, PLAIN, .001, None, 1)
+    for v in set(p.bm.verts) - old: v.co = m @ v.co
+def reading_table(p):
+    """3.0 x .76 x 1.1 for six, with two green lamps and three open books."""
+    l = 3.0; p.box((l, .036, 1.1), (0, .742, 0), A, WOOD, .012, None, 3); p.box((l - .16, .080, .94), (0, .685, 0), dark(A, .9), WOOD, .004)
+    for x in (-1.36, 0, 1.36):
+        for z in (-.42, .42): p.turned([(0, 0), (.028, 0), (.036, .014), (.028, .06), (.036, .22), (.048, .42), (.032, .47), (.052, .50), (.052, .53), (.038, .55), (.054, .575), (.054, .70), (0, .70)], (x, 0, z), A, WOOD, 18)
+    p.box((2.72, .05, .05), (0, .12, 0), A, WOOD, .008)
+    for x in (-.78, .78):
+        p.turned([(0, 0), (.092, 0), (.095, .008), (.085, .016), (.022, .028), (.012, .050), (.011, .330), (.016, .340), (0, .350)], (x, .760, 0), BRASS, METAL, 28); old = set(p.bm.verts); p.turned([(.100, 0), (.098, .012), (.082, .052), (.036, .080), (0, .084), (0, .080), (.034, .076), (.078, .049), (.096, .008)], (0, 0, 0), hexa("2f8f63"), CER, 32)
+        for v in set(p.bm.verts) - old: v.co = Vector((v.co.x * 1.75 + x, v.co.y + 1.068, v.co.z))
+        p.tube([(x + .05, 1.075, 0), (x + .05, 1.02, 0)], .0014, BRASS, METAL, 5)
+    for x, z, t in ((-1.08, .30, .2), (.15, -.28, .1), (1.14, .27, -.3)): open_book(p, (x, .760, z), t, .165, .23, hexa("7c2f3d"), hexa("8d877c"))
+def wheelchair(p):
+    seat = hexa("2c4a63"); X = R(math.pi / 2, "Z")
+    for s in (-1, 1):
+        for r, t, c, sk in ((.300, .0125, DARK, PLAIN), (.272, .0055, STEEL, METAL)): p.tube([(s * .29, .3125 + math.sin(a) * r, -.12 + math.cos(a) * r) for a in [math.tau * i / 40 for i in range(41)]], t, c, sk, 8)
+        p.tube([(s * .325, .3125 + math.sin(a) * .245, -.12 + math.cos(a) * .245) for a in [math.tau * i / 36 for i in range(37)]], .0065, STEEL, METAL, 7); p.turned([(0, -.022), (.022, -.022), (.026, 0), (.022, .022), (0, .022)], (s * .29, .3125, -.12), STEEL, METAL, 16, X)
+        for k in range(14): a = math.tau * k / 14; p.tube([(s * (.29 + .012 * (-1) ** k), .3125 + math.sin(a) * .02, -.12 + math.cos(a) * .02), (s * .29, .3125 + math.sin(a + .12) * .27, -.12 + math.cos(a + .12) * .27)], .0016, STEEL, METAL, 4)
+        p.turned([(0, -.014), (.060, -.014), (.074, -.008), (.074, .008), (.060, .014), (0, .014)], (s * .225, .075, .30), DARK, PLAIN, 22, X); p.tube([(s * .225, .075, .30), (s * .225, .16, .285), (s * .23, .20, .28)], .012, STEEL, METAL, 8)
+        p.tube([(s * .23, .20, -.24), (s * .23, .46, -.24), (s * .23, .80, -.275), (s * .23, .91, -.31), (s * .23, .93, -.36), (s * .23, .93, -.43)], .0125, STEEL, METAL, 10); p.tube([(s * .23, .93, -.35), (s * .23, .93, -.445)], .0175, DARK, PLAIN, 10)
+        p.tube([(s * .23, .46, -.24), (s * .23, .46, .22), (s * .225, .42, .27), (s * .205, .16, .40), (s * .20, .12, .43)], .0125, STEEL, METAL, 10); p.tube([(s * .23, .20, -.24), (s * .23, .20, .28), (s * .23, .45, .20)], .011, STEEL, METAL, 8); p.tube([(s * .25, .68, -.265), (s * .25, .69, -.18), (s * .25, .69, .06), (s * .25, .66, .10), (s * .25, .46, .13)], .011, STEEL, METAL, 9)
+        p.pillow((.055, .032, .27), (s * .25, .706, -.07), DARK, None, .5, .5, 0, None, 0, 20, 8, PLAIN); p.box((.160, .010, .13), (s * .105, .115, .455), DARK, PLAIN, .004, R(-.12, "X")); p.box((.004, .17, .26), (s * .238, .56, -.06), dark(seat, .7), PLAIN, .001)
+    p.tube([(-.23, .22, -.10), (.23, .44, -.10)], .009, STEEL, METAL, 8); p.tube([(.23, .22, -.115), (-.23, .44, -.115)], .009, STEEL, METAL, 8); p.pillow((.45, .065, .44), (0, .488, 0), seat, None, .22, .5, .006, dark(seat, .7), 2); p.pillow((.44, .42, .045), (0, .72, -.262), seat, R(-.10, "X"), .22, .45, .006, dark(seat, .7), 4, 30, 14)
+def trolley(p):
+    """Steel, .72 x .95 x .46, with a bowl, bottles and folded cloth."""
+    light = hexa("c3cacd")
+    for x in (-.34, .34):
+        for z in (-.20, .20): p.tube([(x, .085, z), (x, .92, z)], .012, STEEL, METAL, 10); p.turned([(0, -.012), (.038, -.012), (.044, -.006), (.044, .006), (.038, .012), (0, .012)], (x, .044, z), DARK, PLAIN, 18, R(math.pi / 2, "X")); p.box((.014, .055, .034), (x, .075, z), STEEL, METAL, .003)
+    p.tube([(-.34, .92, -.20), (-.40, .94, -.17), (-.40, .94, .17), (-.34, .92, .20)], .012, STEEL, METAL, 10)
+    for y in (.26, .86): p.box((.70, .012, .42), (0, y, 0), light, METAL, .004); [p.tube([(-.34, y + .05, z), (.34, y + .05, z)], .0065, STEEL, METAL, 7) for z in (-.205, .205)]; p.tube([(.34, y + .05, -.20), (.34, y + .05, .20)], .0065, STEEL, METAL, 7)
+    p.turned([(0, .004), (.045, 0), (.055, .004), (.100, .066), (.112, .070), (.110, .074), (.096, .070), (.050, .012), (0, .010)], (-.20, .866, .04), STEEL, METAL, 32)
+    for i in range(3): p.pillow((.20, .034, .25), (.20, .884 + i * .032, 0), (WHITE_, hexa("cfe3e0"), WHITE_)[i], None, .15, .35, .010, None, i, 26, 8); p.turned([(0, 0), (.030, 0), (.032, .006), (.032, .100), (.013, .128), (.013, .148), (0, .148)], (-.01, .866, -.14 + i * .10), (hexa("8a5a2c"), hexa("cfe6ee"), hexa("5d9c8e"))[i], 13, 20); p.turned([(0, 0), (.016, 0), (.016, .018), (0, .019)], (-.01, 1.012, -.14 + i * .10), WHITE_, PLAIN, 14); p.box((.0655, .045, .030), (-.01, .915, -.14 + i * .10), CREAM, PLAIN, .010)
+    for i in range(2): p.pillow((.52, .085, .34), (0, .312 + i * .085, 0), hexa("dfe9e8"), None, .15, .4, .010, None, 6 + i, 34, 10)
+def barber_station(p):
+    """1.46 x 2.25 x .46, the wall at -z: drawers, a marble top, a mirror, bottles and tools. The bulbs are a piece of their own."""
+    p.box((1.36, .06, .34), (0, .035, .02), dark(A, .6), WOOD, .002); p.box((1.40, .79, .39), (0, .460, .02), dark(A, .92), WOOD, .004); p.box((1.47, .032, .45), (0, .875, .035), hexa("e6e2da"), MARBLE, .010, None, 3)
+    for x in (-.465, .465):
+        for i in range(3): y = .205 + i * .245; p.box((.445, .230, .018), (x, y, .222), A, WOOD, .004); p.field(x, y, .230, .40, .185, A, WOOD, .006); p.tube([(x - .055, y, .238), (x - .05, y, .262), (x + .05, y, .262), (x + .055, y, .238)], .0055, BRASS, METAL, 8)
+    p.box((.455, .72, .018), (0, .450, .222), A, WOOD, .004); p.field(0, .450, .230, .40, .66, A); p.tube([(.17, .40, .238), (.17, .41, .262), (.17, .51, .262), (.17, .52, .238)], .0055, BRASS, METAL, 8)
+    p.box((1.10, 1.16, .010), (0, 1.58, -.165), hexa("b9ccd4"), METAL, 0); p.sweep([(.050, 0), (.050, .030), (.040, .044), (-.020, .044), (-.038, .026), (-.048, .024), (-.048, 0)], [(-.59, .96, -.180), (-.59, 2.20, -.180), (.59, 2.20, -.180), (.59, .96, -.180)], A, WOOD, closed=True)
+    for s in (-1, 1): [p.turned([(0, 0), (.020, 0), (.022, .008), (.016, .012), (0, .012)], (s * .59, 1.10 + k * .24, -.137), BRASS, METAL, 16, R(math.pi / 2, "X")) for k in range(5)]
+    for i in range(7): x = -.60 + i * .13 + (.30 if i > 3 else 0); c = [hexa(q) for q in ("3d86b3", "6f9a45", "c98a2e", "e6e2da")][i % 4]; p.turned([(0, 0), (.025, 0), (.028, .006), (.028, .096), (.012, .124), (.012, .148), (0, .148)], (x, .891, -.07), c, 13, 20); p.turned([(0, .146), (.016, .146), (.016, .172), (.006, .180), (0, .180)], (x, .891, -.07), STEEL, METAL, 14)
+    p.turned([(0, .004), (.034, 0), (.038, .100), (.034, .100), (.031, .010), (0, .010)], (.05, .891, .04), hexa("9fd0dc"), 13, 22)
+    for k in range(4): p.tube([(.05, .905, .04), (.05 + math.cos(k * 1.6) * .035, 1.06, .04 + math.sin(k * 1.6) * .030)], .0048, (DARK, STEEL, hexa("8a5a2c"), DARK)[k], PLAIN, 7)
+    for s in (-1, 1): p.sweep([(-.004, 0), (-.004, .002), (.004, .002), (.004, 0)], [(-.19, .892, .10 - s * .018), (-.03, .892, .10 + s * .022)], STEEL, METAL, up=Vector((0, 1, 0))); p.tube([(-.025 + math.cos(a) * .014, .894, .10 + s * .034 + math.sin(a) * .014) for a in [math.tau * i / 14 for i in range(15)]], .0028, DARK, PLAIN, 6)
+    for i in range(3): p.pillow((.24, .030, .16), (.52, .907 + i * .028, .10), (WHITE_, hexa("bcd7d2"), WHITE_)[i], None, .16, .35, .010, None, i, 26, 8)
+def barber_glow(p): [p.pillow((.056, .056, .056), (s * .59, 1.10 + k * .24, -.105), WHITE_, None, 1, 1, 0, None, 0, 14, 8, PLAIN) for s in (-1, 1) for k in range(5)]
+def barber_chair(p):
+    """The sitter looks to +z, the seat is .52 high. A is the leather."""
+    p.turned([(0, 0), (.325, 0), (.330, .012), (.300, .034), (.20, .052), (.095, .072), (.075, .100), (.075, .235), (.052, .250), (.050, .355), (0, .355)], (0, 0, 0), STEEL, METAL, 48); p.box((.42, .045, .44), (0, .375, 0), dark(STEEL, .8), METAL, .008)
+    p.pillow((.52, .135, .53), (0, .458, .02), A, None, .24, .45, .006, dark(A, .7), 1, 34, 12); t = R(-.12, "X"); p.box((.46, .54, .022), (0, .83, -.330), dark(STEEL, .8), METAL, .010, t)
+    for i in range(4): p.pillow((.49, .150, .105), (0, .610 + i * .143, -.238 - i * .0172), A, t, .30, .55, .008, None, 3 + i, 32, 12)
+    p.pillow((.27, .15, .09), (0, 1.255, -.345), A, t, .40, .55, .006, dark(A, .7), 8, 26, 12); p.box((.30, .045, .16), (0, .150, .475), STEEL, METAL, .010, R(-.30, "X")); [p.box((.27, .006, .008), (0, .170 + .0155 * (i - 2), .478 + (i - 2) * .030), DARK, PLAIN, 0, R(-.30, "X")) for i in range(5)]
+    for s in (-1, 1):
+        p.tube([(s * .07, 1.02, -.335), (s * .07, 1.19, -.360)], .008, STEEL, METAL, 8); p.tube([(s * .24, .39, -.17), (s * .305, .43, -.17), (s * .315, .68, -.17)], .014, STEEL, METAL, 10); p.tube([(s * .24, .39, .17), (s * .305, .43, .17), (s * .315, .68, .17)], .014, STEEL, METAL, 10)
+        p.pillow((.080, .055, .46), (s * .315, .702, 0), A, None, .5, .5, .004, None, 9, 24, 10); p.tube([(s * .15, .37, .20), (s * .15, .27, .36), (s * .13, .15, .45)], .012, STEEL, METAL, 10)
+    p.tube([(.06, .20, 0), (.24, .235, .04), (.38, .30, .06)], .011, STEEL, METAL, 9); p.turned([(0, 0), (.014, .002), (.021, .020), (.014, .040), (0, .043)], (.375, .295, .060), DARK, PLAIN, 16, R(-1.1, "Z"))
+
+# --- Prayer room and playground. The shapes for the mosque wait to be looked at by a person of knowledge
+GREEN_, PAGE = hexa("14503f"), hexa("fbf4df")
+def mushaf(p, x, y, z, w, h, d, c):
+    p.box((w, h, d), (x, y + h / 2, z), c, PLAIN, .003, None, 2); f = z + d / 2
+    for k in (.07, .13, .87, .93): p.box((w * .96, .004, .0016), (x, y + h * k, f + .0006), BRASS, METAL, 0)
+    p.box((w * .62, w * .62, .0016), (x, y + h * .5, f + .0006), BRASS, METAL, 0, R(math.pi / 4, "Z")); p.box((w * .34, w * .34, .0016), (x, y + h * .5, f + .0014), c, PLAIN, 0, R(math.pi / 4, "Z"))
+def quran_case(p):
+    """1.6 x 2.0 x .40 in two arched bays with copies of the Qur'an, cupboards below. A is the wood."""
+    w, h, d, low = 1.6, 2.0, .40, .50; rnd = random.Random(7); p.box((w - .05, .07, d - .05), (0, .035, -.01), dark(A, .6), WOOD, .002); p.box((w - .01, .40, d - .035), (0, .27, -.01), dark(A, .92), WOOD, .003); p.box((w + .02, .028, d + .015), (0, low - .014, .002), A, WOOD, .008, None, 3)
+    for i in range(4): x = (i - 1.5) * .395; p.box((.385, .385, .018), (x, .272, d / 2 - .018), A, WOOD, .004); p.field(x, .272, d / 2 - .010, .335, .335, A, WOOD, .008); q = x + (.15 if i % 2 == 0 else -.15); p.turned([(0, 0), (.007, 0), (.007, .012), (.014, .018), (.011, .026), (0, .028)], (q, .30, d / 2 - .006), BRASS, METAL, 14, R(math.pi / 2, "X"))
+    p.box((w - .02, h - low - .08, .014), (0, (h + low - .08) / 2, -d / 2 + .010), dark(A, .8), WOOD, 0); hi = h - low - .10
+    for x in (-w / 2 + .05, 0, w / 2 - .05):
+        p.box((.05, hi, d - .06), (x, low + hi / 2, -.025), A, WOOD, .003); p.turned([(0, 0), (.034, 0), (.034, .05), (.020, .07), (.025, .12), (.019, hi * .45), (.027, hi * .5), (.019, hi * .55), (.018, hi - .15), (.034, hi - .09), (.034, hi), (0, hi)], (x, low, d / 2 - .035), A, WOOD, 22)
+    covers = [hexa(c) for c in ("14503f", "1a4a5c", "5c1f2b", "1f3350")]; bay = w / 2 - .05
+    for b in (-1, 1):
+        cx = b * (w / 4 - .0125)
+        for k in range(3):
+            y = low + .003 + k * .40
+            if k: p.box((bay - .02, .020, d - .07), (cx, y - .010, -.02), A, WOOD, .002); p.box((bay - .02, .006, .003), (cx, y - .010, d / 2 - .054), BRASS, METAL, 0)
+            x = cx - bay / 2 + .035
+            while x < cx + bay / 2 - .065:
+                if rnd.random() < .09: x += .05; continue
+                t = rnd.uniform(.038, .052); mushaf(p, x + t / 2, y, -.03, t, .25 + .02 * (k % 2), .18, covers[(b + k * 2 + 1) % 4]); x += t + .003
+        old = set(p.bm.faces); r = bay / 2 - .045; top = h - .10; spring = h - .345; pts = [(-bay / 2 + .01, spring)] + [(t * r, spring + .20 * (1 - abs(t) ** 1.7) ** .62) for t in [i / 12 - 1 for i in range(25)]] + [(bay / 2 - .01, spring)]
+        for z0, z1 in ((d / 2 - .045, d / 2 - .015),):
+            a, c = [[(p.bm.verts.new((cx + x, y, z)), p.bm.verts.new((cx + x, top, z))) for x, y in pts] for z in (z0, z1)]
+            for i in range(len(pts) - 1): p.bm.faces.new((c[i][0], c[i + 1][0], c[i + 1][1], c[i][1])); p.bm.faces.new((a[i][1], a[i + 1][1], a[i + 1][0], a[i][0])); p.bm.faces.new((a[i][0], a[i + 1][0], c[i + 1][0], c[i][0])); p.bm.faces.new((c[i][1], c[i + 1][1], a[i + 1][1], a[i][1]))
+            p.bm.faces.new((a[0][0], c[0][0], c[0][1], a[0][1])); p.bm.faces.new((c[-1][0], a[-1][0], a[-1][1], c[-1][1]))
+        p._own(set(p.bm.faces) - old, A, WOOD)
+    for k in range(4): p.box((w + .02 + k * .03, .026, d + .01 + k * .025), (0, h - .087 + k * .0255, 0), A if k % 2 else dark(A, .94), WOOD, .006)
+    p.box((w + .03, .010, .003), (0, h - .100, d / 2 + .004), BRASS, METAL, 0); old = set(p.bm.faces); q = [(-w * .30, 0), (w * .30, 0), (w * .16, .05), (.06, .09), (0, .17), (-.06, .09), (-w * .16, .05)]; a, b = [[p.bm.verts.new((x, h + .010 + y, z)) for x, y in q] for z in (d / 2 - .045, d / 2 - .015)]
+    p.bm.faces.new(a[::-1]); p.bm.faces.new(b); [p.bm.faces.new((a[i], a[(i + 1) % 7], b[(i + 1) % 7], b[i])) for i in range(7)]; p._own(set(p.bm.faces) - old, A, WOOD)
+def rehal(p):
+    """A folding stand of two carved boards that cross, .34 high, with an open copy of the Qur'an. The reader sits at -z. A is the wood."""
+    h = .34; long = h * 1.30
+    for s in (-1, 1):
+        m = Matrix.Translation((0, h * .52, 0)) @ R(s * .72, "Z"); old = set(p.bm.verts); p.box((.016, long * .72, .26), (0, long * .12, 0), A, WOOD, .003); [p.box((.016, long * .30, .07), (0, -long * .37, z), A, WOOD, .003) for z in (-.095, .095)]; p.tube([(0, -long * .24 - .035 * math.sin(math.pi * i / 10), -.06 + .12 * i / 10) for i in range(11)][::-1], .006, A, WOOD, 6)
+        for z in (-.1, .1): p.box((.019, long * .60, .006), (0, long * .10, z), BRASS, METAL, 0)
+        for k in (-.06, .24): p.box((.0195, .072, .072), (0, long * k, 0), dark(A, 1.25), WOOD, .002, R(math.pi / 4, "X"), 1); p.box((.022, .034, .034), (0, long * k, 0), BRASS, METAL, .001, R(math.pi / 4, "X"), 1)
+        for v in set(p.bm.verts) - old: v.co = m @ v.co
+        m = Matrix.Translation((s * .012, h - .035, 0)) @ R(s * .52, "Z"); old = set(p.bm.verts); p.box((.19, .008, .27), (s * .09, 0, 0), GREEN_, PLAIN, .002); p.pillow((.178, .026, .25), (s * .089, .014, 0), PAGE, None, .10, .32, 0, None, 0, 34, 8, PLAIN)
+        for e in (-1, 1): p.box((.135, .0008, .003), (s * .09, .0276, e * .095), BRASS, METAL, 0); p.box((.003, .0008, .19), (s * .09 + e * .067, .0276, 0), BRASS, METAL, 0)
+        for i in range(11): p.box((.112 if i != 10 else .07, .0008, .0045), (s * .09, .0276, -.080 + i * .016), hexa("4a4038"), PLAIN, 0)
+        for v in set(p.bm.verts) - old: v.co = m @ v.co
+    p.box((.006, .002, .30), (0, h - .010, .03), hexa("a3263b"), CLOTH, 0)
+def footwear(p, x, y, z, c, sandal):
+    """One shoe, the toe at +z."""
+    m = Matrix.Translation((x, y, z)) @ R(.18, "X"); old = set(p.bm.verts); n = 22; sole = [(math.sin(t) * (.034 + .007 * math.cos(t)), math.cos(t) * .130) for t in [math.tau * i / n for i in range(n)]]; fo = set(p.bm.faces); a, b = [[p.bm.verts.new((u, h, v)) for u, v in sole] for h in (-.010, .008)]
+    p.bm.faces.new(a[::-1]); p.bm.faces.new(b); [p.bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]; p._own(set(p.bm.faces) - fo, dark(c, .55), PLAIN)
+    if sandal: [p.tube([(e * .036, .008, .02), (e * .018, .030, .045), (0, .036, .065), (0, .012, .088)], .0055, c, PLAIN, 6) for e in (-1, 1)]; p.tube([(-.034, .008, -.06), (0, .042, -.055), (.034, .008, -.06)], .0055, c, PLAIN, 6)
+    else:
+        fo = set(p.bm.faces); rows = []
+        for q in range(7):  # The upper: over the toes, open at the ankle.
+            v = q / 6; rows.append([p.bm.verts.new((u * (1 - .55 * v ** 2), .008 + .058 * v ** .7 * (1 if w < .02 else max(.35, 1 - (w - .02) / .13)), w * (1 - .12 * v) - v * v * (.012 if w > 0 else .0) - (max(0, w) * .50 * v ** 2))) for u, w in sole])
+        for r0, r1 in zip(rows, rows[1:]): [p.bm.faces.new((r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i])) for i in range(n)]
+        p._own(set(p.bm.faces) - fo, c, PLAIN); fo = set(p.bm.faces); p.bm.faces.new([p.bm.verts.new(v.co + Vector((0, -.012, 0))) for v in rows[-1]]); p._own(set(p.bm.faces) - fo, hexa("1d1a18"), PLAIN)
+        for e in range(3): p.tube([(-.014, .058 - e * .006, .030 + e * .016), (0, .062 - e * .006, .032 + e * .016), (.014, .058 - e * .006, .030 + e * .016)], .0020, hexa("f1eee6"), CLOTH, 5)
+    for v in set(p.bm.verts) - old: v.co = m @ v.co
+def shoe_rack(p):
+    """1.6 x .95 x .36: three sloping rows of slats with shoes and sandals on them."""
+    l = 1.6
+    for x in (-1, 1):
+        for z in (-.15, .15): p.turned([(0, 0), (.018, 0), (.021, .01), (.022, .86), (.030, .88), (.013, .90), (.024, .93), (.014, .948), (0, .95)], (x * (l / 2 - .02), 0, z), A, WOOD, 16)
+        p.tube([(x * (l / 2 - .02), .80, -.15), (x * (l / 2 - .02), .80, .15)], .010, A, WOOD, 8)
+    for k in range(3):
+        for i in range(5): p.box((l - .04, .014, .050), (0, .09 + k * .32 + i * .0118, .13 - i * .065), A, WOOD, .004, R(.18, "X"), 1)
+        for i in range(5):
+            if (i * 7 + k * 5) % 4 == 3: continue
+            c = [hexa(q) for q in ("23272c", "6b452b", "8d9499", "3d4654", "a3463f", "c9a878")][(i + k * 3) % 6]; [footwear(p, -l / 2 + .20 + i * .30 + s, .131 + k * .32, 0, c, (i + k) % 3 == 0) for s in (-.052, .052)]
+def slide(p):
+    """A playhouse on posts with a ladder, a roof and a slide that runs to -z."""
+    red, blue, yellow = hexa("c2453c"), hexa("3d86b3"), hexa("d9a441"); oak = hexa("a57a52")
+    for x in (-.5, .5):
+        for z in (-.5, .5): p.turned([(0, 0), (.050, 0), (.050, 2.50), (.066, 2.52), (.058, 2.56), (.030, 2.59), (0, 2.60)], (x, 0, z), blue, PLAIN, 22)
+    for i in range(8): p.box((.94, .040, .110), (0, 1.42, -.42 + i * .12), oak, WOOD, .008)
+    for z in (-.44, .44): p.box((.94, .09, .04), (0, 1.36, z), oak, WOOD, .006)
+    for s in (-1, 1):
+        p.tube([(s * .5, 2.10, -.5), (s * .5, 2.10, .5)], .022, red, PLAIN, 12); p.tube([(s * .5, 1.47, -.5), (s * .5, 1.47, .5)], .018, red, PLAIN, 10); [p.tube([(s * .5, 1.45, -.36 + i * .145), (s * .5, 2.10, -.36 + i * .145)], .0110, red, PLAIN, 8) for i in range(6)]
+        p.box((.80, .028, 1.40), (s * .33, 2.74, 0), red, PLAIN, .010, R(-s * .5, "Z")); p.tube([(s * .26, 0, 1.0), (s * .26, 2.0, .524), (s * .26, 2.08, .46), (s * .28, 2.06, .40)], .024, yellow, PLAIN, 12)
+    p.tube([(0, 2.925, -.72), (0, 2.925, .72)], .028, red, PLAIN, 12)
+    for i in range(5): y = .28 + i * .28; z = 1.0 - y * .238; p.tube([(-.26, y, z), (.26, y, z)], .018, STEEL, METAL, 12)
+    way = [(1.440, -.44)] + [(.26 + 1.18 * (1 - i / 24) ** 1.7, -.5 - 2.5 * i / 24) for i in range(25)]; prof = [(-.335, .160), (-.335, -.010), (.335, -.010), (.335, .160), (.300, .160), (.292, .040), (.262, .012), (-.262, .012), (-.292, .040), (-.300, .160)]; old = set(p.bm.faces); rows = []
+    for i, (y, z) in enumerate(way): a, b = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]; t = Vector((0, b[0] - a[0], b[1] - a[1])).normalized(); up = Vector((0, -t.z, t.y)); rows.append([p.bm.verts.new(Vector((x, y, z)) + up * h) for x, h in prof])
+    n = len(prof)
+    for a, b in zip(rows, rows[1:]): [p.bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j])) for j in range(n)]
+    p.bm.faces.new(rows[0][::-1]); p.bm.faces.new(rows[-1]); p._own(set(p.bm.faces) - old, yellow, PLAIN)
+    for s in (-1, 1):
+        p.tube([(s * .3175, y + .160, z - .02) for y, z in way], .022, dark(yellow, 1.08), PLAIN, 10)
+        for z in (-1.7, -2.8): p.tube([(s * .40, 0, z), (s * .31, .25 + 1.18 * (1 - (-z - .5) / 2.5) ** 1.7, z)], .022, blue, PLAIN, 12)
+
 ITEMS = {"sofa1": lambda p: sofa(p, 1), "sofa2": lambda p: sofa(p, 2), "sofa3": lambda p: sofa(p, 3)}
 ITEMS.update({"bed1": lambda p: bed(p, 1.0), "bed2": lambda p: bed(p, 1.5)})
 ITEMS.update({f.__name__: f for f in (coffee_table, side_table, drawers, wardrobe, wardrobe_case, wardrobe_clothes, wardrobe_left, wardrobe_right, fridge_case, fridge_top, fridge_low, tv_unit, kitchen_door, kitchen_drawer, kitchen_sink, stove, kitchen_upper, fridge, washer, toilet, basin, sick_bed)})
-ITEMS.update({f.__name__: f for f in (chair, cafe_chair, bar_stool, office_chair, bench, cafe_table, table, desk, computer, files, counter, counter_end, till, show_case, gondola, fridge_case, coffee_machine, cake_stand, mannequin, clothes_rail, crate, basket, sack, pillar, screen, dome_lamp, wall_lamp, wall_shelf, extinguisher)})
+ITEMS.update({f.__name__: f for f in (chair, cafe_chair, bar_stool, office_chair, bench, cafe_table, table, desk, computer, files, counter, counter_end, till, show_case, gondola, drinks_fridge, coffee_machine, cake_stand, mannequin, clothes_rail, crate, basket, sack, pillar, screen, dome_lamp, wall_lamp, wall_shelf, extinguisher)})
+
+ITEMS.update({f.__name__: f for f in (lamp_rose, lamp_cord, dome_glow, lantern_lamp, lantern_glow, crown_lamp, crown_glow, panel_lamp, panel_glow, wall_clock, clock_hour, clock_minute, curtains, rug, prayer_rug, doormat, hood, bookcase, speaker, coat_rack, trash_bin, television, window_frame, day_pane, text_frame, light_switch, wall_mirror, drain, towel_rail, shower, money_tin, tile_panel, plant_pot)})
+ITEMS.update({f.__name__: f for f in (skirting, cornice, ceiling_beam, ceiling_bar, ceiling_rose, chair_rail, wall_panel, door_leaf1, door_leaf2, door_handle, rack, small_table, writing_table, reading_table, wheelchair, trolley, barber_station, barber_glow, barber_chair, quran_case, rehal, shoe_rack, slide)})
 
 def store(out):
     """The game builds its city beside the picture, where asking the graphics card for a mesh is slow. So it gets plain numbers."""
@@ -480,6 +891,7 @@ def store(out):
         where[name] = [first, len(tint) // 4 - first]; ob.to_mesh_clear()
     with open(out, "wb") as f: f.write((json.dumps(where) + "\n").encode()); f.write(at.tobytes()); f.write(way.tobytes()); f.write(tint)
 
+HUNG = ("dome_lamp", "dome_glow", "lantern_lamp", "lantern_glow", "crown_lamp", "crown_glow", "lamp_rose", "lamp_cord", "panel_lamp", "panel_glow", "curtains", "cornice", "ceiling_beam", "ceiling_bar", "ceiling_rose")
 def main(out, blend):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     P.MAT = bpy.data.materials.new("piece"); P.MAT.use_nodes = True
@@ -489,8 +901,13 @@ def main(out, blend):
     for i, (name, f) in enumerate(ITEMS.items()):
         p = Item(name); f(p); ob, info[name] = p.finish(False); ob["row"] = i
     store(out)
-    for ob in bpy.data.objects: ob.location = (ob["row"] % 8 * 2.4, ob["row"] // 8 * 2.4, 3 if ob.name == "dome_lamp" else 0)
+    for ob in bpy.data.objects: ob.location = (ob["row"] % 8 * 2.4, ob["row"] // 8 * 2.4, 3 if ob.name in HUNG else 0)
     bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
     return info
 if __name__ == "__main__" and "--" in sys.argv:
-    a = sys.argv[sys.argv.index("--") + 1:]; print(main(a[0], a[1]))
+    # Blender for the Store comes back at once, so the end of the work is written to %TEMP%/indoor.log.
+    a = sys.argv[sys.argv.index("--") + 1:]; log = open(os.path.join(os.environ.get("TEMP", "."), "indoor.log"), "w")
+    try: log.write(str(main(a[0], a[-1])) + "\nDONE\n")
+    except Exception:
+        import traceback; log.write(traceback.format_exc() + "\nDONE\n")
+    log.close()

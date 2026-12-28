@@ -9,6 +9,7 @@ const Joinery := preload("res://scripts/world/joinery.gd")
 const Equipment := preload("res://scripts/world/equipment.gd")
 const Goods := preload("res://scripts/world/goods.gd")
 const KINDS := ["ward", "station", "class", "madrasa", "gym", "butcher", "barber", "tailor", "shoes", "flowers"]
+const LEAN := Basis(Vector3(1, 0, 0), Vector3(0, 0.29, 0.957), Vector3(0, -0.957, 0.29))  # A cushion that leans on the back of a sofa.
 const STEEL := Color("b9c0c4")
 const WOOD := Color("8a6748")
 
@@ -55,6 +56,8 @@ static func fill(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back:
 								row(g, selling[(y * 2 + q + i + int(x * 3.0) + (3 if s > 0.0 else 0)) % selling.size()], Vector3((q - 0.5) * 0.7, 0.16 + y * 0.4, s * (0.21 - y * 0.03)), 0.62, 0.34, 0.33 - y * 0.05)
 			for s: float in [-1.0, 1.0]:
 				piece(n, "basket", Vector3(s * 1.5, 0.03, hd - 0.55), 0.0, [Color("b98a52")])
+			if cold(selling, kind, hw):
+				drinks_fridge(w, n, Vector3(2.75, 0.03, -hd + 0.47), 0.0, DRINKS.filter(func(id: String) -> bool: return id in selling), tone, "shop_" + Kit.shop)
 		"cafe":
 			_cafe(w, n, hw, hd, back, wood, cloth, tone, selling)
 		"office":
@@ -62,7 +65,7 @@ static func fill(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back:
 				if hw > 6.0:  # People at work beside the counter.
 					var p := Vector3(s * (hw - 1.6), 0.03, back + 0.9)
 					piece(n, "desk", p, 0.0, [wood])
-					Joinery.stamp(n, "computer", p + Vector3(0.1, 0.755, 0), 0.0, Joinery.computer)
+					desk_things(n, p + Vector3(0, 0.755, 0), 0.0, luck)
 					Joinery.stamp(n, "desk chair %s" % cloth, p + Vector3(0, 0, -0.8), 0.0, func(q: Node3D) -> void: Joinery.office_chair(q, Vector3(0.62, 1.1, 0.62), cloth))
 					_seat(w, n, p + Vector3(0, -0.03, -0.8), 0.0)
 					piece(n, "pillar", Vector3(s * 2.7, 0.03, 0.4), 0.0, [Color("ded8ca")], Vector3(1, (3.27 if n.position.y == 0.0 else 3.2) / 3.0, 1))
@@ -91,6 +94,10 @@ static func fill(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back:
 			piece(n, "bench", Vector3(0, 0.03, hd * 0.3), 0.0, [cloth, wood], Vector3(0.8, 1, 1))
 			_seat(w, n, Vector3(0, 0, hd * 0.3 + 0.08), 0.0)
 
+## Whether a shop has drinks and room for a fridge beside the shelf behind the counter.
+static func cold(selling: Array, kind: String, hw: float) -> bool:
+	return kind == "shop" and hw > 3.8 and DRINKS.any(func(id: String) -> bool: return id in selling)
+
 ## Benches along the walls with small tables, a glass case with cakes, and a machine for coffee.
 static func _cafe(w: Node3D, n: Node3D, hw: float, hd: float, back: float, wood: Color, cloth: Color, tone: Color, selling: Array) -> void:
 	var from := back + 1.7
@@ -102,7 +109,7 @@ static func _cafe(w: Node3D, n: Node3D, hw: float, hd: float, back: float, wood:
 			var z := from + step * (i + 0.5)
 			piece(n, "bench", Vector3(s * (hw - 0.46), 0.03, z), face, [cloth, wood])
 			piece(n, "cafe_table", Vector3(s * (hw - 1.14), 0.03, z), 0.0, [Color("eee9df")])
-			Joinery.stamp(n, "table vase %d" % (i % 2), Vector3(s * (hw - 1.14), 0.79, z + 0.12), 0.0, func(q: Node3D) -> void: Joinery.vase(q, Vector3.ZERO, 0.13, [Color("efe8da"), Color("3f6f8c")][i % 2]))
+			single(n, "flower_vase", Transform3D(Basis(), Vector3(s * (hw - 1.14), 0.787, z + 0.12)), 24.0, i)
 			piece(n, "cafe_chair", Vector3(s * (hw - 1.78), 0.03, z), -face, [wood, Color("d9c09a")])
 			_seat(w, n, Vector3(s * (hw - 0.52), 0, z), face)
 			_seat(w, n, Vector3(s * (hw - 1.78), 0, z), -face, 0.46)
@@ -138,7 +145,11 @@ static func _seat(w: Node3D, n: Node3D, p: Vector3, yaw: float, high := 0.45) ->
 	w.seats.append({"pos": n.transform * (p + Vector3(0, 0.03, 0)), "yaw": n.rotation.y + yaw, "high": high})
 
 static func _counter(n: Node3D, z: float, wide: float, tone: Color, x := 0.0, bare := false) -> void:
-	var q := Joinery.stamp(n, "counter %s %s %s" % [snappedf(wide, 0.01), tone, bare], Vector3(x, 0.03, z), 0.0, func(d: Node3D) -> void: Joinery.counter(d, wide, tone, bare))
+	var q := Joinery.stamp(n, "counter %s %s" % [snappedf(wide, 0.01), tone], Vector3(x, 0.03, z), 0.0, func(d: Node3D) -> void: Joinery.counter(d, wide, tone))
+	if not bare:  # Not in the middle, where one stands to buy.
+		single(q, "desk_bell", Transform3D(Basis(), Vector3(-wide * 0.30, 1.008, 0.2)))
+		single(q, "pens", Transform3D(Basis(), Vector3(-wide * 0.44, 1.008, 0.12)))
+		single(q, "notebook", Transform3D(Basis(Vector3.UP, 0.2), Vector3(-wide * 0.37, 1.008, -0.12)))
 
 ## Four seats joined on one bar, as in waiting rooms. The sitters look along `yaw`.
 static func _waiting(w: Node3D, n: Node3D, p: Vector3, yaw: float, tone: Color, many := 4) -> void:
@@ -207,7 +218,7 @@ static func _ward(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float, 
 			Kit.box(n, Vector3(0.05, 0.12, hd * 1.7), Vector3(s * x, 0.95, 0), Kit.mat(tone.lightened(0.25), 0.5))
 		Joinery.stamp(n, "wheelchair", Vector3(s * 3.3, 0.03, back + 0.1), s * -0.5, Joinery.wheelchair)
 		Joinery.stamp(n, "trolley", Vector3(s * (hw - 3.4), 0.03, -hd + 0.6), 0.0, Joinery.trolley)
-		Joinery.stamp(n, "picture %s" % ("flowers" if s < 0.0 else "sea"), Vector3(s * 3.6, 1.95, -hd + 0.135), 0.0, func(q: Node3D) -> void: Joinery.picture(q, Vector2(0.95, 0.65), "flowers" if s < 0.0 else "sea"))
+		hang(n, "flowers" if s < 0.0 else "sea", Vector3(s * 3.6, 1.95, -hd + 0.125), 0.0)
 	# The treatment corner: a stool, a lamp and a cabinet.
 	var t := Vector3(-hw + 1.5, 0, hd - 2.6)
 	Joinery.stamp(n, "doctor's stool", t + Vector3(0, 0.03, 0), 0.0, Equipment.round_stool)
@@ -259,8 +270,7 @@ static func _station(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: floa
 	for z: float in [-hd * 0.35, hd * 0.25]:
 		var p := Vector3(-hw + 1.6, 0, z)
 		piece(n, "desk", p + Vector3(0, 0.03, 0), -PI / 2.0, [WOOD])
-		Joinery.stamp(n, "computer", p + Vector3(0.0, 0.785, 0.1), -PI / 2.0, Joinery.computer)
-		Kit.box(n, Vector3(0.24, 0.05, 0.32), p + Vector3(0.1, 0.795, -0.5), Kit.mat(Color("fbf7ea")))
+		desk_things(n, p + Vector3(0, 0.785, 0), -PI / 2.0, int(z * 3.0))
 		Joinery.stamp(n, "desk chair", p + Vector3(0.85, 0, 0), -PI / 2.0, func(q: Node3D) -> void: Joinery.office_chair(q, Vector3(0.52, 0.95, 0.52), Color("33506e")))
 		_seat(w, n, p + Vector3(0.85, 0, 0), -PI / 2.0)
 	_someone(w, n, "constable", "worker", Vector3(-hw + 0.75, 0.03, hd * 0.25), PI / 2.0, "constable", "", 6, 22)
@@ -269,7 +279,8 @@ static func _station(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: floa
 	_waiting(w, n, Vector3(3.9, 0, hd - 0.7), PI, tone.lightened(0.3), 3)
 	for i in 4:
 		var f := piece(n, "files", Vector3(-hw + 0.5 + i * 0.52, 0.03, -hd + 0.46), 0.0, [Color("9aa6a8")])
-	Joinery.stamp(n, "station case", Vector3(-hw + 0.36, 0.03, -hd * 0.05), PI / 2.0, func(q: Node3D) -> void: Joinery.bookcase(q, Vector3(1.6, 1.9, 0.36), WOOD, [Color("33506e"), Color("5b7685"), Color("7c2f3d"), Color("3a4046")]))
+	Joinery.stamp(n, "station case", Vector3(-hw + 0.36, 0.03, -hd * 0.05), PI / 2.0, func(q: Node3D) -> void: Joinery.bookcase(q, Vector3(1.6, 1.9, 0.36), WOOD))
+	library(n.get_child(-1), Vector3(1.6, 1.9, 0.36), 7)
 
 # --- School and madrasa ------------------------------------------------------
 
@@ -277,9 +288,9 @@ static func _class(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float,
 	var old: bool = info["id"] == "college"
 	_board(n, Vector3(0, 1.75, -hd + 0.18), Vector2(4.4, 1.5), (["Weights and measures", "1 dirham = 2.975 g", "What is a fair price?"] if old else ["Today: rivers", "Nile   Euphrates   Tigris", "7 x 8 = 56"]))
 	Joinery.stamp(n, "teacher's desk", Vector3(-2.3, 0.03, back), PI, func(q: Node3D) -> void: Joinery.table(q, Vector3(1.6, 0.77, 0.7), WOOD, 3))
-	Joinery.stamp(n, "globe", Vector3(-2.8, 0.80, back), 0.0, Equipment.globe)
-	for i in 3:
-		Kit.box(n, Vector3(0.24, 0.04, 0.32), Vector3(-1.9, 0.822 + i * 0.041, back), Kit.mat([Color("7c2f3d"), Color("3f5d4c"), Color("c98a2e")][i]))
+	single(n, "globe", Transform3D(Basis(), Vector3(-2.8, 0.80, back)))
+	set_out(n, "book", [0, 1, 2].map(func(i: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, i * 0.25), Vector3(0, i * 0.0335, 0))), 3).position = Vector3(-1.9, 0.80, back)
+	single(n, "papers", Transform3D(Basis(Vector3.UP, 0.1), Vector3(-2.3, 0.80, back)))
 	var high := 0.45 if old else 0.36
 	var k := 0
 	for z in int((hd * 2.0 - 4.6) / 1.5):
@@ -289,7 +300,7 @@ static func _class(w: Node3D, n: Node3D, info: Dictionary, hw: float, hd: float,
 			k += 1
 			if k % 4 == 2 and k < 12:
 				_someone(w, n, "%s_pupil_%d" % [info["id"], k], (["student", "sister", "student"] if old else ["boy", "girl", "boy"])[int(k / 4.0) % 3], p + Vector3(0, 0.02, 0.06), PI, "a student" if old else "a pupil", "bench", 8, 15)
-				Kit.box(n, Vector3(0.36, 0.02, 0.26), p + Vector3(0, high + 0.3, -0.42), Kit.mat(Color("fbf7ea")))
+				single(n, "notebook", Transform3D(Basis(), p + Vector3(0, high + 0.284, -0.42)), 24.0, k)
 			else:
 				_seat(w, n, p + Vector3(0, 0, 0.1), PI, high)
 	for s: float in [-1.0, 1.0]:
@@ -544,7 +555,7 @@ static func shelf_mesh(id: String) -> Array:
 		return baked[id]
 	if Things.has(id) and Things.table()[id].has("kinds"):
 		var bare := Things.whole(id, Things.RAW).mesh
-		baked[id] = [Things.plain(bare, 420), bare.get_aabb(), Things.plain(bare, 110)]
+		baked[id] = [Things.plain(bare, int(Things.table()[id].get("fine", 420))), bare.get_aabb(), Things.plain(bare, 110)]
 		return baked[id]
 	Goods.fine = false
 	var thing := Goods.make(id)
@@ -575,10 +586,10 @@ static func shelf_mesh(id: String) -> Array:
 ## A shelf unit filled with the things that are really for sale, each kind in a row of its own.
 static func shelf(n: Node3D, p: Vector3, long: float, yaw: float, ids: Array, first := 0) -> void:
 	var s := Joinery.stamp(n, "rack %s" % snappedf(long, 0.01), p, yaw, func(q: Node3D) -> void: Joinery.rack(q, long, WOOD))
-	var parts := maxi(1, int(long / 1.1))
+	var parts := Joinery.bays(long)
 	for y in 4:
 		for q in parts:
-			row(s, ids[(first + y * parts + q) % ids.size()], Vector3(-long / 2.0 + long * (q + 0.5) / parts, 0.122 + y * 0.52, 0.0), long / parts - 0.12, 0.42, 0.36)
+			row(s, ids[(first + y * parts + q) % ids.size()], Vector3(-long / 2.0 + long * (q + 0.5) / parts, 0.117 + y * 0.52, 0.0), long / parts - 0.12, 0.42, 0.36)
 
 ## A row of one item along X, scaled down only when it is too big for the shelf.
 static func row(parent: Node3D, id: String, p: Vector3, long: float, high := 0.42, deep := 0.36) -> void:
@@ -596,8 +607,8 @@ static func row(parent: Node3D, id: String, p: Vector3, long: float, high := 0.4
 	set_out(parent, id, places, many).position = p
 
 ## Many of one thing, drawn as one. Each can be taken, knocked down or broken by itself: see systems/stock.gd. The kinds that it comes in
-## stand side by side, `many` to a line.
-static func set_out(parent: Node3D, id: String, places: Array, many := 1, far := 24.0) -> MultiMeshInstance3D:
+## stand side by side, `many` to a line; with `look` every single one has a kind of its own, or one alone has that one.
+static func set_out(parent: Node3D, id: String, places: Array, many := 1, far := 24.0, look := -1) -> MultiMeshInstance3D:
 	var kinds: Array = Things.kinds(id) if Things.has(id) else []
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -609,7 +620,7 @@ static func set_out(parent: Node3D, id: String, places: Array, many := 1, far :=
 		mm.set_instance_transform(i, places[i])
 		if kinds.size() > 0:
 			var first := (id.length() + places.size()) % kinds.size() if many == 1 else 0
-			tones.append(kinds[(first + (i % many) * mini(kinds.size(), many) / many) % kinds.size()])
+			tones.append(kinds[(first + (i % many) * mini(kinds.size(), many) / many) % kinds.size()] if look < 0 else kinds[(look + (absi(hash(i * 7 + look)) if places.size() > 1 else 0)) % kinds.size()])
 			mm.set_instance_custom_data(i, tones[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
@@ -624,11 +635,82 @@ static func set_out(parent: Node3D, id: String, places: Array, many := 1, far :=
 	parent.add_child(node)
 	return node
 
-## One single thing.
-static func single(parent: Node3D, id: String, at: Transform3D, far := 24.0) -> MultiMeshInstance3D:
-	var n := set_out(parent, id, [Transform3D(at.basis, Vector3.ZERO)], 1, far)
+## One single thing. `look` picks one of its colours.
+static func single(parent: Node3D, id: String, at: Transform3D, far := 24.0, look := -1) -> MultiMeshInstance3D:
+	var n := set_out(parent, id, [Transform3D(at.basis, Vector3.ZERO)], 1, far, look)
 	n.position = at.origin
 	return n
+
+## Puts a loose thing on top of a table, a chest or any other piece, at `at` from its middle.
+static func on(piece_: Node3D, id: String, at: Vector2, yaw := 0.0, look := -1) -> MultiMeshInstance3D:
+	return single(piece_, id, Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, top_of(piece_, at), at.y)), 24.0, look)
+
+## How high the piece is at that place: what one would touch from above, not its highest edge.
+static func top_of(piece_: Node3D, at := Vector2.ZERO) -> float:
+	return maxf(0.0, _touch(piece_, Transform3D(), at))
+
+static func _touch(n: Node3D, t: Transform3D, at: Vector2) -> float:
+	var top := -INF
+	for c: Node in n.get_children():
+		if c is CollisionObject3D or not c is Node3D or c.has_meta("stock"):
+			continue
+		var here: Transform3D = t * c.transform
+		if c is MeshInstance3D and c.mesh:
+			var back := here.affine_inverse()
+			var hit: Dictionary = Kit.real(c.mesh).generate_triangle_mesh().intersect_ray(back * Vector3(at.x, 4.0, at.y), (back.basis * Vector3.DOWN).normalized())
+			if not hit.is_empty():
+				top = maxf(top, (here * (hit["position"] as Vector3)).y)
+		top = maxf(top, _touch(c, here, at))
+	return top
+
+## A picture on the wall: "hills", "sea", "flowers" or "stars". `p` is the middle of it, on the wall itself; it looks along `yaw`.
+static func hang(n: Node3D, kind: String, p: Vector3, yaw: float, size := 1.0, look := 0) -> void:
+	var id := "painted_" + kind
+	var turn := Basis(Vector3.UP, yaw)
+	var box: AABB = shelf_mesh(id)[1]
+	single(n, id, Transform3D(turn.scaled(Vector3.ONE * size), p + turn * Vector3(0, -box.size.y / 2.0, box.size.z / 2.0 + 0.002) * size), 40.0, look)
+
+## What lies on a desk of an office. `p` is on its top; the person sits at -Z of it.
+static func desk_things(n: Node3D, p: Vector3, yaw: float, luck: int) -> void:
+	var q := Joinery._node(n, p, yaw)
+	for g: Array in [["monitor", 0.0, 0.16, PI], ["keyboard", 0.0, -0.17, PI], ["computer_mouse", -0.30, -0.16, PI], ["telephone", 0.52, 0.16, PI - 0.3], ["papers", 0.46, -0.16, 0.12], ["folder", -0.55, -0.12, -0.1], ["pens", -0.42, 0.22, 0.0], ["mug", 0.32, 0.20, 0.8]] + ([["stapler", 0.27, -0.2, 0.3]] if luck % 2 == 0 else [["desk_lamp", -0.62, 0.24, PI + 0.5]]):
+		single(q, g[0], Transform3D(Basis(Vector3.UP, g[3]), Vector3(g[1], 0, g[2])), 24.0, absi(luck))
+
+## Real books in a bookcase of Joinery: they stand close together, with a gap here and there. One drawing for each bay and kind.
+static func library(case: Node3D, s: Vector3, luck: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = luck
+	var bays := Joinery.bays(s.x)
+	var wide := s.x / bays
+	for b in bays:
+		var places := {"novel": [], "thick_book": []}
+		for k in 5:
+			var x := -s.x / 2.0 + b * wide + 0.035
+			while true:
+				var id := "thick_book" if rng.randf() < 0.32 else "novel"
+				var box: AABB = shelf_mesh(id)[1]
+				var size := rng.randf_range(0.9, 1.06)
+				if x + box.size.x * size > -s.x / 2.0 + (b + 1) * wide - 0.035:
+					break
+				if rng.randf() < 0.05:
+					x += rng.randf_range(0.03, 0.12)
+					continue
+				places[id].append(Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(x + box.size.x * size / 2.0, (0.1005 + 0.398 * k) * s.y / 2.15, s.z / 2.0 - 0.055 - box.size.z * size / 2.0)))
+				x += box.size.x * size + 0.0015
+		for id: String in places:
+			if places[id].size() > 0:
+				set_out(case, id, places[id], 1, 24.0, luck + b)
+
+const DRINKS := ["cola", "soda", "juice", "water_bottle", "milk"]
+
+## A tall fridge with bottles and cans behind a pane that can be broken. `n` stands in the world, `p` is on the floor.
+static func drinks_fridge(w: Node3D, n: Node3D, p: Vector3, yaw: float, ids: Array, tone: Color, owner_id: String) -> Node3D:
+	var f := piece(n, "drinks_fridge", p, yaw, [tone, Color("f4f3ee")])
+	for k in 5:
+		row(f, ids[k % ids.size()], Vector3(0, 0.290 + k * 0.285, -0.03), 0.60, 0.24, 0.40)
+	var here := Transform3D(Basis(Vector3.UP, yaw), p) * Transform3D(Basis(), Vector3(0, 0.985, 0.335))
+	w.pane(here if n == w else n.transform * here, Vector3(0.60, 1.36, 0.012), owner_id)
+	return f
 
 ## A tray or basket full of one thing, in layers.
 static func heap(parent: Node3D, id: String, area: Vector2, far := 24.0) -> MultiMeshInstance3D:
