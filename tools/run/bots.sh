@@ -8,7 +8,7 @@ rm -f "$S"/run/_*.txt; rmdir "$S/run/_gate" 2>/dev/null; side check & side speec
 free_mb() { awk '/^MemFree/{print int($2/1024)}' /proc/meminfo; }
 one() { LEAN_MESHES=1 PLAN=$1 bash "$Q" light bash -c 'a=$SECONDS; timeout 200 "$G" --headless --fixed-fps 60 --path godot_project -s tests/play.gd </dev/null > "$S/run/$1.log" 2>&1; r=$?; echo "$1:$((SECONDS-a))s$([ $r = 0 ] || echo " EXIT $r")"' _ "$1"; }
 export -f one free_mb
-LIST=$(grep -oE '^		"[a-z0-9_]+": await' godot_project/tests/play.gd | grep -oE '[a-z0-9_]+' | grep -v await); LIST="${ONLY:-$LIST good bad start}"
+LIST=$(grep -E '^		"[a-z0-9_]+"(, "[a-z0-9_]+")*: await' godot_project/tests/play.gd | sed 's/: await.*//' | grep -oE '[a-z0-9_]+'); LIST="${ONLY:-$LIST good bad start}"
 FIRST=""; for b in peril blocks popping people bridges walk city objects paths travel fight living street motor brawl events physique guide pilot; do case " $(echo $LIST) " in *" $b "*) FIRST="$FIRST $b";; esac; done
 REST=$(for b in $LIST; do case " $FIRST " in *" $b "*) ;; *) echo $b;; esac; done)
 ( low=99999; while :; do m=$(free_mb); [ $m -lt $low ] && { low=$m; echo $low > "$S/run/_low.mem"; }; sleep 2; done ) & WATCH=$!
