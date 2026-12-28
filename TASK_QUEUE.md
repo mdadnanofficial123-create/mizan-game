@@ -30,6 +30,48 @@ Other ways offered: only F1 and F2 as a trial; the test street in Unreal first; 
 Small ones that fit into any way: a hint that ducks and cats want bread; no movement for the shoes; film why thrown out drivers vanish.
 Pushes 4 to 10 below keep their order and wait for this.
 
+## THE WORLD FOR THE STORY (user, 29 December 2026). For later phases, nothing of it is started
+
+User: the places of the story are those of the approved map (`BIGGER_WORLD_PLAN.md`), so the maps are built and the story uses them. "Add all these in the tasks queue along with some more suggestions on top for now. We will work on these in later phases."
+Whole wording: `USER_FEEDBACK.md`. Comes after the four foundations (F1 to F4). "Today" was read from the code on 29 December.
+
+**What the user decided**
+
+| | Task | Today | What has to happen |
+|---|---|---|---|
+| W1 | **Build the districts of the story** | City and the way to Crescent Heights stand; step 4 of the bigger world is paused | In the order of the story: Qasr Rimal with desert and farms, then the present city as student city, Glass Bay, Lantern Mile, Mizan International, Sanobar Forest; Makkah and Madinah as separate maps after review |
+| W2 | **Few real interiors** | Many rooms are built, some of them hardly used | Enterable: every **kind** of shop, homes of friends and neighbours, the own office, homes one can buy, school, university, masjid, madrasa, some places for free time (gym, clubs and those in W12). Everything else is a front |
+| W3 | **Rooms only for cutscenes** | None | Built away from the city, loaded only for the scene, so they cost nothing while playing. List comes from `STORY_PLAN.md` (council hall, Zafar's office, lift, Julian's flat) |
+| W4 | **Windows that seem to have rooms** | Begun: `window.gdshader` calculates a room with curtains and light at night, but the same plain room everywhere | One shared shader with an atlas of room pictures: flat, office, stairway, shop, workshop, hotel; other sizes; people as silhouettes in the evening; curtains and blinds. Bent glass and shop windows too |
+| W5 | **No people on the map without a reason** | `city_map.gd` `yours()` shows family, friends and those one has wronged, always | A person is on map and minimap only while they have a mission to give or belong to a running one. The markers of relationship go |
+| W6 | **Only important people have names** | `data/crowd.json` gives every passer-by a name, nearly all Muslim ones | Named: people of the story and of side missions. Everybody else by what they are: Stranger, Neighbour, Shop owner, Student, Driver, Nurse |
+| W7 | **People of every background** | Names, greetings and talk take everybody for Muslim | Names of the named mixed as in `STORY_PLAN.md`; greeting, small talk, clothes and prayer times fit the person; not everybody goes to the masjid at the adhan |
+| W8 | **Shops without names of persons** | "Hamza the Butcher", "Barber Salim", "Rafiq Motors", "Layla's Kitchen" and others | Barber, Butcher, Bakery, Tailor. The keeper is "Shop owner" unless the story needs them. **Ids of places stay as they are**, saves hold them |
+| W9 | **Signs made properly** | Flat boards with plain written text | Present city: a wooden plank with frame, brackets and wear, a painted logo and only the word (scissors, Barber), as a Blender model with an atlas of logos; hanging signs at the side for walkers |
+| W10 | **A shop is known by its front** | Mostly the same front with another colour | One front for each trade: barber's pole and mirror, bakery with warm window and trays, butcher with hooks and tiles, garage with roller door and tyres, flowers on steps, tailor's dummies. Readable from across the road with the sign hidden |
+| W11 | **Every place its own feel** | One style | Village: mud brick, cloth shades, goods on the ground, signs by hand or none. Present city: wood and paint. Glass Bay: glass, metal letters, light. Lantern Mile: neon, screens. Applies to doors, lamps, street furniture, sounds and clothes as well |
+
+**Suggestions of Claude on top** (for the user to decide, recommended ones first)
+
+| | Idea | Why |
+|---|---|---|
+| W12 | More places for free time with rooms: **football and basketball hall, swimming bath, archery range and stable, cinema, arcade, tea house with board games, library, climbing hall** | Each uses something the game can do or will need for the story. Clubs only as a place of the story, not as a reward (STORY_PLAN part 4) |
+| W13 | **A board of rooms:** each interior is a set of pieces (counter, shelves, light, floor) that builds several shops of one kind | Ten barbers that differ, for the price of one |
+| W14 | **Doors tell the truth:** what can be entered has a handle, a lit entrance, an open/closed sign; a front has a closed gate, a bell or a name plate | Otherwise one runs against forty locked doors before finding one that opens |
+| W15 | **A bell at closed homes:** a voice, a light, "nobody at home" | Makes closed houses live without an interior |
+| W16 | **Nobody is labelled a criminal beforehand.** A drug dealer is a "Stranger" until one knows what they do | Otherwise the label spoils the story, and people would react to what they cannot know |
+| W17 | **Names are learned.** Whoever tells you their name changes from "Neighbour" to it, and stays so | Getting to know somebody becomes worth something; fits the ledger |
+| W18 | **Quiet markers for missions:** one sign for the main story, one for side missions, seen only near by or on the map; can be switched off | Fits the quiet screen the user wants |
+| W19 | **The day shows on the fronts:** shutters go up and down, lamps go on, trays are carried in, Friday noon and Ramadan evenings look different | Much life for little work |
+| W20 | **Light from inside falls onto the pavement** at night, coloured by the kind of shop | The cheapest step to a street that looks alive |
+| W21 | **A test picture for each district:** one street corner built completely, shown to the user, only then the rest | Prevents a whole district in the wrong style |
+| W22 | **Interiors loaded on approach** and let go again, with a fixed limit of memory; from outside the window picture (W4) matches the real room | Keeps the big map smooth; no jump at the door |
+| W23 | **One look at the names of all shops in the island plan** (`plots.json`) at once, not only in the present city | The same fault would otherwise be built 165 times |
+
+**Order proposed:** W5, W6, W8 (data and code, small, need no new models; old saves must keep trust in people whose names go) → W9 and W10 for the present city → W4 → W21 with the village → W1 district by district, each with W2, W11 and W14 → W7 with the talks of the story → W3 with each act.
+**Goes with:** shops in `BLENDER_LIST.md` batch 4 and 7, sets of pieces in `BIGGER_WORLD_PLAN.md`, F4 for doors, smarter people for W7 and W17. **Not to be built twice:** new interiors planned in step 4 of the bigger world are held against W2 first.
+**To be tested:** no shop shows a person's name; nobody without a mission stands on the map; saves of before still know whom one has wronged; pictures per second in the densest street with the new windows and fronts.
+
 ## PUSHES (28 December 2026, fourth order; this order counts after the choice above)
 
 User: "highest ROI ... means overall game experience for someone who I show the game too - What are the things that he will notice first when he starts". So: first what one notices in the first minutes (picture, smooth play, how the

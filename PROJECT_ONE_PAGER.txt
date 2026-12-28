@@ -18,6 +18,8 @@ NOW
   STORY: the user gave a long draft on 29 December (docs/STORY_DRAFT_USER.md), feedback given. It is the base the user leans
   towards; parts of the present story may stay; the open world stays as decided. FULL PLAN WRITTEN: STORY_PLAN.md (5 acts,
   50 main and 36 side missions, about 36 hours, estimated). Waits for approval; nothing built; religious parts not reviewed.
+  WORLD FOR THE STORY decided on 29 December, for later phases: few interiors, windows that seem to have rooms, no people on the map without
+  a mission, names only for important people, new shop fronts and signs, each district its own feel (TASK_QUEUE.md, W1 to W23).
   NEXT: the user plays the camera; mend what they find; full test; push. Then the plans of walk and body, actions, vehicles.
   AUDIT DONE (asked for by the user): 60 play scripts filmed, 146 findings with proof and a proposed order: docs/AUDIT_2026-12-28.md.
   59 of the 60 scripts said "0 failures" while the faults were in plain sight. Nothing was changed in the game.

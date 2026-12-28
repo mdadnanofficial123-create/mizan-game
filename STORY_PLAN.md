@@ -285,7 +285,7 @@ Each fills 15 to 30 minutes, uses something the open world has already, and leav
 | Following unseen, being followed, protecting a load | 8, 33, 38, 39 |
 | Football, cricket and basketball | Side activities, later |
 
-**Places.** All exist in the approved island map: Qasr Rimal, the Rimal desert and the Green Valley for act I, the present city for act II, Glass Bay, Lantern Mile, Mizan International and Sanobar Forest for act III. Makkah and Madinah are separate maps. That saves inventing a second city.
+**Places.** All exist in the approved island map: Qasr Rimal, the Rimal desert and the Green Valley for act I, the present city for act II, Glass Bay, Lantern Mile, Mizan International and Sanobar Forest for act III. Makkah and Madinah are separate maps. That saves inventing a second city. The user confirmed it on 29 December: the maps are built first. Interiors, windows, signs, names and markers: W1 to W23 in `TASK_QUEUE.md`.
 
 **What stays of the present story:** wudu, first sadaqah, water for the road worker, groceries, the flower pot and Yusuf.
 
