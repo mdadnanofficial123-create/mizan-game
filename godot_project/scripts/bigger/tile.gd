@@ -101,7 +101,7 @@ func _plot(p: Array, kind: String) -> void:
 			var to := size.x * 0.12 + s * 1.1
 			frail("wall", Transform3D(Basis.IDENTITY, front + Vector3((from + to) / 2.0, -0.2, garden)), Vector3(absf(from - to), 0.95, 0.22), Vector3(0, 0.47, 0), func(n: Node3D) -> void:
 				Kit.box(n, Vector3(absf(from - to), 0.95, 0.22), Vector3(0, 0.47, 0), Kit.mat(tone.darkened(0.06))))
-		_tree(front + Vector3(-size.x * 0.34, -0.2, garden * 0.55), rng.randf_range(2.6, 3.6))
+		_tree(front + Vector3(-size.x * 0.34, -0.2, garden * 0.55), rng.randf_range(2.6, 3.6), "garden")
 		for k in 3:
 			Flora.bush(self, front + Vector3(-size.x * 0.1 + k * 0.9 - 2.0, 0.2, 0.7), Vector3(0.45, 0.4, 0.4))
 	# The turn. Everything of this house moves round its middle.
@@ -141,7 +141,7 @@ func _along(ribbons: Ribbons, square: Vector2i) -> void:
 				var p := ribbons.point(i, s) + out * (half + 0.62)
 				var at := Vector3(p.x, 0, p.y)
 				if not Lines.has_lamp(k) and (kind == "avenue" or k % 3 == 0) and not Streets.STOPS.any(func(b: Dictionary) -> bool: return b.has("isle") and Streets.stop_place(b).distance_to(at) < 5.0):
-					_tree(at, rng.randf_range(2.6, 3.4))
+					_tree(at, rng.randf_range(2.6, 3.4), "street")
 					StreetKit.lay(self, "pit", Transform3D(Basis.IDENTITY, at + Vector3(0, 0.012, 0)))
 				if kind == "street" and rng.randf() < 0.35:
 					var q := ribbons.point(i, s + 4.0) + Ribbons.right(ribbons.heading(i, s + 4.0)) * side * (half - 1.05)

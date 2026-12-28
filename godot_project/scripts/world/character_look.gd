@@ -239,18 +239,53 @@ static func _body(body: String) -> Dictionary:
 		parts[String(mi.name).replace(".", "_")] = mi.mesh  # Worked out when somebody first wears it.
 		mi.get_parent().remove_child(mi)
 		mi.free()
-	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count()}
+	_bodies[body] = {"rig": rig, "parts": parts, "skin": skin, "bones": sk.get_bone_count(), "pull": _pull(body)}
 	return _bodies[body]
 
 static func _part(body: String, layer: String) -> Array:
 	var parts: Dictionary = _body(body)["parts"]
 	if parts[layer] is ArrayMesh:
-		parts[layer] = _layer(parts[layer])
+		parts[layer] = _layer(parts[layer], _body(body)["pull"].get(layer, []))
 	return parts[layer]
 
+## Where the bones pull at the clothes more evenly than in the model, so that nothing tears in a deep pose (tools/people_weights.py):
+## {layer: [places of the corners, where they go, four bones for each, the share of each]}.
+static func _pull(body: String) -> Dictionary:
+	var out := {}
+	var d := FileAccess.get_file_as_bytes("res://assets/ready/people/%s_pull.bin" % body)
+	var at := 0
+	while at < d.size():
+		var n := d.decode_u32(at + 16)
+		var from := at + 20
+		out[d.slice(at, at + 16).get_string_from_ascii()] = [d.slice(from, from + n * 12).to_float32_array(), d.slice(from + n * 12, from + n * 24).to_float32_array(),
+			d.slice(from + n * 24, from + n * 40).to_int32_array(), d.slice(from + n * 40, from + n * 56).to_float32_array()]
+		at = from + n * 56
+	return out
+
+static func _ease(a: Array, pull: Array) -> void:
+	var where := {}
+	var places: PackedFloat32Array = pull[0]
+	for k in places.size() / 3:
+		where[Vector3(places[k * 3], places[k * 3 + 1], places[k * 3 + 2])] = k
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var share: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	for i in v.size():
+		var k: int = where.get(v[i], -1)
+		if k >= 0:
+			v[i] = Vector3(pull[1][k * 3], pull[1][k * 3 + 1], pull[1][k * 3 + 2])
+			for q in 4:
+				bones[i * 4 + q] = pull[2][k * 4 + q]
+				share[i * 4 + q] = pull[3][k * 4 + q]
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_BONES] = bones
+	a[Mesh.ARRAY_WEIGHTS] = share
+
 ## The corners of a layer, its simpler versions for far away, and how it fits the other faces.
-static func _layer(mesh: ArrayMesh) -> Array:
+static func _layer(mesh: ArrayMesh, pull: Array) -> Array:
 	var a := mesh.surface_get_arrays(0)
+	if not pull.is_empty():
+		_ease(a, pull)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var im := ImporterMesh.new()
 	var plain := []

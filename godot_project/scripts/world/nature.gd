@@ -283,7 +283,7 @@ func _lay(at: Vector3) -> void:
 func _wild() -> MultiMeshInstance3D:
 	var n := MultiMeshInstance3D.new()
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.visibility_range_end = 62.0
+	n.visibility_range_end = 50.0
 	n.multimesh = MultiMesh.new()
 	n.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	n.multimesh.custom_aabb = AABB(Vector3(-TILE / 2.0, 0, -TILE / 2.0), Vector3(TILE, 1.0, TILE))

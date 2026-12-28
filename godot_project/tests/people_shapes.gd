@@ -13,6 +13,7 @@ func _initialize() -> void:
 	await process_frame
 	var bad := 0
 	var worst := {}
+	var by_layer := {}  # Piece of clothing: [bad edges, the longest one in metres, body and movement of it, where it is when standing].
 	for kind: String in ["child", "young_adult", "adult", "elder"]:
 		for sex: String in ["m", "f"]:
 			if OS.has_environment("BODIES") and not "%s_%s" % [kind, sex] in OS.get_environment("BODIES").split(" "):
@@ -26,7 +27,7 @@ func _initialize() -> void:
 					look.erase("beard")
 				var model := Look.person(kind, look)
 				root.add_child(model)
-				var got := _through(model)
+				var got := _through(model, _owners("%s_%s" % [kind, sex], kind, look), by_layer)
 				for g: Array in got:
 					bad += 1
 					var key := "%s_%s outfit %d" % [kind, sex, n]
@@ -35,10 +36,24 @@ func _initialize() -> void:
 				model.free()
 	for k: String in worst:
 		print("  FAIL  %s: %s stretches %.1f times (corner at %s, reach %.2f)" % [k, worst[k][0], worst[k][1], worst[k][2], worst[k][3]])
+	var order := by_layer.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return by_layer[a][0] > by_layer[b][0])
+	for l: String in order:
+		print("  %-14s %5d torn edges, longest %.2f m: %s, standing at %s" % [l, by_layer[l][0], by_layer[l][1], by_layer[l][2], by_layer[l][3]])
 	print("PEOPLE SHAPES %s: %d bad poses" % ["ok" if bad == 0 else "CANNOT PASS", bad])
 	quit(0 if bad == 0 else 1)
 
-func _through(model: Node3D) -> Array:
+## Which piece of clothing each corner belongs to, for both surfaces of the joined mesh: [[first corner after it, name], ...].
+func _owners(body: String, kind: String, look: Dictionary) -> Array:
+	var out := [[], []]
+	var sums := [0, 0]
+	for l: Array in Look.layers(kind, look):
+		var k := 1 if str(l[0]).left(4) in ["hair", "bear", "brow", "lash"] else 0
+		sums[k] += (Look._part(body, l[0])[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		out[k].append([sums[k], l[0]])
+	return out
+
+func _through(model: Node3D, owners: Array, by_layer: Dictionary) -> Array:
 	var sk := Look.skeleton_of(model)
 	var mi := sk.get_node("Body") as MeshInstance3D
 	var anim := model.get_node("AnimationPlayer") as AnimationPlayer
@@ -70,7 +85,8 @@ func _through(model: Node3D) -> Array:
 					bone = sk.find_bone(mi.skin.get_bind_name(j))
 				poses.append(sk.get_bone_global_pose(bone) * mi.skin.get_bind_pose(j))
 			var hips := sk.get_bone_global_pose(sk.find_bone("hips")).origin
-			for s: Array in sets:
+			for n in sets.size():
+				var s: Array = sets[n]
 				var worst := [id, 0.0, Vector3.ZERO, 0.0]
 				var pick: PackedInt32Array = s[3]
 				for e in range(0, pick.size(), 2):
@@ -81,6 +97,15 @@ func _through(model: Node3D) -> Array:
 					var reach := p.distance_to(hips)
 					# A long robe spreads between the knees, so only a real tear counts: many times longer and clearly visible.
 					if not p.is_finite() or reach > 1.6 or (gap > was * 5.0 and gap > 0.10):
+						var whose := ""
+						for o: Array in owners[n]:
+							if pick[e] < o[0]:
+								whose = o[1]
+								break
+						var row: Array = by_layer.get_or_add(whose, [0, 0.0, "", Vector3.ZERO])
+						row[0] += 1
+						if gap > row[1]:
+							by_layer[whose] = [row[0], gap, "%s in %s" % [model.get_meta("skeleton").get_meta("body"), id], (s[0] as PackedVector3Array)[pick[e]].snappedf(0.01)]
 						if gap / was > worst[1]:
 							worst = [id, gap / was, p, reach]
 				if worst[1] > 0.0:

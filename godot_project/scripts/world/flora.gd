@@ -5,8 +5,8 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const HOME := "res://assets/ready/plants/"
-const NEAR := 32.0
-const MIDDLE := 78.0
+const NEAR := 30.0
+const MIDDLE := 62.0
 ## How many forms each kind has.
 const KINDS := {
 	"plane": 3, "ficus": 3, "jacaranda": 3, "poplar": 2, "cypress": 3, "olive": 3, "orange": 3, "pome": 3, "palm": 3, "fanpalm": 2,
@@ -17,7 +17,10 @@ const KINDS := {
 	"acacia": 3, "tamarisk": 2, "dryshrub": 3, "euphorbia": 2, "pear": 2, "agave": 2, "drygrass": 3}
 ## The names the city asks for, and what may stand there. A kind that is named twice comes twice as often.
 const MIXED := {"": ["plane", "plane", "ficus", "ficus", "jacaranda", "orange", "olive", "poplar", "cypress"], "broad": ["plane", "ficus", "jacaranda"], "tall": ["cypress", "poplar"],
-	"palm": ["palm", "palm", "palm", "fanpalm"], "conifer": ["fir", "fir", "pine"], "forest": ["pine", "pine", "oak", "birch", "fir"], "desert": ["acacia", "acacia", "tamarisk"], "bush": ["bush", "bush", "oleander", "box", "bougain", "rose"]}
+	"palm": ["palm", "palm", "palm", "fanpalm"], "conifer": ["fir", "fir", "pine"], "forest": ["pine", "pine", "oak", "birch", "fir"], "desert": ["acacia", "acacia", "tamarisk"], "bush": ["bush", "bush", "oleander", "box", "bougain", "rose"],
+	# By place: a district names its list and gets the trees that belong there.
+	"park": ["plane", "plane", "ficus", "jacaranda", "poplar", "cypress", "oak"], "street": ["plane", "ficus", "ficus", "jacaranda", "orange"], "garden": ["olive", "olive", "orange", "pome", "cypress", "jacaranda"],
+	"fields": ["poplar", "poplar", "olive", "cypress", "oak"], "marsh": ["poplar", "birch", "tamarisk", "tamarisk"]}
 ## What bends at your feet, and is not seen from far.
 const LOW := ["daisy", "dandelion", "marigold", "petunia", "lavender", "tulip", "weed", "tallgrass", "reed", "litter", "branch", "wheat", "maize", "sunflower", "cabbage", "fern", "drygrass", "rose", "monstera", "snakeplant", "banana", "fernpot", "figpot", "agave", "dryshrub", "bramble"]
 ## Kinds between a tree and a flower: their levels change sooner.
@@ -129,9 +132,11 @@ static func many(parent: Node, kind: String, places: Array[Transform3D], patch :
 
 ## Where the levels of a kind change: end of the near one, end of the middle one, and the end of all.
 static func reach(kind: String) -> Vector3:
+	if kind in ["wheat", "maize", "sunflower", "reed"]:  # Whole fields: they must not end in front of you.
+		return Vector3(16.0, 140.0, 140.0)
 	if LOW.has(kind):
-		return Vector3(15.0, 52.0, 52.0)
-	return Vector3(17.0, 45.0, 230.0) if SMALL.has(kind) else Vector3(NEAR, MIDDLE, 0.0)
+		return Vector3(14.0, 44.0, 44.0)
+	return Vector3(16.0, 38.0, 230.0) if SMALL.has(kind) else Vector3(NEAR, MIDDLE, 0.0)
 
 ## `spare`: how far the middle of the thing can be from the plants on it.
 static func _range(n: GeometryInstance3D, kind: String, lod: int, levels: int, spare: float) -> void:
