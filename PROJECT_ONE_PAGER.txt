@@ -12,6 +12,7 @@ NOW
   STEP 1 PUSHED as eef1445 (71 of 71 bots, 1498 checks, 86 pictures a second, 88 before in the same test): the 15 small faults of the audit, with A5, C9 and K9, and the cheap features of Godot (room reflections, ground marks, Doppler,
   own headlight with shadows, slider "Points worked out"). Seen on film and tested by bots, not played by a person yet. New bot `steady`;
   `tools/run/movie.sh` films every single picture and finds flicker. OPEN from this package: gamepad (N45), check before each shift (N10).
+  CAMERA: plan written (CAMERA_PLAN.md), shown on 29 December, waits for the yes. Nothing built.
   NEXT: show the plans of the four foundations before starting: camera, walk and body, actions, vehicles.
   AUDIT DONE (asked for by the user): 60 play scripts filmed, 146 findings with proof and a proposed order: docs/AUDIT_2026-12-28.md.
   59 of the 60 scripts said "0 failures" while the faults were in plain sight. Nothing was changed in the game.

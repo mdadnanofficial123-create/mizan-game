@@ -83,7 +83,7 @@ Next: "PUSHES" at the top of `TASK_QUEUE.md`. Older state:
 
 ## 4. What to do next, in this order
 
-**Read `docs/AUDIT_2026-12-28.md` first:** 146 findings from filming the whole open world, with proof, comparison and a proposed order. Beside it `docs/GODOT_CAPABILITIES.md`: what the engine can do and Mizan does not use, with measured costs. Step 1 of its order is built. **Next: show the user the plan of each of the four foundations before starting it:** camera (F2), walk and body (F1), actions (F4), vehicles (F3).
+**Read `docs/AUDIT_2026-12-28.md` first:** 146 findings from filming the whole open world, with proof, comparison and a proposed order. Beside it `docs/GODOT_CAPABILITIES.md`: what the engine can do and Mizan does not use, with measured costs. Step 1 of its order is built. The camera plan is written (`CAMERA_PLAN.md`) and waits for the yes. **Next: show the user the plan of each of the four foundations before starting it:** camera (F2), walk and body (F1), actions (F4), vehicles (F3).
 
 The list below is older and comes after that choice. Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
 
