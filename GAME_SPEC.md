@@ -113,6 +113,9 @@ All paths are inside `godot_project/`.
 | Shoes at the door | `systems/shoes.gd`: masjid and home, on the rack with E, worn again outside; nothing is saved, it follows from where one is. Bot `kindness` |
 | Washing | `systems/washing.gd`, `world/washing.gd`: taken in when it rains, never before one's eyes. Bot `kindness` |
 | Feeding ducks and cats | `systems/feeding.gd`, `world/duck.gd`, `world/cat.gd`: bread from the bag. Bot `kindness` |
+| Keepers of broken stalls | `systems/keepers.gd`: calls out, gathers, is helped, paid or left, and remembers. Bot `keepers` |
+| Getting on and off motorbike, scooter, quad, bicycle; pedalling | `world/saddle.gd` (places of saddle, bar and pegs in `AT`), one path round every vehicle in `rides.gd`. Bot `seats` with `tests/saddle_watch.gd`: no jump of a limb, hand or camera |
+| Lights of vehicles by hand | Z and X indicators, K hazard lights, L headlights (`controls.gd`); brake lamps; traffic blinks too |
 | Doors of vehicles left open, jumping out | `scripts/world/ajar.gd`, `rides.gd` `jump_out`, `under_way()` = the player's vehicle that moves, also without a driver (`drive_car.gd` `alone`) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |

@@ -38,6 +38,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 - Done, 28 December 2026 evening: prayer and wudu on recorded motion as scenes, Qur'an (`quran.gd`), an hour in the library, water at sinks, taps and fountains, shoes at the door, washing in the rain, ducks and cats.
   Still open: a dress with sleeves that roll up for wudu in the women's area; the wording and order of all acts by a person of knowledge; shoes in other people's homes and the madrasa; somebody who takes the washing down.
 - Vehicles: 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand; getting on and off motorbikes, scooters, quads and bicycles, pedalling from recordings (`saddle.gd`). M30, slide over the bonnet, is moved on.
+  Still open: the side stand of the motorbike is part of the model and stays down while riding; for a moment a thigh dips up to 6 cm into the saddle; no pictures at night.
 - Keepers of broken stalls (`keepers.gd`): they call out, gather, can be helped or paid, and remember.
 
 **PAUSE after push 3 (user, 28 December 2026): nothing new until the user has played it and sent feedback.**
