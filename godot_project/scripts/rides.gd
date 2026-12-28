@@ -110,6 +110,7 @@ func new_car(state: Dictionary) -> CharacterBody3D:
 		game.sound.play("bump")
 		if GameState.explore:
 			game.city.law.crashed(c, force))
+	c.ticked.connect(func(on: bool) -> void: game.sound.play("click", null, -9.0, 1.25 if on else 1.05))
 	c.sliding.connect(func() -> void: game.sound.play("slide" if c.off_road else "skid"))
 	add_child(c)
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
@@ -269,7 +270,7 @@ func _get_out(at: Vector3) -> void:
 	seat["rider"] = false
 	seat = {}
 	mode = ""
-	player.global_position = at + Vector3(0, 0.1, 0)
+	player.global_position = Vector3(at.x, _ground_under(at), at.z)
 	player.model.visible = true
 	player.get_node("CollisionShape3D").set_deferred("disabled", false)
 	player.spring_arm.settle(player.zoom)
@@ -283,6 +284,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		backs = true
 	if mode == "bike" and event.is_action_pressed("horn") and not event.is_echo():
 		game.sound.play("bell")
+	if mode == "drive" and not event.is_echo() and _lamp_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_action_pressed("interact") or event.is_echo():
 		return
 	if mode in ["bus", "lift"]:
@@ -294,6 +298,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling):
 		holding = 0.001
 		game.hud.show_toast("Too fast to get out. Slow down, or hold %s to jump." % preload("res://scripts/controls.gd").named("interact"), 1.6)
+
+## The switches of the lamps in the vehicle that is driven. True when the key was one of them.
+func _lamp_key(event: InputEvent) -> bool:
+	if event.is_action_pressed("rudder"):
+		car.indicate(1)
+	elif event.is_action_pressed("push"):
+		car.indicate(-1)
+	elif event.is_action_pressed("hazard"):
+		car.switch_hazard()
+	elif event.is_action_pressed("lights"):
+		car.switch_lights()
+	else:
+		return false
+	return true
 
 # --- Car ---------------------------------------------------------------------
 
@@ -814,7 +832,7 @@ func get_out() -> void:
 		var ends := OUT_DONE if leaf else 3.1  # No door to shut.
 		var aside := maxf(0.0, float(c.spec["wide"]) + 0.16 - seat.x - 0.70) if leaf == null else 0.0
 		var spot := c.to_global((seat + Vector3(aside, 0, 0) + Wheel.hips_at(player.model, "car_out", ends).origin * player.model.scale) * Vector3(1, 0, 1))
-		spot.y = c.global_position.y
+		spot.y = _ground_under(spot)  # Two centimetres too high, and the body falls and lands with bent knees.
 		if _room_at(spot):
 			await _step_out(c, made, leaf, door, seat, spot, ends, aside)
 			stepping = false
@@ -843,7 +861,7 @@ func get_out() -> void:
 		var seat_at: Vector3 = Wheel.root(player.model, c.spec["model"])
 		await Wheel.move(player.model, c.hull, Vector3(door[1] * (float(c.spec["wide"]) + 0.10), minf(seat_at.y, 0.25), seat_at.z), 0.0, Wheel.half(door[1]), 0.42).finished
 		if mode == "drive" and car == c:
-			await Wheel.move(player.model, c.hull, c.hull.to_local(at[0] - Vector3(0, 0.1, 0)), 0.0, player.Postures.pose("stand"), 0.42, "stand_up").finished
+			await Wheel.move(player.model, c.hull, c.hull.to_local(at[0]), 0.0, player.Postures.pose("stand"), 0.42, "stand_up").finished
 		stepping = false
 		if mode == "drive" and car == c:
 			release(at[0])
@@ -983,6 +1001,7 @@ func _beside(side: float) -> Array:
 		q.shape = ball
 		q.transform.origin = at + Vector3(0, 0.8, 0)
 		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			at.y = _ground_under(at)
 			return [at]
 	return []
 

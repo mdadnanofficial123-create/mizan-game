@@ -554,6 +554,7 @@ func drive() -> void:
 	await wait(0.4)
 	key(KEY_A, false)
 	check(car.rotation.y > PI + 0.1 or car.rotation.y < 0.0, "A steers left")
+	await lamps(g, car)
 	# A child stands in the way. Nobody else is spared any more.
 	var who: Node3D = g.crowd.strangers.filter(func(n: Node3D) -> bool: return g.actions.is_child(n))[0]
 	who.busy = true
@@ -580,6 +581,83 @@ func drive() -> void:
 	await tap(KEY_E)
 	await wait(3.2)
 	check(g.rides.mode == "" and p.model.visible and not p.frozen, "E gets out")
+
+## Indicators, hazard lights, headlights and brakes: what the model is told, and that the indicator goes out after the turn.
+func lamps(g: Node3D, car: CharacterBody3D) -> void:
+	var made: Node3D = car.hull.get_child(-1)
+	var shown := func() -> Vector4: return made.get_node("body").get_instance_shader_parameter("lamps") if made.get_node("body").get_instance_shader_parameter("lamps") != null else Vector4(-1, 0, 0, 0)
+	var ticks := [0]
+	car.ticked.connect(func(_on: bool) -> void: ticks[0] += 1)
+	key(KEY_W, false)
+	car.global_position = Vector3(1.75, 0.02, 34)
+	car.rotation.y = PI
+	car.speed = 0.0
+	car.blink = 0
+	await wait(0.6)
+	await tap(KEY_Z)
+	await wait(0.1)
+	check(car.blink == 1 and shown.call().y == 1.0 and shown.call().z == 0.0, "Z: the left indicator is lit (%s)" % shown.call())
+	await wait(0.4)
+	check(shown.call().y == 0.0 and ticks[0] >= 2, "and dark a moment later, with a tick (%d)" % ticks[0])
+	await tap(KEY_X)
+	await wait(0.1)
+	check(car.blink == -1 and shown.call().z == 1.0 and shown.call().y == 0.0, "X: the right one instead")
+	await tap(KEY_X)
+	await wait(0.1)
+	check(car.blink == 0 and shown.call().z == 0.0, "X again takes it back")
+	await tap(KEY_K)
+	await wait(0.1)
+	check(shown.call().y == 1.0 and shown.call().z == 1.0, "K: hazard lights on both sides")
+	await tap(KEY_K)
+	await tap(KEY_L)
+	await wait(0.1)
+	var first: float = shown.call().x
+	var beams: bool = car.beam.visible
+	await tap(KEY_L)
+	await wait(0.1)
+	check((first == 1.0) == beams and shown.call().x == 1.0 - first, "L switches the headlights, by day too (%.0f, then %.0f)" % [first, shown.call().x])
+	# Parts instead of the one mesh, as for an open door: the lamps are the same.
+	await tap(KEY_K)
+	await wait(0.1)
+	check(g.rides.Panels.split(made, car.spec["model"]) and (made.get_node("part_body").get_instance_shader_parameter("lamps") as Vector4).x == shown.call().x, "the parts of the vehicle have the same lamps")
+	g.rides.Panels.join(made)
+	await tap(KEY_K)
+	# A turn at the pace of a corner.
+	car.speed = 5.0
+	key(KEY_W, true)
+	key(KEY_A, true)
+	await wait(0.8)
+	check(car.blink == 1, "steering round a corner sets the indicator by itself")
+	key(KEY_A, false)
+	key(KEY_W, false)
+	key(KEY_S, true)
+	await wait(0.15)
+	check(shown.call().w == 1.0, "the brake lamps are lit while it brakes")
+	key(KEY_S, false)
+	car.global_position = Vector3(1.75, 0.02, 40)
+	car.rotation.y = PI
+	car.faced = PI
+	car.speed = 9.0
+	await wait(1.2)
+	check(car.blink == 0 and shown.call().w == 0.0, "it goes out when the car drives straight again")
+	# The traffic: a car before a junction where it turns.
+	var t: Node3D = g.world.traffic
+	var found := {}
+	var near: Array = t.junctions.keys()  # Not a far one: the traffic there is brought near the player.
+	near.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return t.Roads.at(m).distance_to(car.global_position) < t.Roads.at(n).distance_to(car.global_position))
+	for from: Vector2i in near:
+		for over: Vector2i in t.Roads.neighbours(from):
+			for to: Vector2i in t.Roads.neighbours(over):
+				if to != from and found.is_empty() and t.Roads.length(from, over) > 40.0 and t._side_of(from, over, to) != 0:
+					found = {"a": from, "b": over, "next": to}
+	var c: Dictionary = t.add_car("car", Color("33506e"), found["a"], found["b"], t.Roads.length(found["a"], found["b"]) - 20.0)
+	c["next"] = found["next"]
+	await wait(0.3)
+	var side: int = t._side_of(found["a"], found["b"], found["next"])
+	var seen: Vector4 = c["node"].get_meta("lamps", Vector4.ZERO)
+	check(c["blinks"] == side and (seen.y if side > 0 else seen.z) >= 2.0 and (seen.z if side > 0 else seen.y) == 0.0, "traffic blinks before it turns (%s)" % seen)
+	t.remove_car(c)
+	key(KEY_W, false)
 
 ## Every prayer has its postures, and the player, the imam and the rows pray them in the right order.
 func prayers() -> void:
@@ -5144,6 +5222,7 @@ func settings() -> void:
 	await wait(1.0)
 	key(KEY_T, false)
 	check(p.global_position.distance_to(at) > 1.0, "the new key walks")
+	await wait(0.5)  # Until the last step is done.
 	at = p.global_position
 	key(KEY_W, true)
 	await wait(0.6)
@@ -6024,6 +6103,7 @@ func seats() -> void:
 		var before := {}
 		var worst := {"hips": 0.0, "foot.L": 0.0, "foot.R": 0.0}
 		var calm := 0
+		var lands := false
 		for i in 900:
 			await process_frame
 			for b: String in worst:
@@ -6034,10 +6114,12 @@ func seats() -> void:
 					before[b] = last[b]
 				last[b] = at
 			calm = calm + 1 if g.rides.mode == "" and not g.rides.stepping else 0
+			lands = lands or (g.rides.mode == "" and p.anim.current_animation == "land")
 			if calm > 40:
 				break
 		check(g.rides.mode == "" and c.to_local(p.global_position).x * side > float(c.spec["wide"]) + 0.1, "%s: out again, beside the door" % kind)
 		check(worst["hips"] < 0.035 and maxf(worst["foot.L"], worst["foot.R"]) < 0.08, "%s: nothing jumps on the way out (hips %.3f, feet %.3f %.3f m)" % [kind, worst["hips"], worst["foot.L"], worst["foot.R"]])
+		check(not lands, "%s: whoever is out stands, and does not drop onto the road" % kind)
 		g.rides.fleet.erase(c)
 		g.rides.car = g.rides.fleet[0]
 		c.queue_free()

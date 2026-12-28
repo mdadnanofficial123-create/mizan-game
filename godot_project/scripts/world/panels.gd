@@ -54,6 +54,7 @@ static func split(made: Node3D, kind: String) -> bool:
 		glass.visible = false
 	made.set_meta("panels", list)
 	made.set_meta("kind", kind)
+	Car.relight(made)
 	return true
 
 ## Back to one mesh, when every door is shut again and nothing is bent.
@@ -206,6 +207,8 @@ static func take_off(made: Node3D, id: String) -> MeshInstance3D:
 	mi.set_meta("place", mi.global_transform)
 	(made.get_meta("panels") as Dictionary).erase(id)
 	mi.name = "gone"
+	if id in ["bonnet", "boot"]:  # Its lamps go out with the wire.
+		mi.set_instance_shader_parameter("lamps", Vector4.ZERO)
 	mi.get_parent().remove_child(mi)
 	return mi
 

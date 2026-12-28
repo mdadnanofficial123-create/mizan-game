@@ -83,7 +83,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 	node.add_child(body)
 	var c := {"node": node, "kind": kind, "half": half, "wide": wide, "a": a, "b": b, "s": s, "v": 0.0, "next": b, "curve": null, "bus": kind == "bus", "route": [], "goal": -1.0,
 		"dwell": 0.0, "served": "", "arrived": false, "blocked": 0.0, "rider": false, "way": {5: RING, 7: seven}.get(line, BUS_ROUTE), "line": line, "color": color.to_html(false),
-		"aside": 0.0, "side_goal": 0.0, "drift": 0.0, "passing": {}, "think": rng.randf() * 0.4, "rub": 0.0, "habit": _habit(kind)}
+		"aside": 0.0, "side_goal": 0.0, "drift": 0.0, "passing": {}, "think": rng.randf() * 0.4, "rub": 0.0, "blinks": 0, "brakes": 0.0, "habit": _habit(kind)}
 	c["next"] = _choose(c)
 	cars.append(c)
 	_put(c)
@@ -289,6 +289,10 @@ func _physics_process(delta: float) -> void:
 	for i in cars.size():
 		var c := cars[i]
 		if c.has("chase"):
+			if c["blinks"] != 0 or c["brakes"] > 0.0:
+				c["blinks"] = 0
+				c["brakes"] = 0.0
+				_show_lamps(c)
 			continue
 		var far: float = c["node"].position.distance_squared_to(here) if Roads.wide else 0.0
 		if c["rider"] or far < CLOSE * CLOSE:
@@ -362,6 +366,7 @@ func _drive(c: Dictionary, delta: float, people: Array, roll := -1.0) -> void:
 	var was: float = c["v"]
 	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 * float(own["push"]) if c["v"] < top else 7.0)), safe)
 	c["rub"] = clampf(((was - c["v"]) / delta - 6.4) / 5.0, 0.0, 1.0) if was > 3.0 and top > 0.0 else 0.0  # Hard on the brakes: the tyres rub.
+	_lamps(c, delta, length, was)
 	_steer_aside(c, delta, length, roll)
 	c["s"] += c["v"] * roll
 	if c["bus"] and c["curve"] == null:
@@ -424,6 +429,38 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 		if stop:
 			free = minf(free, length - front - 0.5)
 	return free
+
+## The indicators before a junction and through it, and the brake lamps. The model hears of it only when something changes.
+func _lamps(c: Dictionary, delta: float, length: float, was: float) -> void:
+	var blinks: int = c["blinks"]
+	if c["curve"] == null:
+		var near: bool = length - c["s"] < 24.0 and c["next"] != Vector2i(-1, -1)
+		if not near:
+			blinks = 0
+		elif blinks == 0 and c.get("asked") != [c["b"], c["next"]]:  # Worked out once for each junction.
+			c["asked"] = [c["b"], c["next"]]
+			blinks = _side_of(c["a"], c["b"], c["next"])
+	var brakes := 0.0
+	if was - c["v"] > delta * 0.8 or c["v"] < 0.05:
+		brakes = 0.4
+	else:  # A moment longer, so that they do not flicker behind somebody slow.
+		brakes = maxf(c["brakes"] - delta, 0.0)
+	var other: bool = blinks != c["blinks"] or (brakes > 0.0) != (c["brakes"] > 0.0)
+	c["blinks"] = blinks
+	c["brakes"] = brakes
+	if other:
+		_show_lamps(c)
+
+## 1 when the way from `a` over `b` to `c` goes left, -1 when it goes right, 0 straight on.
+func _side_of(a: Vector2i, b: Vector2i, c: Vector2i) -> int:
+	if a == c:
+		return 1
+	var aside := Roads.right_of(Roads.heading(a, b, Roads.length(a, b))).dot(Roads.heading(b, c))
+	return 0 if absf(aside) < 0.4 else (-1 if aside > 0.0 else 1)
+
+func _show_lamps(c: Dictionary) -> void:
+	var beat := 2.0 + fmod(float(c["habit"]["wave"]) * 0.37 + float(c["half"]), 1.0)  # Each car blinks in a time of its own.
+	Car.lamps(c["node"], Vector4(-1.0, beat if c["blinks"] > 0 else 0.0, beat if c["blinks"] < 0 else 0.0, 1.0 if c["brakes"] > 0.0 else 0.0))
 
 func _turn(a: Vector2i, b: Vector2i, c: Vector2i) -> Curve3D:
 	var d := Roads.heading(a, b, Roads.length(a, b))

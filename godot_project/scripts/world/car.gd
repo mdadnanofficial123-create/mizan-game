@@ -123,6 +123,32 @@ static func _light(car: Node3D, kind: String) -> void:
 	Kit.fade_far(mi, 90.0, 15.0)
 	car.add_child(mi)
 
+const BY_ITSELF := Vector4(-1, 0, 0, 0)  # Headlights after dark, nothing else.
+const AMBER_FROM := {"motorbike": 0.09, "scooter": 0.09, "tuktuk": 0.3}  # Where the indicators begin; 0.5 m from the middle for all others.
+const LAMP_PARTS := ["body", "part_body", "part_bonnet", "part_boot"]
+
+## The lamps of one vehicle: headlights (-1 by themselves after dark, 0 off, 1 on), left and right indicator (0, 1, or 2 and more:
+## it blinks by itself from there on) and brakes. Only a change costs anything.
+static func lamps(car: Node3D, to: Vector4) -> void:
+	if car.get_meta("lamps", BY_ITSELF) == to:
+		return
+	car.set_meta("lamps", to)
+	relight(car)
+
+## Again after the one mesh was changed for its parts.
+static func relight(car: Node3D) -> void:
+	if not car.has_meta("lamps"):
+		return
+	var to: Vector4 = car.get_meta("lamps")
+	for id: String in LAMP_PARTS:
+		var mi := car.get_node_or_null(id) as MeshInstance3D
+		if mi:
+			mi.set_instance_shader_parameter("lamps", to)
+			mi.set_instance_shader_parameter("amber_from", car.get_meta("amber_from", 0.5))
+	var light := car.get_node_or_null("beam") as MeshInstance3D
+	if light:
+		light.set_instance_shader_parameter("by_hand", to.x)
+
 static func glass() -> StandardMaterial3D:
 	if _glass == null:
 		_glass = StandardMaterial3D.new()
@@ -141,6 +167,7 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 	var wheels := Wheels.new()
 	wheels.name = "Wheels"
 	var broad: bool = SIZE.has(kind) and SIZE[kind].x > 1.2
+	car.set_meta("amber_from", AMBER_FROM.get(kind, 0.5))
 	car.set_meta("breadth", SIZE[kind].x if SIZE.has(kind) else 0.6)
 	for id: String in all:
 		var mi := MeshInstance3D.new()
@@ -169,4 +196,6 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 		under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if driven and SIZE.has(kind):
 		_light(car, kind)
+	elif not driven:  # Parked: nobody left the lights on.
+		lamps(car, Vector4.ZERO)
 	return car

@@ -4,12 +4,15 @@ render_mode unshaded, blend_add, cull_front, depth_draw_never, depth_test_disabl
 // picture really shows there (road, kerb, hill, wall), so it can never lie under the road or float above it.
 // The box is 11 m wide, 13 m long and begins at the bumper, at z = -6.5.
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+instance uniform float by_hand = -1.0;  // Below zero the lamps follow the night, else 0 is off and 1 on.
 uniform sampler2D depth_picture : hint_depth_texture, repeat_disable, filter_nearest;
 varying flat mat4 to_box;
+varying flat float on;
 
 void vertex() {
 	to_box = inverse(MODEL_MATRIX);
-	if (night < 0.01) {
+	on = by_hand < 0.0 ? night : by_hand;
+	if (on < 0.01) {
 		VERTEX = vec3(0.0);  // By day there is nothing to draw.
 	}
 }
@@ -31,5 +34,5 @@ void fragment() {
 	float l = one(p, -0.62) + one(p, 0.62);
 	// The lamps shine a little downwards: what stands high is hardly lit, and nothing far below.
 	l *= smoothstep(0.95, 0.25, at.y) * smoothstep(-2.9, -2.0, at.y);
-	ALBEDO = vec3(1.0, 0.93, 0.78) * l * 0.30 * night * smoothstep(5.4, 2.0, abs(p.x));
+	ALBEDO = vec3(1.0, 0.93, 0.78) * l * 0.30 * on * smoothstep(5.4, 2.0, abs(p.x));
 }

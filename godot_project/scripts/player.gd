@@ -367,7 +367,7 @@ func _physics_process(delta: float) -> void:
 	if grounded and not was_on_floor:
 		var hard := falling < -7.0
 		var rolls := hard and flat.length() > 3.0 and not carrying and not holds_brolly() and Recorded.is_on("roll")
-		landing = 0.9 if hard else (0.0 if flat.length() > 1.2 else 0.5)
+		landing = 0.9 if hard else (0.0 if flat.length() > 1.2 or falling > -1.0 else 0.5)  # A drop of a hand is no landing, nor is the moment after a seat in which nothing solid is felt yet.
 		if rolls:  # Whoever lands running rolls off, and it hurts less.
 			roll_way = Recorded.travel(model, "roll")
 			rolling = anim.get_animation("roll").length
