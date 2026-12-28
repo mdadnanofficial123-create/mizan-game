@@ -6,7 +6,7 @@ Read here before a system is built or rebuilt, and add what was learned. "Said" 
 | System | Said by the source | Mizan today | For us |
 |---|---|---|---|
 | Crowds | Assassin's Creed Unity: three kinds of people, under 12 m, 12 to 40 m, beyond; at most 40 complete ones [1]. Unreal Mass: high, medium, low, off, each with a distance and a largest number; far ones are instances moved in the shader [2] | All people complete at every distance, thinking less often far away | Distance stages with a fixed budget. First large step |
-| Hidden things | Godot can leave out what stands behind large walls; simple large boxes work best; it costs processor time, and with our renderer the gain is smaller, since it draws depth first [3]. Horizon Zero Dawn works out what is visible in jobs beside the game [4] | Nothing is left out | Trial with one box per building, measured in the narrow streets and on open ground; kept only when both gain or stay equal |
+| Hidden things | Godot can leave out what stands behind large walls; simple large boxes work best; it costs processor time, and with our renderer the gain is smaller, since it draws depth first [3]. Horizon Zero Dawn works out what is visible in jobs beside the game [4] | Built 28 December: a plain body in every closed building hides what is behind it (`_hides` in `massing.gd`) | Measured at 6 places: 1.4 ms less per picture at night, between 0.3 ms less and 0.3 ms more elsewhere, up to a third fewer draw calls; no picture differed at 18 places. Kept |
 | Broken pieces | A sleeping body still belongs to the physics, a disabled one does not, though one still sees it [5]. Control lets pieces bounce less than in reality, because bouncing gets in the way [6] | Pieces go to sleep but stay bodies | What has lain still for a while leaves the physics and stays visible; it wakes when touched. No difference to be seen |
 | Reactions | Mafia III: sounds are announced, and everybody within reach with an ear for them is told; answers are chosen by score [7]. Scoring systems work well with cases kept as data [8] | A script for each case | `mind.gd` as designed in TASK_QUEUE.md. The research supports the design |
 | Movement | The Last of Us Part II and For Honor pick the next moment of recorded motion that fits best, every few pictures, instead of blending fixed clips; feet stop sliding [9][10] | Recorded clips, blended by speed | Later, as a trial for the player only: we have the recordings, but the search has to be cheap. Not needed for a crowd |
@@ -21,7 +21,7 @@ Read here before a system is built or rebuilt, and add what was learned. "Said" 
 
 ## Order
 
-1. Hidden things behind buildings (small, measurable at once).
+1. Done: hidden things behind buildings.
 2. Lying pieces leave the physics (small; helps where many stalls are broken).
 3. Distance stages for people, then vehicles.
 4. Reactions with the first three situations.
