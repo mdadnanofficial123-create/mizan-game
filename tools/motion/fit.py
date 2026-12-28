@@ -635,7 +635,53 @@ def clip(m, r, tpose):
     back = np.outer(np.linspace(0, 1, frames(b)), [0, 0, facts.get("trip", 0.0)])
     facts["slid_after"] = max([float(np.linalg.norm(np.ptp((b["stand." + s] + back)[i:j, ::2], 0)))
                                for s in SIDES for i, j in runs(b["down." + s])] or [0.0])
+    bearing(b, r)
     return pack(b, r, facts), facts
+
+
+def bearing(b, r):
+    """How somebody carries themselves, set right on average while every movement stays as recorded (user, 29 December 2026: less lean in the
+    first step, hands and elbows not so close to the body).
+    "upright": [pelvis, chest, head] how far they tip forward on average, in degrees. "room": [upper arm, forearm or null] how far each arm
+    stands away from the trunk on average. The arms of the recorded people hang close because their markers sit on thin suits."""
+    if "upright" in r:
+        lean = lambda k: float(np.degrees(np.arctan2(b[k][:, 2, 1], b[k][:, 1, 1])).mean())
+        off = {k: want - lean(k) for k, want in zip(("pelvis", "chest", "head"), r["upright"])}
+        off["spine"], off["neck"] = (off["pelvis"] + off["chest"]) / 2, (off["chest"] + off["head"]) / 2
+        for k, by in off.items():
+            b[k] = tilt(by, 0, 0) @ b[k]
+    if r.get("even"):  # Both arms alike, half a cycle apart: what one recorded person does with one arm only is not how people walk.
+        both(b)
+    if "room" in r:
+        chest = b["chest"]
+        for s in SIDES:
+            m = 1.0 if s == "L" else -1.0
+            for first, want in zip(("up", "fore"), r["room"]):
+                if want is None:
+                    continue
+                side = lambda v: float(np.degrees(np.arcsin(np.clip(np.einsum("nj,nj->n", v, chest[:, :, 0]) * m, -1, 1))).mean())
+                for again in range(3):  # An arm that is held forward goes out less than it is turned.
+                    out = chest @ tilt(0, 0, m * (want - side(b[first + "." + s]))) @ np.swapaxes(chest, 1, 2)
+                    for q in ("up", "fore", "hand", "palm")[0 if first == "up" else 1:]:
+                        b[q + "." + s] = unit(np.einsum("nij,nj->ni", out, b[q + "." + s]))
+
+
+def both(b):
+    """The left arm and the right one, seen in the mirror half a cycle later, become their mean. To the side an arm moves half as far
+    as recorded, and the palm looks at the thigh."""
+    n, chest, other = frames(b), b["chest"], np.array([-1.0, 1.0, 1.0])
+    at = lambda v: (np.arange(n) + (n - 1) // 2) % (n - 1)
+    seen = {q: [np.einsum("nji,nj->ni", chest, b[q + ".L"]), np.einsum("nji,nj->ni", chest, b[q + ".R"]) * other] for q in ("up", "fore", "hand", "palm")}
+    made = {q: unit(l + r_[at(n)]) for q, (l, r_) in seen.items()}
+    for q in ("up", "fore", "hand"):
+        made[q][:, 0] = made[q][:, 0].mean() + (made[q][:, 0] - made[q][:, 0].mean()) * 0.5
+        made[q] = unit(made[q])
+    palm = unit(made["palm"] * 0.35 + np.array([-0.98, 0.0, -0.2]) * 0.65)
+    made["palm"] = unit(palm - made["hand"] * np.sum(palm * made["hand"], 1, keepdims=True))
+    for q, v in made.items():
+        v[-1] = v[0]
+        b[q + ".L"] = unit(np.einsum("nij,nj->ni", chest, v))
+        b[q + ".R"] = unit(np.einsum("nij,nj->ni", chest, v[at(n)] * other))
 
 
 def pack(b, r, facts):
@@ -664,7 +710,7 @@ def pack(b, r, facts):
         out["trip"] = round(facts["trip"], 4)
     # The ankles over the ground when the foot is flat, as the hips are measured from there.
     out["ankle"] = round(float(np.mean([b["shape." + s][0] for s in SIDES])), 4)
-    for q in ("arms", "drop", "time", "curl", "ends", "lead", "not"):
+    for q in ("arms", "drop", "room", "time", "curl", "ends", "lead", "not"):
         if q in r:
             out[q] = r[q]
     if "yaw" in b:  # The turn that was taken out, for a game that turns the person itself.

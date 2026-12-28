@@ -349,7 +349,7 @@ static func frames(sk: Skeleton3D, data: Dictionary, seconds: float) -> Array:
 				for k: String in ["up", "fore", "hand", "palm"]:
 					arm[k] = down_by * (arm[k] as Vector3)
 			# Sleeves and long dresses are wide, so arms that hang keep away from the body.
-			var away: Vector3 = trunk[2].x * (1.0 if side == 0 else -1.0) * float(d["out"])
+			var away: Vector3 = trunk[2].x * (1.0 if side == 0 else -1.0) * (maxf(0.0, float(d["out"]) - 0.10) if data.has("room") else float(d["out"]))  # "room": the clip keeps them away already.
 			for k: String in ["up", "fore"]:
 				arm[k] = (arm[k] + away * maxf(0.0, -(arm[k] as Vector3).dot(trunk[2].y))).normalized()
 			p["arm_l" if side == 0 else "arm_r"] = arm

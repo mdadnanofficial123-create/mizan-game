@@ -234,6 +234,10 @@ func _plant(delta: float) -> void:
 		var went := at - (f.get("was", at) as Vector3)
 		f["was"] = at
 		f["fast"] = float(f.get("fast", 0.0)) + dt if edge and went.dot(world.basis.z.normalized()) / dt > 1.2 * feet_speed + 0.6 else 0.0
+		# Walking on the flat too: while one gait takes over from another a foot can be low and already on its way forward.
+		if not edge and feet_speed > 1.0 and went.dot(world.basis.z.normalized()) / dt > 0.6 * feet_speed + 0.4:
+			f["fast"] = float(f.get("quick", 0.0)) + dt
+		f["quick"] = f["fast"]
 		var swings: bool = f["fast"] > 0.03  # Not at once: where one clip takes over from another it jumps for a moment.
 		down = down and not swings
 		var points := world.basis * sk.get_bone_global_pose(toe).origin - world.basis * sk.get_bone_global_pose(ix["foot" + side]).origin
@@ -263,13 +267,16 @@ func _plant(delta: float) -> void:
 			if not down or off.length() > (0.16 if still else 0.10) * H or (still and off.length() > 0.022 * H and other.get("step", 0.0) <= 0.0 and other.get("held", true)):
 				f["held"] = false
 				f["step"] = 0.30 if still and down else 0.0
+				f["spent"] = down and not still  # Out of reach: it has to be lifted before the ground may hold it again, or it is dragged on and on (29 December 2026).
 		else:
 			# It lets go softly: what it was put right by goes on for a moment as it went, and comes to nothing without a jerk.
 			var stiff := 14.0 if f["step"] > 0.0 else 20.0
 			f["step"] = maxf(0.0, f["step"] - delta)
 			f["goes"] = (f["goes"] as Vector3) - (off * stiff * stiff + (f["goes"] as Vector3) * 2.0 * stiff) * dt
 			off += (f["goes"] as Vector3) * dt
-			if down and f["step"] <= 0.0:
+			if not down or feet_speed < 0.15:
+				f["spent"] = false
+			if down and f["step"] <= 0.0 and not f.get("spent", false):
 				f["held"] = true
 				f["spot"] = at + off
 				f["yaw"] = yaw + f["turn"]

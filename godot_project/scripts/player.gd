@@ -361,8 +361,9 @@ func _physics_process(delta: float) -> void:
 	var hurry := sprint or (Input.is_action_pressed("run") and not winded and not is_on_floor())
 	var speed := 1.3 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
 	speed = paces.top_speed(speed, hurry)
-	# Weight: getting going takes a step, stopping a little less.
-	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * ((7.0 + speed * 2.2) if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
+	# Weight: getting going takes a step, stopping a little less. From a walk into a run takes two steps.
+	var gain := 7.0 + speed * 2.2 if Vector2(velocity.x, velocity.z).length() < 1.6 else 10.0
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * (gain if move_dir.length() > 0.1 else 9.0 + speed * 3.0))
 	# Whoever runs does not turn on the spot: the way bends, and the sharper the bend the slower.
 	var was := Vector2(velocity.x, velocity.z)
 	if was.length() > 2.4 and move_dir.length() > 0.1 and shove.length() <= 0.1:
@@ -371,7 +372,7 @@ func _physics_process(delta: float) -> void:
 			var most := lerpf(4.2, 8.5, clampf((absf(to_go) - 0.8) / 1.2, 0.0, 1.0))  # A slight bend is run in a curve, only a sharp one is a turn on the foot.
 			var swing := clampf(to_go * minf(1.0, delta * 14.0), -delta * most, delta * most)
 			var bend := clampf((absf(to_go) - 0.5) / 1.9, 0.0, 1.0)
-			var fast := move_toward(was.length(), speed * lerpf(1.0, 0.45, bend), delta * (7.0 + speed * 2.2))
+			var fast := move_toward(was.length(), speed * lerpf(1.0, 0.45, bend), delta * (10.0 if bend < 0.05 else 7.0 + speed * 2.2))
 			flat = was.normalized().rotated(swing) * fast
 		else:  # In the air there is nothing to push against.
 			flat = was.move_toward(Vector2(move_dir.x, move_dir.z) * speed, delta * 2.5)
@@ -488,7 +489,7 @@ func _mind_walls(delta: float, wanted: Vector2) -> void:
 			held = false
 	against = minf(0.3, against + delta) if held else maxf(0.0, against - delta * 3.0)
 
-## The trunk leans into speed and bends, and the eyes rest on what is near.
+## The trunk leans into speed and bends (not in a recorded first step or stop, which has that lean in it already), and the eyes rest on what is near.
 func _carry_body(delta: float) -> void:
 	var now := Vector2(velocity.x, velocity.z).length() if not frozen and ride == null and seat.is_empty() and not swimming and ladder.is_empty() else 0.0
 	var turn := angle_difference(turned, model.rotation.y) / delta
@@ -497,7 +498,7 @@ func _carry_body(delta: float) -> void:
 	alive.feet_speed = now
 	alive.stairs = paces.on_stairs() != ""
 	alive.edge = paces.treads > 0.0
-	alive.lean_goal = Vector2(clampf((now - speed_before) / delta * 0.014, -0.10, 0.13), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
+	alive.lean_goal = Vector2(0.0 if paces.shows() else clampf((now - speed_before) / delta * 0.008, -0.07, 0.07), clampf(-turn * now * 0.014, -0.16, 0.16)) if now > 0.1 else Vector2.ZERO
 	speed_before = now
 	var at: Variant = interest
 	if at == null and focus and is_instance_valid(focus) and not swimming:

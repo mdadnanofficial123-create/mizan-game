@@ -7,6 +7,8 @@ const Moves := preload("res://scripts/world/moves.gd")
 const Recorded := preload("res://scripts/world/recorded.gd")
 ## Share of the clip in which the second foot lands: the walk may be at any moment when somebody stops.
 const HALF := {"stop": 0.343, "halt": 0.182}
+const LIFT := 0.12  # Share of a gait at which the left foot stands and the right one leaves the ground: a first step begins there.
+const GETS_GOING := 5.0  # m/s for each second, from a stand.
 const HIGH := 0.25  # The highest step that is simply walked up, in metres. Above that one climbs (mantle).
 const ROUND := 0.25  # Radius of the capsule of the player.
 const UP_STAIRS := {"walk": 0.95, "run": 2.1}  # m/s over the ground.
@@ -18,6 +20,7 @@ var long := 1.0
 var gone := 0.0  # Seconds into the clip.
 var rate := 1.0
 var gain := 1.0
+var first := ""  # The gait of the first step.
 var dir := Vector2.ZERO
 var ways := {}
 var turns := PackedFloat32Array()
@@ -51,6 +54,15 @@ func _pace(at: float) -> float:
 	var d := 0.02
 	return (Recorded.on_way(way, (at + d) / long).x - Recorded.on_way(way, (at - d) / long).x) / (2.0 * d) if way.size() > 1 else 0.0
 
+## The first step out of a stand is the gait one is going to have, from where a foot leaves the ground, and the speed grows evenly.
+## The recording of a start that stood here until 29 December 2026 rushed, slowed down and sank in the knees (user: clunky, leans).
+func _set_off(wish: Vector2) -> void:
+	id = "go"
+	first = Moves.gait(p.tall, minf(wish.length(), 2.3))[0]
+	gain = 0.25
+	p.anim.play(first, 0.25)
+	p.anim.seek(LIFT * p.anim.current_animation_length, true)
+
 func _begin(clip: String, at: float, blend: float) -> void:
 	id = clip
 	way = _way(clip)
@@ -70,10 +82,8 @@ func step(delta: float, was: Vector2, wish: Vector2, flat: Vector2, plain: bool)
 		return flat
 	if id == "" or id.begins_with("turn"):
 		var now := String(p.anim.current_animation)
-		if wants and was.length() < 0.3 and has("go"):
-			_begin("go", 0.0, 0.18)
-			rate = clampf(wish.length() / (_pace(long * 0.8)), 1.0, 2.1)
-			gain = 1.0
+		if wants and was.length() < 0.3:
+			_set_off(wish)
 		elif not wants and was.length() > 1.1 and Moves.GAITS.has(now):
 			var kind := "halt" if was.length() > 3.4 else "stop"
 			if not has(kind + "_l"):
@@ -87,18 +97,16 @@ func step(delta: float, was: Vector2, wish: Vector2, flat: Vector2, plain: bool)
 		elif id == "":
 			return flat
 	if id == "go":
-		if not wants:
+		if not wants or p.anim.current_animation != first:
 			id = ""
 			return flat
-		gone += delta * rate
-		p.anim.speed_scale = rate
-		if gone >= long * 0.97:
-			id = ""
-			p.anim.play(Moves.gait(p.tall, was.length())[0], 0.35)  # It ends as the left heel lands, where every gait begins.
-			return wish.normalized() * maxf(was.length(), 0.5)
 		# Whoever has to turn round first turns while the first foot is on its way.
 		var off := absf(angle_difference(p.model.rotation.y, atan2(wish.x, wish.y)))
-		return wish.normalized() * maxf(0.0, _pace(gone)) * rate * clampf(1.4 - off, 0.15, 1.0)
+		gain = minf(gain + GETS_GOING * clampf(1.4 - off, 0.15, 1.0) * delta, wish.length())
+		p.anim.speed_scale = clampf(gain / Moves.natural_speed(p.tall, first), 0.2, 1.7)
+		if gain >= minf(wish.length(), 2.3) - 0.01:
+			id = ""
+		return wish.normalized() * gain
 	if id.begins_with("turn"):
 		return _turning(delta, wants, flat)
 	if wants:  # Changed their mind: walk on with the same foot.

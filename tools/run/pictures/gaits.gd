@@ -1,6 +1,6 @@
 extends SceneTree
 ## Film of one body that walks, jogs and runs at set speeds, once from the side and once from the front. For comparing recordings:
-## MOTION_DIR takes the clips from elsewhere. Env: PACES "1.5,3.2,5.6", WHO man or woman. Run by gaits.sh.
+## MOTION_DIR takes the clips from elsewhere. Env: PACES "1.5,3.2,5.6", WHO man or woman. VIEW 0 side or 1 front only.
 var g: Node
 var cam: Camera3D
 var view := 0
@@ -32,11 +32,15 @@ func _initialize() -> void:
 	_track()
 	print("FILM begins %d" % Engine.get_process_frames())
 	for v in 2:
+		if OS.has_environment("VIEW") and OS.get_environment("VIEW") != str(v):
+			continue
 		view = v
 		var k := 0
 		for pace: String in OS.get_environment("PACES").split(","):
 			p.global_position = Vector3(0, 60.05, -18)
 			p.velocity = Vector3.ZERO
+			p.yaw = PI
+			p.model.rotation.y = 0.0
 			p.walk_speed = float(pace)
 			await create_timer(0.5).timeout
 			Input.action_press("move_forward")
@@ -45,6 +49,7 @@ func _initialize() -> void:
 			while left > 0.0:
 				await process_frame
 				left -= 1.0 / 60.0
+				p.yaw = PI  # The real mouse moves over the window too.
 				_aim()
 				if absf(left - 1.0) < 0.009:
 					print("AT pace %s: %s x%.2f, %.2f m/s, z %.1f" % [pace, p.anim.current_animation, p.anim.speed_scale, Vector2(p.velocity.x, p.velocity.z).length(), p.global_position.z])
