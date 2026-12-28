@@ -64,6 +64,8 @@ func _begin(clip: String, at: float, blend: float) -> void:
 func step(delta: float, was: Vector2, wish: Vector2, flat: Vector2, plain: bool) -> Vector2:
 	var wants := wish.length() > 0.1
 	if not plain or treads > 0.0:
+		if id.begins_with("turn") and not wants:
+			_cut_short()
 		id = ""
 		return flat
 	if id == "" or id.begins_with("turn"):
@@ -128,13 +130,25 @@ func turn(by: float) -> bool:
 	return true
 
 func _turning(delta: float, wants: bool, flat: Vector2) -> Vector2:
-	if wants or p.anim.current_animation != id:
+	if wants:
 		id = ""
 		return flat
 	carry_turn(delta)
 	return Vector2.ZERO
 
+## Something else came in between, such as a blow: the rest of the turn is done at once, or one would stay turned half away.
+func _cut_short() -> void:
+	id = ""
+	p.turn_to(turn_from + turn_by)
+
+## Which way one looks, or will as soon as the turn is done.
+func heading() -> float:
+	return turn_from + turn_by if id.begins_with("turn") else p.model.rotation.y
+
 func carry_turn(delta: float) -> void:
+	if p.anim.current_animation != id:
+		_cut_short()
+		return
 	gone += delta * rate
 	p.anim.speed_scale = rate
 	var x := clampf(gone / long, 0.0, 1.0) * (turns.size() - 1)

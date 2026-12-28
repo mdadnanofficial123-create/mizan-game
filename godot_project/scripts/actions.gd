@@ -88,7 +88,7 @@ static func is_child(n: Node3D) -> bool:
 ## The person the player is most likely turning to.
 func facing(reach: float, narrow := false) -> Node3D:
 	var p: CharacterBody3D = game.player
-	var ahead := Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y))
+	var ahead := Vector3(sin(p.paces.heading()), 0, cos(p.paces.heading()))
 	var best: Node3D = null
 	var low := 99.0
 	for n: Node3D in game.crowd.everyone():

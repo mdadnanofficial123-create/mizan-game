@@ -80,6 +80,7 @@ var was_at := Vector3.ZERO
 var turned := 0.0
 var rising := 0.0  # Getting up from a seat.
 var speed_before := 0.0
+var turning: Tween  # The quick turn towards something.
 var paces := preload("res://scripts/world/paces.gd").new()  # First step, stopping, turning on the spot, stairs.
 var spin := 0.0  # How fast the body turns, while walking.
 var hoist := 0.0  # How much higher the body is shown than it is, on steps.
@@ -193,13 +194,22 @@ func act(n: String) -> void:
 func face(point: Vector3) -> void:
 	var to := point - global_position
 	if Vector2(to.x, to.z).length() > 0.05:
-		var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
-		var from := model.rotation.y
-		var by := angle_difference(from, atan2(to.x, to.z))
-		if anim.current_animation == "idle" and paces.turn(by):
-			t.kill()
+		if turning:
+			turning.kill()
+		if anim.current_animation == "idle" and paces.turn(angle_difference(model.rotation.y, atan2(to.x, to.z))):
 			return
-		t.tween_method(func(k: float) -> void: model.rotation.y = from + by * k, 0.0, 1.0, 0.08 + 0.07 * absf(by))
+		if paces.id.begins_with("turn"):
+			paces.id = ""
+		turn_to(atan2(to.x, to.z))
+
+## Quickly, without steps.
+func turn_to(yaw_: float) -> void:
+	if turning:
+		turning.kill()
+	var from := model.rotation.y
+	var by := angle_difference(from, yaw_)
+	turning = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	turning.tween_method(func(k: float) -> void: model.rotation.y = from + by * k, 0.0, 1.0, 0.08 + 0.07 * absf(by))
 
 ## The hand goes to the thing itself: a door handle, a shelf, a tap.
 func touch(at: Vector3, hold := 0.2) -> void:

@@ -386,7 +386,7 @@ func _find(j: Dictionary, who: String, from: Vector3, tall: float, not_me: Array
 			continue
 		best.append([minf(many, 7.0) - 0.4 * from.distance_to(sum / many), sum / many])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for h: Array in best.slice(0, 12 if who == "you" else 4):  # Whoever offers to help is not sent away for nothing.
+	for h: Array in best.slice(0, 12 if who == "you" or j["failed"] > 0 else 4):  # Whoever offers to help is not sent away for nothing.
 		var at: Vector3 = h[1]
 		at.y = j["at"].y
 		var sides := range(8).map(func(k: int) -> Vector3: return at + Vector3.BACK.rotated(Vector3.UP, k * TAU / 8.0) * REACH * tall / 1.78)
@@ -435,7 +435,7 @@ func _short(j: Dictionary, way: Array[Vector2i], stand: Vector3) -> Array:
 
 func _plan(j: Dictionary) -> void:
 	var n: Node3D = j["n"]
-	if j["rounds"] >= ROUNDS or j["failed"] > 12:
+	if j["rounds"] >= ROUNDS or j["failed"] > 30:  # He does not give up because a board or somebody was in the way a few times.
 		_done(j)
 		return
 	var not_me: Array[RID] = [n.body.get_rid()]
@@ -444,7 +444,7 @@ func _plan(j: Dictionary) -> void:
 		j["left"] = 0.0
 		return
 	if to.is_empty() or to.has("again"):
-		j["failed"] += 1 if to.has("again") else 5
+		j["failed"] += 1 if to.has("again") else 8
 		j["grid"] = j["grid"] if to.has("again") else null  # What stood in the way may have left.
 		return
 	j["goal"] = to

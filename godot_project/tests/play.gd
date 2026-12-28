@@ -996,6 +996,9 @@ func fights() -> void:
 					await wait(0.8)
 				check(bad.has_meta("down"), "he goes down after a few blows")
 				check(honor.honor_score >= deen and gs.wrongs(a.id_of(bad)).size() == count, "and it is no sin to protect someone")
+				for o: Node3D in g.crowd.everyone():  # Whoever stands nearer would get the blow.
+					if o != bad and o.global_position.distance_to(bad.global_position) < 5.0:
+						o.global_position += Vector3(0, 0, -12)
 				p.global_position = bad.global_position + Vector3(0, 0.1, 1.0)
 				p.face(bad.global_position)
 				await wait(0.7)
