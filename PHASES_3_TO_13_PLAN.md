@@ -1,5 +1,7 @@
 # Plan for phases 3 to 13: open world first
 
+**Status, 28 December 2026:** phases 1 to 5B built, 6A half (theft, grappling, weapons; no police, court, prison). All further phases wait: first the foundations are talked over (`TASK_QUEUE.md`, top; `JOURNEY.md`).
+
 Status: approved by the user on 26 December 2026. Phases 3 to 5 are built, and so is the batch 5B from the
 user's playtest. Phase 6A (crime and justice) was added on 26 December 2026 and comes next. Phases 6B and 7, and then 6, follow without stopping, each pushed when it
 passes its tests. Phases 8 and later still need approval.

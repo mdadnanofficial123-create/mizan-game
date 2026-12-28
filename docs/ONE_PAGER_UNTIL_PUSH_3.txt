@@ -1,0 +1,509 @@
+MIZAN - PROJECT ONE-PAGER
+START HERE. This page says where the project is now and what comes next.
+Last updated: 28 December 2026
+
+NOW
+  28 December 2026, night, push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, worst cases and long drive clean, 87 pictures a second (82 before), slowest pictures 25 to 26 ms (33 to 35).
+  No more flicker than push 2. PAUSE now (user): nothing new is begun until the user has played it and
+  sent new feedback. In it: slowest pictures of the long drive; everyday moves with stairs and slopes (test `gait`); standing and getting up by gender and age; people come and go in dots; better cracks; prayer, wudu, Qur'an and
+  an hour in the library as scenes with a camera (first time taught step by step, a key skips); water one can use; shoes, washing on the lines; ducks and cats from Blender that are fed; keepers of broken stalls who can be helped;
+  lights of vehicles by hand, truck and bus exit, getting on and off two-wheelers and quads, recorded pedalling.
+  Waits for a person of knowledge: wording and order of all acts of worship. Next after the pause: the user's new feedback, then push 4 (TASK_QUEUE.md).
+  28 December 2026, push 2 is out: 8be15a1 on GitHub and in the user's copy. 67 of 67 bots clean, extra tests, worst cases and long drive clean, 82 pictures a second as before. Known: single slowest pictures on the long drive 34 ms
+  instead of 29. Next: push 3 (TASK_QUEUE.md).
+  28 December 2026, later: all parts of the stalls are in push 2. At the hit 44 to 50 pictures a second (39 to 43 before), worst picture 36 ms (54), physics 10 ms (28); wreckage that lies still leaves the physics; piles of crates
+  come to rest. Floors of all rooms and the sofas in the library mended. New settings page "Credits". Still slower at the hit than on a quiet drive (64 to 66).
+  28 December 2026, afternoon: 4f2f5ea is on GitHub. Built and in test for push 2: four joined jobs (cloth and plants; bus, truck, phone, reading; exact solid shapes; kitchen, homes and offices from Blender), more speed,
+  umbrella and torch with two states (R), a wardrobe where clothes are tried on live, fridge and stove with pictures, jumping out of a moving vehicle (hold E), vehicle doors that stay as they were left.
+  Next small update: every ordinary book can be read where it stands (not the Qur'an, which gets its own animation); the full test runs up to six bots at a time as memory and processor allow.
+  Order of all work, highest return first: "PUSHES" in TASK_QUEUE.md. All feedback of the user, word for word: USER_FEEDBACK.md.
+  28 December 2026, morning, second push (from the user's play test): driving into a stall no longer lags (11 to 14 pictures a second before, 35 to 50 at the hit now, 60 after); house fronts change softly instead of popping up;
+  haze, blur, glow and grain are weaker and sit where they belong; one thing in the hand at a time, sticks and umbrellas strike, T throws, B stores; the wardrobe door is free of the wall. New tests `lag` and `approach`.
+  Goal set by the user, 28 December 2026: a bustling city with more and more varied traffic and people on a map 60 % bigger, without losing speed or realism; cheap calculation instead of physics where nobody can tell (TASK_QUEUE.md, "A bustling city"). Approved by the user the same day; begins after the second push. Added to the plan: smarter people who react by character, role and memory ("Smarter people and their reactions").
+  Decided by the user, 28 December 2026: the tuned lens effects stay on at first, each can be turned off in the settings (Picture).
+  28 December 2026: umbrellas and sticks fall and are picked up again; wardrobe, fridge and room doors hang on hinges, are solid open and shut, and push people aside (bot `hinges`); broken pieces are
+  solid in their own shape; haze, motion blur, grain and bloom, each with a switch (all on; together about 1.1 ms a picture, no more flicker; the user has not decided yet what is on at first).
+  Faults found on the way are in BUG_LOG.md, the largest: lit windows of towers broke up into noise at night. `tests/tour.gd` looks for flicker all over the city.
+  In work side by side, each in a copy of its own: cloth, stall roofs, plants; truck, bus, phone, reading, drivers; exact shapes of Blender assets; kitchen and home models. Rule: Blender first, then the solid shape.
+  Decisions of the user, 28 December 2026: the repository stays public. First what is half built is finished, tested and pushed, then assets and collisions, then the rest by quickest win and highest
+  return (order: top of TASK_QUEUE.md). Haze, blur, grain and bloom are tested with pictures and a speed test before it is decided whether they are on at first. Softer distant shadows: no yes, left for later.
+  Full handover for a model or person with no context: HANDOVER.md (state, unfinished work, next steps, tests, known faults, history).
+  Loose things (27 December 2026, late): what falls stays above the ground (`systems/footing.gd`) and stays where it lies until the morning; only beyond 160 goods or 140 broken pieces some go,
+  far away or out of sight first. Bot `resting`: 1,480 goods from everywhere are knocked down. Cloth, leaves and grass jumped with every change of the wind (time times strength in the shaders); they now follow the added up way of the wind.
+  Goods and loose things (27 December 2026): a market stall of wood and cloth that breaks by material, and 153 small goods,
+  many in several varieties, all from Blender with weight and solid shape. About 26,000 stand on shelves, stalls, tables, benches and by the road
+  (`world/interiors.gd` set_out). What is touched becomes a body of its own (`systems/stock.gd`): it falls, rolls, is dented (metal, plastic, card, fruit) or
+  breaks (glass, pottery, eggs, melons), spills what was in it, and can be eaten or drunk, thrown, or put into the bag if it is not longer than 50 cm.
+  In the morning all is back. Cloth of stalls and blinds sways in the wind. Bot `stock`. Not yet: the roof cloth of a stall lets one through; the new
+  goods on shelves cannot be bought yet unless the shop sold them before; books, pictures and things in homes are not loose yet.
+  Crashes (27 December 2026, from the user's play test): damage goes by what is hit (wall most, vehicle by weight, breakables little, people next to none); every vehicle,
+  driven, in traffic and parked, is solid as hulls cut from its Blender model (tests/hulls.gd); dents fit the size of the vehicle, so a scooter stays a scooter; several people
+  hit at once all stay, need help and never block the car; people thrown out walk round fences and vehicles; a vehicle that lands on its wheels rolls on with its speed; smoke hangs
+  together instead of coming in balls; the rear window and mirrors of the three-wheeler are attached. Bots `smash` and `smash_<vehicle>`.
+  Vehicles that stay in touch no longer count as crashing 60 times a second, which had burnt cars after one bump.
+  Still to do: broken pieces, doors, fridge, wardrobe and all other assets with exact shapes, then everything against everything (table in TASK_QUEUE.md).
+  Moving (27 December 2026): running diagonally bends in a curve at full speed; heavy things are pushed and pulled as in Mixamo recordings, with both hands
+  on the side of the thing (bots `heft`, `lift`, `moves`). Phone and reading are still posed: Mixamo has a texting clip (stored, not used yet), none for reading.
+  Blender batch 1 of 8 (27 December 2026): stick, folded umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod, cone, crate, ball, tyre, barrel and
+  wallet are modelled in parts, each part of one real material; their weight is worked out from volume and density. Still from code in this batch: the open
+  umbrella and the other finds of the director (fruit, cat, sheep, pot, carpet, trough, fire). Breaking them by material comes next. Mended on the way: a parked
+  vehicle hopped 2 m when it was taken; a parked bus could not be broken into at its door; heavy things are thrown with both hands.
+  Batch 13 (27 December 2026), assets before animations (order of the user, TASK_QUEUE.md "ORDER NOW"): every piece of furniture, stall, bench, parked vehicle,
+  aircraft, rock and roof thing is solid as it is seen (185 kinds, fitted boxes; 125 small mismatches left of about 340: ropes, wire fences, trim of aircraft).
+  Hands and feet on the rungs of ladders, over the top and back down; lying on the mattress, sitting down on benches, fridge and wardrobe doors, crouching,
+  heavy lifting and throwing from Mixamo recordings; after pulling a driver out the door stays open until one sits inside (car, van, truck).
+  Next: assets still built from code are rebuilt in Blender with a real material for each part (BLENDER_LIST.md), then better breaking by material, then
+  smarter people, a big story (outline first), and animations again. Known: cloth roofs are not cloth yet, one passes through them.
+  Batch 12, second part (27 December 2026): getting in and out of vehicles, breaking a window with the elbow and all climbs from Mixamo recordings (0.65 to 2.4 m
+  and thin fences, crouch on top, then up); locked vehicles always take the window and a new wiring game; doors that keep their shape and are solid; the camera
+  stays out of things; knee-high rail fences had an unseen 2.2 m wall, gone. Ragdoll rebuilt: its joint limits were the wrong way round, now 15 parts, every joint
+  within a person's range (measured by tests/ragdoll.gd), limbs do not pass through the body. Not right yet: the list "Edge cases" in TASK_QUEUE.md (truck window and
+  step out of it, bus). Decision of the user: everyday moves from Mixamo first, rare edge cases later. Next: other collisions, ladders, doors, bed, bench, crouch,
+  picking up, pushing, throwing, then fighting.
+  Batch 12, first part (27 December 2026): recorded standing, jumping, landing, rolling, stepping over, climbing and getting up; climbing measured on every
+  kind of thing in 12 places of the city; bodies fall loose (ragdoll) with weight, also when balance is lost; the walking stick is a thing of its own in the bag;
+  free fall with air drag and a parachute one opens oneself, modelled in Blender. Rules of the user: assets from Blender in parts that can be used again, with
+  real physics; every animation from recordings. Next: ragdoll for blows and vehicles, real people at the wheel (begun, branch drivers-wip), collisions of all assets.
+  Batch 11 (27 December 2026): real feel in bends and rolling over, people who talk with each other, things that break into different pieces
+  each time, more lines for people, your people on the map, headlights that stay on the road. Next: more breakable things, then police.
+  Done 27 December 2026: batch 8, 9, 10 (plants, cracks, crashes, loose parts, doors). Gaps are listed in TASK_QUEUE.md. Then the look of the HUD and the map. Then the rest of the HUD with a rectangular minimap, better grip in rain, and blasts that throw parts off. Then a quieter HUD (coins, Deen, Barakah and missions only when they change), vehicle names and a nearer camera. User: focus on depth of the game now. Next: E (feel in bends, rolling over), F (better writing, people who talk with gestures), breakable parts for everything, then police.
+Phase 1 (modern world) is built: 13 of 13 steps. The user has not played it through yet.
+Phase 2 (characters, actions and worship) is built: 10 of 10 steps. Not played through yet either.
+Phase 3 (core mechanics) is built: 9 of 9 steps. Tested by bots, not played by a person.
+Phase 4 (bigger map and vehicles) is built: 8 of 8 steps. Tested by bots, not played by a person.
+Phase 5 (living streets) is built: 8 of 8 steps. Tested by bots, not played by a person.
+The user approved the 13-phase plan and asked for phases 3 to 7 in one go, pushed after each phase.
+The batch from the user's playtest (5B) is built: body, blood, fighting, homes, trains, airport, boats.
+Phase 6A is being built: stealing, grappling and weapons are done. Police, court and prison are not.
+Every building of the city can now be entered.
+Real shapes are being built instead of blocks. Done: trees, grass, building shapes, windows, bridges, soft edges,
+furniture and equipment in every room. All furniture that stands in a room now stops you.
+Quick wins from the playtest (TASK_QUEUE.md), 27 December: 1 to 3 pushed (driving, planes, smoke and fire). 4 to 7 built: marks, smoke and drift for
+all vehicles, drivers with habits who drive on or ram after a hit, people who run, fight or call; questions that never stop the game, with
+short answers; health and stamina as the only bars; speed at the right, name and numbers only when they change. Next: 8 to 10.
+Every vehicle dents, smokes, burns and explodes in stages; exhaust only when a real engine shows it. Not done of these: witnesses who flee, real police, recorded diagonal running.
+After that: voices little by little, any object to pick up or snatch, livelier shops, using the gym and the ring, people who talk more, climbing fences,
+resting under trees, a bigger world with a natural edge and a drawn map, then the rest of 6A, 6B (shops, looks, real goods), phase 7, and then 6 (work and trade).
+Waiting for: the user to go on playing and to listen to the sound, a person of knowledge to check the worship and the rules on
+force, and an adhan recording.
+
+THE GAME
+A 3D Islamic life simulation for adults, set in a fictional modern city, made in
+Godot 4.7.2. You are born to the adhan, grow up, grow old and die, and your community
+prays your janazah. Your choices tilt the mizan, people remember them, and tawbah is
+always open. Life ends with the Book of Deeds and a reflection toward Jannah.
+
+THE THIRTEEN PHASES
+1.  Modern world                            BUILT      PHASE_1_PLAN.md
+2.  Characters, actions and worship         BUILT      PHASE_2_PLAN.md
+    Open world                                         PHASES_3_TO_13_PLAN.md
+3.  Core mechanics                          BUILT
+4.  Bigger map and vehicles                 BUILT
+5.  Living streets and random encounters    BUILT
+5B. Playtest batch                          BUILT
+6A. Crime, police and justice               Asked for, next
+6B. Shops, looks and real goods             Asked for
+7.  Activities, sport and investigations    Approved
+6.  Work, trade and factions                Approved, moved behind 7
+8.  The Mizan engine                        Planned
+9.  Home, family and calendar               Planned
+    Story
+10. Dialogue, voices, childhood and youth   Planned
+11. Adulthood and pilgrimage                Planned
+12. Elderhood, departure and lineage        Planned
+13. Final graphics, sound and release       Planned
+Phases 8 and later are explained and approved before they start. Every finished phase has a git tag
+(phase-2, phase-3 ...) on GitHub, so the project can always go back to it.
+
+BIGGER WORLD (map approved, steps in BIGGER_WORLD_PLAN.md)
+[x] 1. Roads as curves  [x] 2. Tiles that load  [x] 3. New map  [ ] 4-10. Districts, countryside, desert, coast, lines
+One can walk, drive or take bus line 7 out of the city into Crescent Heights. Its houses cannot be entered yet and it has no shops or people of its own:
+that is step 4, approved on 27 December. It was begun and is paused at the user's wish: first quick wins from TASK_QUEUE.md, one after the other.
+Quick win 3, smoke and fire: worked out in Blender as moving pictures that the sun, lamps and the fire itself light; on hurt and burning cars,
+explosions, planes and exhaust. A fire near by costs about 0.3 ms a picture. A crash now always counts in full (it could be felt at half its force).
+Quick win 2, planes and screen: the throttle stays where it is set, air brake, flaps, rudder, easy or full flying (settings); no key hints and no small
+comments on the screen, Esc closes the map. Seen in pictures and tested by bots. Folding landing gear and flaps one can see need parts in Blender.
+Quick win 1, driving feel: vehicles slow down by themselves off the accelerator, hard braking and sliding leave tyre marks (tracks on soft ground), engines smoke from the exhaust.
+Seen in pictures and tested by a bot, not driven by a person yet.
+Roads that go on where nothing is open yet are closed with rails, signs and cones. Before, a car hit an unseen wall there, smoked and swerved. The big map and the minimap show the whole island; what is not open yet is pale.
+
+PHASE 6A STEPS
+[x] 1. Stealing cars, umbrellas, food and other things
+[x] 2. Grappling: hold, punch, throw, choke, break free
+[x] 3. Things as weapons: stick, umbrella, bat and others
+[ ] 4. Police on foot and in cars, raised hands
+[ ] 5. Chases, giving up, hand cuffs
+[ ] 6. Court as an acted scene, and prison time to live through
+[ ] 7. Detailed vehicles and a view from the driver's seat
+[ ] 8. Player for short scenes, tests, documents
+
+WHAT WORKS TODAY
+- A phone that looks like one: home screen with app icons and red numbers, message bubbles with answers, weather,
+  prayer times, and every other app on the same screen.
+- The bag shows a picture of every thing in its own pocket. The journal is a book with three spreads: promises, prayers
+  and news; what you did; how you are.
+- All 86 items have a model of their own, used for the pictures and on the shelves of the shops.
+- Click the big map, or use Navigate on the phone, and a blue line shows the way with the next turn. It keeps to roads.
+- Every kind of vehicle can be used. A small aeroplane and helicopters can be rented (with flying skill) or taken, the
+  passenger plane only taken. They land, crash and burn, and E in the air jumps with a parachute. The train can be
+  driven from its cab. A bus, truck, motorbike, scooters and quads stand about and can be taken.
+- Esc opens a short pause menu. Settings have pages of their own: sound, picture, keys, game and content. Every key can
+  be changed, and the texts on the screen follow. Content switches: people can die, vehicles hit people, hitting and
+  grabbing, animals hurt, blood. The settings are also on the title screen.
+- Six meters under the small map: health, breath, food, water, energy, calm. Tired people have less breath, their eyes
+  fall shut, and at the wheel that is dangerous. Thirst, hunger and stress show at the edges of the view.
+- Fat and muscle change over days with food, water and movement. The body shows it, and speed, breath and force follow.
+  People in the street have different builds.
+- A loading screen with a real progress bar between the menu and the world. The city takes about 20 seconds on
+  the main computer, a few seconds longer the first time after a change, when the movements are worked out and stored.
+- The date (or the age, in the story) stands above the clock.
+- Health, stamina, food and water under the small map, clear of the dialogue. Hurt people carry a small bar.
+- Vehicles that end up in the river or the lake fill up, stall and sink. E gets you out, the air lasts 14 seconds, and
+  whoever stays inside drowns. Motorbikes and bicycles sink under you. A tow truck brings vehicles back.
+- You can die in the open city: in a blast, by drowning, or by one very hard blow such as a fall from a tower. Life then
+  goes on from the last saved moment, and the game saves by itself every few quiet minutes. Smaller wounds still end
+  in the hospital. A switch in the settings (You can die) turns this off.
+- Bruises and blood that can be washed off. Adults can die; children can never be hurt.
+- Fighting, a training corner, falls, slipping when you run in rain. Vehicles hit people, dent, smoke and burn.
+- G takes hold of somebody: strike, drag, throw, choke from behind, or let go. They struggle free, and may grab you.
+  Sticks, pipes, bats, pans and bottles can be held (B) and swung. Some angry people swing one as well.
+- Cars can be stolen, parked or with the driver in them. Umbrellas, sticks, bags and pockets by the wheel (Q), goods by
+  the shop list. People resist, shops watch, fines follow. Nothing can be taken from a child.
+- Every building can be entered. Rooms of their own: hospital and clinic with beds and patients, police station with
+  cells, school, college, madrasa, library, a gym with a ring, 35 shops with their real goods on the shelves, 31 homes.
+  The other 91 buildings have a front door into a stairwell, an old courtyard house or a tower lobby, with doors to
+  knock at, a lift or stairs, and the way up to the roof. These three insides are shared, so they look alike.
+- In 18 places there is something to do (read, teach, mend books, a safe box, a haircut, the city map), wounds are
+  treated at the hospital, and statements are made at the police station. The texts are in data/places.json.
+- Eating, drinking and the phone are acted out.
+- A ring railway with seven stations, an airport with a flight over the city and flying lessons, two boats,
+  and a scooter, quad bike, three-wheeler, truck and sports car.
+- Every minute or two something may happen: a flat tyre, a lost child, a thumb on the scale, a knock at the door, a
+  message. Each can be passed by, and has three or four ways through. Some come back days later.
+- People see what you do and talk. The phone shows who knows you, and the news of the street.
+- In rain some stay at home, others open umbrellas, and so do you if you carry one.
+- Walls, roofs, floors, roads and lawns have textures with relief: brick, stone, plaster, concrete, boards, tiles, tar and
+  more. All 13 are made by tools/make_textures.py. Nothing was downloaded for them.
+- Trees have trunks that fork, branches and single leaves, in five kinds (round, tall, olive, date palm, fir), and three
+  versions for near, middle and far. Bent blades of grass stand on every lawn, meadow and hill around the player.
+- Houses have some 25 shapes: L and U, stepped, round and slanted corners, drums, twin towers, bays, courtyards, galleries,
+  domes, vaults, pitched roofs and rooms on the roof. Windows have frames, sills, shutters, arches or railings, and a
+  room with curtains behind the glass. Some towers are glass from floor to floor. Edges of objects are softened.
+- Furniture has real parts: sofas with cushions and seams, turned table legs, panelled cupboards and doors, kitchens with
+  sink, stove, hood and tiles, beds with posts and bedding, bookcases, lamps, woven rugs, curtains, pictures, shop counters
+  and racks, hospital beds, wheelchairs, desks with computers. Rooms have skirting, mouldings, beams or coffers.
+- Qur'an bookcases with arches and gold-banded copies, carved folding stands, a carved minbar, shoe racks, barber chairs and
+  mirrors, gym machines, a boxing ring with padded corners, medicine cases, drips and curtains, a cold meat counter,
+  flower buckets, a doorman's desk, letter boxes and a playground slide.
+- Furniture is solid in all 105 rooms. A test looks for pieces one can walk through.
+- Buying and selling is seen: the keeper takes the thing from the shelf and holds it out, coins go the other way. Food and drink in
+  the hand are the real things, each with its own model.
+- Crates, cones, balls and 14 things in front of shops can be picked up, carried, set down, thrown at people (never children) or
+  put into the bag, which is theft.
+- Theft has a chase. The one you robbed, or the shopkeeper (over the counter), runs after you. Get away, or be stopped and choose:
+  give it back, pay double, tear loose or fight.
+- People speak their lines aloud in conversations, with the English voices of the computer the game runs on. Each has a pitch
+  and pace of their own. Settings, Sound: a switch and a volume. Qur'an, hadith and Arabic writing are never spoken this way.
+- Light: bounced light and reflections on screen, the tone of a camera, and warm rooms instead of blue ones. A switch in the
+  settings (Rich light) turns it off for slow computers.
+- Rain stays outside: drops stop above a roof. Plants in rooms no longer move in the wind. The bicycle can be bumped into.
+- No sign is covered by another object: a test looks at all 140.
+- Three covered overbridges with stairs over busy roads, an arched footbridge over the river (it used to be closed), and
+  stone sides with lamps on the road bridges.
+- Houses are drawn at any distance. Small things and people fade instead of popping up or vanishing.
+- Open city map of 430 by 550 m with ten districts and countryside. In the story the city keeps its old size.
+- Car, van, pickup and motorbike with weight, grip and slides. They need fuel and care, can be mended, painted,
+  tuned, bought and sold. Red lights, speeding, bad parking and noise near a masjid can bring fines.
+- Taxi by phone, two bus lines, places that appear on the map once found, and a mark of your own (click the map).
+- Prayer also in the Old Quarter masjid, the west masjid and the seamen's room, alone for now.
+- Movement: poses flow into each other, heads turn to what matters, hands reach door handles and things, bodies
+  lean into speed, both hands meet in a handshake. Sitting down is a turn, a step back and then down.
+- Sound: recordings for steps on six kinds of ground, doors, water, cloth, coins, city, birds, rain, wind, market
+  and engine, heard from where they happen and softer indoors. Volumes are under Esc, Settings, Sound.
+- Open city (menu): an adult life with its own save, kept apart from the story. It saves at any moment.
+  Energy, food, water and stress show as short words only when they matter, and can be made gentle or off.
+- I bag, P phone, J notebook. Eleven shops, 65 items, ten recipes, ten repair jobs, promises with a deadline,
+  prayers that are owed until made up, and skills that grow by doing.
+- Hand tasks: timing, steady, order and hold, used for repairs and cooking.
+- Weather: clear, cloudy, windy, rain, storm, fog and hot. Rain wets the streets and makes puddles. Trees, grass
+  and washing move in the wind, and leaves fall. The river has waves, floats things, and can be swum in.
+- Space climbs a low wall or a bank, E a ladder. Cones, crates and balls can be pushed or knocked over.
+- Childhood (7 to 10) from birth to review: 10 missions, 3 surprise choices, five daily
+  prayers, wudu and Al-Fatihah lessons, tawbah, a save each morning.
+- A city about 190 m across: 16 blocks in districts, a river, traffic with lights and buses on
+  every road, a skyline that lights up at night, and a sky that follows the hour. M opens the map.
+- 49 strangers of 12 kinds who walk, trade, sit, answer a salam and pray after the adhan. The
+  family has a daily routine. Up to 12 come to the masjid, and latecomers join the row.
+- A bicycle, a bus with seven stops, and lifts from Father. Adults can drive the family car.
+- Four outfits each at the wardrobe. C takes a cap off, or a scarf at home. People remark on them.
+- New people: eight bodies (four ages, men and women) with faces, hands, hair, beards and layered clothes.
+  They blink, look around and move their mouths. Feet stay planted when they walk. All built in code.
+- Choose skin, face, eyes, hair and everyday colour at the start of a life or before exploring.
+- Sit on benches, kitchen chairs and the sofa. Ctrl crouches. Things are carried in both hands.
+- Action wheel on Q: greet, shake hands, hug, comfort, give, help up, wave, sit, dua, tidy.
+- Cars hit anyone but children, who always jump clear. They stop by themselves only for children.
+- Attack and defend. Harm without cause costs Deen and trust, witnesses react, and only the person harmed
+  can forgive it. Defending is no sin. Calming, holding back and walking away always work. Nobody can hit a
+  child, and children only push. Once a day somebody trips, and once a day somebody is pushed about.
+- Friendly wrestling on the sand ring and a race around the pitch in City Park.
+- Masjid with mihrab, minbar, women's area and shoe racks. Wudu in order, each part the full number of
+  times, at the taps or at the basin at home.
+- Every prayer has all its rak'ahs and both sittings. The imam moves first. Being still brings quiet, slow
+  breathing and a closer view. A shorter view can be chosen after the first full prayer.
+- Shop with full shelves, a market, an ice cream kiosk, cats to stroke, football with the boys in
+  City Park, and one paid errand a day.
+- Life stages come from data, saves have a version, and every choice is remembered with
+  who it affected. Saves from the desert version still open.
+- Dialogue and choices in the subtitle area, a small HUD, and a minimap that turns with the
+  camera and shows rooms, goals and the qibla.
+- 5 working doors and 30 objects to use at home, in the shop, masjid, market and parks.
+- All 36 test bots pass (763 checks), one of them playing every encounter through every way out. On a trip through the whole
+  open city at 1080p on the main computer: 122 to 143 frames per second, slowest 1% at 14.6 ms or better (second half of the
+  trip, with the new furniture and light). A few single frames take 25 to 30 ms.
+- Played in parts by the user on 26 December 2026, with a long list of wishes. See the decisions.
+
+- Fixed 26 December: after the main menu, furniture was white or missing everywhere (fault of version aa90d65).
+- Decision of the user, 26 December: Claude is connected to Blender through MCP (.mcp.json). Order: first buildings, then vehicles,
+  objects and street furniture, then trees, roads, alleys and pavements.
+  Standard set by the user, 26 December: Blender makes a complete, realistic model of every building type, and then of every asset of
+  the game, not only polished parts.
+  First version of all 11 vehicles is in the game (tools/blender/vehicles.py): rolling and steering wheels, lamps at night, drivers.
+  The user found them cartoonish, so all 11 were remade to the measurements of real vehicles: creases, grilles, lamps with reflectors,
+  spoked wheels, tyre treads, number plates, paint that mirrors the street, light of the lamps on the road. No brands. 119-138 fps.
+  Interiors belong to the building work (user, 26 December 2026): furniture and all things indoors remade as realistic Blender models,
+  and the big empty rooms made smaller, divided or filled with things that belong there.
+  Vehicles are modelled from scratch, because the present ones are too basic. Only size and driving stay.
+- Built 26 December: houses are put together from wall sections modelled in Blender (tools/blender/bays.py): windows set back in the
+  wall in 5 styles, balcony doors, front doors, roller shutters, barred windows, office and glass fronts. Every front door in such a wall
+  is a real one. Shops have painted wooden fronts, bare ground-floor walls got windows, and roofs got stair huts, tanks, solar panels,
+  dishes, vents and coolers. Still to come: the insides and special buildings (masjid, station, airport).
+- User, 27 December 2026: shadows flicker, the light is poor and far buildings look bad; the sun must move steadily; more clouds.
+  Done: shadow edges no longer breathe while walking, reach 170 m instead of 60, and sun and moon turn a hair in every frame (tests/sky.gd:
+  never more than 0.14 degrees in 0.01 hour). New sky with drifting clouds, sunrise, sunset, stars, Milky Way, shooting stars, moving moon.
+  Wall sections now stay up to any distance. Speed 1080p: 76-145 fps before the last savings, 85-93 at the two busiest crossings after them.
+  Far city: towers have calculated window fronts with depth, blinds, reflections and lit rooms at night, and melt smoothly with distance.
+  Each window changes to its light version for itself at 42 m, not a whole street at once. Downtown lobbies are glass with a real front
+  door (tests/tower_doors.gd; ten of thirteen doors had been hidden behind the lobby). Speed 1080p: 80-149 fps.
+- User, 27 December 2026: realism upgrade (light, worn roads, paint and glass, street clutter) moved to later, see REALISM_PLAN.md. Blender work goes on first.
+- Insides (27 December 2026): 49 pieces of furniture from Blender (sofas, chairs, benches, counters, till, glass cake case, shelves for
+  the middle of a shop, coffee machine, rails with clothes, desks, columns, lamps,
+  beds, kitchen units, stove, fridge, bathroom, wardrobe, chests, television unit, hospital bed and more). Shops, cafes, offices, library, police, clinic and
+  school are no larger inside than they need (Rooms.ROOMY); a wall closes the rest. Shelves, tables and benches fill the middle.
+  Still from code: bookcases, the opening fridge and wardrobe of the own home, shower, hospital and gym machines, goods on shelves. Homes and
+  halls have new furniture but the same plan. An exported game must include *.bin files.
+- Built 27 December (bot-tested and seen in pictures, not played): street lamps, traffic lights, street and bus stop signs, hoops, road barriers, the level
+  crossing, railway, river and farm fences lean or break when a vehicle hits them hard enough for its weight (systems/breakage.gd).
+  Only the player's vehicles break them. Benches (but for bus stops), bins, trees, stalls and garden walls do not break. A broken traffic light still rules the traffic.
+- Built 27 December (bot-tested and seen in pictures, not played): vehicles have gears, weight on the springs, grip by surface (asphalt, gravel, grass, mud,
+  sand, wet) and parts that suffer in a crash: steering, gearbox, lamps. The garage mends them. Cars no longer hover on slopes. Shop and house windows,
+  bus shelters and the windows of your car break; a hard, heavy throw is enough, and the owner minds. Heavy crates and barrels are dragged,
+  things are stacked, tip over, roll and sound like what they are made of. Things float or sink by weight,
+  the river carries things and swimmers along, and boats gather and lose speed as in water.
+  Gusts of wind push loose things, wreckage and walkers; walls give shelter.
+- 27 December, the user's decision, to save tokens: sessions no longer work side by side. One task at a time, first the bigger world, with a new big
+  map and minimap in its design. Paused, unfinished on their branches: street pieces on curved roads, last plants, knee fix of the recorded motion. State of all pieces: PHYSICS_PLAN.md.
+- 27 December, after playing: recorded motion does not work well (diagonal walking worst), ragdoll and crashes between vehicles are missing, physics not
+  realistic enough, plants should break, big structures such as the cargo ship still need Blender models. Next instructions for each task: TASK_QUEUE.md.
+- Fixed 27 December (bot-tested, not played), reported by the user: after buying a train ticket and choosing to stand and watch, nothing in the city
+  could be used until the train came. The ticket now stays in your pocket, good at any station until used, and can be given back. Rain no longer
+  throws the car about: wet asphalt holds better, the nose runs wide first, and a slide has an end. A crash now dents, pushes and smokes the other
+  vehicle too, parked or in traffic. Found on the way: a faint during a ride or a talk never ended, fainting in a boat or train cab, being taken to
+  court while the car door was blocked, a fall during the race, and a missing bus could all leave the player stuck. A safety net frees whoever still is.
+- Built 27 December 2026: Blender models of the passenger plane, small plane, helicopter and train, inside and out. Looked at in pictures.
+- Built 27 December 2026: new people. Eight bodies from the MakeHuman base with six faces each, 13 picture-based skins and eyes, real hair,
+  beards and clothes. Sound (from its own session): every kind of place has its own echo, walls dull what is behind them, open doors let the
+  street in. Tested by bots; nobody has listened to it yet.
+  Second part, same day: rain drums on roofs, cars and the umbrella; tyres, wind, crowds and the far city are heard by place, speed and hour;
+  the city grows quieter for a voice and the adhan; no sound plays twice alike in a row. Also only tested by bots.
+- Fixed 27 December 2026, reported by the user: in fog and rain the headlights showed a pale rectangle on the road. Seen in pictures before and after.
+- Streets of today's city (user, 27 December 2026): pavements, roads, signs, lamp posts and traffic lights are modelled again in Blender, in a
+  session of its own. Done: lamps, traffic lights, street names, bus stop flags; they lean and fall when hit;
+  kerbs, drains, worn paint, bollards, old alleys, utility lines. Next: the same pieces on the curved roads of the island.
+- Plants (user, 27 December 2026): 54 kinds of trees, palms, bushes, grass, flowers, reeds, crops and pot plants are modelled in Blender and stand in
+  the game. Forest and desert plants for the bigger map are ready but not placed yet.
+- Bigger world (user, 27 December 2026): today's city looks like a small, half-built town. The new map is far bigger, with kinds of places that differ:
+  a dense centre with towers and neon, other quarters, and wild parts such as forest and desert, with realistic roads and buildings, inspired by
+  big modern games. A session of its own designs it (BIGGER_WORLD_PLAN.md).
+  APPROVED by the user on 27 December 2026: the island map, 16 square km, today's city unchanged in the middle. Built in ten steps, each a
+  playable game; step 1 (roads as curves, city unchanged) is built.
+- Mecca (user, 27 December 2026): a small map of its own for the pilgrimage in a later phase. Only the layout is prepared now, and a person of
+  knowledge reviews it before it is used.
+  The layout (docs/mecca_map.png) is APPROVED by the user on 27 December 2026. Still open: the review by a person of knowledge.
+  Nothing of it is built before that review.
+- Everything is modelled in Blender (user, 27 December 2026): a new set of buildings for each kind of place, people, animals, roads, alleys,
+  pavements, poles and signs, each a piece of its own that can be replaced.
+  This holds for every district of the bigger map: before one is merged it is checked for stand-ins left from the old kit.
+- Way of working (user, 27 December 2026): faster, with work side by side in sessions of their own; merged cleanly and pushed after every few tasks,
+  only when all bots pass on the merged game, so the main game can be tested at any time.
+- Joining the work (user, 27 December 2026): what sessions build side by side must meet in the final game. New roads carry the new street models,
+  new districts the new trees, sounds and physics. Checked at each merge by looking at the game, not only by merging without a clash. List: BIGGER_WORLD_PLAN.md.
+- User, 27 December 2026: The goal is a full-size game close to a top
+  modern one, a little leniency allowed but not much. In every area where we lag, quick things first, finished fast. List: CATCH_UP_PLAN.md.
+- Fixed on the way: a new life begun while the plane was moving could hang the game; the helicopter by the dock office could stand in a wall.
+- Built 26 December: windows, balconies, coolers and flower boxes modelled in Blender for all houses, moulded cornices, rain streaks
+  and splash dirt on outside walls, stronger sun and less haze. 121 to 141 fps at 1080p on this computer. Still to do for buildings:
+  doors, shop fronts, corner stones, roofs, and towers of glass. What the code draws now is the design, and Blender polishes it. New order (user, 27 December 2026):
+  the human models with MPFB come right after the indoor furniture and items. Special buildings, street furniture, trees and roads come after them or alongside.
+  The animations will be redone with mocap in a later stage (user, 27 December 2026), so the work now goes into the body itself: natural proportions,
+  face, hands, skin, hair and clothes. The skeleton follows the body and keeps its bone names. Today's animations only have to keep working.
+  Also decided (user, 27 December 2026): skin, eye and cloth detail as shared image textures; much variety in faces, skin tones, builds, ages, hair,
+  beards, clothes and colours, so that people in a crowd rarely look alike; eyes, brows, beards, hair, headwear and each piece of clothing stay
+  separate parts, because barber shops and clothing shops will come where the player changes them.
+  Asset packs (user, 27 December 2026): the MakeHuman asset packs are the base for skins, eyes, hair, beards and ordinary clothes, and we make new
+  variations from them. More packs from that site may be downloaded. They lie in third_party/makehuman_packs (not on GitHub). Used: only pieces that
+  are CC0 in the pack list and in their own files; some name AGPL in their own files and are left out. CC-BY is allowed since 28 December 2026, named on the page "Credits" (data/credits.json).
+  Better people (user, 27 December 2026): skin with pores and uneven shine, soft-edged dull hair, no pure white cloth, wet eyes with a lid shadow, and the
+  nose, cheek, ear, hand and arm shape packs. Done in the shared materials, not as 2K pictures per character. Weave is our own; Poly Haven waits.
+  Release rule (user, 27 December 2026): small cloth faults in motion do not hold back the new people; they are refined later. Only serious ones do, such
+  as cloth that blows up. Every body, outfit, hairstyle, vehicle and building part stays a file of its own that can be swapped for a better version.
+  Order (user, 27 December 2026): stays people, recorded motion, special buildings, then the rest. Voices and sound are not moved forward.
+  Motion (user, 27 December 2026): right after the human models, recorded motion from a free library is fitted to our skeleton by scripts, with no
+  manual work for the user (aim: about half of normal play). Text-to-motion for special moves comes at a later stage.
+  The user approved 90 recordings of the CMU motion library. In use: stroll, walk, brisk walk, walking and standing with a load, idle, talking,
+  waving, falling. Run, jog, sitting down, standing up and picking up are fitted but switched off: the foot snaps when a knee bends past 90 degrees.
+  Physics and mechanics may be worked on at the same time in a session of its own (user, 27 December 2026), merged only when all bots pass.
+
+KNOWN GAPS
+- The voices are plain computer voices, one man and one woman on most Windows computers, and do not come from a direction. Nobody
+  has listened to them yet. People talking among themselves in the street are still silent.
+- Vehicles and the bicycle are simple shapes, each with one plain box for collision.
+- The movements are still made in code; recorded ones are being prepared. New people, seen in pictures and checked by a script: an apron
+  tears into spikes when a leg is lifted, a long abaya or thobe is pulled out of shape in a deep crouch or a high kick, shoes poke out in a
+  crouch, the seat of a kurta shows small holes. tests/people_shapes.gd still counts these and does not pass. Walking and running look clean.
+- Still simple: market stalls, garage tools, store crates, robes and cloth rolls at the tailor.
+- Court and prison are still text and choices only. People do not yet raise their hands. Phase 6A changes this.
+- Vehicles are simple outside and have no view from inside yet. Nobody else can be seen riding the trains.
+- Flying was tested by a bot and seen in pictures. How the stick feels is not known. Only one helicopter and one small
+  plane can be rented at the airport; a second helicopter stands at the docks.
+- The new trains, planes, boats and falls were tested by bots and seen in pictures, not played.
+- How fast hunger and tiredness grow, and all prices, were set by estimate. They need a person to play them.
+- The new sounds were chosen and softened by measurement. Nobody has listened to them yet.
+- Movement was checked in pictures only. How it feels in the hand is not known.
+- How often encounters come, and what each is worth, was set by estimate. The texts need review by a person of knowledge.
+- The words on the screen after a death need review by a person of knowledge.
+- The words of the madrasa, the zakat lesson and the masjid questions need review by a person of knowledge.
+- The first second after the city opens can stutter once (about 60 ms).
+- The whole map is in memory at once. Far things are hidden or rest, but it is not loaded in parts.
+- The gym equipment and the ring stand there but cannot be used yet. The barber only gives a line of text.
+- What is behind a knocked door is text and choices. There is no congregation in the other masjids.
+- The dress of a kneeling woman folds roughly at the knees, and some goes below the floor.
+- The look can only be chosen at the start, not changed later in the same life.
+- Doors go back to closed or open as built when the game is loaded. They are not saved.
+- Fights, sport and prayers were played by bots and seen in pictures only. How they feel is not known.
+- Prayer is silent apart from breathing. There is no recitation and no adhan recording yet.
+- Postures, prayer wording, the three duas, the hadith after wrestling, touch between men and women, and the
+  rules on force are not checked by a person of knowledge.
+- The verse on the masjid wall, wudu wording and errand rewards need checking by a person of
+  knowledge, with the rest.
+- The beard rule in the menu does nothing until phase 8.
+
+DECISIONS MADE
+- Modern fictional city, not a desert. For adults, not children.
+- Dialogue sits in the subtitle area over the live world. Text is small. No boxes in the
+  middle of the screen except pause and life review.
+- Every place gets working doors and objects to use.
+- Reading Qur'an gives a little Barakah once a day in each place. Value needs review.
+- Signs and people show the consequences. The points number will be hidden (phase 8).
+- Hardship is never shown as proof of sin, or wealth as proof of good.
+- User asked for: walking people, bigger map, vehicles to use, clothes to change, an attack
+  button, better characters, and a voice and dialogue for every character.
+- New skeleton in phase 2, before any youth or adult content. Realistic graphics come last.
+- One day of play is one year of childhood. Childhood slips are "not accountable".
+- Missed prayers cost nothing before age 10. At 10 they cost Deen under Strict.
+- 26 Dec 2026: build all of phase 2 without stopping for approval, and push finished work to GitHub.
+- 26 Dec 2026: the game is one third simulator and two thirds open world, following the user's master design.
+- 26 Dec 2026: open-world mechanics come first, with side activities and random encounters. Chapters and
+  missions are refined afterwards.
+- 26 Dec 2026: plan of 13 phases approved. Build phases 3 to 7 without stopping, keep a backup of every
+  phase, test thoroughly, push after each phase, and fix small older faults on the way.
+- 26 Dec 2026: the user wants as many mechanics as possible, and some physics: water, swaying trees and grass,
+  falling leaves, rain.
+- 26 Dec 2026: the user found the movement clunky, the sound harsh and the game slow at times. Wanted: realistic
+  animation for every interaction, real audio files, and better speed without any downgrade. Done in phase 4.
+- Girls and boys earn the same for each prayer, at home or in the masjid.
+
+- 26 Dec 2026, after playing: blood, bruises and death of adults are allowed. This replaces the old rules "no blood" and
+  "nobody dies". Children can never be hurt.
+- 26 Dec 2026, after playing: wanted are stealing, grappling, improvised weapons, police with chases and hand cuffs,
+  acted court and prison, detailed vehicles with an inside view, horses and more animals, an acted Jumu'ah, and reading
+  the Qur'an and books close up. Added one by one in phases 6A and 7, as modules that do not break each other.
+- 26 Dec 2026: work, trade and factions move behind phase 7. Wanted first: barber, clothing and mutton shops, a model
+  of its own for every item, and fast swimming.
+- 26 Dec 2026: every finished feature or fix is pushed on its own, after its tests pass, with a short note.
+- 26 Dec 2026: no part of the screen may cover another. Checked by tests/hud.gd in six situations.
+- 26 Dec 2026: wanted before the police work: a loading progress bar after the main menu (it looks stuck now), the
+  date from the start also on the HUD, a phone that looks like a phone, and a bag and journal with their own look.
+
+- 26 Dec 2026: settings in a menu of their own, with control mapping and switches for death, hitting and animals. Asked
+  for as well was a switch for hurting children. It was left out: children are never hurt, whatever is chosen.
+- 26 Dec 2026: wanted are gyms with equipment that builds muscle, a ring for boxing and grappling, a madrasa, more
+  hospitals, police stations and shops to enter and use, and people who talk to each other and to the player unasked.
+- 26 Dec 2026, later: a big blast, such as a plane or vehicle exploding close by, kills the player at once. This replaces
+  the rule that the player only faints.
+- 26 Dec 2026, later: wanted are a much bigger and more realistic world with a natural edge such as open water, a map and
+  minimap with a realistic design, vehicles that sink, climbing over fences, rest under trees and on benches, and
+  a smooth draw distance for buildings and people.
+- 26 Dec 2026, later: graphics start now, little by little, with the frame rate measured after every batch. Voices for
+  people, then adhan and prayers. Adhan and Qur'an only as real recordings, never a computer voice.
+- 26 Dec 2026, later: high detail in the shapes themselves, on top of textures. Wanted are a good mix of building shapes, a
+  detailed overbridge, detailed furniture and interiors, and, when the map grows, curved roads and alleys, uneven blocks,
+  shops spread through the neighbourhoods, shop icons on the map and a legend.
+- 26 Dec 2026, later: for the bigger map, look at the maps of large open-world games (GTA, Assassin's Creed, Red Dead
+  Redemption) on the internet for inspiration only. The city stays our own design.
+- 26 Dec 2026, later: detail means the quality of the models themselves, not only textures. Pieces still in the old simple
+  style, such as the Quran bookshelf, are to be rebuilt everywhere, and all furniture must be solid.
+- 26 Dec 2026, later: the speed is measured once after a few tasks, not after every one. Bots still run before each push.
+- 26 Dec 2026, later: the graphics are still far behind present-day games. Realistic characters and mocap animation are needed
+  now, not in phase 13. Realistic people, buildings and vehicles come as real assets, free of cost, ready-made or AI-made, and
+  are no longer drawn by code. Order in PHASES_3_TO_13_PLAN.md, 6A. Later the same day: not yet, planned for later. Nothing
+  has been downloaded.
+- 26 Dec 2026, later: every object can be picked up, snatched, used, eaten or fought with. Shopkeepers act out selling.
+
+NEEDED FROM YOU
+- Before anyone else plays it: a person of knowledge to check wudu, prayer, Arabic, translations, tawbah
+  and point values.
+- An adhan recording we may use, as godot_project/assets/audio/adhan.mp3.
+- Choices for later phases are listed at the end of PHASES_3_TO_13_PLAN.md.
+
+HOW TO PLAY
+Open godot_project in Godot and press F5. WASD move, Shift run, Space jump, mouse look,
+E use, C cap or scarf, G grab, B weapon, Ctrl crouch, Q actions, I bag, P phone, J notebook (open city), H horn or bell, Tab all goals, M map, Esc pause. Answer with number keys, the mouse, or arrows and E.
+Gold markers show where you are needed.
+
+WHICH FILE HOLDS WHAT
+PROJECT_ONE_PAGER.txt     Progress, decisions and next step (this page)
+GAME_SPEC.md              What the game is, its rules, and how the code is organised
+PHASE_1_PLAN.md           Phase 1 in detail
+PHASE_2_PLAN.md           Phase 2 in detail
+GAME_DESIGN.md            The full design: every system, district, activity and chapter
+PHASES_3_TO_13_PLAN.md    The order of building, phase by phase
+STORY_NOTES.md            Story and writing ideas for phases 8, 10 and 11
+tools/                    Scripts that make the textures and leaves
+CLAUDE.md                 Working rules for Claude, including keeping these files current
+_archive/before_phase1    The project before the first version. Older versions are in git
+
+HISTORY
+25-26 Dec 2026  First version: birth and childhood in a desert quarter.
+26 Dec 2026     Project put on GitHub (private). New eight-phase plan.
+26 Dec 2026     Phase 1 step 1: rough modern city replaces the desert.
+26 Dec 2026     Phase 1 step 2: modern HUD, subtitle dialogue, minimap, doors and objects.
+26 Dec 2026     Phase 1 step 3: streets, traffic, city sky, skyline and city sound.
+26 Dec 2026     Plan widened after the user looked at the city. Phase 1 now has 13 steps.
+26 Dec 2026     Phase 1 step 4: furnished home with fridge, television, kitchen and bathroom.
+26 Dec 2026     Phase 1 step 6: city about eight times larger, with districts and a full map on M.
+26 Dec 2026     Phase 1 step 7: 24 vehicles on every open road, with lights, turns and bus stops.
+26 Dec 2026     Phase 1 step 5: 28 walkers and 19 people at work or resting, family on daily routines, prayer after the adhan.
+26 Dec 2026     Phase 1 step 8: bicycle, bus, lifts from Father, a car for adults, and Explore mode.
+26 Dec 2026     Phase 1 step 9: clothes: cap and scarf on C, four outfits each, remarks from people.
+26 Dec 2026     Phase 1 step 10: detailed masjid, and wudu with running water and eight poses.
+26 Dec 2026     Phase 1 step 11: stocked shop, market, cats, football and paid errands.
+26 Dec 2026     Phase 1 step 12: story text, menu and birth room moved to the modern city.
+26 Dec 2026     Phase 1 step 13: desert code removed, full tests, frame rate measured. Phase 1 ready to be played.
+26 Dec 2026     Phase 2 steps 1 and 2: eight new bodies built in code, with faces, hands and layered clothes, used by everyone.
+26 Dec 2026     Phase 2 steps 3 and 4: movement with planted feet, sitting, crouching, choosing your look, cap and scarf acted out.
+26 Dec 2026     Phase 2 steps 5 to 10: action wheel, attack and defend with consequences, wrestling and a race, wudu with full counts, whole prayers behind an imam, four new test bots.
+26 Dec 2026     Game plan widened to 13 phases from the user's master design. Open world first, story after.
+26 Dec 2026     Phase 3: open city with its own save, body, bag, shops, cooking, phone, promises, repairs, weather, water, climbing.
+26 Dec 2026     Phase 4: wide city, vehicles, garage, law, taxi, discovery. Lag removed, new sound, new animation layer.
+26 Dec 2026     Phase 5: 45 encounters, event director, people who talk to each other, good works, weather that matters.
+26 Dec 2026     Phase 5B: body, blood, fighting, homes, railway, airport, boats and new vehicles, after the user's playtest.

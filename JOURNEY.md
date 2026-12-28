@@ -1,0 +1,63 @@
+# The journey of Mizan
+
+How the game came to be, what was learned, and where it may go. Written on 28 December 2026 from git, the project files and the user's own words.
+State in short: `PROJECT_ONE_PAGER.txt`. Everything the user said, word for word: `USER_FEEDBACK.md`. Every pushed step: `HANDOVER.md`, section 10.
+
+## What Mizan is
+
+A Muslim life simulation for adults in a modern city that does not exist. One is born to the adhan, grows up, grows old, dies and is prayed for. Choices tilt the scale (mizan), people remember them, and tawbah is always open.
+Beside the story there is an open city. The user wants it to stand beside big commercial games: real physics, recorded movement, models from Blender, smooth play.
+
+## The way so far
+
+| When | Chapter | What came | What it taught |
+|---|---|---|---|
+| 25 to 26 Dec 2026 | A desert quarter | First version: birth and childhood. Put on GitHub on 26 December | The user wanted a modern city, not a desert |
+| 26 Dec, midday | Phase 1: the modern world | City with districts, traffic, people with a daily rhythm, furnished home, bicycle, bus, car, masjid, shop and market | The wishes grew faster than the plan: from 8 phases to 13, open world first, story later |
+| 26 Dec, afternoon | Phases 2 to 5 | New bodies, action wheel, wudu and prayers, bag, phone, cooking, weather, water, wide city, 45 encounters | Very much in very little time, tested by bots, hardly played |
+| 26 Dec, evening | Phase 5B, after the first play test | Blood, fighting, homes, railway, airport, boats, theft, settings, every building can be entered | "Clunky" movement, harsh sound and slow pictures came first in the feedback |
+| 26 to 27 Dec, night | The look | Textures with relief, models from Blender for vehicles, houses, furniture; new sky and light; new people with real skin and hair | Things drawn by code never look good enough: Blender first, always |
+| 27 Dec | Physics and sound | Gears, grip, damage, breaking glass, weight, wind, water that carries, echo and distance in sound; first recorded movements | Several sessions side by side need one place that joins them |
+| 27 Dec | The bigger world | Island map and map of Mecca approved, curved roads, tiles that load, way to Crescent Heights | Paused by the user: first make what is there good |
+| 27 Dec, evening | Things and crashes | 153 goods that fall, roll and break, stalls that break by material, vehicles solid as they are seen, people who fall loose | The game could hang after a crash; found and mended. Exact shapes for every asset became a rule |
+| 28 Dec, morning | Push 1 (`4f2f5ea`) | No more heavy lag at stalls (11 to 14 pictures a second before, 35 to 50 after), houses change softly, tuned lens effects, one thing in the hand | Fewer things with real physics, as long as nobody can tell |
+| 28 Dec, afternoon | Push 2 (`8be15a1`) | Stalls without a jerk, books, umbrella and torch with two states, live wardrobe, fridge and stove, jumping out of a moving vehicle | Order by what somebody notices first |
+| 28 Dec, night | Push 3 (`38f3133`) | Everyday moves with stairs, scenes for namaz, wudu, Qur'an and library, keepers who can be helped, bikes one gets on and off, ducks and cats, 87 pictures a second | 70 of 70 bots clean, and still a few minutes of play showed many faults |
+
+Size at push 3: about 50,000 lines of game code in 210 scripts, 70 bots with 1477 checks.
+
+## The turning point: feedback on push 3
+
+The user played for a few minutes and found: a walk that looks bad, a jerk when a vehicle tips over, a camera that climbs, an umbrella that does not follow the hand, water that moves one across the city, people who vanish,
+passing through a car, and "thousands and thousands of issues" more. Their question: are we building on the right foundation?
+
+What was found when looking for the causes (details: `docs/INVARIANT_CONTRACTS.md`, `BUG_LOG.md`):
+
+1. **Features were stacked on weak foundations.** 31 scripts take over the player, each in its own way. Driving and rolling over are two systems. Four places know what is in the hand.
+2. **The tests asked the wrong question.** They ask whether something happens, not whether it looks and feels right. The movement test was clean while the walk looked like a crouched stride.
+3. **Tasks were finished, not thought through.** How a thing happens in real life has to come before the code.
+
+## What stays true from all of it
+
+- Real life first, then good games, then code. Film first, bots second.
+- Blender for models, recordings for movement, one exact solid shape for each thing.
+- Smooth play before the number of things.
+- One owner for each state, and every action can be stopped halfway.
+- Small finished pushes instead of many half good ones.
+- Religion with care: a person of knowledge checks before anything counts as finished; nobody can hurt a child; tawbah is always open.
+
+## Where it goes
+
+**Not decided yet.** Nothing is built before the user chooses. Proposed on 28 December 2026:
+
+1. **Four foundations first:** walk and body, camera, one physical body for vehicles, one system for all actions.
+2. **One test street** with one person, one car, one stall and one umbrella. Only when it feels right to the user does the rest follow.
+3. **Engine:** stay with Godot, because the faults found lie in our own foundations. If the street still does not feel right, the same street is tried in Unreal before more is built.
+
+The other ways on offer: only walk and camera as a trial; the test street in Unreal first; only the faults that were named.
+
+**After that, as planned before** (order and details in `TASK_QUEUE.md`): living streets with smarter people; many more people and vehicles; driving and crashes; fighting and climbing; a larger and finer city; touch and use everything; wide world and free time.
+
+**Later, each only after a yes:** police, court and prison; places, work and trade; the Mizan engine; home, family and calendar; story from childhood to old age, pilgrimage; Noor Quarter and Mecca (after review); voices, music, final picture and release.
+
+**What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

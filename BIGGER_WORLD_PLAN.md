@@ -1,5 +1,7 @@
 # The bigger world: plan
 
+**Status, 28 December 2026:** paused. Steps 1 to 3 built, step 4 approved and begun, not finished. It waits until the foundations are settled.
+
 Status, 27 December 2026: **the island map is approved by the user** ("Yes, approve this island map for the bigger world"): layout, size,
 districts, desert and names stand. Steps 1 to 3 of part 8 are built; step 4 (rooms, shops and people in Crescent Heights) is next and needs approval. The layout of Mecca (part 10) is approved by the user as well
 ("Approve the Mecca map"); nothing of it is built before a person of knowledge has reviewed it. No model has been made in Blender for this yet.

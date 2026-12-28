@@ -1,6 +1,28 @@
-# Mizan: working rules
+# Mizan (Godot 4.7.2): working rules
 
-New here, or without context: read `HANDOVER.md` first, it explains everything from the start.
+Target (user, 28 December 2026): about 30 to 40 % of the mechanical depth, feel and edge cases of a modern AAA game, grounded in real-world physics and open-world systems, always within Mizan's limits:
+its ethics, the safety of children, tawbah always open, and the line between the open city and the story.
+
+## Which way to work, also for short or vague prompts
+
+- **Mode 1, fix and perfect:** "fix", "make realistic", "polish", "de-scrappy", "stop patching", or a complaint from playing. Load and follow `.claude/skills/mizan-fix-perfect/SKILL.md`.
+- **Mode 2, new feature right the first time:** "add", "build", "implement", "introduce". Load and follow `.claude/skills/mizan-feature-first-go/SKILL.md`.
+- Unclear: Mode 1 for what exists, Mode 2 for what is new.
+- Above both stand the user's words and the rules below: a pause, "just brainstorm" and "ask first" are kept. The modes save questions about routine engineering, nothing else.
+
+## Never broken
+
+1. **One owner** for each state and its changes, one for each solid shape, one for where a thing is (`WORLD`, `HELD`, `SEATED`, `STORED`). Nothing exists twice, no script changes the state of another behind its back.
+2. **Every action can be stopped:** `ABORT`, `INTERRUPT`, `TIMEOUT`, speed and damage each have a way out. Nobody is teleported, no solid shape is dropped in the middle, control comes back only when the body stands free.
+3. **Clean bots are not "done".** They do not see a bad walk, things passing through each other, jumps in place or slow pictures. Film it and look.
+4. **Honest gaps:** what needs recorded sound, a Blender model or rig, or a person of knowledge gets the contract and the mark `DEFERRED:<id>`. Never fake it.
+5. **Proof before "finished":** run the checks that fit and give their exact result.
+
+The state of each contract: `docs/INVARIANT_CONTRACTS.md`. Change it in the same commit as the system.
+
+## Where to read
+
+New here, or without context: read `HANDOVER.md` first, it explains everything from the start. How the game came to be and where it goes: `JOURNEY.md`.
 
 Read `PROJECT_ONE_PAGER.txt` first for progress and the next step, then `GAME_SPEC.md`, then the plan for the current phase.
 
@@ -13,6 +35,7 @@ At the end of every step, before committing, and in the same commit:
 3. `GAME_SPEC.md`: only if a game rule, file location, data format or test changed.
 4. `HANDOVER.md`: sections 3, 4, 8 and 9 when the state, the next steps, a branch or a known fault changed.
 5. `ASSET_MANIFEST.json`: only if an asset was added, replaced or retired.
+6. `docs/INVARIANT_CONTRACTS.md`: when a system named there changed. `JOURNEY.md`: after each push and each change of direction.
 
 Every feedback of the user goes into `USER_FEEDBACK.md` at once, word for word with date and status, before the work on it begins; nothing in it is ever removed (user, 28 December 2026).
 Write down the user's decisions as soon as they are made. Record only what was really built and tested.

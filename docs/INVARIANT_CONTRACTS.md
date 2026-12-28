@@ -1,0 +1,122 @@
+# Contracts: what must always be true
+
+A living ledger, begun on 28 December 2026 from the code at push 3 (`38f3133`). It says who owns what **today**, not how it should be.
+Whoever changes a system changes its entry in the same commit. "Read" means found in the code; "measured" and "tested" name the test.
+
+**State words:** KEPT, PARTLY KEPT, BROKEN, UNKNOWN. `DEFERRED:<id>` marks what waits for something from outside; the list is at the end.
+
+**Words for every action of several steps:** ABORT (the player changes their mind), INTERRUPT (somebody or something stops it), TIMEOUT (it takes too long), SPEED and DAMAGE (what happens when it moves or breaks).
+**Where a thing is:** WORLD, HELD, SEATED, STORED. These four are the goal. The code has no such state yet; it is spread over several variables.
+
+## Overview
+
+| Contract | State | Main fault |
+|---|---|---|
+| [PlayerControl](#playercontrol) | BROKEN | 31 scripts freeze the player (48 places), about 50 places set their position |
+| [VehicleDoorSeat](#vehicledoorseat) | PARTLY KEPT | Stopped while getting out, one stands inside the vehicle |
+| [HeldItemOwnership](#helditemownership) | PARTLY KEPT | Four places know what is in the hand; the umbrella hangs on the body |
+| [GroundClothContact](#groundclothcontact) | PARTLY KEPT | Feet hold, but the walk looks wrong; small cloth faults |
+| [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
+| [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | People thrown out of vehicles vanish, cause not proved |
+| [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them |
+| [Locomotion](#locomotion) | BROKEN | Walking speed is a running speed |
+| [CameraOwnership](#cameraownership) | BROKEN | The camera rises by itself where it is tight |
+
+## PlayerControl
+
+- **Must hold:** one owner decides who moves the player. Every action can be stopped safely, and control comes back only when the body stands free.
+- **Today (read):** `player.gd` `set_frozen`; each feature freezes, moves and releases by itself (`rides.gd`, `taps.gd`, `shoes.gd`, `books.gd`, `theft.gd` and others).
+- **Broken:** drinking at the free water stall takes the player to the wudu taps of the masjid: `taps.gd` `use` sends every unknown water to `_outdoor()`, which looks for the nearest wudu tap at any distance, and `_step_up` moves the player there through everything.
+- **Goal:** one action runner with begin, steps, end and stop, a reachable place, and the largest distance one is led.
+
+## VehicleDoorSeat
+
+- **Must hold:** a door is shut, moving or open and is solid in each; a seat has at most one person; after any way out nobody overlaps the hull; a door left open stays where it was.
+- **Owners (read):** `rides.gd` (`mode`, `car`, `stepping`: the player), `world/panels.gd` (angle and solid shape of a door), `world/ajar.gd` (doors left open: pushed, slammed, torn off), `systems/drivers.gd` and `systems/theft.gd` (other people), `world/saddle.gd` (what one sits on astride).
+- **Branches:** ABORT getting in `_think_better`; INTERRUPT getting out: walking away ends the clip (`_step_out`, `runs`); SPEED `jump_out`; DAMAGE `thrown_off`, `let_go`.
+- **Broken:** after INTERRUPT `_let_down` sets the player where the clip was, without the question `_room_at`, so one passes through the vehicle (seen by the user). `jump_out` lets player and vehicle pass through each other for 1.2 seconds by a clock, not until they are clear. `let_go` and `thrown_off` do not ask for room either.
+- **Tests:** bots `rides`, `seats`, `jumping`, `hinges`, `tests/saddle_watch.gd`. None of them stops the way out halfway and asks whether the body is free.
+
+## HeldItemOwnership
+
+- **Must hold:** one thing in the hand at a time; it is in exactly one of WORLD, HELD, SEATED, STORED; it hangs on the hand; when its holder falls it falls.
+- **Owners (read):** `systems/arms.gd` `hand` (tools, umbrella, torch), `systems/lift.gd` `held` (loose things), `player.gd` `carrying` (written from `courtyard.gd`, `books.gd`, `heft.gd`, `lift.gd`), `player.gd` `brolly`. `lift.gd` `hand_free()` puts three of them together. For others: `walker.gd` `brolly`, `systems/belongings.gd` when they fall.
+- **Broken:** the open umbrella is a child of the body (`player.gd` `shelter`), and the hand is bent towards it (`alive.gd` `_brolly`); so it does not swing or tilt with the arm. Opening only widens the model, closing hides it at once.
+- **Tests:** bots `belongings`, `lift`, `heft`, `brawl`. Not tested: save and load with something in the hand.
+
+## GroundClothContact
+
+- **Must hold:** a foot that carries neither slides nor sinks; cloth beneath never stands out through cloth above; hems do not go through legs, shoes or the ground.
+- **Owners (read):** `world/alive.gd` `_plant` (feet), `world/paces.gd` (first step, stop, turn, stairs), `world/character_look.gd` with `tools/people_weights.py` (layers of clothes).
+- **Limits measured by `tests/gait.gd`:** slip 25 cm/s, twist 140 degrees/s, 3.5 cm under the ground, change of joint speed 1300 (quick moves 1900). Clean at push 3.
+- **Lesson:** `gait` was clean and the walk still looks wrong. These numbers say that feet hold, not that a person walks well.
+- **Open:** `tests/people_layers.gd` fails 1 of 56 (apron of a boy over a kurta); belt of the apron when bending low; fold at the nape of the scarf; shoes through the hem when kneeling; bell-shaped hem of the abaya; gowns tear in the vault (`DEFERRED:CLOTH-01`).
+
+## BreakableBudget
+
+- **Must hold:** a crash never costs more than the picture can take; what is large or useful stays where it fell; only small bits, or what is far and unseen, may go.
+
+| What | Most | Where |
+|---|---|---|
+| Things in the air without a body | 170 | `systems/tumble.gd` `MOST` |
+| Goods of one stall with a body of their own | 10 | `systems/stock.gd` `STALL` |
+| Goods out of their places | 90 | `systems/stock.gd` `MOST` |
+| Large broken parts | 120 | `systems/breakage.gd` `MOST` |
+| Small bits under 35 cm | 45 | `systems/breakage.gd` `BITS` |
+| Pieces of torn cloth | 24 | `systems/breakage.gd` `CLOTHS` |
+| Vehicles rolling over | 7 | `systems/rollover.gd` `MOST` |
+| People who fall loose | 7 | `world/ragdoll.gd` `MOST` |
+
+- What lies still for 1.5 seconds leaves the physics (`systems/heaps.gd`) and wakes when somebody comes near.
+- **Measured at push 3** (`tests/lag.gd`, the user's computer): stalls 45 to 48 pictures a second at the hit, worst 34.8 ms; cars 65 to 67, worst 41.9 ms.
+- **Tests:** `lag`, bots `breaks`, `heaps`, `resting`, `stock`, `smash`.
+
+## LODCullHysteresis
+
+- **Must hold:** nothing pops up or vanishes in sight; the distance at which something goes away is larger than the one at which it comes; nobody who is part of something going on is taken away.
+- **Owners (read):** `world/kit.gd` (`SOFT` 14 m between detailed and simple, `fade_far`), `world/facade.gd`, `street_kit.gd`, `flora.gd`, `nature.gd` (distances of their own), `world/crowd.gd` `appear` and `watched` (people, dots for 0.9 s), `systems/heaps.gd` (goes to rest farther out than it wakes).
+- **Weak:** `crowd.gd` has one single distance of 32 m and no band between coming and going; whether somebody is seen protects only those without a post.
+- **Broken, cause not proved:** people thrown out of a vehicle vanish (user). Suspect: after getting up they go back to the crowd (`theft.gd` `_thrown`, `fight._resume`), which then fades them out by its own rules. To be filmed first.
+- **Tests:** bot `popping`, `tests/approach.gd`, `tests/flicker.gd`.
+
+## VehicleBody
+
+- **Must hold:** speed, direction and turning never jump, whichever way the vehicle is being moved.
+- **Owners (read):** `world/drive_car.gd` (a body moved by code, with a lean `tip` worked out beside it) and, above a lean of 0.52, `systems/rollover.gd` (a real body).
+- **Broken:** at the change-over the body is lifted 3 cm and gets a speed worked out anew; on the way back (`_rolls_on`) only the part along the vehicle is kept. That is the jerk the user feels.
+- **Goal:** one body with springs and tyres for driving, tipping and rolling (proposal, not decided).
+
+## Locomotion
+
+- **Must hold:** speed and stride fit a real person; start, stop and turn have weight.
+- **Today:** `player.gd` `walk_speed` is 2.15 m/s; people change to running at about 2.0. So the clip `brisk` plays all the time, and the first step (`go`) at twice its speed (measured with `tools/run/pictures/walks.gd`). On the film: knees stay bent, body leans forward, steps too long, arms hang.
+- **Goal:** real walking speed, one set of recordings of one person that belong together, trial of motion matching (proposal, not decided).
+
+## CameraOwnership
+
+- **Must hold:** the mouse decides the angle; the camera never climbs or tips by itself.
+- **Today:** `player.gd` (`yaw`, `pitch`), `world/boom.gd` (distance; rises over the head when it is closer than 1.3 m), `rides.gd` `_follow_behind`, scenes in `world/cutscene.gd`.
+- **Broken (measured, `walks.gd`):** walking by the market stalls the camera was lifted in 7 to 18 % of the time, in the open never. While driving it was not measured.
+
+## DEFERRED
+
+Never faked, only marked. The contract around it is built, the missing part is named.
+
+| Id | What is missing | Waits for |
+|---|---|---|
+| `DEFERRED:REVIEW-01` | Wording, order and form of wudu, prayer, Qur'an reading, tawbah, janazah, madrasa texts, Arabic, map of Mecca | a person of knowledge |
+| `DEFERRED:AUDIO-01` | Recorded adhan; recitation (never a computer voice) | a recording with a licence |
+| `DEFERRED:AUDIO-02` | Voices of people, music, radio | plan with the user |
+| `DEFERRED:MOTION-01` | A complete wudu; reaching for a handlebar, sitting down astride, putting a foot down | recordings; made by hand today (`tools/motion/README.md`) |
+| `DEFERRED:MESH-01` | Side stand of the motorbike as a part of its own; landing gear and flaps | Blender |
+| `DEFERRED:CLOTH-01` | The cloth faults under GroundClothContact; sleeves that roll up for wudu | Blender and skin weights |
+
+## Checks
+
+From `godot_project` in Git Bash:
+
+- Scripts load: `. ../tools/run/env.sh; "$G" --headless --path . -s tests/check.gd` must say `CHECK 0`.
+- Some bots: `bash ../tools/run/few.sh rides hinges`.
+- Full test: see `tools/run/README.md` (`ship2.sh`, about 23 minutes, it pushes by itself when clean).
+
+There is no automatic hook on purpose: every check opens the game, which would take memory after each answer while the user may be playing.

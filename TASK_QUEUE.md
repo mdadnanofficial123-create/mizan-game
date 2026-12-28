@@ -8,7 +8,24 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## PUSHES (28 December 2026, fourth order; this order counts)
+## AFTER PUSH 3: BRAINSTORM, NOTHING IS DECIDED (28 December 2026, night). This comes before all lists below
+
+The user: "Don't just start working let's just do a brainstorm here first". Causes: `docs/INVARIANT_CONTRACTS.md`. The story behind it: `JOURNEY.md`.
+
+**Proposal: four foundations before anything new, each shown on film and judged by the user in one small test street.**
+
+| | Foundation | What it means | Mends from the feedback |
+|---|---|---|---|
+| F1 | Walk and body | Real walking speed, one matching set of recordings, trial of motion matching (33) | walk, first step, jump |
+| F2 | Camera | The mouse decides the angle; the camera only comes closer or goes farther | camera that climbs |
+| F3 | Vehicles | One physical body with springs and tyres, from driving to rolling over | jerk when tipping |
+| F4 | Actions | One runner for all actions: reachable place, things hang on the hand, can be stopped at any moment | water, shoes, umbrella, passing through the car; then jumping on and sliding over a car (M30) |
+
+Other ways offered: only F1 and F2 as a trial; the test street in Unreal first; only the faults that were named. Engine: staying with Godot is recommended, not decided.
+Small ones that fit into any way: a hint that ducks and cats want bread; no movement for the shoes; film why thrown out drivers vanish.
+Pushes 4 to 10 below keep their order and wait for this.
+
+## PUSHES (28 December 2026, fourth order; this order counts after the choice above)
 
 User: "highest ROI ... means overall game experience for someone who I show the game too - What are the things that he will notice first when he starts". So: first what one notices in the first minutes (picture, smooth play, how the
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
@@ -42,7 +59,7 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
 - Clothes, still open: the belt of the apron stands off the back when bending low; a small fold at the nape of the scarf; shoes through the hem when kneeling; bell-shaped hem of the abaya; gowns tear in the vault.
 - Keepers of broken stalls (`keepers.gd`): they call out, gather, can be helped or paid, and remember.
 
-**PAUSE after push 3 (user, 28 December 2026): nothing new until the user has played it and sent feedback.**
+**PAUSE after push 3 (user, 28 December 2026). The user has played it and sent feedback: see the top of this file.**
 
 **Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.
 

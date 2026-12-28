@@ -1,10 +1,10 @@
 # Mizan: full handover
 
 For whoever goes on with this project and knows nothing about it: another model, a new session, or a person. Written on 27 December 2026, late evening,
-because the weekly quota of the user was running out. Everything here was read from the code, git and the project files, or happened in the session that wrote it.
+as a full handover, and brought up to date on 28 December 2026. Everything here was read from the code, git and the project files, or happened in the session that wrote it.
 What was not tested is called not tested.
 
-Read in this order: this file; `CLAUDE.md` (rules of work); `PROJECT_ONE_PAGER.txt` (state and decisions); `TASK_QUEUE.md` (all wishes in the user's own words);
+Read in this order: this file; `CLAUDE.md` (rules of work); `PROJECT_ONE_PAGER.txt` (state and decisions); `JOURNEY.md` (how it came to be, where it goes); `docs/INVARIANT_CONTRACTS.md` (who owns what, what is broken); `TASK_QUEUE.md` (all wishes in the user's own words);
 `GAME_SPEC.md` (what exists, which file does what, tests). Plans: `PHASES_3_TO_13_PLAN.md`, `BIGGER_WORLD_PLAN.md`, `PHYSICS_PLAN.md`, `REALISM_PLAN.md`, `STORY_NOTES.md`,
 `GAME_DESIGN.md`. Blender: `BLENDER_LIST.md`. Movement recordings: `tools/motion/README.md`.
 
@@ -35,7 +35,8 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 28 December 2026
 
-**PAUSE after push 3 (user, 28 December 2026): start nothing new until the user sends feedback.**
+**NOW (28 December 2026, night): the user has played push 3 and wants a brainstorm before anything is built.** Few minutes of play showed many faults that 70 clean bots had not. Causes and owners: `docs/INVARIANT_CONTRACTS.md`; faults: `BUG_LOG.md`; words: `USER_FEEDBACK.md`; the whole story: `JOURNEY.md`.
+No game code was changed since push 3. Four ways were offered (section 4); the user has not chosen. Rules of work are new: two modes in `CLAUDE.md` and `.claude/skills`.
 
 **Push 3, out as `38f3133`, 70 of 70 bots clean:** `cutscene.gd` (scenes with camera, shared), `quran.gd`, `books.gd` `library()`, `taps.gd` (water), `shoes.gd`, `washing.gd`, `feeding.gd`, `cat.gd` and `duck.gd` (models in `tools/blender/outdoors.py`), `keepers.gd`,
 `saddle.gd` (getting on and off what is sat on astride, pedalling), lights of vehicles; `paces.gd` (first step, stopping, turning, stairs). Tests for it: bots `taps kindness keepers salah park_life rides`, `tests/gait.gd`, pictures in `tools/run/pictures`.
@@ -81,7 +82,9 @@ Next: "PUSHES" at the top of `TASK_QUEUE.md`. Older state:
 
 ## 4. What to do next, in this order
 
-The user has paused the work after push 3: first their feedback, then the next push. Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
+**First of all: wait for the user's choice.** (a) the four foundations, walk, camera, vehicles, actions, in one test street, recommended; (b) only walk and camera as a trial; (c) a test street in Unreal to compare; (d) only the faults named. For each a plan is shown and approved before building.
+
+The list below is older and comes after that choice. Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
 
 1. Done: `198941f` is pushed.
 2. Done: `mechanics-fixes` holds all of `main`.
@@ -161,6 +164,8 @@ With every step the project files are brought up to date in the same commit (rul
 | `batch12-steps` | | single steps of batch 12, already in main as one commit |
 
 ## 9. Known faults
+
+The newest, from the user's play test of push 3, stand at the top of `BUG_LOG.md` and in `docs/INVARIANT_CONTRACTS.md`. Below the older ones, some mended since.
 
 - `tools/blender/indoor.py` has two functions called `fridge_case` (the shop's glass-door fridge and the new hollow one at home). The later one wins, so the shop fridge is missing from `indoor.bin`. Nothing in the game places it now. Give one of them another name before the file is built again.
 - Stall roofs let one through; torn cloth was not checked for trembling (section 4).
@@ -308,3 +313,102 @@ The desert of the first version was replaced by the city on 26 December. Every p
 - 27 Dec 22:07 `23082f4` 153 goods from Blender on shelves, stalls, tables and by the road: they fall, roll, are dented, break and spill, and can be eaten, thrown or put into the bag; cloth sways
 - 27 Dec 22:18 `038c0af` Goods in heaps are drawn lighter, and those close by are looked up in small steps
 - 27 Dec 22:22 `e4e3d58` Running diagonally bends in a curve without losing speed, and letting go of two keys no longer turns one round
+- 27 Dec 22:33 `244b9a6` Heavy things are pushed and pulled as recorded, with both hands on them
+- 27 Dec 22:50 `2782847` Crashes: damage by what is hit, vehicles solid as their models, nobody vanishes, rolls on after nearly turning over, smoke without balls
+- 27 Dec 23:19 `2f90f70` Vehicles that stay in touch no longer crash again and again; crash bots one per vehicle
+- 27 Dec 23:21 `e233171` WIP, not tested as a whole: umbrellas and sticks fall, wardrobe and fridge from Blender, solid doors on hinges, haze, motion blur and grain
+- 27 Dec 23:25 `86a62ec` The game no longer stands still when a crashed vehicle is taken away
+- 27 Dec 23:27 `a343387` Handover for whoever goes on without context, test and push scripts in the project; bloom with a switch (not looked at yet)
+- 27 Dec 23:38 `87bfc4c` What falls stays above the ground and stays there; cloth and plants no longer jump when the wind changes
+- 27 Dec 23:40 `a6e8b0a` What falls stays above the ground and stays there, cloth and plants no longer jump when the wind changes; full handover for whoever goes on
+- 27 Dec 23:44 `7f7312d` Broken pieces are solid in their own shape
+- 27 Dec 23:48 `198941f` No broken piece comes loose without a solid shape
+- 27 Dec 23:48 `8eb0568` No broken piece comes loose without a solid shape
+- 27 Dec 23:49 `ca0ea8d` Broken bits that nobody can use go first
+- 27 Dec 23:50 `07ec59a` Larger broken parts stay where they landed, only small bits may go
+- 28 Dec 00:26 `0c9a71c` UNFINISHED: blur and grain copy the picture with a shader of their own, stronger bloom; not tested as a whole
+- 28 Dec 00:29 `c5b415e` Notes brought up to date: what is on GitHub, what is held, broken pieces, motion clips, the doubled fridge name
+- 28 Dec 00:39 `bc4e006` Order of work from 28 December 2026 and the user's decisions
+- 28 Dec 00:46 `6430905` Test and push scripts run from any working copy; small jobs side by side, one full test over all
+- 28 Dec 00:48 `38ef284` Bug log: each fault with place, look, cause and repair; pictures and cost of haze, blur, grain and bloom
+- 28 Dec 00:55 `4560692` Blender first, then the exact solid shape; bot for hinged doors, flicker tour of the city, no dark haze in fog (not yet tested)
+- 28 Dec 00:55 `b9ded09` Shapes of what already comes from Blender come first
+- 28 Dec 01:01 `f9a86e9` Queue: one or two tests at a time, one of them with a window
+- 28 Dec 01:06 `ffacb97` WIP exact solid shapes
+- 28 Dec 01:14 `54197a2` Lit windows no longer break up into noise at night, open doors are solid where they are seen, doors push people along walls, no dark haze in fog
+- 28 Dec 01:16 `56c69c1` Bug log: cracks, stains and worn paint on roads are meant to be there
+- 28 Dec 01:19 `bcb0136` Bot for hinged doors: a door may come to rest against somebody who stands at the counter
+- 28 Dec 01:20 `63800d1` Crescent Heights: may not be from Blender everywhere yet
+- 28 Dec 01:26 `1001d2d` Umbrellas and sticks that fall, doors on hinges, exact broken pieces, lens effects: solid shapes worked out anew, notes brought up to date
+- 28 Dec 01:31 `0b89be6` Where to go on after the break
+- 28 Dec 01:33 `95b0b1d` WIP, unfinished: kitchen, home and office things from Blender, loose things belong to somebody, solid indoor floors; full bots still to run
+- 28 Dec 01:33 `f855c23` WIP, unfinished: bus front door and way in and out, truck steps, phone as recorded, reading, seats bot
+- 28 Dec 01:34 `d935b77` WIP, unfinished: exact solid shapes of what comes from Blender (trees, house bays, balconies, trains, crafts, loose things in pieces), tests shapes and contacts
+- 28 Dec 01:34 `4f681f3` Which of the four jobs go out first
+- 28 Dec 01:34 `0ff92ef` WIP, unfinished: stall roofs and awnings carry, torn cloth lies still, clothes tear less, lighter plants
+- 28 Dec 01:36 `edc9344` WIP: even pull of the clothes for all eight bodies
+- 28 Dec 01:40 `c59bfd1` WIP, unfinished: things on the kitchen counter stand on it, not 9 cm above; round earth in the plant pot (model still to be rebuilt)
+- 28 Dec 01:43 `247ff43` Bot glass: large parts and small bits each have a limit of their own
+- 28 Dec 01:43 `dd5cd40` Where to go on: name of the script
+- 28 Dec 01:44 `d294f49` Exact solid shapes for street furniture, fixed furniture, aircraft and trees; half-done parts taken out again
+- 28 Dec 01:46 `c2c2a7b` WIP, unfinished: saved for the break
+- 28 Dec 01:46 `6d49596` WIP, unfinished: saved for the break
+- 28 Dec 01:46 `f70316b` WIP, unfinished: saved for the break
+- 28 Dec 02:17 `e0e1572` Plan of the second push from the user's play test
+- 28 Dec 02:20 `e92befc` Second push: effects are tuned, not just switched off; one thing in the hand at a time
+- 28 Dec 02:23 `b5fd2db` Rule: soft change between simple and detailed versions; what the haze is for
+- 28 Dec 02:25 `2deeaff` Performance first: one budget for all physics, measured in the worst case
+- 28 Dec 05:20 `8fb2d45` Stall lag: one budget for moving bodies, small goods tumble without one, what lies still rests, torn cloth keeps its folds, shapes read once
+- 28 Dec 05:23 `58d70f3` Lag test: shop, crash and crowd
+- 28 Dec 05:28 `f5b5121` Bot stock: spilled fruit; the background task is fetched before the game closes
+- 28 Dec 05:31 `c9ce7eb` Wardrobe stands clear of the corner; bot hinges looks for doors in walls
+- 28 Dec 05:44 `575fb40` Soft change between detailed and light houses, street furniture and tiles; test approach
+- 28 Dec 05:45 `70fd060` Lens effects tuned: clear air close by, blur only at speed, softer glow and grain; picture sheet
+- 28 Dec 05:54 `6ec433b` One thing in the hand: umbrella and stick strike, are thrown with T and stored with B; one and the same stick; slim things in the wind
+- 28 Dec 05:55 `b4f17c5` Notes for the second push; lag, soft change and long drive belong to the full test
+- 28 Dec 05:56 `9958f3c` Bug log: the wardrobe moved by 42 cm
+- 28 Dec 11:20 `4f2f5ea` Bot layers: an umbrella in the hand has to be there; ids of the new files
+- 28 Dec 11:20 `445b822` Ids of new test files
+- 28 Dec 11:20 `d32fc6d` Task queue: where the second push stands
+- 28 Dec 11:25 `38944cb` User's choice: tuned lens effects stay on, each with a switch
+- 28 Dec 11:27 `895487c` Bot settings: haze, blur, grain and glow each go off and on by themselves
+- 28 Dec 11:47 `24c6ff2` Faster: at most 10 goods of a stall with physics; seats, faces, wind, shelves and far drivers ask less often; tools that show where the time goes
+- 28 Dec 11:49 `9677755` Goal of the user: a bustling city; proposal how to carry it
+- 28 Dec 11:58 `70500c9` Plan of the bustling city: three stages by distance, what is calculated instead of physics, ideas for the life of the city; first push noted
+- 28 Dec 12:00 `a601c9a` Revert "Plan of the bustling city: three stages by distance, what is calculated instead of physics, ideas for the life of the city; first push noted"
+- 28 Dec 12:08 `d9c77b0` Kerbs under a car scrape instead of stopping it; no question about a shelf that is gone; goods searched as fast as before; bots canvas and homely; research and requirements for the bustling city, approved by the user
+- 28 Dec 12:09 `bb0238d` Plan: smarter people and their reactions, as asked for by the user
+- 28 Dec 12:11 `a66aabe` How large games do it, compared with ours; solid boxes only for what moves
+- 28 Dec 12:12 `43c6763` Rule of the user: work ahead, quick wins first, side by side
+- 28 Dec 12:16 `b38823b` Hidden things behind buildings are not drawn; many moving bodies take turns; fruit does not hang in the air; feedback of the user word for word, one complete list of tasks
+- 28 Dec 12:17 `fe7b5bd` Order and bundles of all tasks
+- 28 Dec 12:17 `7f236c8` Awning checked as a thing that hangs on a wall; notes, assets and state brought up to date
+- 28 Dec 12:18 `0012d94` Hidden things: what the trial showed
+- 28 Dec 12:18 `b5fd7ac` All tasks in 15 batches, quickest and highest return first
+- 28 Dec 12:27 `a9366fc` Mechanics: what is there and what is missing
+- 28 Dec 12:29 `c7c2d0c` Mechanics in the order of the user: must-haves first, then optional
+- 28 Dec 12:31 `a263018` Glass lies over hair and beards behind it; rule: first look whether a planned task solves a fault
+- 28 Dec 12:32 `e3084fa` Rule of the user: solve the class of a fault, not the first case
+- 28 Dec 12:58 `17a95ad` Umbrella and torch with two states, live wardrobe, fridge and stove screens, jump out of moving vehicles, doors stay as they were left; order by first impression
+- 28 Dec 13:15 `41dc59a` Every ordinary book can be read; the full test follows free memory and processor; plan with cutscenes and prayer recordings
+- 28 Dec 13:43 `46bfb20` Stalls break without a jerk: shapes prepared in their real colours, dents on a second thread, lighter falling cloth; wreckage at rest leaves the physics; piles come to rest; floors of rooms, library sofas; bot heaps
+- 28 Dec 13:44 `94d35e7` Ids of the new files
+- 28 Dec 13:56 `8be15a1` Settings page Credits with the licence of the engine; rule: obvious additions are a yes; bot heaps waits for the piles
+- 28 Dec 14:18 `7c3ba07` Notes after push 2
+- 28 Dec 15:31 `a602a30` Everyday moves from recordings with stairs and slopes; standing and getting up by gender and age; people come and go in dots; better cracks; whole lamp posts; slow pictures of the first drive
+- 28 Dec 15:58 `6bbd74c` Prayer and wudu as scenes on recorded motion (in work)
+- 28 Dec 16:26 `72e9ac2` Indicators, hazard lights, headlights by hand and brake lamps, traffic too; nobody drops onto the road when getting out
+- 28 Dec 16:26 `c30e069` Shoes at the door, washing taken in before the rain, bread for ducks and cats
+- 28 Dec 16:44 `577d63f` Usable water, reading the Qur'an, an hour in the library as scenes; bots for them (work in progress)
+- 28 Dec 16:59 `93b3c0f` The first reading of the Qur'an is taught with a camera of its own; notes
+- 28 Dec 17:03 `0cc7fd3` The keeper of a broken stall calls out and gathers his fruit; one can help, pay, or go away and be remembered
+- 28 Dec 17:04 `6a78014` Cats from Blender: joints, paws that stay where they stand, sitting, walking, eating
+- 28 Dec 17:14 `5e55845` Project files brought up to push 3; helping a keeper always finds a place
+- 28 Dec 17:47 `b18e1fc` Getting on and off motorbike, scooter, quad and bicycle on recorded motion; pedalling from a recorded cyclist; knees, sleeves, camera and machine no longer jump
+- 28 Dec 17:52 `81b1670` Join: getting on and off what is sat on astride, recorded pedalling, lights by hand; notes
+- 28 Dec 18:02 `05364a8` Clothes that lie over others fit: aprons hang flat, vests lie close, nothing comes through from beneath
+- 28 Dec 18:09 `0f15d62` Join: clothes in layers fitted anew; two checks follow the new movements; notes
+- 28 Dec 18:15 `04d9c21` Dents belong to one thing alone; wreckage never stays switched off; no force on what has left the physics
+- 28 Dec 18:39 `38f3133` A turn that is cut short is finished at once; the keeper does not give up early
+- 28 Dec 19:03 `28fca95` Notes after push 3; bot heaps compares the same pieces
+- 28 Dec 19:33 `a0a19cd` Feedback on push 3, word for word; a script that films a walk and logs the camera

@@ -1,5 +1,7 @@
 # Catching up with big modern games
 
+**Status, 28 December 2026:** older plan. Much of it was built since through the pushes; `TASK_QUEUE.md` and `JOURNEY.md` count now.
+
 Status: list written 27 December 2026. Nothing of it is built yet unless a line says so.
 
 The user wants a full-size game close to a top modern one, a little leniency allowed but not much, at no cost.

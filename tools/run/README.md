@@ -14,3 +14,4 @@ All jobs share one queue (`mizan_run.sh`), which keeps memory free.
 | `bl.sh <name>` | A Blender script of `tools/blender` that writes to `gear` |
 
 `pictures/` holds small Godot scripts that set up a scene and save a picture (`-s <file>`, with a window).
+`pictures/walks.gd` films a walk and a run from the side with real keys and prints what the player's camera does meanwhile: `bash tools/run/pic.sh walks .run/walks.png`.

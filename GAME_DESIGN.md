@@ -1,5 +1,7 @@
 # Mizan: full game design
 
+**Status, 28 December 2026:** the design stands. Target for mechanics (user): about 30 to 40 % of the depth, feel and edge cases of a modern AAA game.
+
 Status: expanded on 26 December 2026 from the user's master design. Waiting for the user's review.
 This file says **what** the game will be. The order of building is in `PHASES_3_TO_13_PLAN.md`. What exists today is in
 `PROJECT_ONE_PAGER.txt` and `GAME_SPEC.md`. Items marked **(+)** are suggestions by Claude, not yet confirmed.

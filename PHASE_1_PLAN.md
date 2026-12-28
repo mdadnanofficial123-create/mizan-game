@@ -1,5 +1,7 @@
 # Phase 1 plan: the modern world
 
+**Status, 28 December 2026:** built, kept as a record. Where the project stands: `PROJECT_ONE_PAGER.txt`.
+
 Note: later phases were renumbered on 26 December 2026. Numbers above 2 in this file follow the old plan.
 
 Status: steps 1 to 13 of 13 are built. On 26 December 2026 the user asked for much more: a detailed home, walking

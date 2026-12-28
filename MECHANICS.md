@@ -1,5 +1,7 @@
 # Mechanics: what is there, what is missing
 
+**Status, 28 December 2026, after push 3:** M1 (push 2) and M26 (push 3) are built. M30, slide over the bonnet, and jumping onto a car from front or back were asked for again by the user; they come with foundation F4 (`TASK_QUEUE.md`). Nothing new is begun before the user chooses the way ahead.
+
 Asked for by the user on 28 December 2026. The code was searched for each point; where something related exists it stands under "Already there". The comparison with other games (GTA, Watch Dogs, Sleeping Dogs, Mafia, Mirror's Edge, Dying Light and others) is from general knowledge, not looked up; look a mechanic up before it is built.
 Rules that hold for all: nobody can hurt a child, no gambling, no stakes, motion from recordings, solid shapes from Blender, a budget of frame time.
 

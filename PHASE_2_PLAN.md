@@ -1,5 +1,7 @@
 # Phase 2 plan: characters, actions and worship
 
+**Status, 28 December 2026:** built, kept as a record. Movement and scenes of worship were made anew since; the walk is open again (foundation F1 in `TASK_QUEUE.md`).
+
 Status: 10 of 10 steps finished. Started 26 December 2026. The user approved all steps in one go.
 Phase 1 is in PHASE_1_PLAN.md. Later phases are in PHASES_3_TO_13_PLAN.md.
 

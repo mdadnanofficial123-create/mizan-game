@@ -1,5 +1,7 @@
 # What is not built in Blender yet
 
+**Status, 28 December 2026, after push 3:** cats, ducks, washing, umbrella, wardrobe and fridge are built. Wanted by the contracts next: side stand of the motorbike as a part of its own, an umbrella with ribs that fold (today it is only made wider). Nothing is begun before the user chooses the way ahead.
+
 Rule (user, 27 December 2026): every asset is modelled in high quality in Blender, made of separate named parts that others can use again, with real weight,
 material and collision. This list was read out of the code on 27 December 2026: every function that still puts a thing together from simple shapes.
 Already from Blender: vehicles and their parts, people, plants, street furniture, planes and boats, bays of houses, most furniture (`indoor.blend`), parachute.

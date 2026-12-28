@@ -1,5 +1,7 @@
 # Mizan: game spec
 
+**Who owns which state, and what is known to be broken:** `docs/INVARIANT_CONTRACTS.md`. This file says what exists, not that it feels right; faults from playing stand in `BUG_LOG.md`.
+
 What the game is and how it is built. For progress and the next step, see PROJECT_ONE_PAGER.txt.
 
 ## Premise

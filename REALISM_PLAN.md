@@ -1,5 +1,7 @@
 # Realism upgrade (for later)
 
+**Status, 28 December 2026:** still for later. Road cracks and worn paint were built on another way in pushes 1 to 3; check before the draft is used.
+
 Asked for by the user on 27 December 2026, then moved to later the same day: Blender work comes first. Nothing of it is in the game.
 The user said the numbers may need adjusting. The message spoke of 5 passes and listed 4.
 

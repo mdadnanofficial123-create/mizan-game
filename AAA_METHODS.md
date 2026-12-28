@@ -28,6 +28,18 @@ Read here before a system is built or rebuilt, and add what was learned. "Said" 
 5. Bent panels for vehicles.
 6. Trial of matched motion for the player.
 
+## Looked up for the brainstorm after push 3 (28 December 2026)
+
+Read as search summaries only.
+
+| Topic | Said by the source | Mizan today | For us |
+|---|---|---|---|
+| Walking | People change from walking to running at about 2.0 m/s [13] | Normal walk 2.15 m/s | Slower walk, a quick walk apart from it |
+| Motion matching | The Last of Us Part II uses it [14]; an add-on for Godot 4.4 and later exists, MIT, still in development [15] | Clips switched by speed | A trial in the test street before deciding |
+| Camera | It should follow what the player does with it, otherwise it frustrates (John Nesky, GDC 2014, quoted in [16]) | Rises by itself where it is tight | The mouse decides the angle |
+| Vehicles | Add-ons with springs by ray and real tyre models exist for Godot [17] | Moved by code, real body only when it rolls over | One body for all of it; learn from them, check licences first |
+| Unreal | Over 500 free animations with a motion matching project [18]; by a forum reply such samples may be used in Unreal only [19] | Godot | Not usable here as far as known; the licence itself was not read |
+
 ## Sources
 
 1. Talk of Ubisoft's AI programmer at GDC 2015, report (Japanese): https://game.watch.impress.co.jp/docs/news/20150307_691715.html (read in full)
@@ -42,6 +54,13 @@ Read here before a system is built or rebuilt, and add what was learned. "Said" 
 10. Report on the talk about For Honor (Japanese): https://game.watch.impress.co.jp/docs/news/749136.html
 11. Patent on blending between whole and bent models: https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7999812
 12. https://arxiv.org/pdf/2304.05045
+13. https://pubmed.ncbi.nlm.nih.gov/16286854/
+14. https://gdcvault.com/play/1027118/Motion-Matching-in-The-Last
+15. https://godotengine.org/asset-library/asset/3822
+16. https://www.vice.com/en/article/lights-camera-distraction-the-problem-with-virtual-camera-systems
+17. https://github.com/Dechode/Godot-AdvancedVehicle
+18. https://www.unrealengine.com/blog/game-animation-sample
+19. https://forums.unrealengine.com/t/can-i-use-assets-from-fab-for-godot-engine/2451166
 
-Sources 2 to 12 were read as search summaries, not in full; read the page itself before building on a detail.
+Sources 2 to 19 were read as search summaries, not in full; read the page itself before building on a detail.
 Not found: how GTA, Red Dead Redemption 2, Burnout or Wreckfest do their damage and witnesses. The studios have not published it, or it did not turn up.

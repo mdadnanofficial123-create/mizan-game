@@ -1,5 +1,7 @@
 # Physics and mechanics: plan
 
+**Status, 28 December 2026:** weight, wind, water, breaking and damage are built. The jerk between driving and rolling over is open (`docs/INVARIANT_CONTRACTS.md`, VehicleBody; foundation F3 in `TASK_QUEUE.md`).
+
 The user's list of 27 December 2026, split by what is quick, safe and does not overlap with the new human bodies.
 Limits set by the user: nothing that works may break, easy and quick things first, heavy things wait.
 Every piece is a module of its own in `scripts/systems/` or `scripts/world/`, is tested by all bots, and is committed on its own.
