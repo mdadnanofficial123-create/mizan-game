@@ -43,6 +43,7 @@ func start() -> void:
 		hum.add_to_group("hum")
 		hum.unit_size = 7.0
 		hum.max_distance = 90.0
+		hum.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
 		hum.autoplay = true
 		t["cars"][1].add_child(hum)
 		t["hum"] = hum

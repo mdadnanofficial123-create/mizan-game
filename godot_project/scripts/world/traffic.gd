@@ -93,6 +93,7 @@ func add_car(kind: String, color: Color, a: Vector2i, b: Vector2i, s: float, lin
 		p.add_to_group("hum")
 		p.unit_size = 5.0
 		p.max_distance = 45.0
+		p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP  # Lower once it has passed.
 		p.volume_db = -10.0
 		p.autoplay = true
 		node.add_child(p)

@@ -75,6 +75,9 @@ Write what is not tested or not finished as plainly as what is.
   they touch, and whoever opens a file does everything that waits for the same file in one go. Computer first: one or two copies of the game at a time. (User, 28 December 2026.)
 - Mechanics are thought of widely: a thing may have several states and uses (an umbrella is open against rain or closed to strike with), where it makes sense, not everywhere. (User, 28 December 2026.)
 
+- Use what Godot offers: before each task look into `docs/GODOT_CAPABILITIES.md` and take the feature of the engine that fits before writing one's own, provided that it looks better or runs smoother, is stable and stays inside
+  the budget of frame time. Where it is experimental or faulty, take a safer way and write the reason into that file. (User, 28 December 2026.)
+
 - Look at the game as somebody who plays it for the first time, and bring gaps and ideas unasked: a move that nothing sets off, a thing that only shows text, a scene that deserves more. A short list with a recommendation for each;
   it stands in `TASK_QUEUE.md` under IDEAS FOR THE USER, and the user decides. (User, 28 December 2026.)
 

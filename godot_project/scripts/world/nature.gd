@@ -143,13 +143,17 @@ func _rain() -> GPUParticles3D:
 	m.sub_emitter_amount_at_collision = 1
 	p.process_material = m
 	var q := QuadMesh.new()
-	q.size = Vector2(0.011, 0.42)
+	q.size = Vector2(0.010, 0.44)
 	var look := StandardMaterial3D.new()
 	look.albedo_color = Color(0.78, 0.86, 0.93, 0.34)
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# A drop right before the eye goes by too fast to be seen. Without this it was a thick white stick.
+	look.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	look.distance_fade_min_distance = 0.5
+	look.distance_fade_max_distance = 2.6
 	q.material = look
 	p.draw_pass_1 = q
 	add_child(p)

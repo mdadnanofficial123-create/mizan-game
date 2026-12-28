@@ -103,5 +103,11 @@ void light() {
 	vec3 w = vec3(l, LIGHT.z);
 	w *= abs(w);  // The squares add up to one, the sign says from which side.
 	float lit = (w.x > 0.0 ? w.x * a.r : -w.x * a.g) + (w.y > 0.0 ? w.y * a.b : -w.y * b.r) + (w.z > 0.0 ? w.z * b.g : -w.z * b.b);
-	DIFFUSE_LIGHT += lit * ATTENUATION * LIGHT_COLOR * 0.45;
+	vec3 more = lit * ATTENUATION * LIGHT_COLOR * 0.45;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		// Thin smoke only passes a little of a lamp on. Without a limit a dozen lamps of a street added up to a glowing white ball at night.
+		float have = max(DIFFUSE_LIGHT.r, max(DIFFUSE_LIGHT.g, DIFFUSE_LIGHT.b));
+		more *= 0.30 / (0.30 + max(more.r, max(more.g, more.b)) + have);
+	}
+	DIFFUSE_LIGHT += more;
 }

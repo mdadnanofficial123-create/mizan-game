@@ -33,7 +33,7 @@ const WALK_PITCH := [[0.0, -20.0], [0.07, -6.0], [0.12, 0.0], [0.34, 0.0], [0.42
 const RUN_HIP := [[0.0, 32.0], [0.1, 26.0], [0.2, 11.0], [0.3, -4.0], [0.38, -9.0], [0.5, 8.0], [0.6, 28.0], [0.7, 45.0], [0.8, 50.0], [0.9, 42.0]]
 const RUN_KNEE := [[0.0, 16.0], [0.1, 34.0], [0.16, 38.0], [0.25, 28.0], [0.35, 17.0], [0.45, 42.0], [0.55, 80.0], [0.65, 98.0], [0.75, 86.0], [0.85, 48.0], [0.93, 22.0]]
 const RUN_PITCH := [[0.0, -9.0], [0.05, 0.0], [0.18, 0.0], [0.28, 24.0], [0.38, 56.0], [0.5, 74.0], [0.6, 62.0], [0.75, 34.0], [0.9, 2.0]]
-const LOOPS := ["idle", "blocking", "crouched", "talk", "talk_open", "talk_count", "listen", "plunge", "skydive", "canopy", "carry", "guard", "hold", "warm_up"]
+const LOOPS := ["idle", "blocking", "crouched", "talk", "talk_open", "talk_count", "listen", "plunge", "drops", "skydive", "canopy", "carry", "guard", "hold", "warm_up"]
 
 static var _libraries := {}
 
@@ -578,6 +578,7 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 		"jump_run": [[0.0, bound1], [0.16, bound2], [0.36, bound3], [0.62, touch_down]],
 		"land": [[0.0, squat], [0.25, stand]],
 		"land_hard": [[0.0, squat], [0.12, low_land], [0.40, low_land], [0.95, stand]],
+		"drops": [[0.0, touch_down], [0.45, bound3], [0.9, touch_down]],
 		"plunge": [[0.0, plunge.call(1.0)], [0.35, plunge.call(-1.0)], [0.70, plunge.call(1.0)]],
 		"skydive": [[0.0, dive.call(0.0)], [0.6, dive.call(1.0)], [1.2, dive.call(0.0)]],
 		"canopy": [[0.0, hang_on.call(0.0)], [1.1, hang_on.call(1.0)], [2.2, hang_on.call(0.0)]],

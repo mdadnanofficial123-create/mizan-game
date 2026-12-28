@@ -15,3 +15,6 @@ All jobs share one queue (`mizan_run.sh`), which keeps memory free.
 
 `pictures/` holds small Godot scripts that set up a scene and save a picture (`-s <file>`, with a window).
 `pictures/walks.gd` films a walk and a run from the side with real keys and prints what the player's camera does meanwhile: `bash tools/run/pic.sh walks .run/walks.png`.
+
+`movie.sh <script> <name>` films every single picture (60 a second) into `.run/movies` and names moments that do not fit between their neighbours: flicker or jump. A change of camera is named too.
+`pictures/step1.gd` films the faults of step 1 (`ONLY=water,camera,room,fall,wall,swim,bike,night,rain,wudu,prayer,duck,crash,sink,lampcost`); `TAG=a` lets two runs of `pic.sh` go side by side.

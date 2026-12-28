@@ -41,6 +41,7 @@ func dress(kind: String, look: Dictionary) -> void:
 	tall = Look.height(model)
 	Kit.block(self, Vector3(0.42, 1.5, 0.42), Vector3(0, 0.75, 0))
 	body = get_child(-1) as StaticBody3D
+	body.set_meta("person", true)  # No wall for the camera: boom.gd.
 	visibility_changed.connect(func() -> void: body.collision_layer = 1 if is_visible_in_tree() else 0)  # Nobody bumps into somebody who is not there.
 	anim = model.get_node("AnimationPlayer") as AnimationPlayer
 	alive = Look.Alive.of(model)

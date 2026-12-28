@@ -17,16 +17,17 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | [HeldItemOwnership](#helditemownership) | PARTLY KEPT | Four places know what is in the hand; the umbrella hangs on the body |
 | [GroundClothContact](#groundclothcontact) | PARTLY KEPT | Feet hold, but the walk looks wrong; small cloth faults |
 | [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
-| [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | People thrown out of vehicles vanish, cause not proved |
-| [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them |
+| [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
+| [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them (two-wheelers topple by themselves since step 1) |
 | [Locomotion](#locomotion) | BROKEN | Walking speed is a running speed |
-| [CameraOwnership](#cameraownership) | BROKEN | The camera rises by itself where it is tight |
+| [CameraOwnership](#cameraownership) | PARTLY KEPT | No longer rises or takes people for walls (step 1); several scripts still set the view |
 
 ## PlayerControl
 
 - **Must hold:** one owner decides who moves the player. Every action can be stopped safely, and control comes back only when the body stands free.
 - **Today (read):** `player.gd` `set_frozen`; each feature freezes, moves and releases by itself (`rides.gd`, `taps.gd`, `shoes.gd`, `books.gd`, `theft.gd` and others).
-- **Broken:** drinking at the free water stall takes the player to the wudu taps of the masjid: `taps.gd` `use` sends every unknown water to `_outdoor()`, which looks for the nearest wudu tap at any distance, and `_step_up` moves the player there through everything.
+- **Since step 1:** `player.gd` `step_to` is the one way in which the game walks the player to a place: at most 2.4 m, at walking speed, against solid things, refused when blocked or down. Used by `taps.gd`. Tested by bots `taps` and `steady`.
+- **Broken:** `rides.gd`, `books.gd`, `theft.gd`, seats and others still move the player by themselves.
 - **Goal:** one action runner with begin, steps, end and stop, a reachable place, and the largest distance one is led.
 
 ## VehicleDoorSeat

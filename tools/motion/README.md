@@ -180,6 +180,7 @@ of the Qur'an is therefore made by hand, over a recorded body that sways and rub
 | `tidy` | 79_55, 80_61 (sweeping) |
 | `hurt`, `reel_*` | ragdoll with a push, 91_26 |
 | `vault`, `skydive`, `plunge`, `cap_on`, `cap_off`, `cuffed`, `cuffing`, `hands_up`, `help`, `give`, `choke` | none found yet |
+| falling from a low height (`drops`): a loop between two recorded moments, `touch_down` and `bound3` | none found when free fall was searched for before |
 | reading a book (`held.gd`, `read_book`): arms, bend of the neck and the turning of the page | none. Searched on 28 December 2026: the index of the whole CMU library (read, book, page, paper, newspaper), all clips of Quaternius 1 and 2, the Mixamo files that are here. The body under it is the recorded `idle` |
 | stepping over the floor of a bus (`strides.gd`): where the feet go | trunk and arms are the recorded `stroll`, the feet are led onto the step. 83_27 to 83_35, 111_27 and 113_19 (stairs) could replace it |
 | holding the phone to the ear and to photograph | `Idle_TalkingPhone_Loop` in Quaternius 2, 79_36 and 80_25 (answering the phone) |

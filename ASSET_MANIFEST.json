@@ -512,6 +512,11 @@
     "notes": "puff, fire and blast, two sheets each. Made with tools/blender/smoke.py. Own work"
   },
   {
+    "id": "ground_stains",
+    "export_path": "godot_project/assets/textures/fx/stain_{oil,soot,scuff}.png",
+    "notes": "Marks on the ground after a crash or fire, laid on as decals. Made with tools/textures/stains.py. Own work"
+  },
+  {
     "id": "parachute",
     "blender_name": "canopy, lines, slider, pack",
     "export_path": "godot_project/assets/ready/gear/parachute.glb",

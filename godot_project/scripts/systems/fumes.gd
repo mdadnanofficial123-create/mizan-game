@@ -41,8 +41,8 @@ func _ready() -> void:
 		var grow := Curve.new()
 		grow.max_value = 6.0
 		grow.add_point(Vector2(0, 0.6))
-		grow.add_point(Vector2(0.35, 2.3))
-		grow.add_point(Vector2(1, 5.0))
+		grow.add_point(Vector2(0.35, 1.8))
+		grow.add_point(Vector2(1, 3.6))
 		p.scale_amount_curve = grow
 		p.scale_amount_min = 0.7
 		p.scale_amount_max = 1.3
@@ -121,7 +121,7 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	if t[1] == Car.pipes(t[2]).size() - 1 or not own:
 		before[n] = v
 	if not engines.has(n):  # Vehicles in traffic have been on the road for a while. Some are old.
-		engines[n] = {"warm": 0.0 if own else rng.randf_range(0.5, 1.0), "load": 0.0, "worn": 0.6 if not own and rng.randf() < 0.14 else 0.0, "beat": rng.randf() * 9.0}
+		engines[n] = {"warm": 0.0 if own else rng.randf_range(0.8, 1.0), "load": 0.0, "worn": 0.6 if not own and rng.randf() < 0.06 else 0.0, "beat": rng.randf() * 9.0}
 	var e: Dictionary = engines[n]
 	var share := 1.0 / Car.pipes(t[2]).size() if own else 1.0
 	e["beat"] += delta * share
@@ -141,13 +141,13 @@ func _blow(p: CPUParticles3D, t: Array, delta: float) -> void:
 	var soot := float(e["load"]) * (0.55 if heavy else 0.13) + (0.05 if heavy and v < 1.0 else 0.0)
 	var oil := float(e["worn"]) * (0.22 + 0.4 * float(e["load"]))
 	if own:  # The first turns of a cold engine.
-		soot += 0.4 * clampf(2.2 - since, 0.0, 1.0) * (1.0 - 0.6 * float(e["warm"]))
+		soot += 0.25 * clampf(2.2 - since, 0.0, 1.0) * (1.0 - 0.6 * float(e["warm"]))
 	var all := steam + soot + oil
 	var thick := all * pulse
-	p.emitting = thick > 0.045  # A warm engine in order shows nothing.
+	p.emitting = thick > 0.06  # A warm engine in order shows nothing.
 	if not p.emitting:
 		return
-	p.color = Color((Color("e6e9ec") * steam + Color("4a4a4d" if heavy else "8b8d91") * soot + Color("77808f") * oil) / all, minf(thick * 0.6, 0.38) / (1.0 + v * 0.035))
+	p.color = Color((Color("c4c8cd") * steam + Color("4a4a4d" if heavy else "8b8d91") * soot + Color("77808f") * oil) / all, minf(thick * 0.5, 0.22) / (1.0 + v * 0.035))
 	p.initial_velocity_min = 0.7 + 1.3 * gains
 	p.initial_velocity_max = 1.2 + 2.2 * gains
 

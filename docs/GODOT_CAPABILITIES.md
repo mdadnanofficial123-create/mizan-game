@@ -48,7 +48,7 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 | N6 | `SpringBoneSimulator3D`: chains that swing and come back, with simple shapes against the body | Nothing by that name | Scarves, hems and bags swing after the body; Ghost of Tsushima feeds cloth from the same wind as leaves [3] | K6: scarf, gown, straps, bag. Needs extra bones from Blender | 1 | TRIAL |
 | N7 | `BoneTwistDisperser3D`: spreads the turn of the wrist over the forearm | Nothing | The forearm turns along | Pinched sleeves, wudu, steering wheel | 3 | TRIAL |
 | N8 | `PhysicalBoneSimulator3D`: only part of the body loose, with a strength [M] | Own loose body (`ragdoll.gd`), whole or not at all | RDR2 mixes physics and movement [4] | A13 stumbling, G fights. Reports of unstable results with Jolt [5], so our own may stay the better base | 1 | TRIAL |
-| N9 | `get_real_velocity`, constant speed on slopes, rules for moving platforms | Not used | Who runs into a wall stops | A5: legs follow the true speed. Small | 1 | USE |
+| N9 | `get_real_velocity`, constant speed on slopes, rules for moving platforms | Used since step 1 (`get_real_velocity` in `player.gd`): one stands still at a wall | Who runs into a wall stops | A5: legs follow the true speed. Small | 1 | USE |
 | N10 | `body_test_motion`: asks whether a body fits before it moves | Places set by formula | One does not stand up inside a car | A18, D1, D7, E5: check before each shift | 1 | USE |
 
 ### Vehicles and solid things (F3, F4)
@@ -67,13 +67,13 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 | Id | Godot can | Mizan today | Real life and large games | For Mizan | Value | Stage |
 |---|---|---|---|---|---|---|
 | N17 | `CameraAttributes`: brightness that adapts, soft foreground and background | Brightness by the hour (`day_light.gd`) | The eye adapts within minutes, fully after 30 minutes and more [8] | K3, K12: coming out of a dark room, driving into the night. Gently, or it pumps | 1 | TRIAL |
-| N18 | `ReflectionProbe` | None; only what is on the screen is mirrored | GTA V draws a small picture of the surroundings for reflections every frame [9] | Car paint, windows, wet road, rooms. One per district or room, made once | 1 | USE |
-| N19 | `Decal` | None by that name; marks are meshes of their own | | Puddles, oil, dirt, posters, scratches, shoe prints. Cheap (measured) | 1 | USE |
+| N18 | `ReflectionProbe` | Used since step 1 in rooms (`systems/mirrors.gd`, two probes, made once); not in the streets yet | GTA V draws a small picture of the surroundings for reflections every frame [9] | Car paint, windows, wet road, rooms. One per district or room, made once | 1 | USE |
+| N19 | `Decal` | Used since step 1 for oil, soot and scuffs (`systems/stains.gd`, at most 24); tyre marks are still meshes | | Puddles, oil, dirt, posters, scratches, shoe prints. Cheap (measured) | 1 | USE |
 | N20 | `FogVolume` | One haze for all | | Exhaust and steam that are not white balls (C11), mist over water, dusty rooms | 1 | TRIAL |
 | N21 | SDFGI | In the code, switched off | Light bounces: headlights light the road and the car in front | K3, K9, K12. +2 ms and 530 MB, with 5.5 of 8 GB in use already | 1 | TRIAL |
 | N22 | `LightmapGI` or `VoxelGI` for rooms | None | A room is lit by its window | Rooms that look flat. Needs time to bake and space on the disk | 2 | LATER |
 | N23 | `AreaLight3D`, new in 4.7 [10] | None | Shop windows and signs light the pavement | One or two near the player at night (dear, measured) | 2 | TRIAL |
-| N24 | Light with a picture (`light_projector`), colour by temperature, size of the source | None | Headlights have a sharp upper edge | K9: real headlight on the road, lamps through leaves | 1 | USE |
+| N24 | Light with a picture (`light_projector`), colour by temperature, size of the source | Tried in step 1 and **not used**: when such a light goes out, 4.7.2 reports "projector_count==0 - BUG!". Own headlights are a `SpotLight3D` with shadows, the pattern on the road comes from `headlight.gdshader` | Headlights have a sharp upper edge | K9: real headlight on the road, lamps through leaves | 1 | USE |
 | N25 | Skin that lets light through (`SSS_STRENGTH`) | None in the person shader | GTA V marks skin apart in its picture data [9] | Ears, noses and hands in the sun, scenes from close by | 2 | TRIAL |
 | N26 | Stencil, new in 4.5 [11] | None | | See through what stands between camera and player (V6) without blinking | 2 | TRIAL |
 | N27 | `PhysicalSkyMaterial` | Own sky shader with clouds | | Ours can do more | | NO |
@@ -87,7 +87,7 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 | N30 | Things drawn straight by the `RenderingServer`, without a node each | **42,900 nodes** in one city view | Unreal's crowds draw far ones as mere pictures of a shape (`AAA_METHODS.md`) | Fewer nodes, faster loading; helps K1 | 1 | TRIAL |
 | N31 | `WorkerThreadPool` for groups of work | 8 scripts use it | Horizon runs nearly all code in jobs (`AAA_METHODS.md`) | Thinking of people and traffic off the main thread: at least the 2.8 ms measured above | 1 | USE |
 | N32 | Drawing on its own thread | Off | | The largest single gain measured. Only after long tests for crashes, with a switch | 1 | TRIAL |
-| N33 | Upscaling FSR 1 and 2.2 with a scale | None | | A menu entry for weaker cards and larger screens | 2 | USE |
+| N33 | Upscaling FSR 1 and 2.2 with a scale | Used since step 1: slider "Points worked out" in the settings, FSR 2 below 1.0 | | A menu entry for weaker cards and larger screens | 2 | USE |
 | N34 | Coarser shading at the edge of the picture (VRS) | Off | | +10.7 % at 1080p in the manual's example on another card [M]; nothing here while the processor is the brake | 3 | LATER |
 | N35 | Coarser meshes far away by a threshold for each thing (`lod_bias`) | Automatic, never tuned | GTA V is praised for its stages of detail [9] | Trees, vehicles, furniture; watch for popping | 2 | TRIAL |
 | N36 | Shader baker on export, new in 4.5 [11] | No export set up | | When the game is handed out as a program: shorter first start | 2 | LATER |
@@ -107,7 +107,7 @@ A physics step costs about 5 ms, 0.1 ms when paused, so nearly all of it is our 
 |---|---|---|---|---|---|---|
 | N41 | `AudioStreamRandomizer`: several recordings, slightly changed each time | One player per sound, own code | No two steps sound the same | Steps, doors, crashes, goods. Needs more recordings (`DEFERRED:AUDIO-01`) | 1 | USE |
 | N42 | `Area3D` with its own echo and sound bus | Muffled outside sound by one filter (`acoustics.gd`) | Hitman treats rooms and doors as a net through which sound travels [13] | Masjid, tunnel, stairs, small room each sound their own way | 2 | USE |
-| N43 | Doppler, direction in which a source speaks | Not used | A passing car changes its pitch | Traffic, trains, sirens. Small | 2 | USE |
+| N43 | Doppler, direction in which a source speaks | Doppler used since step 1 for traffic, trains and the camera | A passing car changes its pitch | Traffic, trains, sirens. Small | 2 | USE |
 | N44 | `AudioStreamInteractive`, `AudioStreamSynchronized` | Not used | | Layers of an engine by speed and load (C8); music only if the user wants it | 2 | TRIAL |
 
 ### Hand, screen, tests

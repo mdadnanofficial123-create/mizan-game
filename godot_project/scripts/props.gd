@@ -120,6 +120,10 @@ func _in_the_city(p: Area3D) -> bool:
 		"market_fruit", "market_dates", "market_sweets", "ice_cream":
 			await game.city.trade.visit(p.place_id)
 			return true
+		"ducks":
+			if game.city.feeding._food() == "":
+				game.city.feeding.hint()
+				return true
 		"sink", "fountain":
 			game.city.needs.add("water", 40.0)
 		"home_books", "masjid_books":

@@ -35,8 +35,9 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 28 December 2026
 
-**NOW (28 December 2026, night): the user has played push 3 and wants a brainstorm before anything is built.** Few minutes of play showed many faults that 70 clean bots had not. Causes and owners: `docs/INVARIANT_CONTRACTS.md`; faults: `BUG_LOG.md`; words: `USER_FEEDBACK.md`; the whole story: `JOURNEY.md`.
-No game code was changed since push 3. Four ways were offered (section 4); the user has not chosen. Rules of work are new: two modes in `CLAUDE.md` and `.claude/skills`.
+**NOW (28 December 2026, late night): the user chose Mode 1 and the order recommended by the audit.** Step 1 is built: the 15 small faults, with A5, C9 and K9, and the cheap features of Godot. What was wrong and why: the last rows of `BUG_LOG.md`.
+New: `player.gd` `step_to` (the one way the game walks the player), `world/low_beam.gd`, `world/pour.gd`, `systems/stains.gd` (decals), `systems/mirrors.gd` (room reflections), bot `steady`, `tools/run/movie.sh` (every single picture, finds flicker), `pictures/step1.gd`.
+Open from that package: gamepad (N45), asking whether a body fits before each shift (N10).
 
 **Push 3, out as `38f3133`, 70 of 70 bots clean:** `cutscene.gd` (scenes with camera, shared), `quran.gd`, `books.gd` `library()`, `taps.gd` (water), `shoes.gd`, `washing.gd`, `feeding.gd`, `cat.gd` and `duck.gd` (models in `tools/blender/outdoors.py`), `keepers.gd`,
 `saddle.gd` (getting on and off what is sat on astride, pedalling), lights of vehicles; `paces.gd` (first step, stopping, turning, stairs). Tests for it: bots `taps kindness keepers salah park_life rides`, `tests/gait.gd`, pictures in `tools/run/pictures`.
@@ -82,7 +83,7 @@ Next: "PUSHES" at the top of `TASK_QUEUE.md`. Older state:
 
 ## 4. What to do next, in this order
 
-**Read `docs/AUDIT_2026-12-28.md` first:** 146 findings from filming the whole open world, with proof, comparison and a proposed order. Beside it `docs/GODOT_CAPABILITIES.md`: what the engine can do and Mizan does not use, with measured costs. Then: **wait for the user's choice.** (a) the four foundations, walk, camera, vehicles, actions, in one test street, recommended; (b) only walk and camera as a trial; (c) a test street in Unreal to compare; (d) only the faults named. For each a plan is shown and approved before building.
+**Read `docs/AUDIT_2026-12-28.md` first:** 146 findings from filming the whole open world, with proof, comparison and a proposed order. Beside it `docs/GODOT_CAPABILITIES.md`: what the engine can do and Mizan does not use, with measured costs. Step 1 of its order is built. **Next: show the user the plan of each of the four foundations before starting it:** camera (F2), walk and body (F1), actions (F4), vehicles (F3).
 
 The list below is older and comes after that choice. Since 28 December 2026, midday, "PUSHES" at the top of `TASK_QUEUE.md` counts. The list here gives details for it.
 
@@ -173,7 +174,7 @@ The newest, from the user's play test of push 3, stand at the top of `BUG_LOG.md
 - New goods on shelves can be bought only where the shop sold them before. Things in homes and offices are not loose yet.
 - Truck window broken with a raised fist, not a recording. Children and the right-hand door use older movements.
 - Feet and knees go into walls for some frames while climbing (`tests/climbs.gd`). Fences and walls above 2.45 m cannot be climbed.
-- Clothes cut through or stretch in some movements (`tests/people_shapes.gd` does not pass). A head vanishes at the surface of the water. Somebody who was hit may get up right beside the traffic.
+- Clothes cut through or stretch in some movements (`tests/people_shapes.gd` does not pass). Somebody who was hit may get up right beside the traffic.
 - Landing gear and flaps cannot be seen. Being caught by the police is still a scene of text.
 - Never played by a person as a whole: phases 1 to 5 were tested by bots; the user plays parts of it and reports.
 

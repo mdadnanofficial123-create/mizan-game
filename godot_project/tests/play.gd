@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "taps", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "taps", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "taps", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -192,6 +192,7 @@ func _initialize() -> void:
 		"crashes": await crashes()
 		"heaps": await heaps()
 		"taps": await taps()
+		"steady": await steady()
 		"kindness": await kindness()
 		"keepers": await keepers()
 		"smash": await smash()
@@ -2423,6 +2424,91 @@ func wheels() -> void:
 	await wait(6.0)
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
 
+## What the audit of 28 December 2026 saw and no bot had asked: people taken for walls by the camera, running on the spot at a wall,
+## standing upright in the air, a motorbike that stays up without a rider, a fight that never ends, a face hidden by the camera.
+func steady() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var arm: Node3D = p.spring_arm
+	p.global_position = Vector3(-5, 0.1, 5)
+	p.yaw = 0.0
+	p.pitch = -0.2
+	await wait(1.0)
+	var free: float = arm.shown
+	var n: Node3D = g.crowd.free_walkers(0.0, 200.0)[0]
+	n.busy = true
+	for off: Vector3 in [Vector3(0.6, 0, 0.3), Vector3(0, 0, 0.8), Vector3(0, 0, 1.8), Vector3(0.2, 0, 2.6)]:
+		n.global_position = p.global_position + off
+		var least := 99.0
+		var tilt: float = p.pitch
+		for i in 5:
+			await wait(0.1)
+			least = minf(least, arm.shown)
+		check(least > free - 0.15 and is_equal_approx(p.pitch, tilt), "a person at %s is no wall for the camera (%.2f of %.2f m)" % [off, least, free])
+	n.busy = false
+	# At the bookshelf, with the wall behind one.
+	p.global_position = Vector3(-24.4, 0.1, -14.0)
+	var tight := 0
+	for yaw: float in [0.0, PI / 2, PI, -PI / 2]:
+		p.yaw = yaw
+		await wait(0.7)
+		tight += int(arm.shown < 0.5)
+		check(arm.shown > 0.8 or arm.thin > 0.5, "too near to see round them, the player fades (%.2f m, %.2f)" % [arm.shown, arm.thin])
+	check(tight > 0, "and one of the four views was that tight")
+	# Against a wall.
+	p.global_position = Vector3(20.2, 0.1, 9.2)
+	p.yaw = -PI / 2
+	await wait(0.4)
+	key(KEY_W, true)
+	key(KEY_SHIFT, true)
+	await wait(1.5)
+	var at := p.global_position
+	await wait(0.6)
+	check(p.global_position.distance_to(at) < 0.1 and p.anim.current_animation == "idle", "whoever runs into a wall stands there (%s)" % p.anim.current_animation)
+	key(KEY_W, false)
+	key(KEY_SHIFT, false)
+	# Off a height.
+	p.global_position = Vector3(-5, 4.0, 5)
+	p.velocity = Vector3.ZERO
+	var clips := {}
+	for i in 16:
+		await wait(0.05)
+		if p.velocity.y < -3.0:
+			clips[p.anim.current_animation] = true
+	check(not clips.is_empty() and not clips.has("idle") and not clips.has("walk"), "nobody falls standing upright (%s)" % str(clips.keys()))
+	await wait(3.0)
+	# Without its rider.
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	var c: CharacterBody3D = g.rides.new_car(g.city.garage.new_state("motorbike", "4f7a8c", true))
+	c.global_position = Vector3(0, 0.05, 40)
+	g.rides.car = c
+	g.rides._drive()
+	await wait(0.8)
+	c.speed = 10.0
+	g.rides.thrown_off(Vector3(0, 2.4, 6))
+	var steps := 0.0
+	var was: float = c.hull.rotation.z
+	for i in 40:
+		await wait(0.05)
+		steps = maxf(steps, absf(angle_difference(was, c.hull.rotation.z)))
+		was = c.hull.rotation.z
+	check(absf(was) > 1.0 and steps < 0.6, "a motorbike without a rider falls over, and not in one step (%.2f, largest step %.2f)" % [was, steps])
+	await wait(4.0)
+	p.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+	await wait(1.2)
+	await tap(KEY_E)
+	await wait(5.0)
+	check(absf(c.hull.rotation.z) < 0.3 and g.rides.mode != "", "it is lifted before one rides it (%.2f, %s)" % [c.hull.rotation.z, g.rides.mode])
+	g.rides.release(Vector3(-5, 0.1, 5))
+	await wait(1.0)
+	# Out of a fight.
+	var man := await meet("man", LAWN)
+	g.fight.foe = man
+	p.global_position = man.global_position + Vector3(20, 0.1, 0)
+	await wait(0.5)
+	check(g.fight.foe == null, "a fight is over when one is 20 m away")
+
 ## Water one can use at the sink, the basin, the masjid and every fountain; reading the Qur'an and in the library.
 func taps() -> void:
 	var g := await quiet()
@@ -2432,7 +2518,7 @@ func taps() -> void:
 	gs.wudu = true
 	var pool: Array = g.world.pools[0]
 	var spots := {"sink": [Vector3(-15.8, 0.1, -18.3), Vector3(-16.07, 1.0, -19.516)], "basin": [Vector3(-8.9, 0.1, -18.4), Vector3(-8.9, 0.95, -19.649)],
-		"fountain": [Vector3(22.0, 0.1, 8.0), null], "pool": [pool[0] + Vector3(pool[1] + 0.6, 0.1, 0), pool[0] + Vector3(pool[1] - 0.42, 0.36, 0)]}
+		"fountain": [Vector3(22.0, 0.1, 8.0), Vector3(22.4, 1.0, 8.54)], "pool": [pool[0] + Vector3(pool[1] + 0.6, 0.1, 0), pool[0] + Vector3(pool[1] - 0.42, 0.36, 0)]}
 	for what: String in spots:
 		p.global_position = spots[what][0]
 		await wait(0.8)
@@ -2440,13 +2526,18 @@ func taps() -> void:
 		await tap(KEY_E)
 		var near := 9.0
 		var time := 0.0
+		var fastest := 0.0  # Nobody is carried to the water: H1 of the audit went across the square at 30 m/s.
+		var last := p.global_position
 		while time < 0.5 or g.busy and time < 16.0:
 			await wait(0.1)
 			time += 0.1
+			fastest = maxf(fastest, Vector2(p.global_position.x - last.x, p.global_position.z - last.z).length() / 0.1)
+			last = p.global_position
 			if spots[what][1] != null:
 				near = minf(near, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("fingers1.R"))).origin.distance_to(spots[what][1]))
 		check(not g.busy and not p.frozen and time > 2.0, "%s: over after %.1f s" % [what, time])
-		check(spots[what][1] == null or near < 0.17, "%s: the hand is in the water (%.2f m)" % [what, near])
+		check(fastest < 2.2 and p.global_position.distance_to(spots[what][0]) < p.STEPS + 0.2, "%s: one walks there oneself (%.1f m/s, %.1f m)" % [what, fastest, p.global_position.distance_to(spots[what][0])])
+		check(near < 0.17, "%s: the hand is in the water (%.2f m)" % [what, near])
 	# Walking on ends it at once.
 	p.global_position = spots["basin"][0]
 	await wait(0.8)

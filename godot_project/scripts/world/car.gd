@@ -112,12 +112,12 @@ static func _light(car: Node3D, kind: String) -> void:
 		_beam.shader = load("res://assets/shaders/headlight.gdshader")
 		_beam.set_shader_parameter("night", Kit.night)
 		_pool = BoxMesh.new()
-		_pool.size = Vector3(11.0, 6.0, 13.0)
+		_pool.size = Vector3(13.0, 6.0, 24.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "beam"
 	mi.mesh = _pool
 	mi.material_override = _beam
-	mi.position = Vector3(0, 0, float(SIZE[kind].z) / 2.0 + 6.4)
+	mi.position = Vector3(0, 0, float(SIZE[kind].z) / 2.0 + 11.9)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("wheel", true)  # A crash does not bend it.
 	Kit.fade_far(mi, 90.0, 15.0)

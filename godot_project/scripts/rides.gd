@@ -312,6 +312,12 @@ func _climb_on(s: RefCounted, on: Node3D, wide: float, half: float, first := Cal
 		return false
 	if not s.going.call():
 		return false
+	if on.get_parent() is DriveCar and on.get_parent().fallen != 0.0:  # It lies on its side: first it is set up.
+		player.face(on.global_position)
+		player.act("heave" if player.anim.has_animation("heave") else "pick_up")
+		await on.get_parent().lift_up(1.1)
+		if not s.going.call():
+			return false
 	var from := player.global_position
 	var seat_ := Vector3.ZERO if how == "bike" else Vector3(0, 0.24, 0) - on.global_basis.z * 0.2  # Where the player is counted as being, as in _physics_process.
 	var looks := Vector3(player.yaw, player.pitch, player.spring_arm.spring_length)
@@ -1126,6 +1132,8 @@ func _drive(seated := false) -> void:
 		return
 	if car.over:
 		game.city.rollover.upright(car)
+	if car.fallen != 0.0:
+		car.stand()
 	car.hull.rotation = Vector3(0, 0, car.leans)  # Upright for one moment, a motorbike on the foot of its rider twitched.
 	car.driving = true
 	if not seated:  # It would play the standing pose for a moment.
@@ -1224,7 +1232,7 @@ func thrown_off(push: Vector3) -> void:
 	mode = ""
 	game.sound.motor(-1.0)
 	game.hud.meter("", 0.0)
-	c.hull.rotation.z = 1.25  # The machine lies on its side until somebody lifts it.
+	c.topple(signf(c.wheel) if absf(c.wheel) > 0.1 else [-1.0, 1.0].pick_random(), c.velocity * 0.5)  # It falls over, and lies there until somebody lifts it.
 	player.model.rotation = Vector3(0, c.rotation.y, 0)
 	_unsaddle()
 	player.model.position = Vector3.ZERO

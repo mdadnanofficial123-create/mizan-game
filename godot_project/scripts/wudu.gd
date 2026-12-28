@@ -3,6 +3,7 @@ extends RefCounted
 ## The first wudu of a life is taught: slower, with time to read, and E moves on sooner. After that it is a scene (world/cutscene.gd) that E skips;
 ## whoever skips it has made wudu just the same.
 
+const Pour := preload("res://scripts/world/pour.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Kit := preload("res://scripts/world/kit.gd")
@@ -68,6 +69,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 		look["top"] = look.get("top", "#6b5a45")
 	Look.apply(player.model, player.model.get_meta("kind"), look)
 	put.call("bench", 0.05)
+	tap["stream"].who = player.model
 	tap["stream"].visible = true
 	var known: bool = GameState.steps.get("wudu_seen", false)
 	GameState.steps["wudu_seen"] = true
@@ -115,6 +117,7 @@ static func perform(game: Node3D, at_home: bool) -> void:
 				break
 		wet.emitting = false
 	tap["stream"].visible = false
+	tap["stream"].who = null
 	game.sound.water(false)
 	wet.queue_free()
 	game.hud.meter("", 0.0)
@@ -171,12 +174,14 @@ static func _drops(model: Node3D) -> CPUParticles3D:
 	p.direction = Vector3.DOWN
 	p.initial_velocity_min = 0.1
 	p.initial_velocity_max = 0.5
-	var ball := SphereMesh.new()
-	ball.radius = 0.007
-	ball.height = 0.014
-	ball.radial_segments = 5
-	ball.rings = 3
-	ball.material = Kit.mat(Color("cfeaf2"), 0.05)
+	p.particle_flag_align_y = true
+	var ball := SphereMesh.new()  # Small and clear, and drawn out along their way.
+	ball.radius = 0.0028
+	ball.height = 0.012
+	ball.radial_segments = 6
+	ball.rings = 4
+	ball.material = Pour.clear()
 	p.mesh = ball
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(p)
 	return p

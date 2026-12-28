@@ -154,8 +154,10 @@ static func at_water(id: String, high: float, ahead: float, tall: float) -> Dict
 		p["arm"] = {}
 	# The lower the water, the more the back and the hips bend.
 	var low := clampf(0.60 - high / tall, 0.0, 0.42)
-	p["pelvis"] = Vector3(low * 125.0, 0, 0)
-	p["spine"] = Vector3(12.0 + low * 60.0, 0, 0)
+	# And the further away it is, as over a deep worktop, the more one leans to it.
+	var far := clampf(ahead - 0.63, 0.0, 0.30)
+	p["pelvis"] = Vector3(low * 125.0 + far * 75.0, 0, 0)
+	p["spine"] = Vector3(12.0 + low * 60.0 + far * 60.0, 0, 0)
 	p["dip"] = Vector3(0, -0.02 - low * 0.16, -low * 0.16)
 	return p
 

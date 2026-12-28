@@ -47,4 +47,7 @@ void fragment() {
 	SPECULAR = 0.7;
 	EMISSION = col * 0.05;
 	ALPHA = clamp(mix(0.55, 0.96, thick) + fresnel * 0.4, 0.0, 1.0);
+	if (!FRONT_FACING) {  // From below: a clear window above, a mirror further off. Who swims there keeps their head.
+		ALPHA = mix(0.55, 0.18, smoothstep(0.35, 0.75, abs(dot(NORMAL, VIEW))));
+	}
 }

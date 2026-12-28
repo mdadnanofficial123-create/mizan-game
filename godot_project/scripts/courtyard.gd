@@ -283,7 +283,9 @@ func _park_life() -> void:
 			if city.feeding.offer(cat):
 				return
 			player.act("pick_up")
-			cat.stroke(hud))
+			cat.stroke(hud)
+			if city.feeding.hungry(cat):
+				city.feeding.hint(true))
 		add_child(cat)
 	football = Football.new()
 	add_child(football)
@@ -505,6 +507,32 @@ func _wudu() -> void:
 	hud.comment("Your wudu is complete.")
 	hud.refresh_tasks()
 
+## Where the camera looks from while somebody prays: as wished when nothing is in the way, else the nearest place round them with a free
+## view of head, hands and forehead, so that no sofa and no wall fills the picture. [yaw, pitch, distance]
+func _clear_view(yaw: float, pitch: float, wish := 2.7) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var at := player.global_position
+	var ahead := Vector3(sin(player.model.rotation.y), 0, cos(player.model.rotation.y))
+	var see := [at + Vector3(0, player.tall * 0.92, 0), at + Vector3(0, 0.25, 0), at + ahead * 0.75 + Vector3(0, 0.2, 0)]
+	var best := Vector3(deg_to_rad(yaw), deg_to_rad(pitch), wish)
+	var most := -1.0
+	for far: float in [wish, wish * 0.82]:
+		for by: float in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0]:
+			for down: float in [pitch, pitch - 14.0]:
+				var way := Basis.from_euler(Vector3(deg_to_rad(down), deg_to_rad(yaw + by), 0)).z
+				var free: float = player.spring_arm.reach(player.spring_arm.global_position, way, far)
+				var eye: Vector3 = player.spring_arm.global_position + way * free
+				var clear := 0.0
+				for p: Vector3 in see:
+					for off: Vector3 in [Vector3.ZERO, Vector3(0, -0.22, 0)]:  # The lower edge of the picture as well.
+						if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye + off, p, 1, [player.get_rid()])).is_empty():
+							clear += 1.0
+				var good := clear * 2.0 + free / far * 3.0 + far * 0.4 - absf(by) * 0.006 - absf(down - pitch) * 0.01
+				if good > most:
+					most = good
+					best = Vector3(deg_to_rad(yaw + by), deg_to_rad(down), minf(far, maxf(free, 1.6)))
+	return best
+
 func _pray(id: String, prayer: Dictionary, late := false) -> void:
 	fight.drop()
 	hud.hide_lines()
@@ -520,9 +548,11 @@ func _pray(id: String, prayer: Dictionary, late := false) -> void:
 	var old := [player.yaw, player.pitch, player.spring_arm.spring_length]
 	# In the masjid from the front, between the imam and the row, so that nobody hides the player.
 	var front: bool = id == "carpet" and not GameState.is_girl()
-	player.yaw = deg_to_rad(143 if front else 62)
-	player.pitch = deg_to_rad(-15 if front else -20)
-	player.spring_arm.spring_length = 3.6
+	var view := _clear_view(143.0 if front else 62.0, -15.0 if front else -20.0, 3.6 if front else 2.7)
+	player.yaw = view.x
+	player.pitch = view.y
+	player.spring_arm.spring_length = view.z
+	salah.far = view.z
 	player.anim.stop(true)
 	Look.shoes(player.model, false)
 	# The very first prayer is taught, posture by posture. From then on it is a scene that can be skipped. (User, 28 December 2026.)

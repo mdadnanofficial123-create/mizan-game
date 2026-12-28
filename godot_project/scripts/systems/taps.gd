@@ -1,5 +1,5 @@
 extends Node
-## Water that one can use: the sink and the basin at home, the drinking tap at the masjid and the rim of every fountain. The hands go into the
+## Water that one can use: the sink and the basin at home, the stall with free water, the taps of the masjid and the rim of every fountain. The hands go into the
 ## water where it really runs, with its sound and drops. The body and the work of the hands are those of somebody recorded while washing.
 
 const Postures := preload("res://scripts/world/postures.gd")
@@ -10,7 +10,9 @@ const RUB := {"clip": "wash", "hips": 0.6, "back": 0.8, "head": 0.6, "rub": 1.0}
 const STILL := {"clip": "wash", "hips": 0.6, "back": 0.7, "head": 0.5, "rub": 0.4}
 ## Where the water comes out, how far it falls, where one stands. Told from the model of each: tools/blender/indoor.py.
 const SPOTS := {
-	"sink": {"from": Vector3(-16.07, 1.16, -19.516), "drop": 0.33, "stand": Vector3(-16.07, 0.03, -18.92), "yaw": PI, "hands": 0.98},
+	"sink": {"from": Vector3(-16.07, 1.16, -19.516), "drop": 0.33, "stand": Vector3(-16.07, 0.03, -18.68), "yaw": PI, "hands": 0.98},
+	# "Free clean water", the middle one of its three taps: Shops.water_station.
+	"fountain": {"from": Vector3(23.0, 1.155, 8.54), "drop": 0.48, "stand": Vector3(23.0, 0.03, 7.95), "yaw": 0.0, "hands": 1.0, "beside": 0.6},
 	"basin": {"from": Vector3(-8.9, 1.015, -19.649), "drop": 0.23, "stand": Vector3(-8.9, 0.03, -19.05), "yaw": PI, "hands": 0.925}}
 
 var game: Node3D
@@ -55,8 +57,15 @@ func use(what: String) -> void:
 		s = {"stand": stand, "yaw": atan2(to.x, to.z), "hands": 0.37, "ahead": 0.60}
 	elif SPOTS.has(what):
 		s = SPOTS[what].duplicate()
+		if s.has("beside"):  # The tap that is nearest.
+			var by: float = s["beside"]
+			var x := clampf(roundf((game.player.global_position.x - s["from"].x) / by), -1.0, 1.0) * by
+			s["from"].x += x
+			s["stand"].x += x
 	else:
 		s = _outdoor()
+		if s.is_empty():
+			return
 	if what == "sink":
 		await _drink(s)
 	elif what == "fountain":
@@ -64,38 +73,32 @@ func use(what: String) -> void:
 	else:
 		await _wash(s)
 
-## The drinking tap in the courtyard of the masjid is one of the taps for wudu, used standing.
+## The nearest of the taps for wudu, used standing. Empty when none is near.
 func _outdoor() -> Dictionary:
 	var best := {}
-	var near := 1e9
+	var near: float = game.player.STEPS
 	for t: Dictionary in game.world.taps:
 		var far: float = t["seat"].distance_to(game.player.global_position)
 		if far < near:
 			near = far
 			best = t
+	if best.is_empty():
+		return {}
 	var pipe: Vector3 = (best["stream"] as Node3D).global_position
 	var way := Vector3(sin(best["yaw"]), 0, cos(best["yaw"]))
 	var stand := pipe - way * 0.60
 	stand.y = best["seat"].y
 	return {"from": pipe, "tap": best["stream"], "stand": stand, "yaw": best["yaw"], "hands": pipe.y - stand.y - 0.14}
 
-## Steps up to the water and faces it.
+## Steps up to the water and faces it. How far ahead the water is then, or -1 when one cannot get there.
 func _step_up(s: Dictionary) -> float:
 	var p: CharacterBody3D = game.player
 	skip = false
-	p.set_frozen(true)
-	p.velocity = Vector3.ZERO
-	var stand: Vector3 = s["stand"]
-	stand.y = p.global_position.y
-	var way := stand.distance_to(p.global_position)
-	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
-	var long := clampf(way / 1.3, 0.18, 0.8)
-	t.tween_property(p, "global_position", stand, long)
-	t.parallel().tween_property(p.model, "rotation:y", p.model.rotation.y + angle_difference(p.model.rotation.y, s["yaw"]), minf(long, 0.4))
-	if way > 0.25:
-		p.Moves.stride(p.anim, "walk", 1.3)
-	await t.finished
-	return s["ahead"] if s.has("ahead") else Vector2(s["from"].x - stand.x, s["from"].z - stand.z).length()
+	if not await p.step_to(s["stand"], s["yaw"]):
+		if not p.down:
+			game.hud.show_toast("Something is in the way.", 2.0)
+		return -1.0
+	return s["ahead"] if s.has("ahead") else Vector2(s["from"].x - p.global_position.x, s["from"].z - p.global_position.z).length()
 
 func _run(s: Dictionary) -> Node3D:
 	game.sound.water(true)
@@ -103,7 +106,8 @@ func _run(s: Dictionary) -> Node3D:
 		return null
 	var n: Node3D = s["tap"] if s.has("tap") else Masjid.stream(game, s["from"], s["drop"])
 	if not s.has("tap"):
-		n.scale = Vector3(0.42, 1.0, 0.42)  # A house tap runs thinner than those for wudu.
+		n.scale = Vector3(0.75, 1.0, 0.75)  # A house tap runs thinner than those for wudu.
+	n.who = game.player.model
 	n.visible = true
 	return n
 
@@ -139,6 +143,8 @@ func _leave() -> void:
 
 func _wash(s: Dictionary) -> void:
 	var ahead := await _step_up(s)
+	if ahead < 0.0:
+		return
 	var n := _run(s)
 	_pose("w_hands", s, ahead, 0.55, RUB)
 	await _wait(0.6)
@@ -155,6 +161,8 @@ func _wash(s: Dictionary) -> void:
 ## Three times from the hollow of the right hand.
 func _sip(s: Dictionary) -> void:
 	var ahead := await _step_up(s)
+	if ahead < 0.0:
+		return
 	var n := _run(s)
 	for i in 3:
 		_pose("w_cup", s, ahead, 0.5, STILL)
@@ -171,6 +179,8 @@ func _sip(s: Dictionary) -> void:
 ## A mug is held under the tap, then drunk.
 func _drink(s: Dictionary) -> void:
 	var ahead := await _step_up(s)
+	if ahead < 0.0:
+		return
 	await game.city.meals.have("mug", {"water": 1.0, "food": 0.0}, func() -> void:
 		var n := _run(s)
 		_pose("w_fill", s, ahead, 0.5, {"clip": "idle", "hips": 0.6, "back": 0.7, "head": 0.5})

@@ -23,6 +23,7 @@ const LOUD := {"fajr": 2, "maghrib": 2, "isha": 2}  # Rak'ahs in which the imam 
 
 var active := false
 var still := 0.0
+var far := 3.6  # How far the camera stands, see _clear_view in courtyard.gd.
 var calm := 0.0  # How present the player is now, from 0 to 1.
 var early := false
 var game: Node3D
@@ -110,7 +111,7 @@ func _process(delta: float) -> void:
 	game.sound.calm = calm
 	game.hud.vignette(calm * 0.75)
 	if not game.scene.on:
-		game.player.spring_arm.spring_length = lerpf(3.6, 2.6, smoothstep(0.0, 1.0, calm))
+		game.player.spring_arm.spring_length = lerpf(far, far * 0.74, smoothstep(0.0, 1.0, calm))
 		game.player.yaw += delta * 0.006
 	if game.hud.meter_box.visible:
 		game.hud.meter_bar.value = clampf(still / SETTLE, 0.0, 1.0)

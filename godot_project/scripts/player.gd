@@ -226,6 +226,44 @@ func set_frozen(value: bool) -> void:
 		if ride == null and seat.is_empty():
 			_play("carry" if carrying else "idle")
 
+const STEPS := 2.4  # Metres. Farther than this nobody is led by an action: they walk there themselves.
+
+## The last steps up to something, as in life: at walking pace and with the solid shape, so that nothing is walked through and nobody is
+## carried anywhere. The player is frozen afterwards. False, and free again, when it is too far, something stands in between or they are
+## knocked down on the way. One owner for "the game walks the player": every action that needs a place to stand should ask here.
+func step_to(stand: Vector3, facing: float) -> bool:
+	stand.y = global_position.y
+	var far := global_position.distance_to(stand)
+	if far > STEPS or down or not is_on_floor():
+		return false
+	set_frozen(true)
+	if far > 0.25:
+		Moves.stride(anim, "walk", 1.3 / Moves.natural_speed(tall, "walk"))
+	var left := far / 1.3 + 0.6
+	var stuck := 0.0  # Against the edge of a worktop: near enough, no marking time there.
+	while left > 0.0:
+		await get_tree().physics_frame
+		var delta := get_physics_process_delta_time()
+		left -= delta
+		if down or not frozen:
+			return false
+		var to := stand - global_position
+		to.y = 0.0
+		var by := angle_difference(model.rotation.y, facing)
+		model.rotation.y += clampf(by, -delta * 5.0, delta * 5.0)
+		if to.length() > 0.02 and stuck < 0.1:
+			var was := global_position
+			var hit := move_and_collide(to.limit_length(1.3 * delta))
+			if hit:
+				move_and_collide(hit.get_remainder().slide(hit.get_normal()) * Vector3(1, 0, 1))
+			stuck = stuck + delta if was.distance_to(global_position) < 0.08 * delta else 0.0
+		elif absf(by) < 0.02:
+			break
+	if Vector2(stand.x - global_position.x, stand.z - global_position.z).length() > 0.25:
+		set_frozen(false)
+		return false
+	return true
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * mouse_sensitivity * Options.value("look")
@@ -356,6 +394,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	paces.even(delta)
 	shove_things(self, 2.2)
+	_mind_walls(delta, flat)
 	if is_on_floor():
 		strode += Vector2(velocity.x, velocity.z).length() * delta
 		if strode > 0.42 * tall + 0.05 * Vector2(velocity.x, velocity.z).length():
@@ -402,9 +441,15 @@ func _physics_process(delta: float) -> void:
 	_balance(delta, grounded)
 	_find_focus()
 
-	if anim and not grounded and falling < -6.5 and rolling <= 0.0:
-		_play("plunge")
+	if anim and not grounded and rolling <= 0.0 and action_time <= 0.0:
+		if falling < -6.5:
+			_play("plunge")
+		elif falling < -2.0 and not (anim.is_playing() and anim.current_animation in ["jump", "jump_run", "plunge"]):
+			_play("drops")  # Stepped off an edge: arms out, the feet look for the ground.
 	if anim == null or not grounded or velocity.y > 0.0 or action_time > 0.0 or push_off >= 0.0:
+		return
+	if against > 0.12:  # Nobody runs on the spot in front of a wall.
+		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
 		return
 	if paces.shows():
 		return
@@ -430,6 +475,17 @@ func _physics_process(delta: float) -> void:
 		Moves.stride(anim, gait[0], gait[1])
 	elif landing <= 0.0:
 		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
+
+var against := 0.0  # How long something solid has held them up.
+
+## The legs follow the way that was really made, not the one that was wanted. Loose things give way and are pushed, so they do not count.
+func _mind_walls(delta: float, wanted: Vector2) -> void:
+	var real := Vector2(get_real_velocity().x, get_real_velocity().z)
+	var held := is_on_wall() and wanted.length() > 0.2 and real.length() < maxf(0.35, wanted.length() * 0.25)
+	for i in get_slide_collision_count() if held else 0:
+		if get_slide_collision(i).get_collider() is RigidBody3D:
+			held = false
+	against = minf(0.3, against + delta) if held else maxf(0.0, against - delta * 3.0)
 
 ## The trunk leans into speed and bends, and the eyes rest on what is near.
 func _carry_body(delta: float) -> void:

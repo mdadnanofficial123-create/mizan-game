@@ -85,6 +85,10 @@ func _meet(c: CharacterBody3D) -> void:
 	_read_ahead(c)
 	c.dressed.connect(func() -> void: marks(c))
 	c.goes_over.connect(func(side: float) -> void: over(c, side))
+	c.lay_down.connect(func(at: Vector3, way: Vector3) -> void:
+		if way.length() > 1.0:
+			game.city.stains.put("scuff", at + way * 0.22, 0.7, way.length() * 0.45, atan2(way.x, way.z))
+		game.city.stains.put("oil", c.global_position, 0.8, 0.8, randf() * TAU, 9.0))
 	marks(c)
 
 ## Its sheets are read long before the first dent, beside the game.
@@ -108,6 +112,9 @@ func _crashed(force: float, c: CharacterBody3D) -> void:
 		force = c.felt
 	crumple(c, c.hull.to_local(c.hit_at), minf(force * 0.028, 0.34), force)
 	_glass(c.hit_at, force)
+	if force > 8.0 and not c.state.is_empty() and (c.get_meta("oil_at", Vector3.INF) as Vector3).distance_to(c.global_position) > 3.0:  # It runs out under the engine.
+		c.set_meta("oil_at", c.global_position)
+		game.city.stains.put("oil", c.global_position + c.basis.z * float(c.spec["half"]) * 0.6, 1.5, 1.5, randf() * TAU, 14.0)
 	game.city.body.shake(clampf(force / 14.0, 0.2, 1.0))
 	if force > 7.0:
 		game.city.body.hurt((force - 6.0) * 2.6 + maxf(0.0, force - 14.0) * 3.4, "the crash")
@@ -524,6 +531,7 @@ static func _bent(sheets: Array, whole: Array, into: Transform3D, at: Vector3, r
 		out.append(a)
 		var v := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()  # Or the dent goes into the sheet of every vehicle of this kind.
 		var n := (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+		var c := (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate() if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var was: PackedVector3Array = whole[s][Mesh.ARRAY_VERTEX]
 		for i in v.size():
 			if v[i].distance_squared_to(here) > reach * reach:
@@ -539,7 +547,13 @@ static func _bent(sheets: Array, whole: Array, into: Transform3D, at: Vector3, r
 				v[i] = back * (first + (p + push - first).limit_length(most))
 				# Bent metal throws the light in all directions.
 				n[i] = (n[i] + back.basis * push * (6.0 * (odd - 1.0))).normalized()
+				# And its lacquer is broken: vehicle.gdshader takes the mirror off paint that is darker here. Without it a fold was one white patch.
+				if i < c.size():
+					var dull := clampf(1.0 - near * minf(1.0, deep * 7.0) * 0.30, 0.70, 1.0)
+					c[i] = Color(minf(c[i].r, dull), minf(c[i].g, dull), minf(c[i].b, dull), c[i].a)
 				moved = true
+		if c.size() > 0:
+			a[Mesh.ARRAY_COLOR] = c
 		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_NORMAL] = n
 	return out if moved else []
@@ -666,6 +680,7 @@ func flames(tall: float, amount: int, patch: Vector3) -> CPUParticles3D:
 
 ## The fireball of an explosion with the black cloud it turns into, and what is thrown about.
 func _fireball(at: Vector3, reach: float) -> void:
+	game.city.stains.put("soot", at, reach * 0.95)
 	var p := _puff(at + Vector3(0, reach * 0.1, 0), Color(0.06, 0.055, 0.05, 1.0), 7, 4.2, reach * 0.16, reach * 0.85)
 	Smoke.dress(p, "blast", reach * 0.85)
 	p.emission_sphere_radius = reach * 0.13

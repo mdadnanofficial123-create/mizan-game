@@ -1,6 +1,7 @@
 extends RefCounted
 ## Masjid An-Noor: prayer hall with mihrab and minbar, a screened women's area, and the wudu area.
 
+const Pour := preload("res://scripts/world/pour.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Equipment := preload("res://scripts/world/equipment.gd")
@@ -284,31 +285,10 @@ static func _bar_of_soap(w: Node3D, at: Vector3) -> void:
 
 ## Running water, hidden until someone turns the tap.
 static func stream(w: Node3D, from: Vector3, drop: float) -> Node3D:
-	var n := Node3D.new()
+	var n := Pour.new()
 	n.position = from
 	n.set_meta("moves", true)
 	n.visible = false
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.75, 0.9, 0.95, 0.6)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 0.05
 	w.add_child(n)
-	Kit.limb(n, Vector3.ZERO, Vector3(-0.02, -drop, 0), 0.014, 0.022, m, 8)
-	Kit.put(n, Kit.lathe([Vector2(0.14, 0), Vector2(0.09, 0.02), Vector2(0, 0.015)], 14), m, Vector3(-0.02, -drop + 0.01, 0))
-	var drops := CPUParticles3D.new()
-	drops.amount = 22
-	drops.lifetime = 0.35
-	drops.position = Vector3(-0.02, -drop + 0.04, 0)
-	drops.direction = Vector3.UP
-	drops.spread = 60.0
-	drops.initial_velocity_min = 0.5
-	drops.initial_velocity_max = 1.1
-	var ball := SphereMesh.new()
-	ball.radius = 0.009
-	ball.height = 0.018
-	ball.radial_segments = 5
-	ball.rings = 3
-	ball.material = m
-	drops.mesh = ball
-	n.add_child(drops)
+	n.setup(drop)
 	return n

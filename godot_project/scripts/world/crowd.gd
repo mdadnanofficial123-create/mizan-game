@@ -9,6 +9,7 @@ const Look := preload("res://scripts/world/character_look.gd")
 const Postures := preload("res://scripts/world/postures.gd")
 const Salah := preload("res://scripts/salah.gd")
 const Interactable := preload("res://scripts/interactable.gd")
+const Boom := preload("res://scripts/world/boom.gd")
 
 const MASJID := Vector3(19, 0, -17)
 const ROWS := [Vector3(-2.1, 0, -1.0), Vector3(2.1, 0, -1.0), Vector3(-3.15, 0, -1.0), Vector3(3.15, 0, -1.0), Vector3(0, 0, 0.35), Vector3(-1.05, 0, 0.35), Vector3(1.05, 0, 0.35), Vector3(-2.1, 0, 0.35), Vector3(2.1, 0, 0.35)]
@@ -33,6 +34,7 @@ var nearby: Node3D  # The stranger close enough to greet.
 var rng := RandomNumberGenerator.new()
 var info: Dictionary
 var fading := {}  # People who are fading out: their tween.
+var near_eyes := {}  # Who has faded because the camera is so close: how much.
 var last_hour := -1.0
 var jamaah: Array[Node3D] = []  # Strangers on their way to the masjid or praying there.
 var prayer_step := -1
@@ -284,6 +286,8 @@ func _physics_process(delta: float) -> void:
 		for n: Node3D in all:
 			if n.visible and (n.low or n.global_position.distance_squared_to(player.global_position) < 30.0):
 				n.shape_up()
+	if camera:
+		_make_way(camera)
 	_masjid(delta)
 	if tick % 6 == 0:
 		_follow_day()
@@ -319,7 +323,7 @@ func _follow_day() -> void:
 			out = false
 		if n in jamaah or n.has_meta("scene"):
 			out = true
-		if post.has("near") and out and n.global_position.distance_to(player.global_position) > float(post["near"]):
+		if post.has("near") and out and n.global_position.distance_to(player.global_position) > float(post["near"]) + (AFTER if n.visible else 0.0):
 			out = false
 		if n.has_meta("dead") or n.has_meta("down"):  # Whoever lies hurt in the road does not go home for the rain or the evening.
 			out = n.visible
@@ -331,8 +335,23 @@ func _follow_day() -> void:
 		if jump:
 			n.visible = out
 			_solid(n, out)
-		elif post.has("near") or (n.global_position.distance_to(player.global_position) > 32.0 and not (n.visible and post.is_empty() and watched(n.global_position))):
+		elif may_change(n, post, out):
 			appear(n, out)
+
+const SOON := 32.0  # Metres. Nearer than this nobody comes out of nothing or goes into it,
+const FAR := 120.0  # farther than this a person is a few dots high and may fade even in the picture.
+const AFTER := 10.0  # So much farther off than where they came do they go again, or somebody at the border would come and go.
+
+## Whether somebody may come or go now. The same for everybody, with a workplace or without: never close by, never while one looks at them.
+func may_change(n: Node3D, post: Dictionary, on: bool) -> bool:
+	var far := n.global_position.distance_to(player.global_position)
+	if far > FAR:
+		return true
+	if post.has("near") and on:  # They work inside and are there when one comes: whoever walks towards the shop looks at it.
+		return true
+	if far < SOON and not (post.has("near") and far > float(post["near"])):
+		return false
+	return not watched(n.global_position)
 
 ## Whether the player could see a person standing there.
 func watched(at: Vector3) -> bool:
@@ -383,6 +402,26 @@ func free_walkers(from: float, to: float) -> Array:
 		return d > from and d < to and n.visible and not n.busy and n.crossing == null and n.waiting == null and not n.has_meta("post") and not n in jamaah and not n.route.is_empty() and n.global_position.y < 0.2)
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(here) < b.global_position.distance_to(here))
 	return out
+
+## Whoever stands right in front of the player's own camera fades, as the player does: see boom.gd.
+func _make_way(camera: Camera3D) -> void:
+	var own: bool = camera.get_parent() == player.spring_arm
+	var now := {}
+	for n: Node3D in around(camera.global_position) if own else []:
+		var k := Boom.near(camera.global_position, n.global_position, n.tall)
+		if k > 0.0 and not fading.has(n):
+			now[n] = k
+	for n: Node3D in near_eyes.keys():
+		if not is_instance_valid(n):
+			near_eyes.erase(n)
+		elif not now.has(n):
+			near_eyes.erase(n)
+			if not fading.has(n):
+				_clear(n, 0.0)
+	for n: Node3D in now:
+		if absf(float(near_eyes.get(n, 0.0)) - now[n]) > 0.03:
+			near_eyes[n] = now[n]
+			_clear(n, now[n])
 
 # --- Greeting ----------------------------------------------------------------
 

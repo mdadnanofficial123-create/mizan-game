@@ -25,6 +25,7 @@ Beside the story there is an open city. The user wants it to stand beside big co
 | 28 Dec, night | Push 3 (`38f3133`) | Everyday moves with stairs, scenes for namaz, wudu, Qur'an and library, keepers who can be helped, bikes one gets on and off, ducks and cats, 87 pictures a second | 70 of 70 bots clean, and still a few minutes of play showed many faults |
 | 28 Dec, late evening | Audit, no push of game code | 60 play scripts filmed and looked at, 146 findings (`docs/AUDIT_2026-12-28.md`) | A clean test says nothing about how it looks |
 | 28 Dec, night | Godot looked through, no push of game code | 48 points of the engine compared with Mizan, real life and large games; costs measured (`docs/GODOT_CAPABILITIES.md`) | Measure first where the time goes: the processor, not the graphics card, was the brake |
+| 28 Dec, late night | Step 1 of the audit | The 15 small faults and the cheap features of Godot: water, camera, motorbike that falls, headlights, dents, room reflections, ground marks | A bot can pass without asking anything: the one for the water stall never measured the hand |
 
 Size at push 3: about 50,000 lines of game code in 210 scripts, 70 bots with 1477 checks.
 
@@ -50,7 +51,7 @@ What was found when looking for the causes (details: `docs/INVARIANT_CONTRACTS.m
 
 ## Where it goes
 
-**Not decided yet.** Nothing is built before the user chooses. Proposed on 28 December 2026:
+**Decided on 28 December 2026:** Mode 1, in the order of the audit. First the small faults (built), then the four foundations, each after its plan was shown:
 
 1. **Four foundations first:** walk and body, camera, one physical body for vehicles, one system for all actions.
 2. **One test street** with one person, one car, one stall and one umbrella. Only when it feels right to the user does the rest follow.

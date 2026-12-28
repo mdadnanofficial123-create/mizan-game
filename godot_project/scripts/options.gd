@@ -22,7 +22,8 @@ const FLAGS := {
 	"animals": ["content", "Animals can be hurt", "Off: cats always get away from your wheels", true],
 	"remarks": ["view", "Small remarks", "A line of text for little things that happen. Speech, goals and warnings are always shown", false],
 	"blood": ["view", "Blood", "Off: only bruises are shown", true]}
-const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "voice": ["voice", "Voices of people", 0.0, 1.0, 0.8], "fov": ["picture", "Width of the view", 55.0, 95.0, 75.0]}
+const SLIDERS := {"look": ["mouse", "Speed of the mouse", 0.3, 2.5, 1.0], "voice": ["voice", "Voices of people", 0.0, 1.0, 0.8], "fov": ["picture", "Width of the view", 55.0, 95.0, 75.0],
+	"sharp": ["picture", "Points worked out", 0.5, 1.0, 1.0]}
 
 static var volumes := {}
 static var flags := {}
@@ -77,6 +78,12 @@ static func apply(at: Node) -> void:
 		if l.has_meta("day"):
 			l.get_meta("day").rich(on("light"))
 			l.get_meta("day").lens(on("fog"), on("motion"), on("grain"), on("bloom"))
+	# Below the full number the picture is worked out smaller and put together again (FSR 2). Only for a slow graphics card.
+	var v := at.get_viewport()
+	var full_size := value("sharp") > 0.99
+	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if full_size else Viewport.SCALING_3D_MODE_FSR2
+	v.scaling_3d_scale = 1.0 if full_size else value("sharp")
+	v.msaa_3d = ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") if full_size else Viewport.MSAA_DISABLED
 	var p := at.get_tree().get_first_node_in_group("player")
 	if p:
 		(p.spring_arm.get_child(0) as Camera3D).fov = value("fov")

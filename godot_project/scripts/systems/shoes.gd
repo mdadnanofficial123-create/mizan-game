@@ -1,6 +1,6 @@
 extends Node
 ## Shoes stay at the door of the masjid and of the family's flat. Whoever just walks in steps out of them, and they stand beside the
-## door; with E they are put on the rack, or taken off there. Outside they are put on again. Nothing of this holds the player up, and
+## door; with E they are put on the rack, or taken off there, without a move of the body. Outside they are put on again. Nothing of this holds the player up, and
 ## nothing is saved: whether somebody wears shoes follows from where they are, so no pair can ever be lost.
 
 const Kit := preload("res://scripts/world/kit.gd")
@@ -23,7 +23,7 @@ var worn := {}  # The clothes that the pair was made for.
 var spot: Area3D
 var halls := {}  # Name of the door: the rooms behind it.
 var was_at := Vector3.INF
-var stoop := 0.0  # How long one may still stop to set them aside properly.
+var stoop := 0.0  # How long they still lie where one stepped out of them.
 var turn := 0  # Whose feet are looked at next.
 var tick := 0.0
 
@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 			_on(true)
 	if off and not is_same(worn, p.model.get_meta("look")):
 		_same_pair()
-	_set_aside(p)
+	_set_aside()
 	_offer(here)
 	_guests(here)
 
@@ -88,19 +88,12 @@ func _off(at: Dictionary, walked: bool) -> void:
 	stoop = 0.7
 	game.sound.play("cloth", pair.global_position, -10.0)
 
-## Whoever stops bends down and puts them aside. Whoever walks on pushes them there with the foot.
-func _set_aside(p: CharacterBody3D) -> void:
+## They are pushed aside with the foot. Nobody has to stop or bend for it (user, 28 December 2026).
+func _set_aside() -> void:
 	if stoop <= 0.0 or not off:
 		return
 	stoop -= 0.1
-	var walks := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1
-	if stoop < 0.45 and not walks and not p.frozen and p.is_on_floor() and p.action_time <= 0.0 and not p.carrying:
-		stoop = 0.0
-		p.attend(pair.global_position)
-		p.act("pick_up")
-		await get_tree().create_timer(0.45, false).timeout
-		_put(_beside())
-	elif stoop <= 0.0:
+	if stoop <= 0.0:
 		_put(_beside())
 
 func _on(near: bool) -> void:
@@ -195,19 +188,7 @@ func _words() -> String:
 	return "" if on_rack else "Put your shoes on the rack"
 
 func _use() -> void:
-	var p: CharacterBody3D = game.player
-	var here := p.global_position
-	var to := spot.global_position
-	if on_rack or not off:
-		to = here
-		for r: Vector3 in DOORS["masjid"]["racks"]:
-			to = r if r.distance_to(here) < 2.5 else to
-	p.attend(to)
-	p.act("pick_up")
-	p.touch(to + Vector3(0, SHELF, 0))
-	await get_tree().create_timer(0.5, false).timeout
-	if p.global_position.distance_to(here) > 1.5:
-		return  # Carried off meanwhile. What he wears follows from where he is.
+	var here: Vector3 = game.player.global_position
 	if not off:
 		place = DOORS["masjid"]
 		_wear(false)

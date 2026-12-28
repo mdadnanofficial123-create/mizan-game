@@ -38,6 +38,10 @@ void fragment() {
 		ROUGHNESS = 0.34;
 		CLEARCOAT = 1.0;
 		CLEARCOAT_ROUGHNESS = 0.04;
+		float bent = clamp((1.0 - min(tint.r, min(tint.g, tint.b))) * 2.2, 0.0, 1.0);  // Folded metal, see _bent in wreck.gd.
+		CLEARCOAT = 1.0 - 0.92 * bent;
+		ROUGHNESS = mix(0.34, 0.68, bent);
+		METALLIC = mix(0.35, 0.1, bent);
 	}
 	// Smooth parts mirror the street below and the houses around, not only the sky: the dark band that real paint shows.
 	if (k == 0 || k == 2 || k == 3 || k == 9) {

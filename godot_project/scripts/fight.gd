@@ -430,14 +430,21 @@ func _physics_process(delta: float) -> void:
 	if foe and not GameState.explore:
 		game.hud.meter("Breath", breath / 5.0)
 
+const LOST := 14.0  # Metres. Nobody fights over this distance.
+
 func _foe(delta: float) -> void:
 	var p: CharacterBody3D = game.player
+	if foe.global_position.distance_to(p.global_position) > LOST or not foe.visible:
+		_end("left")
+		return
 	if game.busy or p.down or (GameState.explore and game.city.grapple.active()):
 		return
 	var n := foe
 	if n.has_meta("down"):
 		next = maxf(next, 0.8)
-		away = 0.0
+		away = away + delta if n.global_position.distance_to(p.global_position) > 5.0 else 0.0
+		if away > 1.0:  # Whoever walks away from somebody on the ground has ended it.
+			_end("left")
 		return
 	var to := p.global_position - n.global_position
 	to.y = 0.0

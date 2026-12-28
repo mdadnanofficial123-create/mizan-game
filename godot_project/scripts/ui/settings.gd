@@ -125,6 +125,7 @@ func show_page(p: String) -> void:
 		"Picture":
 			_flags("picture")
 			_value("fov", func(x: float) -> String: return "%d°" % roundi(x))
+			_value("sharp", func(x: float) -> String: return "All" if x > 0.99 else "%d %%" % roundi(x * 100.0))
 		"Keys":
 			_keys()
 		"Game":

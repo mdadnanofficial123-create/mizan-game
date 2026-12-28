@@ -1,5 +1,5 @@
 extends Node
-## Bread from the bag for the ducks of the pond and the cats of the park. It is thrown or laid down in pieces, and they come and eat it.
+## Bread from the bag for the ducks of the pond, bread or cat food for the cats of the park. It is thrown or laid down in pieces, and they come and eat it.
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Things := preload("res://scripts/world/things.gd")
@@ -7,11 +7,11 @@ const Service := preload("res://scripts/systems/service.gd")
 const POND := Vector3(-20, 0, 66)
 const EDGE := 9.2  # The rim of the pond, from its middle.
 const PIECES := 6  # That one bread is torn into here.
-const FULL := 4.0  # Hours until a cat wants more.
+const FULL := 1.0  # Hours until a cat wants more.
 const LONGEST := 45.0  # Seconds. What nobody eats is gone after that, when nobody looks.
 const DUCK_LINES := ["The two that were arguing have made peace, for as long as the bread lasts.", "They eat first and decide afterwards whether they trust you.",
 	"One of them takes a piece from under the beak of another. Nobody calls the police."]
-const CAT_LINES := ["Bread. Not what was ordered, but it is eaten to the last crumb.", "It eats with its ears turned to the street, as those do who live there.",
+const CAT_LINES := ["Eaten to the last crumb.", "It eats with its ears turned to the street, as those do who live there.",
 	"A second look says: and tomorrow?"]
 
 var game: Node3D
@@ -25,17 +25,35 @@ func start() -> void:
 	# Not `small`: with bread in the bag, giving it comes before watching.
 	spot = game.place("feed_ducks", Vector3(0, -60, 0), 1.3, func() -> String: return "Throw some bread to the ducks" if _able() else "", feed_ducks, false)
 	for c: Area3D in get_tree().get_nodes_in_group("animals"):
-		c.prompt_source = func() -> String: return "Give the cat some bread" if wants(c) else c.prompt_text
+		c.prompt_source = func() -> String:
+			if wants(c):
+				return "Give the cat some " + ("cat food" if _food(c) == "cat_food" else "bread")
+			return "Stroke the cat. It looks hungry" if hungry(c) else c.prompt_text
 
-func _able() -> bool:
+## What there is in the bag for this animal, the best first. Empty: nothing.
+func _food(cat: Area3D = null) -> String:
+	for id: String in (["cat_food", "bread"] if cat else ["bread"]):
+		if game.city.bag.has(id):
+			return id
+	return ""
+
+## Says what they would like and where it is sold, whenever somebody comes with empty hands.
+func hint(cat := false) -> void:
+	if _food() == "":
+		game.hud.show_toast("It looks at your bag. Cat food or bread would do: the Corner Shop has both." if cat else "They look at your hands. Bread would make you friends: from the bakery or the Corner Shop.", 5.0)
+
+func _able(cat: Area3D = null) -> bool:
 	var p: CharacterBody3D = game.player
-	return game.city.on and game.city.bag.has("bread") and p.seat.is_empty() and not p.carrying and not p.swimming and not p.frozen and game.rides.mode == "" and game.city.lift.hand_free()
+	return game.city.on and _food(cat) != "" and p.seat.is_empty() and not p.carrying and not p.swimming and not p.frozen and game.rides.mode == "" and game.city.lift.hand_free()
 
 func _hour() -> float:
 	return GameState.day * 24.0 + PrayerClock.hour
 
 func wants(c: Area3D) -> bool:
-	return c.fine and not c.scared and _able() and _hour() - float(c.get_meta("fed", -99.0)) > FULL
+	return _able(c) and hungry(c)
+
+func hungry(c: Area3D) -> bool:
+	return game.city.on and c.fine and not c.scared and _hour() - float(c.get_meta("fed", -99.0)) > FULL
 
 ## True when the cat gets bread now. Otherwise it is stroked.
 func offer(c: Area3D) -> bool:
@@ -64,7 +82,8 @@ func feed_ducks() -> void:
 
 func feed_cat(c: Area3D) -> void:
 	var p: CharacterBody3D = game.player
-	if not game.city.bag.take("bread"):
+	var food := _food(c)
+	if food == "" or not game.city.bag.take(food):
 		return
 	p.attend(c.global_position)
 	p.act("pick_up")
@@ -77,7 +96,7 @@ func feed_cat(c: Area3D) -> void:
 	way = way.normalized() if way.length() > 0.05 else p.model.global_basis.z
 	for i in PIECES:
 		var a := i * TAU / PIECES
-		_throw(from, Vector3(p.global_position.x, c.global_position.y + 0.012, p.global_position.z) + way * 0.55 + Vector3(cos(a), 0, sin(a)) * randf_range(0.05, 0.2), 0.22 + i * 0.02, false)
+		_throw(from, Vector3(p.global_position.x, c.global_position.y + 0.012, p.global_position.z) + way * 0.55 + Vector3(cos(a), 0, sin(a)) * randf_range(0.05, 0.2), 0.22 + i * 0.02, false, food == "cat_food")
 	c.set_meta("fed", _hour())
 	_kind("Fed a street cat", CAT_LINES)
 
@@ -86,8 +105,8 @@ func _kind(label: String, lines: Array) -> void:
 	game.hud.comment(lines[randi() % lines.size()], 4.5)
 	game.actions._reward("feed_animals", null, label, 1.5, 1.0)
 
-func _throw(from: Vector3, to: Vector3, seconds: float, water: bool) -> void:
-	var n := Things.whole("crumb", Color.WHITE, randf_range(1.3, 2.0))
+func _throw(from: Vector3, to: Vector3, seconds: float, water: bool, brown := false) -> void:
+	var n := Things.whole("crumb", Color(0.42, 0.24, 0.13) if brown else Color.WHITE, randf_range(0.8, 1.1) if brown else randf_range(1.3, 2.0))
 	Kit.fade_far(n, 35.0, 8.0)
 	n.rotation = Vector3(randf(), randf() * TAU, randf()) * (0.4 if water else 0.2)
 	n.set_meta("water", water)

@@ -8,6 +8,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Player := preload("res://scripts/player.gd")
 const Ground := preload("res://scripts/world/ground.gd")
 const Trail := preload("res://scripts/world/trail.gd")
+const LowBeam := preload("res://scripts/world/low_beam.gd")
 const GEARS := {"car": 5, "sport": 6, "pickup": 5, "van": 5, "truck": 6, "tuktuk": 4, "motorbike": 5, "scooter": 1, "quad": 3}
 const Panels := preload("res://scripts/world/panels.gd")
 ## High and narrow ones tip over: how hard a bend they stand, in metres a second each second. The others slide first.
@@ -28,6 +29,7 @@ signal dressed
 signal goes_over(side: float)
 signal splashed
 signal landed(force: float)
+signal lay_down(at: Vector3, way: Vector3)  # A machine on two wheels has hit the ground, still sliding that way.
 signal worn_out(part: String)
 signal ticked(on: bool)  # The relay of the indicators.
 
@@ -48,6 +50,10 @@ var driving := false:
 			lights = -1.0
 		show_lamps()
 var water := Callable()  # What water lies at a place.
+const LYING := 1.25  # Radians. A machine on two wheels that lies on its side rests on bar and peg.
+var fallen := 0.0  # Two wheels and nobody on them: -1 or 1 is the side it falls to or lies on, 0 it stands. Only topple and lift_up change it.
+var topples := 0.0  # How fast it tips over.
+var slides := Vector3.ZERO
 var flood := 0.0  # How much of it has run in, from 0 to 1. Then it goes down.
 var surface := 0.0  # Height of that water.
 var look := 0.0
@@ -81,6 +87,7 @@ var leans := 0.0  # On the foot of the rider, or on its stand.
 var above: Array[CollisionShape3D] = []  # The solid pieces of it, all but the first.
 var bulk := Vector3.ONE  # All of it, from a hand above the road.
 var beam: MeshInstance3D
+var own_light: SpotLight3D  # The real one, only while somebody drives: low_beam.gd.
 var glazing: Node3D
 var last_speed := 0.0
 var fall := 0.0
@@ -302,6 +309,8 @@ func _begin_flash() -> void:
 func _mind_lamps(delta: float) -> void:
 	if driving:
 		_mind_turn(delta)
+		if lights < 0.0:
+			_shine(lights if has_power() else 0.0)  # They come on by themselves as it gets dark.
 	var stops := driving and (braking or Input.is_action_pressed("jump") or (speed > 0.3 and Input.is_action_pressed("move_back")))
 	var now := false
 	if (blink != 0 or hazard) and has_power():
@@ -330,6 +339,18 @@ func _mind_turn(delta: float) -> void:
 		blink = 0
 		held = 0.0
 
+## The real light at the front of the vehicle one drives.
+func _shine(head: float) -> void:
+	var how := (Kit.night if head < 0.0 else head) if driving else 0.0
+	if own_light == null:
+		if how <= 0.01:
+			return
+		own_light = LowBeam.new()
+		hull.add_child(own_light, false, Node.INTERNAL_MODE_FRONT)
+		own_light.position = Vector3(0, 0.72, float(spec["half"]) + 0.05)
+		own_light.rotation = Vector3(0.10, PI, 0)
+	own_light.shine(how)
+
 ## Hands the state of all lamps to the model.
 func show_lamps() -> void:
 	if not is_instance_valid(hull) or hull.get_child_count() == 0:
@@ -338,6 +359,7 @@ func show_lamps() -> void:
 	var head := (lights if driving or alone else 0.0) if power else 0.0
 	if is_instance_valid(beam):
 		beam.visible = head != 0.0
+	_shine(head)
 	Car.lamps(hull.get_child(-1), Vector4(head, 1.0 if lit and (hazard or blink > 0) else 0.0, 1.0 if lit and (hazard or blink < 0) else 0.0, 1.0 if brakes and power else 0.0))
 
 func _physics_process(delta: float) -> void:
@@ -353,6 +375,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if flood > 0.0:
 		_sink(delta)
+		return
+	if fallen != 0.0:
+		_topple(delta)
+		return
+	if alone and two_wheels() and absf(speed) < 4.0:  # Slow and without a rider it does not stay up.
+		topple(signf(wheel) if absf(wheel) > 0.05 else 1.0, velocity * 0.6)
 		return
 	if alone and absf(speed) < 0.2:
 		alone = false
@@ -593,7 +621,7 @@ func _stand_down() -> void:
 
 ## Left standing: the springs come to rest.
 func _settle() -> void:
-	if hull.rotation.z > 1.0 or over:  # It has fallen over.
+	if fallen != 0.0 or over:  # It has fallen over.
 		lean = Vector3.ZERO
 		return
 	lean = Vector3.ZERO
@@ -608,6 +636,67 @@ func _settle() -> void:
 	var wheels := hull.get_child(0).get_node_or_null("Wheels") if hull.get_child_count() > 0 else null
 	if wheels:
 		wheels.rest = Transform3D.IDENTITY
+
+## Nobody holds it up any more: it tips over like a pole, slides on over the ground and stays on its side.
+func topple(side: float, way: Vector3) -> void:
+	if fallen != 0.0 or not two_wheels():
+		return
+	alone = false
+	speed = 0.0
+	slip = 0.0
+	tip = 0.0
+	tip_v = 0.0
+	fallen = -1.0 if side < 0.0 else 1.0
+	topples = 0.7 * fallen
+	slides = (way * Vector3(1, 0, 1)).limit_length(9.0)
+
+func _topple(delta: float) -> void:
+	if trail:
+		trail.emitting = false
+	var a := hull.rotation.z
+	if absf(a) >= LYING and slides == Vector3.ZERO and topples == 0.0:
+		return
+	if slides != Vector3.ZERO:
+		var hit := move_and_collide(slides * delta)
+		if hit:
+			slides = slides.bounce(hit.get_normal()) * Vector3(0.2, 0, 0.2)
+		rotation.y += fallen * slides.length() * delta * 0.25  # It turns a little on its lower peg.
+		slides = slides.move_toward(Vector3.ZERO, delta * (3.0 if absf(a) < LYING else 6.5))  # Steel over asphalt.
+	if topples != 0.0:
+		topples += fallen * 12.0 * sin(clampf(a * fallen, 0.1, LYING)) * delta
+		a += topples * delta
+		if a * fallen >= LYING:
+			a = LYING * fallen
+			if absf(topples) > 1.2:
+				landed.emit(clampf(absf(topples), 2.0, 5.0))
+				lay_down.emit(global_position + global_basis.x * -fallen * 0.7, slides)
+			topples = topples * -0.16 if absf(topples) > 1.2 else 0.0
+	hull.position = Vector3.ZERO
+	hull.rotation = Vector3(slope.x, 0.0, a)
+	if absf(a) >= LYING and topples == 0.0 and slides == Vector3.ZERO:
+		lay(hull.transform)
+		_stand_down()
+
+## Somebody takes it by the bar and sets it on its stand.
+func lift_up(seconds := 1.0) -> void:
+	if fallen == 0.0:
+		return
+	slides = Vector3.ZERO
+	topples = 0.0
+	var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE)
+	t.tween_property(hull, "rotation:z", leans, seconds)
+	await t.finished
+	stand()
+
+## Upright at once.
+func stand() -> void:
+	fallen = 0.0
+	topples = 0.0
+	slides = Vector3.ZERO
+	lean = Vector3.ZERO
+	hull.position = Vector3.ZERO
+	hull.rotation = Vector3(slope.x, 0.0, leans)
+	lay(Transform3D.IDENTITY)
 
 ## Deep water below both ends, and nothing in between such as a bridge.
 func _afloat() -> bool:
