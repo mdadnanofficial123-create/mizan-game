@@ -31,6 +31,23 @@ Point 5: all four saved jobs are reviewed and JOINED in `mechanics-fixes`, scrip
 6. `godot_project/tests/tour.gd.uid` lies untracked in C:/MyVibeGame: commit it here; the update of the user's copy stops at untracked files.
 Push 1 to 4 first by themselves if 5 takes longer.
 
+## A bustling city (user, 28 December 2026, midday: a goal for later, shapes how everything is built from now on)
+
+User: more traffic with more kinds of vehicles, more people of more kinds who walk, on a map 60 % bigger than today, without a loss of speed or realism. Real physics only where it is needed;
+where it is too dear, a cheaper calculation that looks the same, as large modern games do. Not for every asset, but to be tried for some.
+
+What there is already: traffic runs along its lanes by calculation, small goods fall by calculation (`tumble.gd`), far streets are simple versions, 10 goods of a stall have physics.
+Measured 28 December (stalls, 1920x1080): 32 cars 0.7 ms a step (22 microseconds each), 193 people 0.9 ms, 4600 draw calls 5 ms, graphics card 11.6 ms. The card and the drawing are the tighter limits, not the physics.
+
+Proposal, NOT approved yet and not started. Each step is measured with `costs.gd` and `clock.gd`:
+1. Three stages for each person and vehicle. Near: everything as today. Middle: calculated movement, simple contact, half as many decisions. Far: only a place on a route, drawn as one of many. It changes stage unseen or softly.
+   What is touched, hit or pushed goes to the first stage at once, so that every blow is still real.
+2. Far people and vehicles drawn together (MultiMesh with walking baked into a texture): hundreds cost a few draw calls.
+3. Parked cars, street furniture, boards: no awake body until something comes near (much of this is so already); broken pieces turn into plain drawings when they lie still.
+4. What costs most in scripts moves into compiled code or onto a second thread, only if steps 1 to 3 are not enough.
+5. New vehicle kinds and people from shared Blender parts and shared materials, so that variety costs little memory. Then raise the numbers in steps, with the lag test as the limit.
+Order: before the bigger map and before more traffic, because both build on it.
+
 ## GO ON HERE (28 December 2026, 01:35, written before the usage limit was reached)
 
 1. Stage 1 (`1001d2d` and one corrected line in the glass bot) was in its full test. `.run/finish2.sh` in `mechanics-fixes` pushes it by itself if bots, extra tests, speed and a long drive are clean. Look: `git fetch; git log -1 origin/main`, and
