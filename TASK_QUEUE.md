@@ -8,19 +8,39 @@ Built and pushed on 27 December: **bigger world**, steps 2 and 3 (way to Crescen
 Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 December ("Start step 4") and was begun, then paused by the user: Crescent Heights first, pictures to the user, then Station Quarter and Rose Hill. Every district in detailed Blender models and fast at the same time, see
 "Detailed and fast at the same time" in `BIGGER_WORLD_PLAN.md`.
 
-## ORDER AND BUNDLES (28 December 2026, shown to the user, who may still change it). Each bundle is built together, gets one full test, then a push
+## ORDER AND BATCHES (28 December 2026, second version: quickest and highest return first, as the user asked). Each batch is built together, gets one full test, then a push
 
-The letters are those of THE COMPLETE LIST below. "Smart" means: the cheapest way that looks and feels the same, measured before and after each bundle.
+The details are in THE COMPLETE LIST and the lists below.
 
-1. **Second push (now):** all of A, with B1 (cheaper stall break).
-2. **Quick wins:** B2 to B5.
-3. **Base of the bustling city:** C1 to C4.
-4. **Smarter people:** D1, D2.
-5. **Damage and fighting:** E1 to E4.
-6. **Variety and life:** C5 to C7.
-7. **Blender assets:** all of F.
-8. **Bigger world:** all of G.
-9. **Later phases, each after a yes:** D3 (police, witnesses, court, prison) and all of H.
+**Batch 1, Second push, now:** 1 Speed: cheaper stall breaks, 10 goods of a stall with physics, hidden things not drawn. 2 Cloth roofs, torn cloth, clothes, lighter plants. 3 Bus and truck in and out, phone, reading. 4 Exact shapes: street furniture, fixed furniture, aircraft, trees. 5 Kitchen, home and office things from Blender, loose things there.
+
+**Batch 2, Quick fixes:** 6 Lying pieces leave the physics. 7 Stutter when something breaks for the first time. 8 Shimmer of wheat, light streaks, colour tint, thin line. 9 Jump after getting out of the truck, bus driver who appears suddenly. 10 New goods on shelves can be bought. 11 Better road cracks.
+
+**Batch 3, Collisions:** 12 The 125 small mismatches. 13 Plain boxes that code still uses. 14 Doors, gates and lids. 15 People by body part, vehicles by panel. 16 Everything against everything, tested.
+
+**Batch 4, Base of the bustling city:** 17 Measure crowd and traffic. 18 Distance stages for people. 19 Distance stages for vehicles. 20 Far ones drawn together.
+
+**Batch 5, Smarter people:** 21 Shared mind, with theft in a shop. 22 Ramming: leave, avoid, ram back. 23 Attack in the street: run, help, fight. 24 More situations. 25 Story outline as text, for approval.
+
+**Batch 6, Damage that looks real:** 26 Metal that bends where it was hit. 27 Good-looking parts that come off. 28 Smoke and fire from Blender. 29 Blood and bruises.
+
+**Batch 7, Movement and fighting:** 30 Fighting moves, combos, grabs, throws. 31 Feet and knees in walls while climbing. 32 Clothes that cut through. 33 Trial of matched motion for the player.
+
+**Batch 8, Many people and vehicles:** 34 Kit for many characters. 35 Kit for many vehicles. 36 Rhythm of the day, mix of each district. 37 Numbers raised.
+
+**Batch 9, Blender assets:** 38 What is left of Blender batch 1, then batches 3 to 8, breaking by material. 39 Surface relief. 40 New clothes.
+
+**Batch 10, Large models and animals:** 41 Cargo ship, cranes, docks. 42 Towers, stations, bridges, airport, masjid tower. 43 Animals. 44 Horse and riding.
+
+**Batch 11, Bigger world:** 45 Crescent Heights with people and shops. 46 Background beyond the edge, unseen wall. 47 Further districts, map 60 % bigger. 48 Noor Quarter (plan first). 49 Mecca (review first).
+
+**Batch 12, Law, after a yes:** 50 Witnesses and reports. 51 Police and chases. 52 Court and prison.
+
+**Batch 13, Places and work, after a yes:** 53 Gym, ring, barber, clothing shop. 54 Activities, sport, investigations. 55 Work, trade, factions.
+
+**Batch 14, Life and story, after a yes:** 56 Story built. 57 Mizan engine. 58 Home, family, calendar. 59 Dialogue, childhood to old age, pilgrimage.
+
+**Batch 15, Finish, after a yes:** 60 Voices. 61 Sound and music. 62 Final picture, whole play-through, release.
 
 ## THE COMPLETE LIST (28 December 2026, 12:20; asked for by the user). This order counts, the lists below keep the details
 
