@@ -89,11 +89,16 @@ func rich(yes: bool) -> void:
 	env.glow_intensity = 1.1 if yes else 1.3
 	env.glow_bloom = 0.03 if yes else 0.0
 
+## How strong they are. The user found the first ones (haze 1, bloom 1.1, blur 0.45, grain 0.055) worse than nothing, 28 December 2026.
+static var haze_share := 0.3  # Close by the air is clear; the far houses are softened by the fog of the distance.
+static var bloom_share := 0.65
+
 ## What air and camera add, each with a switch in the settings.
 func lens(haze: bool, blur: bool, grain: bool, bloom: bool) -> void:
 	hazy = haze
 	# Only what is brighter than white glows, near and wide at once, so that lamps shine and pale walls stay clear.
 	env.glow_enabled = bloom
+	env.glow_intensity = (1.1 if env.adjustment_enabled else 1.3) * bloom_share
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.glow_hdr_threshold = 0.85
 	env.glow_hdr_luminance_cap = 10.0
@@ -122,10 +127,23 @@ var is_room := Callable()  # Tells whether a point is indoors.
 var room := 0.0
 var room_shown := 0.0
 
+var eye := Transform3D.IDENTITY
+
+## The picture is drawn out only when one rushes along, and not while the look turns: then every edge would smear.
+func _pace(cam: Camera3D, delta: float) -> void:
+	var now := cam.global_transform
+	var speed := now.origin.distance_to(eye.origin) / maxf(delta, 0.001)
+	var turned := now.basis.z.angle_to(eye.basis.z) / maxf(delta, 0.001)
+	eye = now
+	var goal := smoothstep(10.0, 28.0, speed) * (1.0 - smoothstep(0.4, 1.3, turned)) if speed < 120.0 else 0.0
+	Lens.pace = move_toward(Lens.pace, goal, delta * (6.0 if goal < Lens.pace else 1.5))
+
 func _process(delta: float) -> void:
 	# The colours change in steps too small to see. Rain clouds and lightning count at once.
 	var now := Vector4(PrayerClock.hour, gloom, mist, flash)
 	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_pace(cam, delta)
 	if cam and is_room.is_valid():
 		room = move_toward(room, 1.0 if env.adjustment_enabled and is_room.call(cam.global_position) and cam.global_position.y < 4.5 else 0.0, delta * 2.0)
 	if absf(room - room_shown) > 0.02 or (room != room_shown and room in [0.0, 1.0]):
@@ -197,7 +215,7 @@ func apply(h: float) -> void:
 	fog = 0.003 + 0.004 * gloom + 0.028 * mist
 	if hazy:  # Cool air over warm ground: most just after sunrise, a little at dusk, nearly none at noon.
 		var dawn := exp(-pow((h - 6.6) / 1.3, 2.0)) + 0.45 * exp(-pow((h - 18.6) / 1.2, 2.0))
-		env.volumetric_fog_density = (0.0035 + 0.009 * dawn + 0.003 * night + 0.004 * gloom) * (1.0 - 0.85 * room) * (1.0 - 0.95 * mist)  # Real fog has the colour of its sky; haze on top would make dark shapes of far houses.
+		env.volumetric_fog_density = haze_share * (0.0035 + 0.009 * dawn + 0.003 * night + 0.004 * gloom) * (1.0 - 0.85 * room) * (1.0 - 0.95 * mist)  # Real fog has the colour of its sky; haze on top would make dark shapes of far houses.
 		env.volumetric_fog_albedo = Color(0.92, 0.94, 0.97)
 	env.ambient_light_color = env.ambient_light_color.lerp(Color("e9dcc8"), room * 0.65)
 	if env.adjustment_enabled:  # Outside by day the sun is much stronger than the light of the sky.

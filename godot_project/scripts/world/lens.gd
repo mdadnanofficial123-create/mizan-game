@@ -4,9 +4,10 @@ extends CompositorEffect
 
 const FILE := "res://assets/shaders/lens.glsl"
 const KEEP := "res://assets/shaders/lens_copy.glsl"
-const BLUR := 0.45  # The shutter is open for this share of a frame at 60 pictures a second.
-const GRAIN := 0.055
+static var blur_share := 0.32  # The shutter is open for this share of a frame at 60 pictures a second.
+static var grain_share := 0.022
 
+static var pace := 0.0  # 0: nothing is drawn out, 1: all of it. Set by day_light.gd: only at speed, never when one just looks round.
 static var last: CompositorEffect  # The one in use.
 
 var blurs := true
@@ -59,6 +60,8 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var size := buffers.get_internal_size()
 	if size.x == 0 or size.y == 0:
 		return
+	if pace <= 0.01 and not grains:
+		return
 	var picture := buffers.get_color_layer(0)
 	if size != copy_size or not copy.is_valid():
 		if copy.is_valid():
@@ -74,8 +77,8 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var moved := buffers.get_velocity_layer(0) if blurs else RID()
 	var set_ := UniformSetCacheRD.get_cache(shader, 0, [_uniform(0, [picture], RenderingDevice.UNIFORM_TYPE_IMAGE), _uniform(1, [smooth, copy], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _uniform(2, [smooth, moved if moved.is_valid() else copy], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE)])
 	# The same length of the streaks at any number of pictures a second.
-	var share := BLUR * clampf(Engine.get_frames_per_second() / 60.0, 0.4, 2.5) if blurs and moved.is_valid() else 0.0
-	var push := PackedFloat32Array([size.x, size.y, share, GRAIN if grains else 0.0, fmod(Time.get_ticks_msec() * 0.001, 60.0), 0.035, 1.0, 0.0]).to_byte_array()
+	var share := blur_share * pace * clampf(Engine.get_frames_per_second() / 60.0, 0.4, 2.5) if blurs and moved.is_valid() else 0.0
+	var push := PackedFloat32Array([size.x, size.y, share, grain_share if grains else 0.0, fmod(Time.get_ticks_msec() * 0.001, 60.0), 0.035, 1.0, 0.0]).to_byte_array()
 	var list := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(list, keeping)
 	rd.compute_list_bind_uniform_set(list, keep, 0)
