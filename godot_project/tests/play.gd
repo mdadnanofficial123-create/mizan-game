@@ -5040,9 +5040,19 @@ func motor() -> void:
 	await wait(0.5)
 	await tap(KEY_E)
 	await wait(0.4)
+	for i in 60 * 8:  # The leg goes over the saddle first.
+		if g.rides.mode == "drive" and not p.frozen:
+			break
+		await physics_frame
+	await wait(0.6)
 	check(g.rides.mode == "drive" and g.rides.car == bike and p.model.visible, "you sit on it, for all to see")
 	await tap(KEY_E)
+	for i in 60 * 8:
+		if g.rides.mode == "":
+			break
+		await physics_frame
 	await wait(0.4)
+	check(g.rides.mode == "" and p.model.visible, "and get off again")
 	# Places.
 	var known: Dictionary = c["known"]
 	check(known.has("garage") and known.has("dealer") and not known.has("farm"), "places you have been to are on the map")
@@ -5674,7 +5684,7 @@ func settings() -> void:
 	key(KEY_W, true)
 	await wait(0.6)
 	key(KEY_W, false)
-	check(p.global_position.distance_to(at) < 0.3, "the old key does not")
+	check(p.global_position.distance_to(at) < 0.3, "the old key does not (%.2f m)" % p.global_position.distance_to(at))
 	Controls.reset()
 	# What may happen.
 	Options.set_flag("deaths", false)
@@ -5927,6 +5937,14 @@ func peril() -> void:
 	await wait(7.0)
 	check(g.city.peril.dead, "whoever stays in the car drowns")
 
+## How much of somebody is seen: people come and go in dots (`Look.gone`).
+func _there(n: Node3D) -> float:
+	var least := 1.0
+	for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+		var k: Variant = m.get_instance_shader_parameter("gone")
+		least = minf(least, 1.0 - maxf(m.transparency, k if k != null else 0.0))
+	return least
+
 ## Nobody within view pops up or vanishes from one moment to the next.
 func popping() -> void:
 	var g := await quiet()
@@ -5950,7 +5968,7 @@ func popping() -> void:
 			for n: Node3D in crowd.strangers:
 				if was.has(n) and was[n] != n.visible:
 					changed += 1
-					if seen.has(n) and g.get_viewport().get_camera_3d().is_position_in_frustum(n.global_position + Vector3(0, 1, 0)) and n.global_position.distance_to(g.player.global_position) < 160.0 and n.find_children("*", "MeshInstance3D", true, false)[0].transparency < 0.8 and not faded.has(n) and not crowd.world.is_indoors(n.global_position):
+					if seen.has(n) and g.get_viewport().get_camera_3d().is_position_in_frustum(n.global_position + Vector3(0, 1, 0)) and n.global_position.distance_to(g.player.global_position) < 160.0 and _there(n) > 0.2 and not faded.has(n) and not crowd.world.is_indoors(n.global_position):
 						sudden += 1
 						print("POP step ", s, " frame ", i, " on ", n.visible, " at ", n.global_position, " was ", places.get(n), " hour ", clock.hour)
 				was[n] = n.visible

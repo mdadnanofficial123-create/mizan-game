@@ -115,6 +115,7 @@ All paths are inside `godot_project/`.
 | Feeding ducks and cats | `systems/feeding.gd`, `world/duck.gd`, `world/cat.gd`: bread from the bag. Bot `kindness` |
 | Keepers of broken stalls | `systems/keepers.gd`: calls out, gathers, is helped, paid or left, and remembers. Bot `keepers` |
 | Getting on and off motorbike, scooter, quad, bicycle; pedalling | `world/saddle.gd` (places of saddle, bar and pegs in `AT`), one path round every vehicle in `rides.gd`. Bot `seats` with `tests/saddle_watch.gd`: no jump of a limb, hand or camera |
+| Clothes in layers | `tools/people_weights.py` fits the outer cloth to the one beneath; `assets/ready/people/<body>_hid.bin` lists the faces that are wholly covered and not drawn (`character_look.gd`). Test `tests/people_layers.gd` |
 | Lights of vehicles by hand | Z and X indicators, K hazard lights, L headlights (`controls.gd`); brake lamps; traffic blinks too |
 | Doors of vehicles left open, jumping out | `scripts/world/ajar.gd`, `rides.gd` `jump_out`, `under_way()` = the player's vehicle that moves, also without a driver (`drive_car.gd` `alone`) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
