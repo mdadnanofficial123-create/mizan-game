@@ -2,6 +2,7 @@ extends Node3D
 ## Vehicles on the road grid. They keep to the right, keep their distance, obey the lights and stop
 ## for people. Junctions let one road go at a time, then hold every car while people cross.
 
+const CLOSE := 30.0  # Metres from the player within which every driver decides in every step.
 const Car := preload("res://scripts/world/car.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Roads := preload("res://scripts/world/roads.gd")
@@ -289,12 +290,30 @@ func _physics_process(delta: float) -> void:
 		var c := cars[i]
 		if c.has("chase"):
 			continue
-		if not Roads.wide or c["rider"] or c["node"].position.distance_squared_to(here) < 12100.0:
+		var far: float = c["node"].position.distance_squared_to(here) if Roads.wide else 0.0
+		if c["rider"] or far < CLOSE * CLOSE:
 			_drive(c, delta, people)
+		elif far < 12100.0:  # A driver farther off makes up their mind 30 times a second and rolls on in between.
+			if (tick + i) % 2 == 0 or not _roll(c, delta):
+				_drive(c, delta * 2.0, people, delta)
 		elif (tick + i) % 3 == 0:
 			_drive(c, delta * 3.0, people)  # Too far away to see the difference.
 
-func _drive(c: Dictionary, delta: float, people: Array) -> void:
+## Straight on as before, without looking. False at the end of a road, where there is something to decide.
+func _roll(c: Dictionary, delta: float) -> bool:
+	var length: float = Roads.length(c["a"], c["b"]) if c["curve"] == null else c["curve"].get_baked_length()
+	var on: float = c["s"] + c["v"] * delta
+	if on >= length or c["goal"] >= 0.0:
+		return false
+	c["s"] = on
+	c["aside"] += c["drift"] * delta
+	_put(c)
+	return true
+
+## `delta` is the time since the last decision, `roll` the time in which it moves now.
+func _drive(c: Dictionary, delta: float, people: Array, roll := -1.0) -> void:
+	if roll < 0.0:
+		roll = delta
 	var length: float = Roads.length(c["a"], c["b"]) if c["curve"] == null else c["curve"].get_baked_length()
 	var free := _free_ahead(c, length)
 	var node: Node3D = c["node"]
@@ -343,8 +362,8 @@ func _drive(c: Dictionary, delta: float, people: Array) -> void:
 	var was: float = c["v"]
 	c["v"] = minf(move_toward(c["v"], top, delta * (3.0 * float(own["push"]) if c["v"] < top else 7.0)), safe)
 	c["rub"] = clampf(((was - c["v"]) / delta - 6.4) / 5.0, 0.0, 1.0) if was > 3.0 and top > 0.0 else 0.0  # Hard on the brakes: the tyres rub.
-	_steer_aside(c, delta, length)
-	c["s"] += c["v"] * delta
+	_steer_aside(c, delta, length, roll)
+	c["s"] += c["v"] * roll
 	if c["bus"] and c["curve"] == null:
 		_serve_stop(c)
 	if c["goal"] >= 0.0 and c["curve"] == null and c["route"].is_empty() and c["next"] == Vector2i(-1, -1) and c["s"] >= c["goal"] - 0.6:
@@ -556,7 +575,7 @@ func _think(c: Dictionary, delta: float, length: float, people: Array) -> void:
 	c["side_goal"] = -_between(c)
 
 ## Moves over inside the lane or out of it, never sideways on the spot.
-func _steer_aside(c: Dictionary, delta: float, length: float) -> void:
+func _steer_aside(c: Dictionary, delta: float, length: float, roll: float) -> void:
 	var goal: float = c["side_goal"]
 	if c["curve"] == null and absf(goal) < 0.01 and float(c["habit"]["sway"]) > 0.0:  # Nobody drives along a ruler.
 		var on: float = c["s"] * 0.09 + float(c["habit"]["wave"])
@@ -567,7 +586,7 @@ func _steer_aside(c: Dictionary, delta: float, length: float) -> void:
 	c["drift"] = move_toward(c["drift"], side, delta * 6.0)
 	if absf(c["drift"]) > c["v"] * 0.55:
 		c["drift"] = clampf(c["drift"], -c["v"] * 0.55, c["v"] * 0.55)
-	c["aside"] += c["drift"] * delta
+	c["aside"] += c["drift"] * roll
 
 func _serve_stop(c: Dictionary) -> void:
 	for s: Dictionary in Streets.STOPS:

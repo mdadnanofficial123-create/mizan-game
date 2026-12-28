@@ -17,13 +17,17 @@ var fallen: Array = []  # [body, owner, "stick" or "umbrella", since when]
 var had := {}  # Who was on the ground when last looked at.
 var time := 0.0
 var day := -1
+var turn := 0
 var looked := 0.0
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
 		return
 	time += delta
-	for n: Variant in game.crowd.strangers:
+	turn = (turn + 1) % 4
+	var people: Array = game.crowd.strangers
+	for i in range(turn, people.size(), 4):  # Everybody is asked 15 times a second.
+		var n: Variant = people[i]
 		if not is_instance_valid(n) or n.has_meta("dead"):
 			continue
 		var hit: bool = n.has_meta("down") or game.fight.foe == n

@@ -16,7 +16,12 @@ func _ready() -> void:
 	spot.used.connect(func(_s: Area3D) -> void: game.player.sit(near))
 	game.add_child(spot)
 
+var turn := 0
+
 func _physics_process(_delta: float) -> void:
+	turn += 1
+	if turn % 6 != 0:  # Ten times a second is soon enough for a hint on the screen.
+		return
 	near = nearest(1.25)
 	spot.global_position = near["pos"] if not near.is_empty() else Vector3(0, -50, 0)
 

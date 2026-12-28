@@ -33,14 +33,23 @@ func _physics_process(delta: float) -> void:
 	var here: Vector3 = game.player.global_position
 	var calm: bool = game.nature.wind.y < 0.3
 	turn += 1
-	var things: Array = game.world.loose + game.city.breakage.pieces
-	for i in things.size():
-		var b: Variant = things[i]
-		if not is_instance_valid(b) or b.freeze or calm:
+	# Each thing is asked every 40 steps whether the wind reaches it. Only those it reaches are gone through in every step.
+	var loose: Array = game.world.loose
+	var pieces: Array = game.city.breakage.pieces
+	if not calm:
+		for i in range(turn % 40, loose.size() + pieces.size(), 40):
+			var b: Variant = loose[i] if i < loose.size() else pieces[i - loose.size()]
+			if not is_instance_valid(b) or b.freeze:
+				continue
+			if b.global_position.distance_to(here) < NEAR and _reaches(b):
+				open[b] = true
+			else:
+				open.erase(b)
+	for b: Variant in ([] if calm else open.keys()):
+		if not is_instance_valid(b):
+			open.erase(b)
 			continue
-		if (i + turn) % 40 == 0:
-			open[b] = b.global_position.distance_to(here) < NEAR and _reaches(b)
-		if not open.get(b, false):
+		if b.freeze or not b.is_inside_tree():
 			continue
 		var tall: float = b.get("tall") if b.get("tall") != null else 0.3
 		var of: String = b.get("of") if b.get("of") != null else b.get_meta("of", "steel")

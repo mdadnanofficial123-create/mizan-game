@@ -10,6 +10,7 @@ const Interiors := preload("res://scripts/world/interiors.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
 const Tumble := preload("res://scripts/systems/tumble.gd")
 const NEAR := 14.0
+const STALL := 10  # Small goods of one stall that get a body of their own. All others only fall. (User, 28 December 2026.)
 const MOST := 90  # Goods out of their places at one time. What fell stays where it lies; only beyond this do some go that nobody sees.
 const BAG := 0.5  # Metres. What is longer does not go into a bag.
 const SOFT := {"steel": 0.55, "plastic": 0.35, "card": 0.9, "fruit": 0.35, "bread": 0.8, "meat": 0.3, "leather": 0.4}  # How deep a blow goes in.
@@ -63,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	before = p.velocity
 	if game.rides.mode == "drive" and absf(game.rides.car.speed) > 1.5:
 		_driven(game.rides.car)
-	for b: Variant in game.world.loose + game.city.breakage.pieces:  # Whatever flies takes along what it meets.
+	for b: Variant in game.city.footing.moving:  # Whatever flies takes along what it meets.
 		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 4.0 and b.global_position.distance_squared_to(p.global_position) < 120.0:
 			var size: float = b.get("tall") if b.get("tall") != null else 0.3
 			jolt(b.global_position + b.linear_velocity * delta * 2.0, size * 0.55, Vector3.ZERO, 2)
@@ -82,7 +83,7 @@ func _search(here: Vector3) -> void:
 		near.clear()
 		for n: Node3D in rows:
 			near[n] = true
-	var last := mini(at_ + 260, all.size())
+	var last := mini(at_ + 160, all.size())
 	for i in range(at_, last):
 		var n: Variant = all[i]
 		if is_instance_valid(n):
@@ -119,7 +120,7 @@ func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := fals
 			if (here - here.clamp(middle - half, middle + half)).length() < reach and (not by_player or _open(_chest(), n.global_transform * middle)):
 				many += 1
 				shop = s["shop"]
-				if not _worth(s["id"]):
+				if not _worth(s["id"], n.global_transform * middle):
 					game.city.tumble.throw(n, i, push * randf_range(0.6, 1.2) + Vector3(randf_range(-0.3, 0.3), push.length() * 0.15 + 0.2, randf_range(-0.3, 0.3)))
 					continue
 				for b: RigidBody3D in wake(n, i):
@@ -129,12 +130,21 @@ func jolt(at: Vector3, reach: float, push: Vector3, most := 8, by_player := fals
 		_seen(shop)
 	return many
 
-## A body of its own, or does it only tumble? What breaks or is heavy always gets one, a small thing while few others move.
-func _worth(id: String) -> bool:
+## A body of its own, or does it only tumble? What breaks or is heavy gets one, of the small things only a few beside the
+## player: they are all alike, and nobody picks up all of them. (User, 28 December 2026.)
+func _worth(id: String, at: Vector3) -> bool:
 	var busy: int = game.city.footing.awake + made_
 	if Things.has(id) and (Things.kilos(id) > 2.0 or Things.brittle(id) > 0.25 or HARD.has(id) or BURSTS.has(id) and Things.groups(id).is_empty()):
 		return busy < game.city.footing.BITS
-	return busy < game.city.footing.GOODS and made_ < 6
+	return busy < game.city.footing.GOODS and made_ < 3 and at.distance_squared_to(game.player.global_position) < 36.0 and _of_stall(at) < STALL
+
+## So many goods of the stall round this place have a body already.
+func _of_stall(at: Vector3) -> int:
+	var many := 0
+	for o: Array in out:
+		if is_instance_valid(o[0]) and is_instance_valid(o[2]) and o[0].global_position.distance_squared_to(at) < 6.25:
+			many += 1
+	return many
 
 ## The bumper and the wheels send off what lies on the road.
 func _driven(c: CharacterBody3D) -> void:

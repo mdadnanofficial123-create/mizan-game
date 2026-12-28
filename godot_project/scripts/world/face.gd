@@ -15,16 +15,23 @@ var gaze := Vector2.ZERO
 var goal := Vector2.ZERO
 var gaze_time := 1.0
 var jaw := 0.0
+var wait := randf() * 0.2  # Seconds until somebody far away is asked again whether they are near.
+var up := {}  # Bone: from the head to its own axes. They never change.
 
 func setup(skeleton: Skeleton3D) -> void:
 	sk = skeleton
 	for n: String in ["jaw", "lid.L", "lid.R", "eye.L", "eye.R", "brow.L", "brow.R"]:
 		bones[n] = sk.find_bone(n)
 		rest[n] = sk.get_bone_rest(bones[n])
+		up[n] = sk.get_bone_global_rest(sk.get_bone_parent(bones[n])).basis.orthonormalized().inverse()
 
 func _process(delta: float) -> void:
+	wait -= delta
+	if wait > 0.0:
+		return
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or camera.global_position.distance_to(sk.global_position) > NEAR:
+	if camera == null or camera.global_position.distance_squared_to(sk.global_position) > NEAR * NEAR:
+		wait = 0.2
 		return
 	time += delta
 	blink -= delta
@@ -49,6 +56,8 @@ func _process(delta: float) -> void:
 ## Turns a bone around an axis of the head, from its resting place.
 func _turn(bone: String, axis: Vector3, angle: float, axis2 := Vector3.RIGHT, angle2 := 0.0) -> void:
 	var i: int = bones[bone]
-	var up := sk.get_bone_global_rest(sk.get_bone_parent(i)).basis.orthonormalized()
-	var turn := Basis(up.inverse() * axis, angle) * Basis(up.inverse() * axis2, angle2)
+	var to: Basis = up[bone]
+	var turn := Basis(to * axis, angle)
+	if angle2 != 0.0:
+		turn *= Basis(to * axis2, angle2)
 	sk.set_bone_pose_rotation(i, (turn * (rest[bone] as Transform3D).basis).get_rotation_quaternion())

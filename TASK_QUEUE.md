@@ -13,6 +13,7 @@ Its step 4 (rooms, shops and people in Crescent Heights) was approved on 27 Dece
 STATE, 28 December 2026, about 11:30: points 0 to 4 are in their full test in `final-set` (`ship2.sh`, it pushes by itself when all is clean; the first run was cut off at 38 of 62 bots when the app closed; its one failure was the bot `layers`, corrected).
 Point 5: all four saved jobs are reviewed and JOINED in `mechanics-fixes`, scripts load. Still to do with them: bots `canvas seats homely` and the rest, `tests/solids.gd` (AGAIN=1), `tests/fit.gd`, pictures of homes, awnings, bus, clothes, then `lag` and the full test.
 
+00. User, 28 December 2026, midday: improve the pictures a second further, at the stalls and in other places. Stall goods are all the same and nobody picks up all of them: far fewer loose ones with physics (400 was far too many). Measured with `tools/run/pictures/costs.gd`.
 0. Performance comes first (user): many assets and much physics are in now; plan it as a whole, without a loss of play or realism. Fewer objects at once are allowed where it is needed for smooth play.
    One budget for all physics (bodies awake, new bodies in one frame, soft cloths, broken pieces), shared by stock.gd, breakage.gd, wreck.gd, belongings.gd, in place of a limit in each; what is near and large goes first. Same for what is drawn and for scripts per frame.
    Worst cases as a bot with a limit on frame time: three stalls hit at speed, a crash of several vehicles, a shop knocked over, a crowd in the rain at night. Measured before and after every batch.

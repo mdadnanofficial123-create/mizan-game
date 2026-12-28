@@ -4,14 +4,15 @@ extends Node
 
 
 ## The physics budget (user, 28 December 2026: smooth play before the number of things). Loose goods, wreckage and what people drop share it.
-const GOODS := 30  # As long as fewer bodies move than this, small goods get a body of their own; otherwise they only tumble (tumble.gd).
-const BITS := 70  # Beyond this small splinters are not made at all.
+const GOODS := 10  # As long as fewer bodies move than this, small goods beside the player get a body of their own; all others only tumble (tumble.gd).
+const BITS := 45  # Beyond this small splinters are not made at all.
 const REST := 18  # Steps after which something that hardly moves lies still.
 
 var game: Node3D
 var last := {}  # Number of the body: where its middle was.
 var often := {}  # Number of the body: how many times lately. What is wedged in somewhere would tremble otherwise.
 var calm := 0.0
+var moving: Array = []  # Those bodies, for everyone who asks only about what moves: nobody else goes through all of them.
 var awake := 0  # Bodies that move just now: the budget of everything that makes some.
 var calm_ := {}  # Number of the body: [steps in which it hardly moved, steps since it woke]
 var saved := 0  # How many would have been lost, for the tests.
@@ -26,12 +27,14 @@ func _physics_process(delta: float) -> void:
 	var now := {}
 	var rests := {}
 	awake = 0
+	moving = []
 	var held: Variant = game.city.lift.held
 	var pulled: Variant = game.city.heft.held
 	for b: Variant in game.world.loose + game.city.breakage.pieces:
 		if not is_instance_valid(b) or not b.is_inside_tree() or b.freeze or b.sleeping:
 			continue
 		awake += 1
+		moving.append(b)
 		if b.collision_mask & 1 == 0:
 			continue
 		var id: int = b.get_instance_id()
