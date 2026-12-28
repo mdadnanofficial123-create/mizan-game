@@ -4,10 +4,14 @@ extends SceneTree
 ## Ends with PASS or FAIL. Runs in real time: nothing else may run beside it (mizan_run.sh alone).
 
 var g: Node
+var TRACE := OS.has_environment("TRACE")  # A line for every picture.
 var probed := {}  # Node: microseconds since the last report.
 var each := 0  # The same for all loose things together.
 var bad := []
 var limit := 55.0
+var step_at := 0
+var steps_ := 0
+var probe_ := 0
 
 func _probe(delta: float) -> void:
 	for n: Node in probed:
@@ -55,7 +59,12 @@ func _initialize() -> void:
 		if n.has_method("_physics_process"):
 			probed[n] = 0
 			n.set_physics_process(false)
-	physics_frame.connect(func() -> void: _probe(1.0 / Engine.physics_ticks_per_second))
+	physics_frame.connect(func() -> void:
+		step_at = Time.get_ticks_usec()
+		steps_ += 1
+		_probe(1.0 / Engine.physics_ticks_per_second)
+		probe_ += Time.get_ticks_usec() - step_at)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var only := OS.get_environment("ONLY").split(",", false)
 	for what: String in ["stalls", "shop", "cars", "crowd"]:
 		if only.is_empty() or what in only:
@@ -76,8 +85,17 @@ func watch(name: String, seconds: float, judged := true) -> void:
 	var last := Time.get_ticks_usec()
 	var awake := 0
 	while t < seconds:
+		steps_ = 0
+		probe_ = 0
+		var first_step := [0]
+		var once := func() -> void:
+			if first_step[0] == 0: first_step[0] = Time.get_ticks_usec()
+		if TRACE: physics_frame.connect(once)
 		await process_frame
 		var now := Time.get_ticks_usec()
+		if TRACE:  # Milliseconds: the whole picture, all steps, scripts in them, drawing on the processor and on the card.
+			physics_frame.disconnect(once)
+			print("   T %5.1f | steps %d %5.1f scripts %4.1f | draw cpu %4.1f setup %4.1f gpu %4.1f | moving %d pieces %d draws %d" % [(now - last) / 1000.0, steps_, (now - first_step[0]) / 1000.0 if steps_ else 0.0, probe_ / 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()), g.city.footing.awake, g.city.breakage.pieces.size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 		frames.append((now - last) / 1000.0)
 		t += (now - last) / 1e6
 		last = now

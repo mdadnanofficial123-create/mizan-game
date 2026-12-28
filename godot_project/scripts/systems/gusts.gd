@@ -58,8 +58,11 @@ func _physics_process(delta: float) -> void:
 		var of: String = b.get("of") if b.get("of") != null else b.get_meta("of", "steel")
 		var force := push(b.get_meta("slim", tall), of, b.global_position, b.linear_velocity.dot(way()))
 		var ball := _rolls(b)
-		if (b.sleeping or ball) and force < b.mass * 9.8 * (0.35 if ball else float(Ground.material(of)["friction"]) * 0.8):
+		var lies: bool = b.sleeping or b.linear_velocity.length_squared() < 0.04  # What stands on the ground holds on to it, asleep or not.
+		if (lies or ball) and force < b.mass * 9.8 * (0.35 if ball else float(Ground.material(of)["friction"]) * (0.8 if b.sleeping else 0.4)):
 			continue
+		if not b.can_process():  # Wreckage that had left the physics: the wind takes it up again.
+			game.city.breakage.heaps.rouse(b.global_position, 0.5)
 		b.sleeping = false
 		b.set_meta("blown", true)
 		# It takes hold a little above the middle, so that tall things tip.

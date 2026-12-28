@@ -43,10 +43,9 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		w.clad.append([at.call(-hw - 0.125, -hd - 0.125), at.call(hw + 0.125, -hd - 0.125), turn * Vector3(0, 0, -1), H, stone])
 		for s: float in [-1.0, 1.0]:
 			w.clad.append([at.call(s * (hw + 0.125), -hd - 0.125), at.call(s * (hw + 0.125), hd + 0.125), turn * Vector3(s, 0, 0), H, stone])
-	Joinery.ground(w, size, c, Color(info.get("floor", "bfa98a")))
 	# Tiles where things get wet or dirty, carpet where people sit on the ground, and boards everywhere else.
 	var under := 13 if info["kind"] in ["ward", "butcher", "barber", "flowers", "cafe", "food", "grocer", "pharmacy"] else (8 if info["kind"] in ["madrasa", "masjid"] else (2 if info["kind"] in ["station", "gym", "depot", "works"] else 4))
-	w.get_child(-1).set_meta("skin", under)
+	Joinery.ground(w, size, c, Color(info.get("floor", "bfa98a")), 0.03, under)
 	Kit.box(w, Vector3(size.x + 0.3, 0.2, size.y + 0.3), c + Vector3(0, H + 0.1, 0), paint, true)
 	var floors: int = info.get("floors", 0)
 	var over: float = float(info["high"]) - H - 0.2 if info.has("high") else floors * 3.1

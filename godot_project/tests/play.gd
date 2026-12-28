@@ -163,14 +163,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "acoustics", "layers", "wind", "island"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -187,6 +187,7 @@ func _initialize() -> void:
 		"handling": await handling()
 		"jumping": await jumping_out()
 		"crashes": await crashes()
+		"heaps": await heaps()
 		"smash": await smash()
 		"smash_car": await smash()
 		"smash_truck": await smash()
@@ -2240,6 +2241,86 @@ func wheels() -> void:
 	check(car.state.get("burnt", false) and g.rides.mode == "", "a burnt car is only a shell")
 
 ## Lamps, signs and fences: a slow touch is stopped, a harder one leaves them leaning, a hard one breaks them.
+## What came apart leaves the physics once it lies still, and is solid again before anybody reaches it.
+func heaps() -> void:
+	var g := await quiet()
+	var b: Node = g.city.breakage
+	var car: CharacterBody3D = g.rides.car
+	for c: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(c)
+	var i: int = range(g.world.frails.size()).filter(func(k: int) -> bool: return not g.world.frails[k].is_empty() and g.world.frails[k]["kind"] == "stall")[0]
+	var stands: Transform3D = b._stands(g.world.frails[i])
+	var way := stands.basis.z.normalized()
+	g.player.global_position = stands.origin - way * 8.0
+	await wait(1.0)
+	g.rides._drive()
+	car.state.merge({"dents": 0.0, "engine": 100.0, "fuel": 30.0}, true)
+	var solid_car: int = car.collision_layer
+	var put := func(far: float, speed: float) -> void:
+		car.collision_layer = 0  # Set down elsewhere, not driven there in one step: that would fling away whatever it touches.
+		car.global_position = stands.origin - way * far + Vector3(0, 0.05, 0)
+		car.rotation.y = atan2(way.x, way.z)
+		car.slip = 0.0
+		car.speed = speed
+		car.reset_physics_interpolation()
+		for k in 3:
+			await physics_frame
+		car.collision_layer = solid_car
+	await put.call(6.0, 12.0)
+	await wait(1.5)
+	check(b.hurt.get(i, {}).get("broken", false), "the stall is broken")
+	car.speed = 0.0
+	await put.call(45.0, 0.0)
+	var h: Dictionary = b.heaps.heaps[i]
+	print("      wind ", g.nature.wind, " player ", g.player.global_position.round(), " car ", car.global_position.round())
+	var took := 0.0
+	while not h["out"] and took < 14.0:
+		await wait(0.25)
+		took += 0.25
+		car.speed = 0.0
+	for p: Variant in h["bodies"]:  # Who keeps it awake.
+		if not h["out"] and is_instance_valid(p) and not p.sleeping:
+			print("      awake: ", p.get_meta("of"), " ", p.global_position.round(), " ", p.linear_velocity.length(), " turning ", p.angular_velocity.length())
+	var restless: Array = g.city.footing.moving.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.get("wet") != true and m.linear_velocity.length() < 0.05)
+	check(restless.size() < 3, "piles of crates lie still too (%d restless)" % restless.size())
+	if not h["out"]:
+		print("      heap ", h["calm"], " ", h["middle"], " ", h["reach"], " movers ", b.heaps._movers().filter(func(m: Array) -> bool: return m[0].distance_to(h["middle"]) < 40.0), " touching ", b.heaps._touching(i).size())
+	check(h["out"], "its pieces leave the physics when they lie still (%.1f s, %d pieces)" % [took, h["bodies"].size()])
+	var solid := func() -> int:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = SphereShape3D.new()
+		q.shape.radius = float(h["reach"]) + 1.0
+		q.transform.origin = h["middle"]
+		q.collision_mask = 1 << 5
+		return g.get_world_3d().direct_space_state.intersect_shape(q, 200).filter(func(r: Dictionary) -> bool: return r["collider"] in h["bodies"]).size()
+	check(h["bodies"].all(func(p: RigidBody3D) -> bool: return p.global_position.distance_to(stands.origin) < 45.0 and p.global_position.y < 6.0), "nothing was flung over the city (%.0f m, %.0f m high)" % [h["bodies"].map(func(p: RigidBody3D) -> float: return p.global_position.distance_to(stands.origin)).max(), h["bodies"].map(func(p: RigidBody3D) -> float: return p.global_position.y).max()])
+	var places: Array = h["bodies"].map(func(p: RigidBody3D) -> Vector3: return p.global_position)
+	await wait(0.2)
+	check(solid.call() == 0 and h["bodies"].all(func(p: RigidBody3D) -> bool: return p.is_visible_in_tree()), "they are seen and cost nothing (%d still solid)" % solid.call())
+	await put.call(float(h["reach"]) + 5.0 - (h["middle"] - stands.origin).dot(way), 0.0)
+	await wait(0.4)
+	check(not h["out"] and solid.call() == h["bodies"].size(), "near a vehicle all are solid again (%d of %d)" % [solid.call(), h["bodies"].size()])
+	await wait(0.6)
+	var most := 0.0
+	for k in places.size():
+		most = maxf(most, (places[k] as Vector3).distance_to(h["bodies"][k].global_position))
+	check(most < 0.06, "and none of them has jumped (%.3f m)" % most)
+	await put.call(float(h["reach"]) + 5.0 - (h["middle"] - stands.origin).dot(way), 11.0)
+	await wait(2.6)
+	var moved := 0
+	for k in places.size():
+		if is_instance_valid(h["bodies"][k]) and (places[k] as Vector3).distance_to(h["bodies"][k].global_position) > 0.1:
+			moved += 1
+	check(moved > 0, "a vehicle pushes them aside (%d)" % moved)
+	await put.call(45.0, 0.0)
+	took = 0.0
+	while not h["out"] and took < 14.0:
+		await wait(0.25)
+		took += 0.25
+	check(h["out"] and b.mend(i), "they rest again, and the stall is mended while they do (%.1f s)" % took)
+	await wait(0.3)
+	check(not b.hurt.has(i) and h["bodies"].all(func(p: Variant) -> bool: return not is_instance_valid(p)), "nothing of it is left over")
+
 func breaks() -> void:
 	var g := await quiet()
 	var b: Node = g.city.breakage

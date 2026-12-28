@@ -73,8 +73,8 @@ static func fill(w: Node3D, n: Node3D, kind: String, hw: float, hd: float, back:
 		"books":
 			if hw > 6.0:
 				for s: float in [-1.0, 1.0]:
-					Joinery.stamp(n, "sofa books %s" % cloth, Vector3(s * 2.1, 0.03, back + 1.9), -s * PI / 2.0, func(q: Node3D) -> void: Joinery.sofa(q, Vector3(1.55, 0.85, 0.92), cloth))
-					_seat(w, n, Vector3(s * 2.0, 0.0, back + 1.9), -s * PI / 2.0)
+					Joinery.stamp(n, "sofa books %s" % cloth, Vector3(s * 2.1, 0.03, back + 1.08), -s * PI / 2.0, func(q: Node3D) -> void: Joinery.sofa(q, Vector3(1.55, 0.85, 0.92), cloth))
+					_seat(w, n, Vector3(s * 2.0, 0.0, back + 1.08), -s * PI / 2.0)
 					piece(n, "pillar", Vector3(s * 1.7, 0.03, -0.5), 0.0, [Color("ded8ca")], Vector3(1, 1.08, 1))
 			else:
 				piece(n, "cafe_table", Vector3(0, 0.03, hd * 0.3), 0.0, [Color("d8cdb8")])

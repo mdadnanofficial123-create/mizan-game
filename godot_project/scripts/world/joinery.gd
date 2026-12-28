@@ -488,6 +488,9 @@ static func make(n: Node3D, item: String, s: Vector3, tint: Dictionary) -> void:
 		"washer": washer(n, s)
 
 ## The floor of a room, `lift` above the street, and as solid as it looks: feet and dropped things rest on what one sees.
-static func ground(w: Node3D, size: Vector2, at: Vector3, color: Color, lift := 0.03) -> void:
+## `skin`: which floor one sees (skins in kit.gd), -1 leaves it to the colour.
+static func ground(w: Node3D, size: Vector2, at: Vector3, color: Color, lift := 0.03, skin := -1) -> void:
 	w._flat(size, at, color, lift)
+	if skin >= 0:
+		w.get_child(-1).set_meta("skin", skin)
 	Kit.block(w, Vector3(size.x, lift, size.y), at + Vector3(0, lift / 2.0, 0))

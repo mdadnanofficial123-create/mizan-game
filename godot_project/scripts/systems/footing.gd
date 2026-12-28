@@ -7,6 +7,9 @@ extends Node
 const GOODS := 10  # As long as fewer bodies move than this, small goods beside the player get a body of their own; all others only tumble (tumble.gd).
 const BITS := 45  # Beyond this small splinters are not made at all.
 const EVERY := 24  # Up to so many moving bodies are looked at in every step.
+const FASTEST := 42.0  # Metres a second.
+const UP := 20.0  # And so fast upwards: a ball goes high.
+const UP_PIECE := 8.0  # A broken board does not.
 const REST := 18  # Steps after which something that hardly moves lies still.
 
 var game: Node3D
@@ -40,6 +43,9 @@ func _physics_process(delta: float) -> void:
 		moving.append(b)
 		if b.collision_mask & 1 == 0:
 			continue
+		if b.linear_velocity.length_squared() > 81.0:  # Squeezed out from under a wheel something small would fly over the whole city.
+			var up := UP_PIECE if b.has_meta("of") else UP
+			b.linear_velocity = Vector3(b.linear_velocity.x, minf(b.linear_velocity.y, up), b.linear_velocity.z).limit_length(FASTEST)
 		var id: int = b.get_instance_id()
 		if moving.size() > EVERY and (moving.size() + turn) % 2 == 0 and last.has(id):  # Many at once take turns: every other step, over the way of both.
 			now[id] = last[id]
@@ -67,10 +73,12 @@ func _physics_process(delta: float) -> void:
 		var late: bool = c[1] > 240  # A heap of boards could tremble for ever: after four seconds less is enough.
 		var slow: bool = b.linear_velocity.length_squared() < (0.2 if late else 0.03) and b.angular_velocity.length_squared() < (6.0 if late else 0.6)
 		c[0] = c[0] + 1 if slow else 0
-		if c[0] > REST:
-			b.sleeping = true
-		else:
-			rests[id] = c
+		rests[id] = c
+	if turn % 20 == 0:  # All that are calm in the same step: one that is awake would wake the others of its pile again, for ever.
+		for b: RigidBody3D in moving:
+			if int(rests.get(b.get_instance_id(), [0])[0]) > REST:
+				b.sleeping = true
+				rests.erase(b.get_instance_id())
 	last = now
 	calm_ = rests
 

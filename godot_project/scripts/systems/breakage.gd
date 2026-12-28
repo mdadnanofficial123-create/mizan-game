@@ -43,28 +43,43 @@ var hurt := {}  # Thing: {broken, taken (energy), at (time), pieces, stand (what
 var pieces: Array[RigidBody3D] = []
 var time := 0.0
 var look := 0.0
+var beat := 0.0
+var heaps := preload("res://scripts/systems/heaps.gd").new()  # What lies still leaves the physics.
 var probe := BoxShape3D.new()
-var ahead_ := []  # Meshes of what breaks often. Their corners are read while nothing happens, a little in each picture.
+var ahead_ := []  # Parts of what breaks often, in the colour they have there. Their corners and their light cloth are read while nothing happens, a little in each picture.
 
 func start() -> void:
-	for id: String in Things.table():
-		if id == "stall" or id.begins_with("tray"):
-			ahead_.append_array(Things.parts(id).values())
+	heaps.game = game
 	for i in game.world.frails.size():
 		if game.world.frails[i].is_empty():  # Went with a tile of the island.
 			continue
 		var body: StaticBody3D = game.world.frails[i]["body"]
 		body.collision_layer |= FRAIL
 		body.set_meta("frail_id", i)
+		if game.world.frails[i]["kind"] == "stall":
+			_soon("stall", game.world.frails[i]["apart"].get_bound_arguments()[0])
+			for id: String in game.world.frails[i]["apart"].get_bound_arguments()[1]:
+				_soon("tray%d" % game.world.frails[i]["apart"].get_bound_arguments()[1].size(), Things.kinds(id)[0])
 	game.player.collision_mask |= EDGE
 
 func _process(_delta: float) -> void:
 	if ahead_.is_empty():
 		set_process(false)
 		return
-	var mesh: Mesh = ahead_.pop_back()
-	piece_shape(mesh)
-	Shards.read(mesh)
+	var next: Array = ahead_.pop_back()  # [mesh, colour, is it cloth]
+	var mesh := Things._painted(next[0], next[1])
+	if not mesh.has_meta("corners"):
+		piece_shape(mesh)
+		Shards.read(mesh)
+	if next[2]:
+		Drape.light(mesh)
+
+## This thing in this colour breaks often: everything that takes long is worked out before.
+func _soon(id: String, own: Color) -> void:
+	for part: String in Things.parts(id):
+		var next := [Things.parts(id)[part], own, Things.table()[id]["parts"][part]["of"] == "cloth"]
+		if not next in ahead_:
+			ahead_.append(next)
 
 func _physics_process(delta: float) -> void:
 	if not GameState.explore:
@@ -79,6 +94,10 @@ func _physics_process(delta: float) -> void:
 	for b: Variant in pieces.duplicate():
 		if is_instance_valid(b) and not b.sleeping and not b.has_meta("shard") and b.linear_velocity.length_squared() > 6.0:
 			_flies(b, b.get_meta("of"), delta)
+	beat -= delta
+	if beat < 0.0:
+		beat += 0.2
+		heaps.step(0.2, hurt)
 	look -= delta
 	if look < 0.0:
 		look = 1.0

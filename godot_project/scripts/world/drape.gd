@@ -4,10 +4,12 @@ extends Node3D
 
 const BEAT := 0.25  # Seconds from look to look at how far it has moved.
 const STILL := 0.03  # Metres that the fastest point may go in one of them.
+const COARSE := 0.015  # Metres.
 const LONGEST := 4.0  # Seconds. Then the folds are kept as soon as it no longer falls.
 
 static var live := 0  # That are falling now. Each costs as much as twenty boards.
 
+var sheet := []  # Its mesh as arrays.
 var soft: SoftBody3D
 var age := 0.0
 var beat := BEAT
@@ -22,13 +24,52 @@ static func look() -> ShaderMaterial:
 		_look.shader = load("res://assets/shaders/drape.gdshader")
 	return _look
 
+## The same cloth with as few points as keep it within COARSE of what one saw hanging there: falling it costs a third. Worked out once.
+static func light(mesh: Mesh) -> Mesh:
+	if mesh.has_meta("light"):
+		return mesh.get_meta("light")
+	var data := mesh.surface_get_arrays(0)
+	if data[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
+		var st := SurfaceTool.new()
+		st.create_from_arrays(data)
+		st.index()
+		data = st.commit_to_arrays()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, data)
+	im.generate_lods(60.0, 0.0, [])
+	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	for i in im.get_surface_lod_count(0):
+		if im.get_surface_lod_size(0, i) <= COARSE:
+			index = im.get_surface_lod_indices(0, i)
+	var number := {}  # Only the points that are still used, each once.
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tones := PackedColorArray()
+	var fresh := PackedInt32Array()
+	for k in index:
+		if not number.has(k):
+			number[k] = points.size()
+			points.append(data[Mesh.ARRAY_VERTEX][k])
+			if data[Mesh.ARRAY_NORMAL] != null:
+				normals.append(data[Mesh.ARRAY_NORMAL][k])
+			if data[Mesh.ARRAY_COLOR] != null:
+				tones.append(data[Mesh.ARRAY_COLOR][k])
+		fresh.append(number[k])
+	out[Mesh.ARRAY_VERTEX] = points
+	out[Mesh.ARRAY_NORMAL] = normals if normals.size() > 0 else null
+	out[Mesh.ARRAY_COLOR] = tones if tones.size() > 0 else null
+	out[Mesh.ARRAY_INDEX] = fresh
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	made.set_meta("arrays", out)  # To read them back from the graphics card is slow.
+	mesh.set_meta("light", made)
+	return made
+
 ## `mask`: what it falls on. `push` is a speed.
 static func fall(parent: Node, mesh: Mesh, place: Transform3D, kilos: float, push: Vector3, mask: int) -> Node3D:
-	if mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] == null:  # A torn piece: its corners must know each other, or it falls to dust.
-		var st := SurfaceTool.new()
-		st.create_from(mesh, 0)
-		st.index()
-		mesh = st.commit()
+	mesh = light(mesh)
 	var it := new()
 	it.position = place.origin
 	parent.add_child(it)
@@ -46,6 +87,7 @@ static func fall(parent: Node, mesh: Mesh, place: Transform3D, kilos: float, pus
 	c.transform = place
 	it.add_child(c)
 	it.soft = c
+	it.sheet = mesh.get_meta("arrays")
 	live += 1
 	c.apply_central_impulse(push * c.total_mass)
 	return it
@@ -63,7 +105,7 @@ func points() -> PackedVector3Array:
 	if soft == null:
 		var kept := get_child(0) as MeshInstance3D
 		return kept.global_transform * (kept.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-	out.resize((soft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	out.resize((sheet[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 	for i in out.size():
 		out[i] = PhysicsServer3D.soft_body_get_point_global_position(soft.get_physics_rid(), i)
 	return out
@@ -99,7 +141,7 @@ func keep(at: PackedVector3Array) -> void:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at[i] + Vector3(0, 0.12, 0), at[i], 1))
 		if not hit.is_empty() and hit["normal"].y > 0.7:
 			at[i] = hit["position"]
-	var data := soft.mesh.surface_get_arrays(0)
+	var data := sheet
 	var index: PackedInt32Array = data[Mesh.ARRAY_INDEX]
 	var corners := PackedVector3Array()
 	corners.resize(at.size())

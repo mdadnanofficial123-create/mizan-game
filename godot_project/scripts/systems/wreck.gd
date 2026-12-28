@@ -81,9 +81,21 @@ func _process(delta: float) -> void:
 func _meet(c: CharacterBody3D) -> void:
 	known[c] = {"stage": 0, "burning": 0.0, "smoke": null, "fire": null, "light": null}
 	c.crashed.connect(_crashed.bind(c))
+	_read_ahead(c)
 	c.dressed.connect(func() -> void: marks(c))
 	c.goes_over.connect(func(side: float) -> void: over(c, side))
 	marks(c)
+
+## Its sheets are read one in every picture, long before the first dent.
+func _read_ahead(c: CharacterBody3D) -> void:
+	for i in 30:
+		await get_tree().process_frame
+	if not is_instance_valid(c):
+		return
+	for mesh: Variant in c.hull.find_children("*", "MeshInstance3D", true, false):
+		if is_instance_valid(mesh) and mesh.mesh and not mesh.mesh.has_meta("sheets") and not mesh.has_meta("wheel"):
+			_sheets(mesh.mesh)
+			await get_tree().process_frame
 
 func _crashed(force: float, c: CharacterBody3D) -> void:
 	_hit_other(c, force)
@@ -302,7 +314,7 @@ func crumple(c: CharacterBody3D, at: Vector3, deep: float, force := 0.0) -> void
 	list.append([at.x, at.y, at.z, deep])
 	if list.size() > 14:
 		list.pop_front()
-	_press(c.hull, c.hull, at, deep)
+	_press(c.hull, c.hull, at, deep, false)
 	if force > 0.0 and not c.state.is_empty():
 		_shed(c.hull, Panels.model(c), c.spec["model"], at, force, c.state.get_or_add("lost", {}), list, c.velocity)
 		_lame(c)
@@ -438,52 +450,94 @@ func marks(c: CharacterBody3D) -> void:
 		for mesh: MeshInstance3D in c.hull.find_children("*", "MeshInstance3D", true, false):
 			mesh.material_override = Kit.mat(Color("1b1918"), 0.95)
 
-func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float) -> void:
-	var middle := Vector3(0, 0.7, 0)
+## Without `now` the sheet is worked out beside the game and shown a frame or two later: nothing waits for a dent.
+func _press(c: Node3D, hull: Node3D, at: Vector3, deep: float, now := true) -> void:
 	# A dent goes as far round the blow as the vehicle is big. A scooter has a frame of steel tube: it is scratched and bent, not folded up.
 	var narrow := minf(1.0, _breadth(hull) / 1.6)
 	var reach := 1.35 * narrow
 	deep *= narrow * narrow
 	var most := 0.42 * narrow * narrow  # So far it gives way, however often it is hit: then the frame holds.
+	var work := []  # [node, its mesh, sheets, sheets as they were when whole, its place]
 	for mesh: MeshInstance3D in hull.find_children("*", "MeshInstance3D", true, false):
-		var into: Transform3D = c.global_transform.affine_inverse() * mesh.global_transform
-		var back := into.affine_inverse()
-		if mesh.mesh == null or (into * mesh.mesh.get_aabb().get_center()).distance_to(at) > mesh.mesh.get_aabb().size.length() + 1.3:
+		if mesh.mesh == null or mesh.has_meta("wheel") or mesh.name == "driver" or (not mesh.visible and mesh.name in ["body", "body_glass"]):
 			continue
-		if mesh.has_meta("wheel") or mesh.name == "driver" or (not mesh.visible and mesh.name in ["body", "body_glass"]):
+		var into: Transform3D = c.global_transform.affine_inverse() * mesh.global_transform
+		var box := into * mesh.mesh.get_aabb()
+		if at.distance_squared_to(at.clamp(box.position, box.end)) > reach * reach:
 			continue
 		if not mesh.has_meta("whole") or (mesh.get_meta("whole") as Mesh).get_surface_count() != mesh.mesh.get_surface_count():
 			mesh.set_meta("whole", mesh.mesh)
-		var whole: Mesh = mesh.get_meta("whole")
-		var out := ArrayMesh.new()
-		var moved := false
-		for s in mesh.mesh.get_surface_count():
-			var a: Array = mesh.mesh.surface_get_arrays(s)
-			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			var was: PackedVector3Array = whole.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
-			var here := back * at
-			for i in v.size():
-				if v[i].distance_squared_to(here) > reach * reach:
-					continue
-				var p := into * v[i]
-				var near := 1.0 - p.distance_to(at) / reach
-				if near > 0.0:
-					# The sheet folds in waves. Pieces that touch give way alike, so nothing tears.
-					var odd := 1.0 + 0.22 * sin(p.x * 17.0 + p.y * 9.0) + 0.18 * sin(p.y * 23.0 + p.z * 13.0) + 0.1 * sin(p.z * 31.0 - p.x * 11.0)
-					var push := (middle - p).normalized() * deep * near * odd * 1.5
-					push.y *= 0.35
-					var first := into * was[i]
-					v[i] = back * (first + (p + push - first).limit_length(most))
-					# Bent metal throws the light in all directions.
-					n[i] = (n[i] + back.basis * push * (6.0 * (odd - 1.0))).normalized()
-					moved = true
-			a[Mesh.ARRAY_VERTEX] = v
-			a[Mesh.ARRAY_NORMAL] = n
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-			out.surface_set_material(s, mesh.mesh.surface_get_material(s))
-		if moved:
-			mesh.mesh = out
+		work.append([mesh, mesh.mesh, _sheets(mesh.mesh), _sheets(mesh.get_meta("whole")), into])
+	if now:
+		for w: Array in work:
+			_show_bent(w, _bent(w[2], w[3], w[4], at, reach, deep, most))
+		return
+	var done := []
+	done.resize(work.size())
+	var task := WorkerThreadPool.add_group_task(func(k: int) -> void: done[k] = _bent(work[k][2], work[k][3], work[k][4], at, reach, deep, most), work.size()) if work.size() > 0 else -1
+	if task < 0:
+		return
+	while not WorkerThreadPool.is_group_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for k in work.size():
+		if not is_instance_valid(work[k][0]):
+			continue
+		if work[k][0].mesh != work[k][1]:  # Another blow came in between: this one goes on top of it.
+			if work[k][0].mesh.get_surface_count() == work[k][3].size():
+				work[k][2] = _sheets(work[k][0].mesh)
+				_show_bent(work[k], _bent(work[k][2], work[k][3], work[k][4], at, reach, deep, most))
+			continue
+		_show_bent(work[k], done[k])
+
+## The surfaces of a mesh as arrays, read back from the graphics card only once.
+static func _sheets(mesh: Mesh) -> Array:
+	if not mesh.has_meta("sheets"):
+		mesh.set_meta("sheets", range(mesh.get_surface_count()).map(func(s: int) -> Array: return mesh.surface_get_arrays(s)))
+	return mesh.get_meta("sheets")
+
+static func _show_bent(w: Array, sheets: Array) -> void:
+	if sheets.is_empty():
+		return
+	var node: MeshInstance3D = w[0]
+	var out := ArrayMesh.new()
+	for s in sheets.size():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sheets[s])
+		out.surface_set_material(s, node.mesh.surface_get_material(s))
+	out.set_meta("sheets", sheets)
+	node.mesh = out
+
+## The sheets after a blow, or nothing when it did not reach them. Touches nothing but its arrays: it runs on any thread.
+static func _bent(sheets: Array, whole: Array, into: Transform3D, at: Vector3, reach: float, deep: float, most: float) -> Array:
+	var middle := Vector3(0, 0.7, 0)
+	var back := into.affine_inverse()
+	var here := back * at
+	var out := []
+	var moved := false
+	for s in sheets.size():
+		var a: Array = (sheets[s] as Array).duplicate()
+		out.append(a)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var was: PackedVector3Array = whole[s][Mesh.ARRAY_VERTEX]
+		for i in v.size():
+			if v[i].distance_squared_to(here) > reach * reach:
+				continue
+			var p := into * v[i]
+			var near := 1.0 - p.distance_to(at) / reach
+			if near > 0.0:
+				# The sheet folds in waves. Pieces that touch give way alike, so nothing tears.
+				var odd := 1.0 + 0.22 * sin(p.x * 17.0 + p.y * 9.0) + 0.18 * sin(p.y * 23.0 + p.z * 13.0) + 0.1 * sin(p.z * 31.0 - p.x * 11.0)
+				var push := (middle - p).normalized() * deep * near * odd * 1.5
+				push.y *= 0.35
+				var first := into * was[i]
+				v[i] = back * (first + (p + push - first).limit_length(most))
+				# Bent metal throws the light in all directions.
+				n[i] = (n[i] + back.basis * push * (6.0 * (odd - 1.0))).normalized()
+				moved = true
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+	return out if moved else []
 
 ## How wide the vehicle is that this model belongs to.
 func _breadth(hull: Node3D) -> float:

@@ -58,7 +58,7 @@ All paths are inside `godot_project/`.
 | Open city: all systems | `scripts/systems/city_life.gd` brings together `needs`, `bag`, `trade`, `kitchen`, `promises`, `phone`, `repairs`, `garage`, `law`, `atlas`, `folk`, `works`, `director`, `body`, `harm`, `impact`, `wreck`, `meals`, `gym`, `homes`, `trains`, `flights`, `boats`, `arms`, `grapple`, `theft`, `breakage`. Each is a module of its own |
 | Encounters | `data/encounters.json`, `scripts/systems/director.gd` |
 | People talking with each other, questions to strangers | `data/talk.json`, `scripts/systems/banter.gd`; shown by `overhear` in `scripts/hud.gd` as "Name: words" |
-| What falls stays above the ground, and which things may go when there are too many | `scripts/systems/footing.gd`; bot `resting` |
+| What falls stays above the ground, and which things may go when there are too many | `scripts/systems/footing.gd`, `scripts/systems/heaps.gd`; bots `resting`, `heaps` |
 | Cutting things into pieces | `scripts/world/shards.gd` (planes through the place of the blow; runs on a second thread), used by `_wreckage` in `scripts/systems/breakage.gd` |
 | Rolling over | `TIPS` and `_tip` in `scripts/world/drive_car.gd`; bots `rolls` and `banter` in `tests/play.gd` |
 | Homes, friends, rumours | `scripts/systems/folk.gd` |
@@ -235,6 +235,8 @@ All paths are inside `godot_project/`.
 ## Smooth play, soft changes, one thing in the hand (28 December 2026)
 
 - **Budget:** `scripts/systems/footing.gd` holds how many loose bodies may be awake and how many new ones may come (`GOODS`, `BITS`, `REST`). What is near and large gets a body; small goods beyond it fall in `scripts/systems/tumble.gd` without one, lie there and can be picked up.
+- **What lies still leaves the physics:** `scripts/systems/heaps.gd` takes the wreckage of one broken thing out of the physics as a whole once all of it is calm, and back in before a person, a vehicle, a flying thing or a strong wind reaches it. Seen it stays all the time. Bot `heaps`.
+- **Prepared ahead:** what breaks often is worked out in its real colours right after the start (`breakage.gd` `_soon`); dents are bent on a second thread (`wreck.gd` `_press`). Never read a mesh back from the graphics card during play: keep its arrays (`Shards.read`, `_sheets`, `Drape.light`). `TRACE=1 ONLY=stalls` with `tests/lag.gd` prints a line for every picture.
 - **Goods of a stall:** at most 10 small ones of one stall get a body with physics (`STALL` in `stock.gd`), and only beside the player; all others only fall (`tumble.gd`), lie there and can be picked up. What breaks or is heavy gets a body up to `BITS`. (User, 28 December 2026.)
 - **Where the time goes:** `tools/run/pictures/costs.gd` (window, alone: what each part of the picture costs) and `tools/run/pictures/clock.gd` (headless: microseconds of every script). A new script that asks about everybody or everything does it a few times a second, or only about `footing.moving` and `crowd.around`.
 - **Hidden behind buildings:** `_hides` in `scripts/world/massing.gd` puts a plain body inside every closed building, and what it covers is not drawn. A building one can look into must not get one. Check: `tools/run/pictures/hidden.gd` (speed and picture, with and without).

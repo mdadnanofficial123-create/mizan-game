@@ -41,6 +41,7 @@ lens effects tuned (user: keep the tuned ones, on at first, each with its switch
 **The bundle after it, on `mechanics-fixes`:** four jobs joined (stall roofs and awnings carry, torn cloth, clothes, lighter plants; front door of the bus, steps of the truck, phone as recorded, reading; exact solid shapes of street furniture, fixed furniture, aircraft, trees;
 kitchen, home and offices as Blender models with loose things that belong to somebody) and speed: at most 10 goods of a stall with physics, scripts that ask less often, many moving bodies take turns, what stands behind buildings is not drawn.
 `solids.json` holds only what moves; what is fixed gets the very mesh that is seen (`fitted.gd` `exact`), so 4 entries there are right.
+Then every ordinary book can be read (`books.gd`), and the last parts of the stalls: `heaps.gd` (wreckage at rest leaves the physics), shapes prepared in the real colours, dents on a second thread.
 Next: "PUSHES" at the top of `TASK_QUEUE.md`. Older state:
 
 **Crash version:** `198941f`, the crash version with solid broken pieces. Full test: 59 of 59 bots clean, 1157 checks. `C:\MyVibeGame` and `final-set` stand at the same commit.

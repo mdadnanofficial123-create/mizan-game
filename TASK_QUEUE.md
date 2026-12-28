@@ -14,7 +14,16 @@ User: "highest ROI ... means overall game experience for someone who I show the 
 character moves, how alive the streets are, how driving feels), then what one finds later. Among equals the quickest first. Tasks of one push touch different files and run side by side; whoever opens a file does all that waits for it.
 Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` (the batch numbers there are the old ones; the push here counts).
 
-**Push 2, waits for the last parts of the stalls.** 1 to 5; 6 lying pieces leave the physics, 7 stutter at the first break; every ordinary book can be read; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+**Push 2, all built, in the full test.** 1 to 5; 6 lying pieces leave the physics (`heaps.gd`), 7 stutter at the first break (coloured parts prepared ahead, dents on a second thread, lighter falling cloth); every ordinary book can be read; the full test runs as many bots as the computer allows; umbrella and torch with two states (R); wardrobe tried on live, dyes, cap; fridge with shelves; stove with ingredients; M1 jump out of a moving vehicle; vehicle doors stay as they were left.
+
+**IDEAS FOR THE USER** (found by Claude unasked; nothing of it is built before a yes; the first are the ones recommended most):
+1. Water one can use: sinks, taps and the fountain only show a text. Hands under the water, a sound, drops; the same moves serve wudu and washing up. Recommended with push 3, because wudu needs it.
+2. The keeper of a broken stall: today he stands in his wreckage and does nothing. He should shout, gather his fruit, and one can help him or pay; that is the game's own subject, making good what one did. Recommended with the smarter reactions.
+3. Kneeling to pick up, repair or plant: the recorded move `kneel_work` lies in the game and is never used. Quick.
+4. Shoes: taken off at the door of the masjid and at home, put on the rack, and on again. Small, seen at once, and right.
+5. A radio one can switch on and off, with sounds of the city and nasheeds without a computer voice; needs free recordings.
+6. Washing on the lines: taken in when it rains, by people too.
+7. Ducks and cats one can feed with bread from the bag; now they only show a text.
 
 **Push 3, the first minutes.**
 - Movement (`player.gd`, `alive.gd`, `rig.gd`, `tools/motion`): everyday moves perfected, part 1: start, stop, turn on the spot, walk to run, stairs, slopes. Film strip beside the recording; measured: sliding feet, hands that miss, jumps between moves, weight before the step. 33 trial of matched motion for it. M15 roll after a drop, M16 slide at a run.

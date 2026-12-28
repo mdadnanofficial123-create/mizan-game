@@ -19,7 +19,7 @@ static func read(mesh: Mesh) -> Array:
 			ids = PackedInt32Array(range(v.size()))
 		out.append([v, a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array(), a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array(),
 			a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray(), ids, mesh.surface_get_material(i)])
-	if _kept.size() > 220:
+	if _kept.size() > 400:
 		_kept.clear()
 	_kept[mesh] = out
 	return out
