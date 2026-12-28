@@ -629,6 +629,7 @@ func prayers() -> void:
 		await wait(0.4)
 		ran += 0.4
 		poses[g.hud.banner_tr.text] = true
+	await settle()
 	check(gs.prayed.has("dhuhr") and poses.size() > 5 and ran > 12.0 and ran < 60.0, "the scene of the prayer goes by itself (%.0f s, %d lines)" % [ran, poses.size()])
 	await settle()
 	clock.hour = 15.7
@@ -2322,7 +2323,7 @@ func taps() -> void:
 	gs.wudu = true
 	await tap(KEY_E)
 	await wait(1.5)
-	check(g.busy and not g.scene.on, "the first time it is taught")
+	check(g.busy and g.scene.lesson, "the first time it is taught")
 	var took := 1.5
 	while g.busy and took < 60.0:
 		await tap(KEY_E)
@@ -2332,7 +2333,7 @@ func taps() -> void:
 	await wait(0.6)
 	await tap(KEY_E)
 	await wait(1.5)
-	check(g.scene.on, "the second time it is a scene")
+	check(g.scene.on and not g.scene.lesson, "the second time it is a scene")
 	took = 1.5
 	while g.scene.on and took < 60.0:
 		await wait(0.5)
@@ -2476,19 +2477,7 @@ func kindness() -> void:
 	var cat: Area3D = get_nodes_in_group("animals")[0]
 	p.global_position = cat.global_position + Vector3(0.9, 0.1, 0)
 	await wait(0.5)
-	check(p.focus_prompt == "Give the cat some bread", "a cat takes bread too (%s)" % p.focus_prompt)
-	await tap(KEY_E)
-	await wait(1.4)
-	check(g.city.bag.count("bread") == 0 and not f.crumbs.is_empty(), "it lies on the ground")
-	took = 0.0
-	while f.crumbs.any(func(c: Node3D) -> bool: return not c.get_meta("water")) and took < 30.0:
-		await wait(0.5)
-		took += 0.5
-	check(took < 30.0, "the cat eats it (%.1f s)" % took)
-	g.city.bag.add("bread")
-	p.global_position = cat.global_position + Vector3(0.7, 0.1, 0)
-	await wait(0.4)
-	check(p.focus_prompt == "Stroke the cat", "and is full (%s)" % p.focus_prompt)
+	check(p.focus_prompt == "Stroke the cat", "a cat is stroked; bread waits for its Blender model (%s)" % p.focus_prompt)
 	p.global_position = Vector3(150, 0.2, 0)
 	await wait(0.6)
 	check(not ducks[0].is_processing(), "far from the pond the ducks cost nothing")

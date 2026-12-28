@@ -47,7 +47,7 @@ func _initialize() -> void:
 			create_timer(9.0).timeout.connect(g.scene.end)
 		_:
 			g.city.quran.test(what)
-	while not g.scene.on:
+	while not g.scene.on and not OS.has_environment("FIRST"):
 		await process_frame
 	if OS.has_environment("PRESS"):  # Presses E every so many seconds: through a lesson, or to skip a scene halfway.
 		var press := Timer.new()

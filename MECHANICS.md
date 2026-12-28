@@ -98,6 +98,7 @@ User, 28 December 2026: "you should see things in a more wider way like multi op
 | Kind | What it is | Camera and control | In Mizan |
 |---|---|---|---|
 | Cutscene | A directed, rare moment that matters | Own camera, soft way in and out, a key to skip; skipping gives the same result | Namaz, wudu, reading the Qur'an, sitting down to read in the library; beginning and end of a chapter |
+| Small things of a day (push 3) | Water at every sink, tap and fountain; shoes at the door; washing before the rain; ducks and cats | Short, one can walk on at any time | `taps.gd`, `shoes.gd`, `washing.gd`, `feeding.gd` |
 | Guided scene | The player acts, step by step, and learns | Own camera, waits for the player | The very first namaz, wudu and Qur'an reading |
 | Small animation set off by the player | Happens where one stands, one to five seconds, walking off ends it | The usual camera, control comes back at once | Eating, drinking, sleeping, sitting, greeting, giving, paying, doors, picking up, a book from a shelf, phone, changing clothes |
 | Move layered over walking | Upper body only, never stops the player | Control stays | Waving, umbrella, torch, holding something, a short look at the phone |

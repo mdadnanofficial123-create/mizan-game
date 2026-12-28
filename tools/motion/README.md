@@ -156,6 +156,13 @@ Lifting Object, Putting Down, Push Start/Push/Push Stop, Pull Heavy Object (star
 Hell Slammer (both), Talking On A Cell Phone, Punching, Hook, Uppercut, Cross Punch, MMA kicks, Head Hit, Hit To Body, Injured Run.
 Not there: a choke hold of an ordinary kind (only a one-handed lift), reading a book standing up, climbing up into a truck.
 
+## Prayer, wudu and sitting on the floor (28 December 2026)
+
+`bow, bow_up, kneel, kneel_up, sujud_down, sujud_up` (men S0053, women S0054) and `cross_down, cross_up` (S0053, S0060): daily activities recorded by the Izmir Institute of Technology, CC BY 4.0, named on the page Credits.
+`raise, lower` (CMU 26_07): hands up for the takbir and down. `wash` (CMU 79_67): hands rubbing each other, laid over the poses of wudu and of the taps.
+Wudu itself: searched were all 2,548 CMU recordings by measurement (arms raised, hands rubbing, hands at the face), the Izmir set, Mixamo and the web. No free recording of wudu exists. Where the hands go in wudu and along the lines
+of the Qur'an is therefore made by hand, over a recorded body that sways and rubs. Paid and not bought: "Body Wash Pack" by Ailive on Fab.
+
 ## Moves still made by hand, and the recording that can replace them
 
 | Move | Recording |

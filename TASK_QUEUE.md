@@ -34,6 +34,8 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
   Recorded movement, hands and things checked from close by in pictures.
   Recordings: namaz from the database of the university in Izmir (IYTE, CC BY 4.0, 10 people as BVH, `third_party/motion/iyte_adl`): SJD prostration from sitting and back, RAI bow with hands on the knees, RTS down into the sitting of the prayer and up,
   CLS sitting down cross-legged. The user said yes to a page of credits (28 December 2026): `data/credits.json`, settings page "Credits"; take the mark "waits" off the row when the recordings are in the game. Mixamo has nothing for wudu, reading or namaz (searched 28 December: praying, wash, wipe, reading, book, face); CMU has 02_10 "wash self" and 79_90 "washing". `tools/motion/sheet.py` draws recordings.
+- Done, 28 December 2026 evening: prayer and wudu on recorded motion as scenes, Qur'an (`quran.gd`), an hour in the library, water at sinks, taps and fountains, shoes at the door, washing in the rain, ducks and cats.
+  Still open: a dress with sleeves that roll up for wudu in the women's area; the wording and order of all acts by a person of knowledge; shoes in other people's homes and the madrasa; somebody who takes the washing down.
 - Vehicles (`rides.gd`, `drive_car.gd`): 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand, M30 slide over the bonnet.
 
 **Push 4, living streets.** 17 measure crowd and traffic, 18, 19, 20 distance stages for people and vehicles. 21 theft in a shop, 22 ramming, 23 attack in the street, 24 more situations. M9 passers-by film and call, M11 hands up, M23 through a crowd. 36 rhythm of the day.

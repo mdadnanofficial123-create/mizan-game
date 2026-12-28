@@ -54,3 +54,5 @@ The user wants at the end one list of everything that was made in Blender and ev
 - Corrected with them: the stall breaks by material; goods in shops and on stalls are the real things and no longer painted shapes; the hanging edge of shop blinds is free cloth; every good stands on its foot and is balanced over it (`tests/fit.gd`).
 - Three-wheeler (corrected 27 December 2026): the rear window sits in a frame between the posts, the arms of the mirrors reach the windscreen posts.
 - All ten vehicles: solid hulls cut from the model (`assets/ready/vehicles/hulls.json`).
+- Made in Blender (28 December 2026, `tools/blender/outdoors.py`): duck, drake, washing (shirts, trousers, towels).
+- Still needed: a dress whose sleeves roll up, for wudu in the women's area.

@@ -81,9 +81,8 @@ func read() -> void:
 	p.yaw = p.model.rotation.y + 0.9
 	p.pitch = -0.30
 	p.spring_arm.spring_length = 2.0
-	if not first:
-		scene.begin(p.model, [])
-		scene.shot(scene.both(SHOTS["sit"]), 5.0)
+	scene.begin(p.model, [], first)
+	scene.shot(scene.both(SHOTS["sit"]), 5.0)
 	var leaf := _leaf(at)
 	await game.hud.fade_to(0.0, 0.4)
 	await _through(at, leaf, first)
@@ -105,23 +104,18 @@ func read() -> void:
 		game.city.needs.add("stress", -10.0)
 	game.hud.comment("You close it gently and stay a moment longer." if not first else "A page a day is a beginning. The stand is always here.", 5.0)
 
-## Waits; true when the scene was skipped. In the lesson E goes on, and nothing goes on by itself while there is something to read.
+## Waits; true when the scene was skipped. In the lesson nothing goes on by itself while there is something to read.
 func _wait(seconds: float, lesson := false) -> bool:
-	if game.scene.on:
-		return await game.scene.wait(seconds)
-	var left := seconds
-	while left > 0.0 or lesson:
-		await get_tree().process_frame
-		left -= get_process_delta_time()
-		if lesson and left < seconds - 0.4 and Input.is_action_just_pressed("interact"):
-			break
-	return false
+	var over: bool = await game.scene.wait(seconds)
+	if lesson:
+		await game.scene.go_on()
+	return over
 
 func _through(at: Node3D, leaf: Node3D, first: bool) -> void:
 	var p: CharacterBody3D = game.player
 	var scene: Node = game.scene
 	if first:
-		game.hud.show_lines("", "Before you read", "You have wudu, and the place is clean. Sit down calmly, facing the qibla if you can.      E to continue")
+		game.hud.show_lines("", "Before you read", "You have wudu, and the place is clean. Sit down calmly, facing the qibla if you can.")
 		await _wait(0.5, true)
 	var down := Recorded.way(p.model, "cross_down")
 	var long: float = down.length if down else 1.2
@@ -129,26 +123,25 @@ func _through(at: Node3D, leaf: Node3D, first: bool) -> void:
 	if await _wait(long + 0.3):
 		return
 	for i in OPENING.size():
-		if not first and i == 0:
+		if i == 0:
 			scene.shot(scene.both(SHOTS["face"]), 6.5)
-		game.hud.show_lines("", OPENING[i][0], OPENING[i][1] + ("      E to continue" if first else ""))
+		game.hud.show_lines("", OPENING[i][0], OPENING[i][1])
 		if await _wait(OPENING[i][2] if not first else 0.6, first):
 			return
 	if first:
-		game.hud.show_lines("", "Read slowly", "Letter by letter, and think about what it says. A little with thought is better than much in haste.      E to continue")
+		game.hud.show_lines("", "Read slowly", "Letter by letter, and think about what it says. A little with thought is better than much in haste.")
 	else:
 		game.hud.hide_lines()
-		scene.shot([SHOTS["page"], SHOTS["side"]], 11.0)
+	scene.shot([SHOTS["page"], SHOTS["side"]], 11.0)
 	if await _page(at, first):
 		return
-	if not first:
-		scene.shot(scene.both(SHOTS["side"]), 9.0)
+	scene.shot(scene.both(SHOTS["side"]), 9.0)
 	if await _turn(at, leaf):
 		return
 	if await _page(at, false):
 		return
 	if first:
-		game.hud.show_lines("", "When you stop", "Close it gently, keep it in a high, clean place, and take one thing of it with you into the day.      E to continue")
+		game.hud.show_lines("", "When you stop", "Close it gently, keep it in a high, clean place, and take one thing of it with you into the day.")
 	Postures.take(p.model, _pose({}), 0.8, "", LIVES)
 	await _wait(1.6, first)
 

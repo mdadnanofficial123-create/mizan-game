@@ -106,6 +106,13 @@ All paths are inside `godot_project/`.
 | Clothes | `data/outfits.json`, `scripts/clothes.gd` (wardrobe: camera before the person, tried on live, dyes kept in `GameState.body["dyes"]` by group and outfit), `scripts/ui/wardrobe_screen.gd`, `scripts/world/character_look.gd` |
 | Kitchen | `scripts/systems/kitchen.gd`, `scripts/ui/fridge_screen.gd` (shelves, how fresh), `scripts/ui/stove_screen.gd` (dishes, ingredients that are there or missing) |
 | Reading ordinary books | `scripts/systems/books.gd`: every bookcase (`Interiors.library` marks it), R on a seat near one, the schoolbooks, a book in the hand or in the bag. The animation is `phone.read()`. The Qur'an is left out, it gets one of its own. Bot `reading` |
+| Scenes with a camera of their own | `scripts/world/cutscene.gd` (`game.scene`): shots, bars, soft light, E skips with the same result; as a lesson E goes on step by step. Used by `salah.gd`, `wudu.gd`, `systems/quran.gd`, `systems/books.gd` `library()`. The first time of an act of worship is the lesson. `hud.bare` hides the display. Pictures: `tools/run/pictures/scenes.gd`, `pray.gd` |
+| Held postures that live | `postures.gd` `take(..., lives)`: the sway of a recording on a posture that is held; `HANDS`: where hands go on recorded ways; `on_seat` and `at_water`: hands in running water |
+| Water one can use | `systems/taps.gd`: sink (a mug is filled and drunk), basin, tap at the masjid, rim of every fountain (`world.pools`). Bot `taps` |
+| Reading the Qur'an | `systems/quran.gd` at every folding stand (group `rehal`): wudu first, recorded sitting down (`cross_down`), a finger along the lines from the right, the leaf turned from left to right. No voice, no verse quoted. Bot `taps`. Waits for a person of knowledge |
+| Shoes at the door | `systems/shoes.gd`: masjid and home, on the rack with E, worn again outside; nothing is saved, it follows from where one is. Bot `kindness` |
+| Washing | `systems/washing.gd`, `world/washing.gd`: taken in when it rains, never before one's eyes. Bot `kindness` |
+| Feeding ducks and cats | `systems/feeding.gd`, `world/duck.gd`, `world/cat.gd`: bread from the bag. Bot `kindness` |
 | Doors of vehicles left open, jumping out | `scripts/world/ajar.gd`, `rides.gd` `jump_out`, `under_way()` = the player's vehicle that moves, also without a driver (`drive_car.gd` `alone`) |
 | Districts and skyline | `scripts/world/districts.gd`, `skyline.gd` (same folder) |
 | Sky, time of day, night lights | `scripts/world/day_light.gd`, `assets/shaders/city_sky.gdshader`, `window.gdshader` |

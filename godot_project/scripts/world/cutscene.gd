@@ -17,6 +17,8 @@ const BAR := 0.085  # Of the height of the screen, above and below.
 var game: Node3D
 var on := false
 var skipped := false
+var lesson := false  # Taught step by step with the same camera: E goes on to the next step, nothing is skipped.
+var went_on := false
 var cam: Camera3D
 var layer: CanvasLayer
 var bars: Array[ColorRect] = []
@@ -49,10 +51,12 @@ func _ready() -> void:
 static func taught(what: String) -> bool:
 	return GameState.steps.has(what) or GameState.steps.keys().any(func(k: Variant) -> bool: return str(k).begins_with(what + "_"))
 
-func begin(model: Node3D, people := []) -> void:
+func begin(model: Node3D, people := [], taught_now := false) -> void:
 	who = model
 	others = people
 	skipped = false
+	lesson = taught_now
+	went_on = false
 	on = true
 	since = 0.0
 	open = 0.0
@@ -75,7 +79,7 @@ func begin(model: Node3D, people := []) -> void:
 	cam.add_child(lamp)
 	add_child(cam)
 	cam.make_current()
-	hint.text = Controls.words("E  Skip")
+	hint.text = Controls.words("E  Continue" if lesson else "E  Skip")
 	layer.visible = true
 	game.hud.bare(true)
 	game.hud.toast_box.visible = false  # What was said before the scene does not stand in it.
@@ -166,7 +170,14 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if on and since > 0.7 and event.is_action_pressed("interact") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		skipped = true
+		went_on = true
+		skipped = not lesson
+
+## In a lesson: until one goes on by oneself.
+func go_on() -> void:
+	went_on = false
+	while on and not went_on:
+		await get_tree().process_frame
 
 ## Goes on after so many seconds. True as soon as the scene is skipped.
 func wait(seconds: float) -> bool:
