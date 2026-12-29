@@ -63,9 +63,7 @@ func setup(g: Node3D) -> void:
 	line = _spot("race", START, 1.8, func() -> String: return "Race around the pitch")
 	line.used.connect(func(_s: Area3D) -> void: game._guard(race))
 	friend = _partner(("woman" if girl else "man") if adult else ("girl" if girl else "boy"), LAKE + Vector3(0, 0.02, 0), 150.0)
-	second = game.rides._build_bike(false, Color("2f7d6b"))
-	game.add_child(second)
-	_stand_bike()
+	_second_bike.call_deferred()  # The bicycles are made after the sports.
 	_spot("lake_races", LAKE, 2.0, func() -> String: return "Race with %s" % Names.short(friend) if friend.visible and waiting == "" else "").used.connect(func(_s: Area3D) -> void: game._guard(lake))
 	gate = Node3D.new()
 	var glow := StandardMaterial3D.new()
@@ -197,6 +195,11 @@ func wrestle() -> void:
 	p.set_frozen(false)
 
 # --- Running -----------------------------------------------------------------
+
+func _second_bike() -> void:
+	second = game.rides._build_bike(false, Color("2f7d6b"))
+	game.add_child(second)
+	_stand_bike()
 
 func _stand_bike() -> void:
 	second.reparent(game, false)
