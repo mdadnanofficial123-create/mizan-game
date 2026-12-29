@@ -4700,8 +4700,13 @@ func park_life() -> void:
 	p.global_position = cat.global_position + Vector3(0.4, 0.1, 0.2)
 	await wait(0.3)
 	g.hud.toast_box.hide()
+	check(p.focus == cat, "the cat is in reach")
 	await tap(KEY_E)
-	check(p.focus == cat and g.hud.toast_box.visible, "a cat can be stroked")
+	for i in 40:  # One steps up to it first.
+		if g.hud.toast_box.visible:
+			break
+		await wait(0.1)
+	check(g.hud.toast_box.visible and cat.enjoys, "a cat can be stroked")
 	# Football.
 	p.global_position = g.football.MIDDLE + Vector3(3, 0.1, 5)
 	var far := 0.0
