@@ -18,6 +18,11 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 
 **Mode** (user, 29 December): 1 = mend and perfect what exists (`mizan-fix-perfect`), 2 = new, right the first time (`mizan-feature-first-go`). Tasks with both use each for its part. Plans of T1 to T4: `NEXT_PUSH_PLAN.md`.
 
+**PAUSE on movements (user, 29 December, night).** Before T12f, T12e and T12d comes a brainstorm with the user: how every movement, from the common to the small, plays like real life, and how it adapts to different things and situations.
+**Quick bundle proposed for now (waits for the user's word):** (1) T12c, half-tipped vehicles: `rollover.gd` `_rest` lets a vehicle lie at whatever angle it has when it is calm or 9 s are over; only above 0.8 upright it is put on its wheels (read, not filmed);
+(2) T12b, hips of the men's walk: a limit for sway and tipping of the pelvis as a number in `recipes.json`, which also serves later recordings; (3) small sights: lamps in closed shops off, 9 street signs crossed by poles, hard black patches in the player's beard, straps of the apron.
+Not in it: T11 sounds (large effect, but size M and a yes for downloads), T12d doors (part of the brainstorm).
+
 **What holds up what**
 
 | This | is only good after | because |
