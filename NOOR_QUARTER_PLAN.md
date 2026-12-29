@@ -1,6 +1,6 @@
 # Plan: a new Noor Quarter from an empty sheet (T4d, building it is T35)
 
-**Status, 29 December 2026, night: map drawn, waits for the user's yes. Nothing in the game was changed.** It replaces the plan with bent streets, which missed the wish.
+**Status, 29 December 2026, night: map APPROVED by the user on 30 December. Building starts after the cycle and swimming races. Nothing in the game was changed yet.** It replaces the plan with bent streets, which missed the wish.
 Pictures: `docs/noor_quarter_new.png` (the plan), `docs/noor_quarter_compare.png` (today beside it), drawn by `tools/world/noor_new.py` (seeded, one table of roads, one of places).
 
 **The user's words:** "a realistic revamp of the whole layout which matches the other parts of the world design. So how each road are constructed along with how each building are put, shops park and everything else"; it "should not remove the overall under developed city vibe", "assets remains same".
