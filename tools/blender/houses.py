@@ -1,4 +1,5 @@
-"""Models whole houses, for Noor Quarter first: walls with real openings, roofs with what stands on them, all out of parts that are used again.
+"""Models whole houses, for Noor Quarter first. The fronts are the wall sections of bays.py (2.6 m wide, 3.1 m high), what stands on the roofs comes from there too,
+balconies and coolers from pieces.py; new here are the bodies, floors, roofs, parapets, courts, stairs, tin and unfinished concrete.
 Run in Blender:  blender -b --factory-startup -P houses.py -- OUT_FOLDER OUT.blend [PICTURE.png]
 Axes of the game: x right, y up, z towards the street; the middle of the plot is the origin. For each house: <name>.glb with the objects `body`, `glass`
 (panes, the game gives them their light at night) and `cloth`; its solid shape stands in houses.json as boxes [middle, size, turn], from the same walls."""
@@ -6,32 +7,69 @@ import bpy, json, math, os, random, sys
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pieces as P
+import bays as Y
 from pieces import Piece, IRON, ALU, CREAM, WOOD, hexa
 PLASTER, CONCRETE, BRICK, PLANK, STONE, TILE, METAL, FABRIC, EARTH = 1, 2, 3, 4, 5, 6, 7, 8, 12
 CEM, SAND, BLUE, RUST, DARK, TEAL = hexa("a7a39b"), hexa("d6b98a"), hexa("3f6f8c"), hexa("94583a"), hexa("1d2226"), hexa("2f7d6b")
 
 
-DROP = -.75  # A balcony hangs from the foot of its opening.
+DROP = -.92  # A balcony hangs from the foot of its door.
 FAR = False  # The light version of a house, for far away.
+
+
+def upper(make):
+    """The same section higher up: without the base of stone that belongs on the street."""
+    def run(p):
+        keep, Y.plinth = Y.plinth, lambda *a: None
+        try: make(p)
+        finally: Y.plinth = keep
+    return run
 
 
 class House:
     def __init__(self, name, wide, deep, tone):
         self.name, self.w, self.d, self.tone, self.solid = name, wide, deep, hexa(tone), []
         self.body, self.glass, self.cloth, self.rnd = Piece("body", FAR), Piece("glass", True), Piece("cloth", True), random.Random(name)
-        self.walls = Piece("walls", True); self.walls.low = 1.0  # Walls take no baked shade: their pieces must fit to each other without stripes.
+        self.walls = Piece("walls", True); self.walls.low = 1.0; self.free = self.cloth.bm.verts.layers.int.new("free")  # Walls take no baked shade: their pieces must fit to each other without stripes.
     def box(self, size, at, c=None, skin=PLASTER, bevel=.015, turn=0.0, solid=True):
         """A block; it is solid too when it is large enough to run into."""
         self.body.box(size, at, c or self.tone, skin, bevel, Matrix.Rotation(turn, 4, "Y") if turn else None, 1)
         if solid and min(size) > .07 and max(size) > .5: self.solid.append([[round(x, 3) for x in at], [round(x, 3) for x in size], round(turn, 4)])
-    def add(self, make, at, turn=0.0, tint=None, shift=0.0):
-        """One of the shared parts (window, balcony, cooler) in its place on a wall. White takes the colour of this house."""
-        q = Piece("part", FAR); make(q); m = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Translation((0, 0, shift)); b, col, sk = self.body.bm, self.body.col, self.body.skin; seen = {}
+    def add(self, make, at, turn=0.0, skin=PLASTER, solid=None, plain=False):
+        """One of the shared parts in its place. White takes the colour of this house; faces of the wall go to the walls, cloth that swings to the cloth."""
+        q = Piece("part", FAR or plain); make(q); m = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y"); loose = q.bm.verts.layers.int.get("free"); seen = {}
         for f in q.bm.faces:
-            try: g = b.faces.new([seen.setdefault(v, None) or seen.__setitem__(v, b.verts.new(m @ v.co)) or seen[v] for v in f.verts])
-            except ValueError: continue
-            c = tuple(f[q.col]); g[col] = (tint or self.tone) if min(c) > .99 else c; g[sk] = f[q.skin]; g.smooth = f.smooth
+            to = self.walls if f[q.skin] == Y.WALL else self.cloth if f[q.skin] == FABRIC else self.body; vs = []
+            for v in f.verts:
+                if (to, v) not in seen:
+                    n = seen[to, v] = to.bm.verts.new(m @ v.co)
+                    if to is self.cloth and loose and v[loose]: n[self.free] = 1
+                vs.append(seen[to, v])
+            g = to.bm.faces.new(vs); c = tuple(f[q.col]); wall = f[q.skin] == Y.WALL; g[to.col] = self.tone if wall else (tuple(.35 + .65 * k for k in self.tone) if min(c) > .99 else c); g[to.skin] = skin if wall else f[q.skin]; g.smooth = f.smooth
         q.bm.free()
+        if solid: self.solid.append([[round(at[0], 3), round(at[1] + solid[1] / 2, 3), round(at[2], 3)], list(solid), round(turn, 4)])
+    def roof(self, what, x, y, z, turn=0.0): self.add(Y.ROOF["roof_" + what], Vector((x, y, z)), turn, solid={"hut": (2.1, 2.4, 2.1), "tank": (1.5, 2.0, 1.5), "cooler": (1.7, 1.1, .8), "solar": (2.1, 1.2, 1.9)}.get(what))
+    def bays(self, x0, z0, x1, z1, sides, y0=0.0, skin=PLASTER, step=3.1):
+        """A body whose walls are sections: sides = {"south": [floor from below up: names from left to right], ...}. A side that is not named stays plain.
+        The face of the wall stands on the line of the box. Balconies and coolers: "modern_door+balcony"."""
+        h = step * max(len(f) for f in sides.values()); ends = {"south": ((x0, z1), (x1, z1), 0), "east": ((x1, z1), (x1, z0), math.pi / 2), "north": ((x1, z0), (x0, z0), math.pi), "west": ((x0, z0), (x0, z1), -math.pi / 2)}
+        for side, (a, b, turn) in ends.items():
+            floors = sides.get(side)
+            if not floors: self.wall(a, b, y0, y0 + h, (), .3, None, skin); continue
+            a3, b3 = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1])); way = (b3 - a3).normalized(); out = Vector((-way.z, 0, way.x)); far = (b3 - a3).length
+            for f, row in enumerate(floors):
+                n = len(row); edge = (far - 2.6 * n) / 2; low = y0 + f * step
+                for k in (0, 1):  # What is left at the corners is plain wall.
+                    if edge > .02: p, q = (a, a3 + way * edge) if k == 0 else (b3 - way * edge, b); g = lambda v: v if isinstance(v, tuple) else (v.x, v.z); self.wall(g(p), g(q), low, low + step, (), .3, None, skin)
+                for i, name in enumerate(row):
+                    m = a3 + way * (edge + 2.6 * (i + .5)); at = m - out * Y.T + Vector((0, low - Y.LOW, 0)); base, *more = name.split("+"); self.add(upper(Y.BAYS[base]) if f else Y.BAYS[base], at, turn, skin, None, side != "south")
+                    self.glass.box((2.2, 2.2, .02), at - out * .03 + Vector((0, -.35, 0)), hexa("5d7480"), 0, 0, Matrix.Rotation(turn, 4, "Y"))
+                    for extra in more:
+                        if extra == "balcony" or extra == "lived": self.add(P.balcony if extra == "balcony" else P.balcony_lived, at + out * Y.T + Vector((0, DROP, 0)), turn)
+                        elif extra == "cooler": self.add(P.cooler, at + out * Y.T + Vector((0, -.75, 0)) , turn)
+                        else: self.add(P.flowers, at + out * Y.T, turn)
+            m = (a3 + b3) / 2 - out * .15; self.solid.append([[round(m.x, 3), round(y0 + h / 2, 3), round(m.z, 3)], [round(far, 3), round(h, 3), .3], round(turn, 4)])
+        self.box((x1 - x0 - .7, h - .02, z1 - z0 - .7), ((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2), DARK, 0, 0, 0, False); return y0 + h  # The dark inside behind the panes.
     def wall(self, a, b, y0, y1, holes=(), thick=.25, c=None, skin=PLASTER):
         """From a to b (x, z), the outside on the left hand of the way. holes: [metres along, middle height, wide, high, what]."""
         a, b = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1])); far = (b - a).length; way = (b - a) / far; turn = math.atan2(-way.z, way.x); out = Vector((-way.z, 0, way.x)); 
@@ -81,12 +119,6 @@ class House:
             self.wall(a, b, y0, y1, (), thick, c, skin)
             if cope: m = ((a[0] + b[0]) / 2, y1 + .03, (a[1] + b[1]) / 2); long = abs(a[0] - b[0]) or .3, .07, abs(a[1] - b[1]) or .3; n = (.1 if m[2] == 0 else 0); self.box((long[0] + (.06 if a[1] == b[1] else 0), .07, long[2] + (.06 if a[0] == b[0] else 0)), (m[0] - math.copysign(.09, m[0]) * (a[0] == b[0]), m[1], m[2] - math.copysign(.09, m[2]) * (a[1] == b[1])), CREAM if c is None else CEM, CONCRETE, .015, 0, False)
     def slab(self, x0, z0, x1, z1, y, c=CEM, skin=CONCRETE, thick=.22): self.box((x1 - x0, thick, z1 - z0), ((x0 + x1) / 2, y - thick / 2, (z0 + z1) / 2), c, skin, .02)
-    def tank(self, x, z, y, c=DARK, r=.55):
-        for k in range(4): t = k * math.pi / 2 + .78; self.body.box((.09, .5, .09), (x + math.cos(t) * r * .7, y + .25, z + math.sin(t) * r * .7), CEM, CONCRETE, .01, None, 1)
-        self.body.turned([(r * .9, 0), (r, .06), (r, .3), (r * 1.03, .34), (r, .38), (r, .72), (r * 1.03, .76), (r, .8), (r, 1.0), (r * .55, 1.2), (r * .3, 1.22), (r * .3, 1.3), (.02, 1.32)], (x, y + .5, z), c, 0, 16); self.body.tube([(x + r, y + .7, z), (x + r + .2, y + .7, z), (x + r + .2, y + .04, z)], .025, ALU); self.solid.append([[x, y + .9, z], [r * 1.8, 1.8, r * 1.8], 0])
-    def dish(self, x, z, y, turn):
-        if FAR: return
-        m = Matrix.Translation((x, y + .75, z)) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Rotation(1.0, 4, "X"); self.body.tube([(x, y, z), (x, y + .72, z)], .03, ALU); self.body.turned([(.02, .0), (.2, .02), (.36, .09), (.45, .17), (.44, .18), (.35, .11), (.2, .04), (.02, .02)], (0, 0, 0), hexa("d5d6d3"), 0, 16, m); self.body.tube([m @ Vector((0, .02, .4)), m @ Vector((0, .42, 0))], .014, ALU)
     def washing(self, a, b, y):
         if FAR: return
         a, b = Vector((a[0], y, a[1])), Vector((b[0], y, b[1])); way = b - a
@@ -94,15 +126,7 @@ class House:
         self.body.tube([a + way * k / 8 - Vector((0, .1 * (1 - (k / 4 - 1) ** 2), 0)) for k in range(9)], .008, hexa("d8d4c8")); s = .25
         while s < way.length - .7:
             w = self.rnd.uniform(.4, .9); k = (s + w / 2) / way.length; h = self.rnd.uniform(.5, 1.05); m = a + way * k; self.cloth.box((w, h, .02), (m.x, y - .1 * (1 - (2 * k - 1) ** 2) - h / 2, m.z), self.rnd.choice([hexa(c) for c in ("e9e4d8", "b5493c", "3f6f8c", "d9a441", "dfe3e6", "6b8f71", "8a5a78")]), FABRIC, 0, Matrix.Rotation(math.atan2(-way.z, way.x), 4, "Y")); s += w + .12
-    def stairhead(self, x, z, y, wide=2.4, deep=2.8, face=0):
-        a, b, c, d = (x - wide / 2, z + deep / 2), (x + wide / 2, z + deep / 2), (x + wide / 2, z - deep / 2), (x - wide / 2, z - deep / 2); self.wall(a, b, y, y + 2.4, [(wide / 2, y + 1.05, .9, 2.05, "door")], .18); self.wall(b, c, y, y + 2.4, [(deep / 2, y + 1.7, .6, .5, "vent")], .18); self.wall(c, d, y, y + 2.4, (), .18); self.wall(d, a, y, y + 2.4, (), .18); self.slab(x - wide / 2 - .15, z - deep / 2 - .15, x + wide / 2 + .15, z + deep / 2 + .15, y + 2.56)
-    def awning(self, x0, x1, z, y, c, deep=1.3):
-        n = max(4, int((x1 - x0) / .45)); r = Matrix.Rotation(.42, 4, "X")
-        for i in range(n): w = (x1 - x0) / n; x = x0 + w * (i + .5); col = c if i % 2 else CREAM; self.cloth.box((w, .02, deep), (x, y - .27 * deep * .75, z + deep * .46), col, FABRIC, 0, r); self.cloth.box((w, .22, .02), (x, y - .55 * deep * .75 - .1, z + deep * .915), col, FABRIC, 0)
-        for x in (x0 + .05, x1 - .05): self.body.tube([(x, y, z), (x, y - .41 * deep, z + deep * .91)], .018, IRON); self.body.tube([(x, y - .9, z), (x, y - .41 * deep, z + deep * .91)], .018, IRON)
     def pipe(self, x, z, y0, y1, c=ALU): self.body.tube([(x, y0, z), (x, y1, z)], .05, c); [self.body.box((.16, .04, .08), (x, y, z), IRON, 0, .005, None, 1) for y in [y0 + .8 + i * 2 for i in range(int((y1 - y0) / 2))]]
-    def plinth(self, x0, z0, x1, z1, high=.45, c=None):
-        for a, b in (((x0, z1), (x1, z1)), ((x1, z1), (x1, z0)), ((x1, z0), (x0, z0)), ((x0, z0), (x0, z1))): pass
     def save(self, folder):
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         obs = [p.finish(False)[0] for p in (self.walls, self.body, self.glass, self.cloth) if len(p.bm.faces)]
@@ -110,33 +134,30 @@ class House:
         return obs, sum(len(o.data.polygons) for o in obs)
 
 
-def front(h, floors, step, base, spots, what, y0=0.0): return [(x, y0 + base + step * f + 1.65, 1.4, 1.5, what) for f in floors for x in spots]
-
-
 def medina():
     """Two floors round a court: closed to the street, open to the inside."""
-    h = House("medina_court", 10, 10, "d2ad7c"); W, H, c = 5, 6.6, 2.0; h.wood = hexa("2f6d74")
-    h.wall((-W, W), (W, W), 0, H, [(3.0, 1.15, 1.3, 2.3, "door"), (7.4, 2.2, .7, .5, "vent"), (3.0, 4.9, 1.4, 1.5, "arched"), (7.2, 4.9, 1.4, 1.5, "arched")], .35)
+    h = House("medina_court", 10.4, 10.4, "d2ad7c"); W, H, c = 5.2, 6.6, 2.0; h.wood = hexa("2f6d74")
+    h.wall((-W, W), (W, W), 0, H, [(3.0, 1.15, 1.3, 2.3, "door"), (7.4, 2.2, .7, .5, "vent"), (3.0, 4.9, 1.4, 1.5, "arched"), (7.4, 4.9, 1.4, 1.5, "arched")], .35)
     h.wall((W, W), (W, -W), 0, H, [(7.5, 4.9, 1.4, 1.5, "arched")], .35); h.wall((W, -W), (-W, -W), 0, H, [(5, 5.0, .7, .5, "vent")], .35); h.wall((-W, -W), (-W, W), 0, H, [(3, 5.0, .7, .5, "vent")], .35)
     for a, b in (((c, c), (-c, c)), ((c, -c), (c, c)), ((-c, -c), (c, -c)), ((-c, c), (-c, -c))): h.wall(a, b, 0, H, [(x, 1.35, 1.35, 2.7, "arch") for x in (1.05, 2.95)] + [(2, 4.7, 1.4, 1.5, "arched")], .25)
     for y in (3.35, H):  # Floors as a frame round the court.
         h.slab(-W + .3, c, W - .3, W - .3, y); h.slab(-W + .3, -W + .3, W - .3, -c, y); h.slab(-W + .3, -c, -c, c, y); h.slab(c, -c, W - .3, c, y)
     h.slab(-c, -c, c, c, .06, hexa("c9b48f"), TILE, .1); h.body.turned([(.75, 0), (.8, .1), (.78, .42), (.66, .42), (.62, .3), (.1, .3), (.09, .62), (.3, .72), (.28, .76), (.03, .74)], (0, .06, 0), CREAM, STONE, 16); h.solid.append([[0, .3, 0], [1.4, .5, 1.4], 0])
-    h.ring(-W, -W, W, W, H, H + .95, .3); h.ring(-c, -c, c, c, H, H + .8, .2); h.stairhead(-3.3, -3.4, H, 2.2, 2.4); h.dish(3.6, -3.4, H, .5); h.washing((2.6, -1.8), (2.6, 2.2), H + 1.75); h.tank(3.6, 3.6, H, BLUE, .5)
+    h.ring(-W, -W, W, W, H, H + .95, .3); h.ring(-c, -c, c, c, H, H + .8, .2); h.roof("hut", -3.4, H, -3.4); h.roof("dish", 3.6, H, -3.4, .5); h.washing((2.8, -1.8), (2.8, 2.2), H + 1.75); h.roof("tank", 3.6, H, 3.6)
     for x in range(-4, 5, 2): h.body.tube([(x * 1.0, 3.42, W - .1), (x * 1.0, 3.42, W + .38)], .065, WOOD, PLANK)  # Ends of the beams.
-    h.box((3.0, .16, .2), (-2.0, 2.62, W + .02), CREAM, STONE, .02, 0, False); h.box((10.06, .5, .06), (0, .25, W + .02), hexa("a98757"), STONE, .015, 0, False); return h
+    h.box((3.0, .16, .2), (-2.2, 2.62, W + .02), CREAM, STONE, .02, 0, False); h.box((2 * W + .06, .5, .06), (0, .25, W + .02), hexa("a98757"), STONE, .015, 0, False); return h
+
+
+def top(h, x0, z0, x1, z1, H, tone=None):
+    """Roof with parapet and a moulding below it."""
+    h.slab(x0 + .1, z0 + .1, x1 - .1, z1 - .1, H + .06, CEM, CONCRETE, .3); h.ring(x0, z0, x1, z1, H, H + .95); h.box((x1 - x0 + .3, .24, .3), ((x0 + x1) / 2, H + .02, z1 + .06), CREAM, CONCRETE, .05, 0, False)
 
 
 def terrace():
     """A house on the avenue: shop below, two floors above, roof used as a yard."""
-    h = House("terrace_shop", 8, 10, "cfa98e"); X, Z, g, s, H = 4, 5, 3.5, 3.1, 9.7; h.wood = hexa("5a3b28")
-    h.wall((-X, Z), (X, Z), 0, H, [(2.6, 1.4, 3.6, 2.8, "gate"), (6.5, 1.15, 1.05, 2.3, "door")] + [(2.1, g + 1.65, 1.4, 1.5, "classic"), (5.9, g + 1.65, 1.4, 1.5, "classic"), (2.1, g + s + 1.65, 1.4, 1.5, "classic"), (5.9, g + s + 1.65, 1.4, 1.5, "shutters")])
-    h.wall((X, Z), (X, -Z), 0, H, [(7.6, g + 1.65, 1.4, 1.5, "modern")]); h.wall((X, -Z), (-X, -Z), 0, H, [(x, g + s * f + 1.65, 1.4, 1.5, "grille" if f == 0 else "modern") for f in (0, 1) for x in (2, 6)] + [(4, 1.1, 1, 2.2, "door")]); h.wall((-X, -Z), (-X, Z), 0, H, [(2.4, g + s + 1.65, 1.4, 1.5, "modern")])
-    h.slab(-X + .2, -Z + .2, X - .2, Z - .2, H); h.ring(-X, -Z, X, Z, H, H + .95)
-    for y in (g - .05, g + s - .02): h.box((8.12, .18, .16), (0, y, Z + .05), CREAM, CONCRETE, .03, 0, False)
-    h.box((8.3, .26, .3), (0, H - .1, Z + .1), CREAM, CONCRETE, .05, 0, False)
-    h.add(P.balcony, Vector((-1.9, g + 1.65 + DROP, Z)), 0); h.add(P.balcony_lived, Vector((-1.9, g + s + 1.65 + DROP, Z)), 0); h.add(P.cooler, Vector((3.35, g + s + 1.35, Z)), 0); h.add(P.flowers, Vector((1.9, g + 1.65, Z)), 0)
-    h.awning(-3.5, .5, Z + .02, 3.25, hexa("b5493c")); h.stairhead(2.5, -3.0, H); h.tank(-2.7, -3.6, H); h.dish(-3.2, 3.8, H, -.4); h.washing((-3.0, -1.0), (1.2, -1.0), H + 1.75); h.pipe(3.8, Z + .07, .1, H); h.box((8.04, .5, .05), (0, .25, -Z - .02), CEM, CONCRETE, .01, 0, False); return h
+    h = House("terrace_shop", 7.8, 10.4, "cfa98e"); X, Z = 3.9, 5.2
+    H = h.bays(-X, -Z, X, Z, {"south": [["shop_green", "shutter", "entry_wood"], ["classic_door+balcony", "classic", "classic+flowers"], ["classic_door+lived", "shutters", "classic+cooler"]], "north": [["low_window", "entry_green", "low_window"], ["grille", "modern", "grille"], ["modern", "low_window", "modern"]], "east": [["blank"] * 4, ["blank", "modern", "blank", "blank"], ["blank", "modern", "blank", "blank"]]})
+    top(h, -X, -Z, X, Z, H); h.roof("hut", 2.4, H, -3.6); h.roof("tank", -2.5, H, -3.8); h.roof("dish", -3.0, H, 3.9, -.4); h.washing((-3.0, -1.0), (1.4, -1.0), H + 1.75); h.pipe(X - .1, Z + .07, .1, H); return h
 
 
 def small():
@@ -153,7 +174,7 @@ def small():
     r = Matrix.Rotation(.12, 4, "X"); n = 26
     for i in range(n): h.body.box((3.6 / n + .02, .015 + .02 * (i % 2), 1.7), (-1.9 + 3.6 * (i + .5) / n, 2.62, Z + .8), hexa("8c9698"), METAL, 0, r)
     for x in (-1.75, 1.55): h.body.tube([(x, 0, Z + 1.5), (x, 2.52, Z + 1.5)], .045, WOOD, PLANK)
-    h.tank(2.6, -2.2, H + .2); h.washing((-1.6, 1.6), (2.8, 1.6), H + 1.95); h.add(P.cooler, Vector((X, 2.4, -1.6)), math.pi / 2); return h
+    h.roof("tank", 2.6, H + .2, -2.2); h.washing((-1.6, 1.6), (2.8, 1.6), H + 1.95); h.add(P.cooler, Vector((X, 2.4, -1.6)), math.pi / 2); return h
 
 
 def halfbuilt():
@@ -180,21 +201,12 @@ def halfbuilt():
 
 def flats():
     """Five floors of small flats, each balcony lived in differently."""
-    h = House("flats", 14, 11, "bfc0ba"); X, Z, g, s = 7, 5.5, 3.3, 3.0; H = g + 4 * s; h.wood = hexa("4a5a5c"); spots = (1.9, 4.9, 9.1, 12.1); f4 = range(4)
-    h.wall((-X, Z), (X, Z), 0, H, [(7, 1.2, 1.7, 2.4, "door")] + [(x, 1.75, 1.4, 1.5, "grille") for x in spots] + [(x, g + s * f + 1.6, 1.4, 1.5, "modern") for f in f4 for x in spots] + [(7, g + s * f + 1.6, .7, 1.0, "vent") for f in f4])
-    h.wall((X, Z), (X, -Z), 0, H, [(x, g + s * f + 1.6, 1.4, 1.5, "modern") for f in f4 for x in (3, 8)]); h.wall((X, -Z), (-X, -Z), 0, H, [(x, g + s * f + 1.6, 1.4, 1.5, "modern") for f in f4 for x in (2, 5, 9, 12)] + [(7, 1.1, 1, 2.2, "door")]); h.wall((-X, -Z), (-X, Z), 0, H, [(x, g + s * f + 1.6, 1.4, 1.5, "modern") for f in f4 for x in (3, 8)])
-    h.slab(-X + .2, -Z + .2, X - .2, Z - .2, H); h.ring(-X, -Z, X, Z, H, H + .95)
-    for f in f4:
-        h.box((14.1, .2, .12), (0, g + s * f - .05, Z + .03), CREAM, CONCRETE, .02, 0, False)
-        for i, x in enumerate(spots):
-            y = g + s * f + 1.6; k = h.rnd.random()
-            if i in (0, 3): h.add(P.balcony_lived if k < .55 else P.balcony, Vector((x - X, y + DROP, Z)), 0)
-            elif k < .45: h.add(P.cooler, Vector((x - X + (1.5 if i == 1 else -1.5) * .82, y - .2, Z)), 0)
-            elif k < .6: h.add(P.flowers, Vector((x - X, y, Z)), 0)
-    for x in (-.62, .62): h.box((.3, H - 2.7, .25), (x, 2.7 + (H - 2.7) / 2, Z + .1), CREAM, PLASTER, .02, 0, False)
-    h.box((2.8, .16, 1.3), (0, 2.75, Z + .65), CEM, CONCRETE, .02); h.stairhead(0, -2.6, H, 3.2, 3.4); h.dish(-5, 4.2, H, .2); h.dish(-3.6, 4.5, H, .3); h.dish(5.6, 3.9, H, .1)
-    for x in (-5.4, -4.0, 4.0, 5.4): h.tank(x, -4.0, H, DARK if abs(x) > 5 else hexa("dcdcd6"))
-    h.washing((-5.6, .4), (-1.8, .4), H + 1.75); h.washing((2.2, .9), (5.8, .9), H + 1.75); h.pipe(-6.8, Z + .07, .1, H); h.pipe(6.8, Z + .07, .1, H); h.box((14.05, .7, .05), (0, .35, Z + .01), hexa("8f8c86"), CONCRETE, .01, 0, False); return h
+    h = House("flats", 15.6, 10.4, "bfc0ba"); X, Z = 7.8, 5.2; lucky = lambda *a: h.rnd.choice(a); up = lambda: ["modern_door+" + lucky("lived", "balcony"), "modern" + lucky("", "+cooler"), "low_window", "low_window", "modern" + lucky("", "+cooler", "+flowers"), "modern_door+" + lucky("lived", "balcony")]
+    H = h.bays(-X, -Z, X, Z, {"south": [["grille", "grille", "entry_green", "low_window", "grille", "grille"]] + [up() for _ in range(4)], "north": [["grille", "low_window", "entry_wood", "low_window", "low_window", "grille"]] + [["modern", "low_window", "modern", "modern", "low_window", "modern"]] * 4, "east": [["blank"] * 4] + [["blank", "modern", "modern", "blank"]] * 4, "west": [["blank"] * 4] + [["blank", "modern", "modern", "blank"]] * 4})
+    top(h, -X, -Z, X, Z, H); h.roof("hut", 0, H, -3.4); h.roof("dish", -5, H, 4.0, .2); h.roof("dish", 5.6, H, 3.9, .1); h.roof("aerial", 2.4, H, -4); h.roof("solar", 4.6, H, -3.4); h.roof("vents", -2.4, H, -4.2)
+    for x in (-6.4, -4.6): h.roof("tank", x, H, -4.0)
+    for f in range(1, 5): h.box((2 * X + .1, .16, .1), (0, 3.1 * f, Z + .03), CREAM, CONCRETE, .02, 0, False)
+    h.washing((-5.6, .4), (-1.8, .4), H + 1.75); h.washing((2.2, .9), (5.8, .9), H + 1.75); h.pipe(-X + .1, Z + .07, .1, H); h.pipe(X - .1, Z + .07, .1, H); return h
 
 
 def workshop():
@@ -226,7 +238,7 @@ def main(folder, blend, picture=""):
     global FAR
     for make in ALL:
         FAR = True; far = make().save(folder)[1]; FAR = False
-        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid}; say("SAY", h.name, n, "triangles, far", far, ",",, len(h.solid), "solid boxes"); x += h.w / 2 + 2
+        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid}; say("SAY", h.name, n, "triangles, far", far, len(h.solid), "solid boxes"); x += h.w / 2 + 2
         for o in obs: o.name = h.name + "_" + o.name; kept.append((o.data.copy(), o.name, x))
         x += h.w / 2 + 2
     json.dump(solids, open(os.path.join(folder, "houses.json"), "w"), separators=(",", ":"))
