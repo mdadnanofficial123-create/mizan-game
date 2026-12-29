@@ -6,13 +6,19 @@ const Car := preload("res://scripts/world/car.gd")
 const Panels := preload("res://scripts/world/panels.gd")
 const DriveCar := preload("res://scripts/world/drive_car.gd")
 const MOST := 7
-const LONGEST := 9.0
+const LONGEST := 9.0  # Seconds after which it is slowed down until it lies.
+const ENDS := 16.0  # It lies by then in any case.
+const BESIDE := [0.45, 0.94]  # Upright by this much (1 is on its wheels) it neither stands nor lies.
 
 class Body extends RigidBody3D:
 	signal knocked(dv: float, at: Vector3, on: Object)
 	var before := Vector3.INF
+	var leans := false  # Something other than the ground holds it: a wall, a pole, another vehicle.
 	func _integrate_forces(s: PhysicsDirectBodyState3D) -> void:
 		var v := s.linear_velocity
+		leans = false
+		for i in s.get_contact_count():
+			leans = leans or s.get_contact_local_normal(i).y < 0.8 or not s.get_contact_collider_object(i) is StaticBody3D
 		if before != Vector3.INF and s.get_contact_count() > 0:
 			var dv := (v - before - s.total_gravity * s.step).length()
 			if dv > 1.6:
@@ -42,7 +48,7 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 	b.center_of_mass = Vector3(0, float(DriveCar.HIGH.get(kind, size.y * 0.36)), 0)
 	b.continuous_cd = true
 	b.contact_monitor = true
-	b.max_contacts_reported = 4
+	b.max_contacts_reported = 6
 	b.angular_damp = 0.45
 	b.linear_damp = 0.05
 	var rubs := PhysicsMaterial.new()
@@ -99,8 +105,29 @@ func _physics_process(delta: float) -> void:
 			continue
 		var calm := b.linear_velocity.length() < 0.35 and b.angular_velocity.length() < 0.35
 		l["still"] = l["still"] + delta if calm else 0.0
-		if l["still"] > 0.45 or l["time"] > LONGEST or b.global_position.y < -7.0:
+		if l["time"] > LONGEST:
+			b.linear_damp += delta * 2.0
+			b.angular_damp += delta * 2.0
+		if (l["still"] > 0.45 or l.has("gives")) and l["time"] < ENDS and _halfway(b):
+			_gives_way(l, delta)
+		elif l["still"] > 0.45 or l["time"] > ENDS or b.global_position.y < -7.0:
 			_rest(l)
+
+## Balancing on a corner with nothing but the ground under it.
+func _halfway(b: Body) -> bool:
+	var up := b.global_basis.y.y
+	return up > BESIDE[0] and up < BESIDE[1] and not b.leans and b.get_contact_count() > 0
+
+## In life the edge of a roof or a wheel gives way under the weight: it goes over the way it leans, or falls back on its wheels when it leans little.
+func _gives_way(l: Dictionary, delta: float) -> void:
+	var b: Body = l["body"]
+	l["gives"] = l.get("gives", 0.0) + delta
+	var axis := (b.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var rolls := Vector3.UP.cross(b.global_basis.y).dot(axis)
+	var way := signf(rolls) * (1.0 if b.global_basis.y.y < 0.8 else -1.0)
+	b.sleeping = false
+	if b.angular_velocity.dot(axis) * way < 0.9:
+		b.apply_torque(axis * way * b.mass * 9.8 * minf(0.1 + l["gives"] * 0.35, 1.2))
 
 ## All wheels on the ground again, or nearly.
 func _on_wheels(l: Dictionary) -> bool:

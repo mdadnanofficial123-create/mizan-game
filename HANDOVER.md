@@ -51,7 +51,8 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 **Last (29 December 2026): hands first.** After the film the user chose to convert the clips with recorded fingers. 23 clips from Mixamo are baked for all eight bodies by `tools/blender/onto_body.py`
 and read by `recorded.gd`. The files lie only on this computer (`godot_project/assets/ready/motion/baked`, left out by `.gitignore`), copied by hand into the user's copy, until the user decides about the public repository.
-Out as `ef553c8`: 78 of 78 tests clean with the new files in place, 82 pictures a second against 83 before (within the scatter). Next by the queue: T12f (better recordings, CMU out), T12b hips, T12e gestures and part B.
+Out as `ef553c8`: 78 of 78 tests clean with the new files in place, 82 pictures a second against 83 before (within the scatter). After it three quick tasks: vehicles never rest half tipped, calmer hips, small sights (`BUG_LOG.md`).
+**Movements are paused**: first a brainstorm with the user; their order and rules stand in `TASK_QUEUE.md`, "PAUSE on movements".
 
 **NOW (28 December 2026, late night): the user chose Mode 1 and the order recommended by the audit.** Step 1 is built and out as `eef1445` (71 of 71 bots clean, 1498 checks): the 15 small faults, with A5, C9 and K9, and the cheap features of Godot. What was wrong and why: the last rows of `BUG_LOG.md`.
 New: `player.gd` `step_to` (the one way the game walks the player), `world/low_beam.gd`, `world/pour.gd`, `systems/stains.gd` (decals), `systems/mirrors.gd` (room reflections), bot `steady`, `tools/run/movie.sh` (every single picture, finds flicker), `pictures/step1.gd`.

@@ -38,6 +38,9 @@ var side := 0.0  # To which side the leaves stand open: 1 away from the street, 
 var empty := 0.0  # Seconds since the last person stood in the way.
 var lamp: OmniLight3D
 var full := 1.7
+var shades: MeshInstance3D  # What shines of the lamps on the ceiling, one piece for the whole room.
+var bright: Material
+var lit := true
 var spill: OmniLight3D
 var pool: Decal
 
@@ -179,9 +182,42 @@ func _light(w: Node3D, at: Transform3D, wide: float) -> void:
 func locked() -> bool:
 	return state == CLOSED and not never
 
+## The lamps of the room: out at night their shades are dull like any other thing.
+func hang_lamps(all: Array[Node3D]) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	for n in all:
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var mat := m.material_override as StandardMaterial3D
+			if mat == null or not mat.emission_enabled:
+				continue
+			bright = mat
+			var a: Array = m.mesh.get_meta("plain") if m.mesh.has_meta("plain") else Kit.arrays(m.mesh, 0)
+			var t := n.transform * m.transform
+			arrays[Mesh.ARRAY_VERTEX].append_array(t * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			arrays[Mesh.ARRAY_NORMAL].append_array(Transform3D(t.basis.inverse().transposed(), Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			m.free()
+	if bright == null:
+		return
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	shades = MeshInstance3D.new()
+	shades.mesh = mesh
+	shades.material_override = bright
+	shades.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shades.set_meta("keep", true)  # Not melted into the room: it goes off at night.
+	Kit.fade_far(shades, 48.0, 10.0)
+	all[0].get_parent().add_child(shades)
+
 ## 0 to 1: how much of the shop's light is on, and how dark it is outside.
 func shine(share: float, night: float) -> void:
 	lamp.light_energy = full * share
+	if lit != (share > 0.3):
+		lit = not lit
+		if shades:
+			shades.material_override = bright if lit else Kit.mat(Color("cfcbc0"), 0.5)
 	var out := share * night if share > 0.4 else 0.0
 	spill.light_energy = 1.5 * out
 	spill.visible = out > 0.02

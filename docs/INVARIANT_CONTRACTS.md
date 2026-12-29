@@ -87,6 +87,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Mended 29 December (T7):** tipping follows from half the track and the height of the weight (`HIGH`, `balance()`), over the outer wheels; only when the weight is past them does the loose body take over, at the same place, with the same speed, turning about the same wheels (`wreck.gd` `over`, `rollover.gd` `let_go`). The upright picture in between is gone. A kerb turns the speed sideways into a turn. Each wheel goes up and down by itself (`_hang`), the body follows on its springs.
 - **Wheels, bar, fork, stand:** `world/wheels.gd` is the only owner, for every vehicle and the bicycle. Hands ask it where the grip is (`saddle.gd` `grip`).
 - **Open:** driving is still worked out by formula, not by four sprung wheels of a real body; what is pushed over the road in traffic goes by an amount (`o["push"]`).
+- **Must hold:** with only ground under it a vehicle ends on its wheels, a side or the roof, never between (`rollover.gd` `_gives_way`; bot `rolls`, many throws: `tools/run/pictures/settles.gd`). Leaning on something solid it may stay.
 - **Goal:** one body with springs and tyres for driving, tipping and rolling (proposal, not decided).
 
 ## Locomotion

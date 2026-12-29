@@ -125,6 +125,22 @@ def pieces(n, faces):
         if (new == lab).all(): return lab
         lab = new
 
+def round_neck(q, by, P, room):
+    """One strap of an apron, as made: ten pairs of corners, from the front to the back. Laid as half a loop round the neck, on top of the collar."""
+    order = np.lexsort((q[:, 0], -np.round(q[:, 2], 3))); n = len(q) // 2; m = np.sign(q[:, 0].mean()); size = (P[:, 1].max() - P[:, 1].min()) / 1.5
+    half = np.ptp(q[order[:2], 0]) / 2; start = q[order[:2]].mean(0) + by; r = .078 * size; mid = 0.0
+    turn = np.radians(np.linspace(112, -4, n - 3)); loop = np.stack([m * np.sin(turn) * r, turn * 0, mid - np.cos(turn) * r], 1)
+    for p in loop:  # As high as the highest cloth just there.
+        near = np.hypot(P[:, 0] - p[0], P[:, 2] - p[2]) < .013 * size; near &= P[:, 1] > P[:, 1].max() - .12 * size
+        p[1] = P[near][:, 1].max() if near.any() else np.nan
+    ok = ~np.isnan(loop[:, 1]); loop[:, 1] = np.interp(np.arange(len(loop)), np.nonzero(ok)[0], loop[ok, 1]) + room * .5
+    for _ in range(2): loop[1:-1, 1] = np.maximum(loop[1:-1, 1], (loop[:-2, 1] + loop[2:, 1]) / 2)
+    front = [start + (loop[0] - start) * t for t in (0, .36, .70)]; path = np.array(front + list(loop))
+    out = np.concatenate([np.tile([m, 0., 0.], (3, 1)), np.stack([m * np.sin(turn) * .8, turn * 0 - .6, -np.cos(turn) * .8], 1)]); out[2] = (out[1] + out[3]) / 2; out /= np.linalg.norm(out, axis=1)[:, None]
+    new = q.copy()
+    for k in range(n): new[order[2 * k]], new[order[2 * k + 1]] = path[k] - out[k] * m * half, path[k] + out[k] * m * half
+    return new
+
 def lay_over(name, at, faces, under, arm):
     room = ROOM[name]; P, N, W = skin_of(under, arm)
     if name == "apron":
@@ -136,8 +152,9 @@ def lay_over(name, at, faces, under, arm):
             elif np.ptp(at[k][:, 1]) > .12 and at[k][:, 1].min() > at[sheet][:, 1].max() - .02: strap.append(k)
             else: group[k] = 3
         new = drape(at, group, P, room)
-        for k in strap:  # Each begins at its corner of the sheet and lies on the shoulder.
-            i = np.nonzero(k)[0]; first = i[np.argmin(at[i][:, 1])]; corner = np.nonzero(sheet)[0][np.argmin(np.linalg.norm(at[sheet] - at[first], axis=1))]; by = new[corner] - at[corner]; far = np.linalg.norm(at[i] - at[first], axis=1); new[i] = at[i] + by * np.clip(1 - far / .12, 0, 1)[:, None]
+        for k in strap:  # Each begins at its corner of the sheet, goes over the shoulder and meets the other behind the neck.
+            i = np.nonzero(k)[0]; first = i[np.argmin(at[i][:, 1])]; corner = np.nonzero(sheet)[0][np.argmin(np.linalg.norm(at[sheet] - at[first], axis=1))]
+            new[i] = round_neck(at[i], new[corner] - at[corner], P, room)
         # Behind, the belt lies in the small of the back, as it was made; only in front it lies on the sheet.
         back = (group == 2) & (np.abs(np.arctan2(at[:, 0], at[:, 2] - .02)) > 1.25); new[back] = at[back]; group[back] = 0
         rest = group == 0; new[rest] = lift(new, faces, P, N, room * .6)[rest]

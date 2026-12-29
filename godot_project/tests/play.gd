@@ -6698,6 +6698,31 @@ func rolls() -> void:
 			break
 	check(over, "a slide into the kerb lifts a car off its wheels")
 	await wait(1.0)
+	# Let go on a corner, where the shape of the vehicle could balance: it falls back or goes over, it never stays halfway.
+	for kind: String in ["tuktuk", "van", "quad"]:
+		var half := 0
+		for lies: Vector3 in [Vector3(0.63, 0.75, -0.2), Vector3(-0.63, 0.75, -0.2), Vector3(0.45, 0.88, 0.1)]:
+			var c: CharacterBody3D = g.rides.new_car(g.city.garage.new_state(kind, "4f7a8c", true))
+			c.global_position = Vector3(1.75, 0.02, 60)
+			await wait(0.2)
+			var turned := Basis(Quaternion(lies.normalized(), Vector3.UP))
+			var low := 0.0
+			for h: ConvexPolygonShape3D in load("res://scripts/world/car.gd").hulls(kind):
+				for q: Vector3 in h.points:
+					low = minf(low, (turned * q).y)
+			c.hull.transform = Transform3D(turned, Vector3(0, -low, 0))
+			g.city.rollover.let_go(c, kind, {}, Vector3.ZERO, Vector3.ZERO)
+			for i in 60 * 12:
+				await physics_frame
+				if not is_instance_valid(c.tumbling):
+					break
+			var up: float = c.hull.global_basis.y.normalized().y
+			half += int(is_instance_valid(c.tumbling) or (up > 0.45 and up < 0.94))
+			g.rides.fleet.erase(c)
+			g.rides.car = car
+			c.queue_free()
+			await wait(0.1)
+		check(half == 0, "%s: tipped on a corner it stands or lies in the end, never between (%d of 3 between)" % [kind, half])
 
 ## Bars, forks and wheels turn with the steering, brakes hold as tyres do, and going over is one movement without a hop.
 ## People far away: light figures on the pavements, for which a real person steps in when one comes closer.

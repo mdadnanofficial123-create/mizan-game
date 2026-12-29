@@ -133,16 +133,19 @@ static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, in
 		Joinery.stamp(n, "rug %s %d" % [rug, luck % 16], Vector3(0, 0.036, hd - 1.0 if info["kind"] == "shop" else hd * 0.35), 0.0, func(q: Node3D) -> void: Joinery.rug(q, rug, field, band))
 	for x: float in [-1.0, 1.0]:
 		Joinery.pot_plant(Joinery._node(n, Vector3(x * (hw - 0.55), 0.03, hd - 0.6)), 1.25, 0.23, [Color("b5653f"), Color("e4ddcc"), Color("3f6f7a")][luck % 3])
+	var lamps: Array[Node3D] = []
 	if hw > 6.5 or info["kind"] in ["ward", "station", "gym", "class"]:
 		var cols := maxi(2, int(hw * 2.0 / 4.0))
 		var rows := maxi(2, int(hd * 2.0 / 4.0))
 		for i in cols:
 			for k in rows:
-				Joinery.stamp(n, "panel lamp", Vector3(-hw + hw * 2.0 * (i + 0.5) / cols, H - 0.002, -hd + hd * 2.0 * (k + 0.5) / rows), 0.0, Joinery.panel_lamp)
+				lamps.append(Joinery.stamp(n, "panel lamp", Vector3(-hw + hw * 2.0 * (i + 0.5) / cols, H - 0.002, -hd + hd * 2.0 * (k + 0.5) / rows), 0.0, Joinery.panel_lamp))
 	else:
 		var lamp: String = ["shade", "lantern", "crown"][luck % 3]
 		var hang := Joinery.stamp(n, "lamp %s" % lamp, Vector3(0, H, 0), 0.0, func(q: Node3D) -> void: Joinery.pendant(q, 0.34, lamp))
 		hang.scale = Vector3(1.5, 1.0, 1.5) if hw > 4.5 else Vector3.ONE
+		lamps.append(hang)
+	door.hang_lamps(lamps)
 	var back := -hd + 2.0  # Where the counter stands, near the back wall.
 	selling = info.get("sells", shops.get(info["id"], {}).get("sells", [])).duplicate()
 	Kit.shop = info["id"]

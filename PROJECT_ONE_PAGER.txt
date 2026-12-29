@@ -39,6 +39,8 @@ NOW
   Speed: six trips each, 82.7 pictures a second new, 84.2 old; whoever runs second is slower, with the order turned round both 83.5.
   HANDS FIRST (T12e part A, chosen by the user): 23 clips with recorded fingers, baked in Blender for all eight bodies, play in the game.
   They are NOT in git (Mixamo, public repository): the user decides. Without them the game plays the clips from before.
+  THREE QUICK TASKS: no vehicle stays half tipped (T12c), calmer hips (T12b), lamps of closed shops, beards, apron straps.
+  MOVEMENTS PAUSED until the brainstorm with the user; their order stands in TASK_QUEUE.md.
   New wish (T12f): best motion capture, Mixamo first, CMU out once everything has a better recording.
   THE USER ASKED FOR A PAUSE after T12 (29 December): over since they asked for the trial. First after it, decided by the user: T12e part A, recordings put on our bones and baked in
   Blender, blending and reaching in Godot; a trial with three clips, shown as a film. Then T12b hips and gestures, T12e B holding things, T12d doors, T12c

@@ -75,6 +75,9 @@ func aim(sk: Skeleton3D, cam: Camera3D, view: int) -> void:
 	var hand: Vector3 = at.call("fingers1.R")
 	var look := Vector3(hips.x, hips.y - 0.05, hips.z)
 	match view:
+		11:  # From behind, the whole person.
+			cam.position = hips + Vector3(0, 0.1, -3.4)
+			look = hips - Vector3(0, 0.05, 0)
 		0: cam.position = look + Vector3(-2.2, 0.5, 3.4)
 		1: cam.position = look + Vector3(-4.0, 0.3, 0.2)
 		2: look = hand; cam.position = hand + Vector3(-0.75, 0.25, 0.75)

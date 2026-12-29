@@ -52,10 +52,18 @@ def lend(clip, path):
     clip["curl"] = other.get("curl", 0.26)
 
 
+def lies(raw, file):
+    """Where a recording lies: in the folder itself or, as the CMU library was fetched, under its subject."""
+    path = os.path.join(raw, file)
+    if not os.path.exists(path) and file[:2].isdigit() and "_" in file:
+        path = os.path.join(raw, "cmu-mocap", "data", file.split("_")[0].zfill(3), file)
+    return path
+
+
 def make(clips, raw, out, tpose, credit):
     done, failed, seen = {}, [], {}
     for name, r in clips.items():
-        path = os.path.join(raw, r["file"])
+        path = lies(raw, r["file"])
         try:
             key = (path, r.get("part"))
             if key not in seen:
@@ -118,7 +126,7 @@ def main(args):
         with open(os.path.join(HERE, "recipes.json"), encoding="utf-8") as f:
             book = json.load(f)
         clips = {k: v for k, v in book["clips"].items() if not args or k in args or k.split(".")[0] in args}
-        here = {k: v for k, v in clips.items() if os.path.exists(os.path.join(RAW, v["file"]))}
+        here = {k: v for k, v in clips.items() if os.path.exists(lies(RAW, v["file"]))}
         if len(here) < len(clips):
             print("No recording yet for: " + ", ".join(sorted(set(clips) - set(here))))
         done, failed = make(here, RAW, GAME, book["tpose"], book["credit"])

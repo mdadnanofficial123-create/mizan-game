@@ -728,6 +728,8 @@ def bearing(b, r):
         off["spine"], off["neck"] = (off["pelvis"] + off["chest"]) / 2, (off["chest"] + off["head"]) / 2
         for k, by in off.items():
             b[k] = tilt(by, 0, 0) @ b[k]
+    if "hips" in r:
+        calm_hips(b, *r["hips"])
     if r.get("even"):  # Both arms alike, half a cycle apart: what one recorded person does with one arm only is not how people walk.
         both(b)
     if "room" in r:
@@ -742,6 +744,23 @@ def bearing(b, r):
                     out = chest @ tilt(0, 0, m * (want - side(b[first + "." + s]))) @ np.swapaxes(chest, 1, 2)
                     for q in ("up", "fore", "hand", "palm")[0 if first == "up" else 1:]:
                         b[q + "." + s] = unit(np.einsum("nij,nj->ni", out, b[q + "." + s]))
+
+
+def calm_hips(b, sway, drop):
+    """The hips go no farther to the side than `sway` cm (for a leg of 0.90 m) and tip no more than `drop` degrees, both from one end to the
+    other. Smaller movement stays as recorded, larger keeps its shape and is only made smaller. The feet stay where they stand."""
+    x = b["hips"][:, 0]
+    k = min(1.0, sway / 90.0 / max(np.ptp(x), 1e-6))
+    b["hips"] = np.concatenate([(x.mean() + (x - x.mean()) * k)[:, None], b["hips"][:, 1:]], 1)
+    p = b["pelvis"]
+    tip = np.degrees(np.arcsin(np.clip(p[:, 1, 0], -1, 1)))
+    k = min(1.0, drop / max(np.ptp(tip), 1e-6))
+    for i in range(len(p)):
+        a = np.radians((tip.mean() - tip[i]) * (1 - k))
+        f = p[i][:, 2] / np.linalg.norm(p[i][:, 2])
+        c = np.array([[0, -f[2], f[1]], [f[2], 0, -f[0]], [-f[1], f[0], 0]])
+        p[i] = (np.eye(3) + np.sin(a) * c + (1 - np.cos(a)) * c @ c) @ p[i]
+    b["pelvis"] = p
 
 
 def both(b):

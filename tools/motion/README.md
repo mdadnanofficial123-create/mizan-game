@@ -65,6 +65,7 @@ Only recordings with fingers gain from it: the 23 clips from Mixamo.
 | `least`, `most` | Length of a loop in seconds |
 | `planted` | `false` lets the feet move in a loop. Usually only a stretch is taken in which both feet stay (`still`: how far they may stray, 0.08 of a leg) |
 | `stairs` | a gait on stairs: the feet follow the treads, `stretch` fits it to the steps of the game |
+| `hips` | [sway in cm, tipping in degrees]: most from one end to the other for the hips in a gait. Men walk with about 4 to 5 cm and 8 to 10 degrees; larger recorded movement is made smaller (user, 29 December 2026) |
 | `stance` | With `ease`: whose stance, `f`, `elder` or `child` (`STANCE` in `fit.py`) |
 | `face` | `first`, `last` or `mean`: when the person faces forward |
 | `arms` | `carry` or `fists` take the arms of the game, `free` keeps the stick of an old man away |

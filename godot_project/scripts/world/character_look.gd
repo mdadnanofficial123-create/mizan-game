@@ -517,10 +517,14 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 		tint[i] = t
 	if l.size() > 3 and l[3] is Color and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
 		var under: Color = (l[3] as Color).srgb_to_linear() * 0.8
-		var dense: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var dense: PackedVector2Array = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
+		for i in dense.size() if layer != "beard_stubble" else 0:  # Hairs stand closer from the edge inwards, not at once as one dark patch.
+			if dense[i].x < 0.0:
+				dense[i].x = -1.0 - 0.72 * pow(clampf(-dense[i].x - 1.0, 0.0, 1.0), 1.5)
+		a[Mesh.ARRAY_TEX_UV] = dense
 		for i in tint.size():
 			if dense[i].x < 0.0:
-				var t := under.lerp(tint[i], clampf((-dense[i].x - 1.0) * 2.4, 0.0, 1.0))
+				var t := under.lerp(tint[i], clampf((-dense[i].x - 1.0) * 3.4, 0.0, 1.0))
 				t.a = rough
 				tint[i] = t
 	g["c"].append_array(tint)
