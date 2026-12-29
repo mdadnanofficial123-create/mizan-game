@@ -36,6 +36,22 @@ def save(folder, name, clip, credit):
         f.write("\n")
 
 
+def lend(clip, path):
+    """The arms of another gait on this one: both cycles begin as the left heel lands, so they swing in time with the legs."""
+    with open(path) as f:
+        other = json.load(f)
+    a, b = (np.array(c["rows"]).reshape(-1, c["wide"]) for c in (clip, other))
+    x = np.linspace(0, len(b) - 1, len(a))
+    i = np.minimum(x.astype(int), len(b) - 2)
+    k = (x - i)[:, None]
+    for side in (23, 46):
+        for at in range(side + 11, side + 23, 3):
+            v = b[i, at:at + 3] * (1 - k) + b[i + 1, at:at + 3] * k
+            a[:, at:at + 3] = v / np.linalg.norm(v, axis=1, keepdims=True)
+    clip["rows"] = [round(float(v), 4) + 0.0 for v in a.ravel()]
+    clip["curl"] = other.get("curl", 0.26)
+
+
 def make(clips, raw, out, tpose, credit):
     done, failed, seen = {}, [], {}
     for name, r in clips.items():
@@ -48,6 +64,8 @@ def make(clips, raw, out, tpose, credit):
         except Exception as e:  # One bad recording must not stop the others. It is named at the end.
             failed.append("%s (%s): %s" % (name, r["file"], e))
             continue
+        if "arms_of" in r:
+            lend(clip, os.path.join(out, r["arms_of"] + ".json"))
         save(out, name, clip, r.get("credit", credit))
         done[name] = (clip, facts)
         if "hips_first" in facts and "-v" in sys.argv:

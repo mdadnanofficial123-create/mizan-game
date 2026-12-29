@@ -1,6 +1,6 @@
 extends SceneTree
 ## Film of one body that walks, jogs and runs at set speeds, once from the side and once from the front. For comparing recordings:
-## MOTION_DIR takes the clips from elsewhere. Env: PACES "1.5,3.2,5.6", WHO man or woman. VIEW 0 side or 1 front only.
+## MOTION_DIR takes the clips from elsewhere. Env: PACES "1.5,3.2,5.6", WHO man or woman, BODY elder or child. VIEW 0 side or 1 front only.
 var g: Node
 var cam: Camera3D
 var view := 0
@@ -28,6 +28,9 @@ func _initialize() -> void:
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var p: Node3D = g.player
 	p.yaw = PI
+	if OS.has_environment("BODY"):  # Somebody else from the street: elder, child.
+		p.model.queue_free()
+		p._use_model(load("res://scripts/world/character_look.gd").person(OS.get_environment("BODY"), {"female": who == "girl"}), PI)
 	cam.current = true
 	_track()
 	print("FILM begins %d" % Engine.get_process_frames())

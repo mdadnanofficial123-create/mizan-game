@@ -14,6 +14,10 @@
     "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne, cgspeed.com."
    ],
    [
+    "Walk of the elderly",
+    "100STYLE Dataset. Ian Mason, Sebastian Starke, Taku Komura. Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). zenodo.org/records/8127870. Changed: one pair of steps cut out, set more upright, arms of another recording, fitted to the people of the game."
+   ],
+   [
     "Mixamo",
     "Movements by Adobe Mixamo."
    ],

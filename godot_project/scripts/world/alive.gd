@@ -407,9 +407,59 @@ func _stick(delta: float) -> void:
 		return
 	var w := smoothstep(0.0, 1.0, _lean_on)
 	var H: float = d["H"]
-	var ahead := sk.get_bone_global_pose(ix["foot.R"]).origin.z - sk.get_bone_global_pose(ix["foot.L"]).origin.z
-	var arm := Moves.stick_arm(clampf(ahead / H, -0.3, 0.3) * 0.2)
-	_grasp(".L", (arm["to"] as Vector3) * H, arm, w)
+	# Its end stands beside the toes of the right foot, is lifted and set down with it, and stays where it stands while the body goes on.
+	var foot := sk.get_bone_global_pose(ix["foot.R"]).origin
+	var lift := foot.y - sk.get_bone_global_rest(ix["foot.R"]).origin.y
+	var tip := Vector3(0.175 * H, lift * 0.7 if lift > 0.0 else lift, foot.z + 0.08 * H)
+	var top := Vector3(0.165 * H, 0.0, lerpf(0.11 * H, tip.z, 0.3))
+	top.y = tip.y + sqrt(maxf(0.1, _long * _long - Vector2(top.x - tip.x, top.z - tip.z).length_squared()))
+	var arm := {"elbow": Vector3(0.5, -0.4, -1), "hand": Vector3(0.05, -0.9, 0.42), "palm": Vector3(-0.97, -0.12, 0), "curl": 0.9}
+	var in_palm := Vector3(0, 0.05, 0.016) * H
+	_grasp(".L", top - Rig.facing(arm["hand"], arm["palm"]) * in_palm, arm, w)
+	var held := sk.get_bone_global_pose(ix["hand.L"]) * in_palm  # The hand has it, also where the arm does not reach quite that far.
+	var turned := Basis(Quaternion((_crook - _end).normalized(), (held - tip).normalized()))
+	sk.set_bone_global_pose(_prop, Transform3D(turned, held - turned * _crook))
+
+## The stick was modelled as a part of the hand. It gets a bone of its own, so that it can stand on the ground while the hand moves over it.
+var _prop := -1
+var _crook := Vector3.ZERO  # Where the hand has it, and its end, as it was modelled.
+var _end := Vector3.ZERO
+var _long := 0.8
+
+func take_stick(mesh: MeshInstance3D) -> void:
+	stick = mesh
+	if stick == null:
+		return
+	var points: PackedVector3Array = stick.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var low := INF
+	var high := -INF
+	for v in points:
+		low = minf(low, v.y)
+		high = maxf(high, v.y)
+	var mean := func(from: float, to: float) -> Vector3:
+		var box := AABB()
+		for v in points:
+			if v.y >= from and v.y <= to:
+				box = AABB(v, Vector3.ZERO) if box == AABB() else box.expand(v)
+		return box.get_center()
+	_end = mean.call(low, low + 0.02)
+	_end.y = low
+	_crook = mean.call(high - 0.015, high)
+	_long = _crook.distance_to(_end)
+	_prop = sk.add_bone("walking_stick")
+	sk.set_bone_parent(_prop, ix["root"])
+	while d["face"].size() <= _prop:  # Shared by all bodies of this kind: no pose or loose body turns this bone, as with those of the face.
+		d["face"].append(true)
+		d["parent"].append(ix["root"])
+		d["rest"].append(d["rest"][ix["root"]])
+		d["local"].append(Transform3D.IDENTITY)
+	var own: Skin = stick.skin.duplicate()
+	for k in own.get_bind_count():
+		if own.get_bind_name(k) == "hand.L" or own.get_bind_bone(k) == ix["hand.L"]:
+			own.set_bind_name(k, "walking_stick")
+			own.set_bind_bone(k, _prop)
+			own.set_bind_pose(k, Transform3D.IDENTITY)
+	stick.skin = own
 
 ## The umbrella goes with the body, and the hand is closed round it.
 func _brolly(delta: float) -> void:
