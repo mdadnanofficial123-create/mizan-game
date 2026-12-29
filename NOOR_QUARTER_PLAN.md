@@ -1,13 +1,13 @@
 # Plan: a new Noor Quarter from an empty sheet (T4d, building it is T35)
 
 **Status, 29 December 2026, night: map APPROVED by the user on 30 December. Building starts after the cycle and swimming races. Nothing in the game was changed yet.** It replaces the plan with bent streets, which missed the wish.
-Pictures: `docs/noor_quarter_new.png` (the plan), `docs/noor_quarter_compare.png` (today beside it), drawn by `tools/world/noor_new.py` (seeded, one table of roads, one of places).
+Pictures: `docs/noor_quarter_new.png` (the plan), `docs/noor_quarter_compare.png` (today beside it), `docs/island_with_new_noor.png` and `docs/island_with_new_noor_near.png` (in the map of the island, `tools/world/noor_on_map.py`; there one saw that River Road has to meet the avenue from the Station Quarter), drawn by `tools/world/noor_new.py` (seeded, one table of roads, one of places).
 
 **The user's words:** "a realistic revamp of the whole layout which matches the other parts of the world design. So how each road are constructed along with how each building are put, shops park and everything else"; it "should not remove the overall under developed city vibe", "assets remains same".
 
 ## What it says
 
-- **Fixed:** the ring line, the ways out (Rose and College Avenue north, Justice Avenue and Noor Avenue east, Noor Avenue west, two bridges at x -88 and 88) and the river.
+- **Fixed:** the ring line, the ways out (Rose and College Avenue north, Justice Avenue, Noor Avenue and River Road east, Noor Avenue west, two bridges at x -88 and 88) and the river.
 - **Roads by kind:** 4 avenues (about 1320 m), streets (1550 m), lanes (860 m), earth tracks (450 m), alleys on foot in the medina (590 m); three dead ends. Rose and College Avenue lean towards the middle, as they do in Crescent Heights.
 - **Middle:** market with hall and stalls between the avenues, masjid on Noor Square across from it (straight, so that the prayer rows stay as they are), library and football pitch below, home across the avenue from the park.
 - **Police (the user: "not properly placed"):** the station has a walled plot of its own between Justice Avenue and Station Street, set back from the road, with cells behind it, room for seven patrol cars and a drive through two gates (Justice Avenue, College Avenue). Two small posts, at the market and in the west on Noor Avenue. It is the base for wanted levels, chases and arrest. The prison stays at Deepwater Port.

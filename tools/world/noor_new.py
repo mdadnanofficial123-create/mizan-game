@@ -12,7 +12,8 @@ ROADS = [
  ("Rose Avenue", "avenue", "row", [(-88, -222), (-87, -190), (-78, -150), (-60, -112), (-38, -78), (-22, -50), (-14, -22), (-20, 10), (-40, 40), (-62, 62), (-84, 80), (-88, 112)]),
  ("College Avenue", "avenue", "flats", [(88, -222), (89, -190), (98, -150), (94, -112), (74, -76), (52, -50), (44, -26), (50, 6), (68, 38), (84, 66), (88, 112)]),
  ("Justice Avenue", "avenue", "flats", [(222, -88), (180, -90), (140, -98), (94, -112)]),
- ("River Road", "street", "loose", [(-192, 1), (-203, 26), (-202, 54), (-180, 72), (-130, 74), (-84, 80), (-40, 82), (10, 76), (50, 78), (88, 80), (140, 74), (184, 71), (202, 52), (203, 24), (194, 0)]),
+ ("River Road", "street", "loose", [(-192, 1), (-203, 26), (-202, 54), (-180, 72), (-130, 74), (-84, 80), (-40, 82), (10, 76), (50, 78), (88, 80), (140, 74), (180, 79), (222, 88)]),
+ ("Wharf Street", "street", "loose", [(178, 79), (199, 58), (203, 26), (194, 0)]),
  ("Old Wall Street", "street", "row", [(-202, -84), (-180, -88), (-140, -96), (-104, -104), (-60, -112)]),
  ("Clinic Street", "street", "row", [(-60, -112), (-24, -118), (14, -112), (50, -118), (94, -112)]),
  ("Lantern Crescent", "street", "flats", [(89, -186), (124, -180), (160, -168), (180, -140), (180, -90)]),
@@ -117,6 +118,7 @@ def along(line, how, half, out):
 roads = [(n, k, h, curve(p)) for n, k, h, p in ROADS] + [("", "walk", "medina", curve(p, 8)) for p in MEDINA]
 for n, k, h, l in roads: band(td, l, sum(KIND[k]) + .2, 255, tp, M)
 streets_only = taken.copy()  # Roads with their pavements, before anything else.
+DRIVE = curve([(127.6, -96), (125, -88), (117, -82), (102, -80), (88, -83)]); band(td, DRIVE, 2.6, 255, tp, M)  # In and out of the police yard.
 for o, _ in OPEN.values(): td.polygon([tp(p) for p in o], fill=255)
 for n, m, z, a, t in BIG: td.polygon([tp(p) for p in box(m, z[0] + 3, z[1] + 3, math.radians(a))], fill=255)
 houses = []
@@ -135,7 +137,7 @@ for _ in range(1500):
     c = (rnd.uniform(-204, 204), rnd.uniform(-204, 80))
     if rnd.random() < .3 and free(box(c, 5, 5, 0)): yard.append(c); td.polygon([tp(q) for q in box(c, 5, 5, 0)], fill=255)
 
-im = Image.new("RGB", (W * S * 2, H * S * 2), "#eceedd"); d = ImageDraw.Draw(im); S *= 2
+im = Image.new("RGB", (W * S * 2, H * S * 2), "#e4dfc8"); d = ImageDraw.Draw(im); S *= 2
 d.polygon([pt(p) for p in curve([(-222, 98), (-120, 101), (0, 99), (110, 102), (222, 98)]) + [(222, 112), (-222, 112)]], fill="#9fcfe8")
 for area in ([(-208, -30), (-176, -32), (-128, -60), (-150, -90), (-208, -90)], [(-208, 6), (-120, 8), (-116, 50), (-130, 70), (-208, 64)], [(140, 0), (208, 6), (208, 66), (146, 68), (130, 30)]): d.polygon([pt(p) for p in curve(area + area[:1])], fill="#e3d6b6")
 d.polygon([pt(p) for p in curve([(-207, -206), (-110, -206), (-108, -165), (-98, -140), (-110, -117), (-140, -108), (-207, -98), (-207, -206)], 6)], fill="#ecd7ae", outline="#a9855a", width=14)
@@ -148,25 +150,25 @@ for k in list(KIND)[::-1]:
     for n, kk, h, l in roads:
         if kk == k: band(d, l, KIND[k][0], {"avenue": "#fbe3a0", "track": "#d9c08c", "walk": "#f7ecd2"}.get(k, "#ffffff"), pt, S)
 for s in ((-208, -208), ): d.rounded_rectangle([*pt((-214, -214)), *pt((214, 112))], 60, outline="#2f6f7a", width=14)
-tone = {"house": "#d9c7ae", "raw": "#efe6d3"}
+tone = {"house": "#c9aa8c", "raw": "#efe6d3"}
 built = [h for h in houses if h[0] != "empty"]
 for t, p, c, h in houses:
     if t == "empty": d.polygon([pt(q) for q in p], outline="#b9ae8c", width=4); continue
     d.polygon([(x + 12, y + 14) for x, y in map(pt, p)], fill="#cfcfc0")
 for t, p, c, h in built:
-    d.polygon([pt(q) for q in p], fill="#cda878" if h == "medina" else "#c3c7cf" if h == "flats" else tone[t], outline="#a48d6c", width=4)
+    d.polygon([pt(q) for q in p], fill="#cda878" if h == "medina" else "#a9b3c4" if h == "flats" else tone[t], outline="#a48d6c", width=4)
     if t == "raw": a, b = pt(p[0]), pt(p[2]); d.line([a, b], fill="#a48d6c", width=4); d.line([pt(p[1]), pt(p[3])], fill="#a48d6c", width=4)
 for n, m, z, a, t in BIG:
     p = box(m, *z, math.radians(a)); d.polygon([(x + 14, y + 16) for x, y in map(pt, p)], fill="#c5c5b6"); d.polygon([pt(q) for q in p], fill="#e9dcc4", outline=t, width=8)
 d.line([pt(p) for p in OPEN["police yard"][0] + OPEN["police yard"][0][:1]], fill="#7d8597", width=9, joint="curve")  # The wall, and its two gates.
-for l in ([(127.6, -96), (125, -88), (117, -82), (102, -80), (88, -83)],): band(d, curve(l), 1.9, "#ffffff", pt, S)
+band(d, DRIVE, 1.9, "#ffffff", pt, S)
 for x, z in ((107, -92.5), (111, -91.4), (115, -90.3), (119, -89.2), (113, -75), (117, -73.8), (121, -72.6)):  # Patrol cars in the yard.
     d.polygon([pt(p) for p in box((x, z), 2, 4.6, .26)], fill="#2456a6", outline="#ffffff", width=3)
 # The pitch, trees, stalls on the market square.
 d.polygon([pt(p) for p in box((43, 50), 32, 20, -.12)], outline="#ffffff", width=6)
 for _ in range(900):
     o = rnd.choice([OPEN["park"][0]] * 3 + [[(-206, 84), (206, 84), (206, 96), (-206, 96)]]); x, z = rnd.uniform(min(p[0] for p in o), max(p[0] for p in o)), rnd.uniform(min(p[1] for p in o), max(p[1] for p in o)); g = im.getpixel(tuple(int(v) for v in pt((x, z))))
-    if g in ((191, 225, 171), (236, 238, 221)) and rnd.random() < .22: a = pt((x, z)); r = rnd.uniform(1.6, 2.6) * S; d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=rnd.choice(["#86b96f", "#79ad64", "#94c47d"]))
+    if g in ((191, 225, 171), (228, 223, 200)) and rnd.random() < .22: a = pt((x, z)); r = rnd.uniform(1.6, 2.6) * S; d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=rnd.choice(["#86b96f", "#79ad64", "#94c47d"]))
 for c in yard: a = pt(c); r = rnd.uniform(1.4, 2.4) * S; d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=rnd.choice(["#9cc386", "#8db877"]))
 for x in range(-6, 32, 6):
     for z in (-66, -40): c = pt((x + 1, z)); d.rectangle([c[0] - 18, c[1] - 14, c[0] + 18, c[1] + 14], fill=rnd.choice(["#c98a2e", "#b5552e", "#2f7d6b", "#3f6f8c"]))
@@ -179,6 +181,7 @@ for near, gap in ((True, 13), (False, 44)):
         if t == "house" and not near and h == "medina" and all(math.dist(c, o) > 34 for o in shops): shops.append(c)
 for c in shops: a = pt(c); d.ellipse([a[0] - 19, a[1] - 19, a[0] + 19, a[1] + 19], fill="#e2761f", outline="#ffffff", width=5)
 for n, m, z, a, t in BIG: a = pt(m); d.ellipse([a[0] - 30, a[1] - 30, a[0] + 30, a[1] + 30], fill=t, outline="#ffffff", width=7)
+PLAIN = im.crop((*map(int, pt((-211, -211))), *map(int, pt((211, 97))))).copy()  # Without names, for the map of the island.
 def text(s, at, size, tone="#2b2b33", edge=9): d.text(pt(at), s, font=font(size), fill=tone, anchor="mm", stroke_width=edge, stroke_fill="#ffffff")
 for n, k, h, l in roads:
     if not n: continue
@@ -186,13 +189,13 @@ for n, k, h, l in roads:
     a, b = l[max(0, i - 6)], l[min(len(l) - 1, i + 6)]; ang = -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); ang = ang + 180 if ang < -90 else ang - 180 if ang > 90 else ang
     f = font(44 if k == "avenue" else 34, False); w = f.getlength(n); g = Image.new("RGBA", (int(w) + 30, 70), (0, 0, 0, 0)); ImageDraw.Draw(g).text((15, 35), n, font=f, fill="#6b5a3a", anchor="lm", stroke_width=5, stroke_fill="#ffffff"); g = g.rotate(ang, expand=True, resample=Image.BICUBIC); c = pt(l[i]); im.paste(g, (int(c[0] - g.width / 2), int(c[1] - g.height / 2)), g)
 for n, m, z, a, t in BIG: text(n, (m[0], m[1] - 5.6), 48)
-for n, at in (("Park", (-66, 24)), ("Football pitch", (43, 50)), ("Noor Square", (17, 5)), ("OLD MEDINA", (-150, -172)), ("Unfinished edge", (-172, 58)), ("Bazaar", (-66, -190)), ("To Crescent Heights", (-88, -211)), ("To Crescent Heights", (88, -211)), ("To Station Quarter", (184, -7)), ("South bank", (-88, 103)), ("South bank", (88, 103))): text(n, at, 50 if n.isupper() else 40, "#7a2e4d" if n.isupper() else "#3b5340")
+for n, at in (("Park", (-66, 24)), ("Football pitch", (43, 50)), ("Noor Square", (17, 5)), ("OLD MEDINA", (-150, -172)), ("Unfinished edge", (-172, 58)), ("Bazaar", (-66, -190)), ("To Crescent Heights", (-88, -211)), ("To Crescent Heights", (88, -211)), ("To Station Quarter", (184, -7)), ("South bank", (-88, 103)), ("South bank", (88, 103)), ("To Station Quarter", (184, 88))): text(n, at, 50 if n.isupper() else 40, "#7a2e4d" if n.isupper() else "#3b5340")
 big = im.resize((W * S // 2, H * S // 2), Image.LANCZOS)
 S //= 2
 leg = Image.new("RGB", (big.width + 60, big.height + 190), "#ffffff"); leg.paste(big, (30, 100)); g = ImageDraw.Draw(leg)
 g.text((30, 24), "Noor Quarter, new layout (proposal)", font=font(48), fill="#2b2b33")
 x = 34
-for c, s in (("#fbe3a0", "Avenue"), ("#ffffff", "Street, lane"), ("#d9c08c", "Earth track"), ("#d9c7ae", "House"), ("#c3c7cf", "Block of flats"), ("#cda878", "Medina house"), ("#efe6d3", "Half built"), ("#e2761f", "Small shop")):
+for c, s in (("#fbe3a0", "Avenue"), ("#ffffff", "Street, lane"), ("#d9c08c", "Earth track"), ("#c9aa8c", "House"), ("#a9b3c4", "Block of flats"), ("#cda878", "Medina house"), ("#efe6d3", "Half built"), ("#e2761f", "Small shop")):
     g.rectangle([x, big.height + 124, x + 34, big.height + 154], fill=c, outline="#8a8a80", width=2); g.text((x + 44, big.height + 139), s, font=font(26, False), fill="#2b2b33", anchor="lm"); x += 64 + int(font(26, False).getlength(s)) + 26
 leg.save("docs/noor_quarter_new.png")
 old = Image.open("docs/noor_quarter_plan.png").convert("RGB").crop((40, 90, 1184, 948)); new = big.resize((1144, 858), Image.LANCZOS)
