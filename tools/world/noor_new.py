@@ -148,28 +148,75 @@ for k in list(KIND)[::-1]:
         if kk == k: band(d, l, r + e + .4, "#d9c9a0" if k in ("track", "walk") else "#c9cbc2", pt, S)
 for k in list(KIND)[::-1]:
     for n, kk, h, l in roads:
-        if kk == k: band(d, l, KIND[k][0], {"avenue": "#fbe3a0", "track": "#d9c08c", "walk": "#f7ecd2"}.get(k, "#ffffff"), pt, S)
+        if kk == k: band(d, l, KIND[k][0], {"avenue": "#fbe3a0", "track": "#d9c08c", "walk": "#f7ecd2"}.get(k, "#dcd9d2"), pt, S)
 for s in ((-208, -208), ): d.rounded_rectangle([*pt((-214, -214)), *pt((214, 112))], 60, outline="#2f6f7a", width=14)
 tone = {"house": "#c9aa8c", "raw": "#efe6d3"}
 built = [h for h in houses if h[0] != "empty"]
-for t, p, c, h in houses:
-    if t == "empty": d.polygon([pt(q) for q in p], outline="#b9ae8c", width=4); continue
-    d.polygon([(x + 12, y + 14) for x, y in map(pt, p)], fill="#cfcfc0")
-for t, p, c, h in built:
-    d.polygon([pt(q) for q in p], fill="#cda878" if h == "medina" else "#a9b3c4" if h == "flats" else tone[t], outline="#a48d6c", width=4)
-    if t == "raw": a, b = pt(p[0]), pt(p[2]); d.line([a, b], fill="#a48d6c", width=4); d.line([pt(p[1]), pt(p[3])], fill="#a48d6c", width=4)
-for n, m, z, a, t in BIG:
-    p = box(m, *z, math.radians(a)); d.polygon([(x + 14, y + 16) for x, y in map(pt, p)], fill="#c5c5b6"); d.polygon([pt(q) for q in p], fill="#e9dcc4", outline=t, width=8)
+def inside(p, o):
+    return sum((a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(o, o[1:] + o[:1])) % 2 == 1
+for o in ("square", "market", "medina square"):  # Paving stones.
+    o = OPEN[o][0]; x = min(p[0] for p in o)
+    while x < max(p[0] for p in o):
+        z = min(p[1] for p in o)
+        while z < max(p[1] for p in o):
+            if all(inside(p, o) for p in box((x, z), 2.2, 2.2, 0)) and all(min(math.dist((x, z), q) for q in l) > sum(KIND[k]) + 1.6 for n, k, h, l in roads if k != "walk"): d.polygon([pt(p) for p in box((x, z), 1.9, 1.9, 0)], fill=rnd.choice(["#ecdcba", "#f1e3c4", "#e6d4b0", "#eedfc2"]))
+            z += 2.1
+        x += 2.1
+PATHS = [curve(p) for p in ([(-93, 32), (-76, 22), (-60, 20), (-44, 8), (-31, 2)], [(-60, -10), (-62, 6), (-60, 20), (-66, 36), (-72, 52)])]
+for p in PATHS: band(d, p, 1.0, "#ecdfbd", pt, S)
+d.polygon([pt(p) for p in curve([(-54, 24), (-46, 20), (-43, 27), (-50, 33), (-57, 31), (-54, 24)])], fill="#9fcfe8", outline="#d8c79c", width=9)
+# Everything stands with its roof, its yard and its shadow (roofs.py).
+import roofs as R
+look = random.Random(5)
+for n, k, h, l in roads:  # Lines on the road, crossings, parked cars.
+    if k in ("track", "walk"): continue
+    q = [pt(p) for p in l]
+    if k != "lane": R.dashes(d, q, S, "#ffffff")
+    seg = 0.0; at_next = 14.0
+    for i, (a, b) in enumerate(zip(l, l[1:])):
+        far = math.dist(a, b); ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        while seg + far > at_next:
+            t = (at_next - seg) / far; side = look.choice((-1, 1)); o = KIND[k][0] - 1.15; c = (a[0] + (b[0] - a[0]) * t - math.sin(ang) * o * side, a[1] + (b[1] - a[1]) * t + math.cos(ang) * o * side)
+            clear = all(kk in ("track", "walk") or ll is l or min(math.dist(c, z) for z in ll) > sum(KIND[kk]) + 3 for _, kk, _, ll in roads)
+            if clear and look.random() < .55: R.car(d, pt(c), ang + (math.pi if side < 0 else 0), S, look.choice(("#c94f43", "#e9e6df", "#3f6f8c", "#5b6066", "#d9a441", "#2f7d6b", "#f2f2f0", "#8d2f2f")))
+            at_next += look.uniform(6, 22)
+        seg += far
+for n, k, h, l in roads:
+    if k in ("track", "walk") or n.endswith("Close") or n == "Reed Lane": continue
+    for line in (l, l[::-1]):
+        if k == "avenue" or abs(line[0][0]) > 205: continue
+        for i, p in enumerate(line):
+            if math.dist(p, line[0]) > 11: R.zebra(d, pt(p), math.atan2(line[i][1] - line[i - 1][1], line[i][0] - line[i - 1][0]), KIND[k][0], S); break
+TALL = {"flats": 5.5, "shops": 3.6, "row": 2.8, "medina": 2.4, "stalls": 1.6}
+sheet = R.shades(im.size, [([pt(q) for q in p], TALL.get(h, 1.8) * S * (.5 if t == "raw" else 1)) for t, p, c, h in built] + [([pt(q) for q in box(m, *z, math.radians(a))], 3.6 * S) for n, m, z, a, t in BIG])
+R.cast(im, sheet)
 d.line([pt(p) for p in OPEN["police yard"][0] + OPEN["police yard"][0][:1]], fill="#7d8597", width=9, joint="curve")  # The wall, and its two gates.
-band(d, DRIVE, 1.9, "#ffffff", pt, S)
+band(d, DRIVE, 1.9, "#dcd9d2", pt, S)
 for x, z in ((107, -92.5), (111, -91.4), (115, -90.3), (119, -89.2), (113, -75), (117, -73.8), (121, -72.6)):  # Patrol cars in the yard.
-    d.polygon([pt(p) for p in box((x, z), 2, 4.6, .26)], fill="#2456a6", outline="#ffffff", width=3)
+    R.car(d, pt((x, z)), .26 + math.pi / 2, S, "#2456a6")
+for t, p, c, h in houses:
+    what = t if t in ("empty", "raw") else R.pick("medina", "", 10, 10, look) if h == "medina" else "flat" if h in ("flats", "shops") else "shed" if h == "poor" and look.random() < .35 else "gable" if h == "loose" and look.random() < .45 else "flat"
+    R.roof(d, [pt(q) for q in p], S, what, look, h == "flats")
+    if t == "house" and h in ("shops", "stalls") or t == "house" and h == "row" and look.random() < .2:  # Awnings towards the street.
+        e = min(((p[k], p[(k + 1) % 4]) for k in range(4)), key=lambda e: min(math.dist(((e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2), z) for _, kk, _, ll in roads if kk != "track" for z in ll)); a, b = pt(e[0]), pt(e[1]); mid = pt(c); far = math.dist(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), mid)
+        v = [((a[k] + b[k]) / 2 - mid[k]) / far * 1.1 * S for k in (0, 1)]; col = look.choice(("#c94f43", "#2f7d6b", "#d9a441", "#3f6f8c")); n = 8
+        for k in range(n): g0, g1 = [tuple(a[w] + (b[w] - a[w]) * x / n for w in (0, 1)) for x in (k, k + 1)]; d.polygon([g0, g1, (g1[0] + v[0], g1[1] + v[1]), (g0[0] + v[0], g0[1] + v[1])], fill=col if k % 2 else "#f6f1e4")
+for n, m, z, a, t in BIG:
+    q = [pt(o) for o in box(m, *z, math.radians(a))]
+    if n == "Masjid": R.masjid(d, q, S, *z)
+    elif n in ("Sports Hall", "Workshops", "Boat sheds", "Market hall"): R.shed(d, q, S, {"Sports Hall": "#7f9ab0", "Market hall": "#b4684e"}.get(n, "#a89a86"), *z)
+    elif n == "Home": R.gable(d, q, S, "#8d3f52", *z)
+    else:
+        R.flat(d, q, S, {"School": "#d9b98a", "Hospital": "#e8e6e0", "Clinic": "#e8e6e0"}.get(n, "#cfc4b2"), look, *z)
+        if n == "School": d.polygon(R.part(q, -.45, -.3, .6, .75), fill="#c98f66"); d.line(R.part(q, -.35, -.2, .5, .65) + R.part(q, -.35, -.2, .5, .65)[:1], fill="#ffffff", width=4)
+        if n in ("Hospital", "Clinic"):
+            c = R.at(q, .35, 0); u = 1.0 * S; d.rectangle([c[0] - 3 * u, c[1] - u, c[0] + 3 * u, c[1] + u], fill="#d0383f"); d.rectangle([c[0] - u, c[1] - 3 * u, c[0] + u, c[1] + 3 * u], fill="#d0383f")
 # The pitch, trees, stalls on the market square.
 d.polygon([pt(p) for p in box((43, 50), 32, 20, -.12)], outline="#ffffff", width=6)
 for _ in range(900):
     o = rnd.choice([OPEN["park"][0]] * 3 + [[(-206, 84), (206, 84), (206, 96), (-206, 96)]]); x, z = rnd.uniform(min(p[0] for p in o), max(p[0] for p in o)), rnd.uniform(min(p[1] for p in o), max(p[1] for p in o)); g = im.getpixel(tuple(int(v) for v in pt((x, z))))
-    if g in ((191, 225, 171), (228, 223, 200)) and rnd.random() < .22: a = pt((x, z)); r = rnd.uniform(1.6, 2.6) * S; d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=rnd.choice(["#86b96f", "#79ad64", "#94c47d"]))
-for c in yard: a = pt(c); r = rnd.uniform(1.4, 2.4) * S; d.ellipse([a[0] - r, a[1] - r, a[0] + r, a[1] + r], fill=rnd.choice(["#9cc386", "#8db877"]))
+    if g in ((191, 225, 171), (228, 223, 200)) and rnd.random() < .22 and math.dist((x, z), (-50, 27)) > 9: a = pt((x, z)); r = rnd.uniform(1.6, 2.6) * S; R.tree(d, a, r, look)
+for c in yard: a = pt(c); r = rnd.uniform(1.4, 2.4) * S; R.tree(d, a, r, look)
 for x in range(-6, 32, 6):
     for z in (-66, -40): c = pt((x + 1, z)); d.rectangle([c[0] - 18, c[1] - 14, c[0] + 18, c[1] + 14], fill=rnd.choice(["#c98a2e", "#b5552e", "#2f7d6b", "#3f6f8c"]))
 # Shops: many by the market, elsewhere one here and there, never nearer to the next than `gap`.
@@ -179,8 +226,7 @@ for near, gap in ((True, 13), (False, 44)):
         core = math.dist(c, (8, -46)) < 62 or h == "stalls"
         if t == "house" and core == near and h not in ("medina", "back") and all(math.dist(c, o) > gap for o in shops): shops.append(c)
         if t == "house" and not near and h == "medina" and all(math.dist(c, o) > 34 for o in shops): shops.append(c)
-for c in shops: a = pt(c); d.ellipse([a[0] - 19, a[1] - 19, a[0] + 19, a[1] + 19], fill="#e2761f", outline="#ffffff", width=5)
-for n, m, z, a, t in BIG: a = pt(m); d.ellipse([a[0] - 30, a[1] - 30, a[0] + 30, a[1] + 30], fill=t, outline="#ffffff", width=7)
+for c in shops: a = pt(c); d.ellipse([a[0] - 13, a[1] - 13, a[0] + 13, a[1] + 13], fill="#e2761f", outline="#ffffff", width=4)
 PLAIN = im.crop((*map(int, pt((-211, -211))), *map(int, pt((211, 97))))).copy()  # Without names, for the map of the island.
 def text(s, at, size, tone="#2b2b33", edge=9): d.text(pt(at), s, font=font(size), fill=tone, anchor="mm", stroke_width=edge, stroke_fill="#ffffff")
 for n, k, h, l in roads:
@@ -188,14 +234,14 @@ for n, k, h, l in roads:
     i = len(l) // 2 if n not in ("Noor Avenue", "Rose Avenue", "College Avenue") else {"N": len(l) // 5, "R": len(l) // 5, "C": len(l) // 5}[n[0]]
     a, b = l[max(0, i - 6)], l[min(len(l) - 1, i + 6)]; ang = -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); ang = ang + 180 if ang < -90 else ang - 180 if ang > 90 else ang
     f = font(44 if k == "avenue" else 34, False); w = f.getlength(n); g = Image.new("RGBA", (int(w) + 30, 70), (0, 0, 0, 0)); ImageDraw.Draw(g).text((15, 35), n, font=f, fill="#6b5a3a", anchor="lm", stroke_width=5, stroke_fill="#ffffff"); g = g.rotate(ang, expand=True, resample=Image.BICUBIC); c = pt(l[i]); im.paste(g, (int(c[0] - g.width / 2), int(c[1] - g.height / 2)), g)
-for n, m, z, a, t in BIG: text(n, (m[0], m[1] - 5.6), 48)
+for n, m, z, a, t in BIG: text(n, (m[0], m[1] + (z[1] / 2 + 2.6 if n in ("Library", "Cells") else -z[1] / 2 - 2.6)), 44)
 for n, at in (("Park", (-66, 24)), ("Football pitch", (43, 50)), ("Noor Square", (17, 5)), ("OLD MEDINA", (-150, -172)), ("Unfinished edge", (-172, 58)), ("Bazaar", (-66, -190)), ("To Crescent Heights", (-88, -211)), ("To Crescent Heights", (88, -211)), ("To Station Quarter", (184, -7)), ("South bank", (-88, 103)), ("South bank", (88, 103)), ("To Station Quarter", (184, 88))): text(n, at, 50 if n.isupper() else 40, "#7a2e4d" if n.isupper() else "#3b5340")
 big = im.resize((W * S // 2, H * S // 2), Image.LANCZOS)
 S //= 2
 leg = Image.new("RGB", (big.width + 60, big.height + 190), "#ffffff"); leg.paste(big, (30, 100)); g = ImageDraw.Draw(leg)
 g.text((30, 24), "Noor Quarter, new layout (proposal)", font=font(48), fill="#2b2b33")
 x = 34
-for c, s in (("#fbe3a0", "Avenue"), ("#ffffff", "Street, lane"), ("#d9c08c", "Earth track"), ("#c9aa8c", "House"), ("#a9b3c4", "Block of flats"), ("#cda878", "Medina house"), ("#efe6d3", "Half built"), ("#e2761f", "Small shop")):
+for c, s in (("#fbe3a0", "Avenue"), ("#dcd9d2", "Street, lane"), ("#d9c08c", "Earth track"), ("#d3bba6", "House"), ("#b9bfc8", "Block of flats"), ("#d2a874", "Medina house"), ("#c4c0b8", "Half built"), ("#e2761f", "Small shop")):
     g.rectangle([x, big.height + 124, x + 34, big.height + 154], fill=c, outline="#8a8a80", width=2); g.text((x + 44, big.height + 139), s, font=font(26, False), fill="#2b2b33", anchor="lm"); x += 64 + int(font(26, False).getlength(s)) + 26
 leg.save("docs/noor_quarter_new.png")
 old = Image.open("docs/noor_quarter_plan.png").convert("RGB").crop((40, 90, 1184, 948)); new = big.resize((1144, 858), Image.LANCZOS)
