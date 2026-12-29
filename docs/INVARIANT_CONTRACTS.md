@@ -100,6 +100,13 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Solid shape of the player:** only `player.gd` `_fit` sets it: as tall as the body, 0.72 of it crouched; standing up asks for room first. Tested by bot `steady` (beam at 1.45 m).
 - **The body one sees:** only `character_look.gd` joins it, at once (`apply`) or bit by bit (`shoes(..., soon)`, worked off by `sew` from `crowd.gd`). The later wish wins.
 
+## Riding as a passenger
+
+- **Must hold:** one is seen walking in, sitting and walking out; nobody is moved further than a step; the vehicle stands with its door open meanwhile.
+- **Owner:** the bus ride is `scripts/coach.gd` alone (phase wait, in, ride, out), the train `scripts/systems/trains.gd` (`moving`). Steps and seats of both are in `scripts/world/passenger.gd`. `rides.gd` only carries the player in Father's lift.
+- **Way out:** while waiting one may walk away; `let_go` ends every phase and sets one down on the pavement; E skips a ride (dark, because time jumps).
+- **Tested:** bots `rides` and `travel` (largest step, place of the seat, distance from the sign).
+
 ## CameraOwnership
 
 - **Must hold:** the mouse decides the angle; the camera never climbs or tips by itself.

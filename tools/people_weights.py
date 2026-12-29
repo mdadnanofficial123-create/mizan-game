@@ -144,6 +144,16 @@ def lay_over(name, at, faces, under, arm):
         return new, pull_of(new, P, W)
     new = lift(at, faces, P, N, room); return new, pull_of(new, P, W)
 
+def straight(at):
+    """A long gown no wider in its last hand's breadth than just above it."""
+    at = at.copy(); low, high = at[:, 1].min(), at[:, 1].max(); tall = high - low; x, z = at[:, 0], at[:, 2] - .02; way = np.arctan2(x, z); r = np.hypot(x, z)
+    ref = (at[:, 1] > low + .20 * tall) & (at[:, 1] < low + .30 * tall); ways = np.radians(np.arange(-180, 180, 10)); wide = []
+    for w in ways:
+        near = ref & (np.abs(np.angle(np.exp(1j * (way - w)))) < .22); wide.append(np.percentile(r[near], 85) if near.any() else np.nan)
+    wide = np.array(wide); wide = np.where(np.isnan(wide), np.nanmean(wide), wide); most = np.interp(way, ways, wide, period=2 * np.pi) * 1.03
+    k = np.clip((low + .22 * tall - at[:, 1]) / (.05 * tall), 0, 1); to = np.where(r > most, most + (r - most) * .12, r); s = 1 + (to / np.maximum(r, 1e-6) - 1) * k
+    at[:, 0] = x * s; at[:, 2] = .02 + z * s; return at
+
 def rays(o, d, tri, far):
     """Whether each ray meets a face within `far`, from either side."""
     hit = np.zeros(len(o), bool); a, e1, e2 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]; mid = tri.mean(1); wide = np.linalg.norm(tri - mid[:, None], axis=2).max(1)
@@ -185,9 +195,11 @@ def main(bodies):
             for k in range(4): np.add.at(w, (np.arange(len(at)), bones[:, k]), weights[:, k])
             return at, w
         final = {n: l[0] for n, l in all_.items()}  # Where the corners lie in the end.
+        for name in GOWNS:  # The hem hangs straight down. The simulation left it standing out like a bell.
+            if name in all_: final[name] = straight(all_[name][0])
         for name, (at, bones, weights, faces) in sorted(all_.items(), key=lambda l: list(OVER).index(l[0]) + 1 if l[0] in OVER else 0):
             if name in HEADS: continue
-            moved = at
+            moved = final[name]
             if name in OVER:
                 place, which = np.unique(np.round(at, 4), axis=0, return_inverse=True); which = which.reshape(-1); f = which[faces]
                 place, w = lay_over(name, place, f, [(*full(u), all_[u][3]) for u in OVER[name] if u in all_], arm)
@@ -195,7 +207,7 @@ def main(bodies):
             which, was, now = even(at, bones, weights, faces, FAST[name])
             if name in GOWNS + ("vest",): all_[name] = (moved, *four(now[which]), faces)  # What lies over it is pulled along as it is in the end.
             at, first = np.unique(at, axis=0, return_index=True); which = which[first]
-            moved = moved[first]; new = (np.abs(now - was).sum(1) > .02)[which] | (name in OVER)
+            moved = moved[first]; new = (np.abs(now - was).sum(1) > .02)[which] | (name in OVER) | (np.linalg.norm(moved - at, axis=1) > .001)
             if not new.any(): continue
             now = now[which]
             top = np.argsort(-now[new], axis=1)[:, :4]; share = np.take_along_axis(now[new], top, 1)

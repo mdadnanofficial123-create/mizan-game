@@ -52,9 +52,9 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 | T6 | [Mode 2] Beside T5: **game controller** (N45, L1) **BUILT 29 Dec** (`scripts/pad.gd`), tested with made-up button presses only, no real controller was there | 3 | S | | Playable with sticks |
 | **T7** | [Mode 1] **Vehicles (F3).** **BUILT 29 Dec** except: a real body on four sprung wheels (rest of C2), gears by hand (C7), traffic pushed by weight (C3). One body with springs and tyres; bars, forks and front wheels that turn, also on the bicycle (C16); side stand; boat at the bank; crash by weight (C1 to C5, C7, C10, C14, J5, J6) | 5 | XL | T5 for getting in and out | Driving with weight, no jerk when tipping |
 | T8 | [Mode 1] **BUILT 29 Dec.** Beside T7: **everyday moves from recordings**: doors, sitting, picking up, giving, carrying, phone, for player and people, men and women, old and young (E19, H4, H5) | 5 | L | T1, T5 | Hands and bodies one believes |
-| T8a | [Mode 1] **From the audit: wudu, prayer and Qur'an look right**: movement, sleeves, hands and page, view, close straight rows (I1 to I4, I7). Order and wording wait for a person of knowledge | 5 | M | T1, T8 | The heart of the game without stiff moves |
-| T8b | [Mode 1] **From the audit: rides without a black screen**: bus, train, lift, passengers one sees; the other dark screens that hide something (D9, D10, J4, L3) | 3 | M | T5, T8 | One gets in, sits, looks out |
-| T8c | [Mode 1] Beside T8b, **from the audit: clothes that sit**: apron, scarf, hems, gown in the vault (K6) | 3 | M | T1 | Nothing passes through clothes |
+| T8a | [Mode 1] **BUILT 29 Dec.** **From the audit: wudu, prayer and Qur'an look right**: movement, sleeves, hands and page, view, close straight rows (I1 to I4, I7). Order and wording wait for a person of knowledge | 5 | M | T1, T8 | The heart of the game without stiff moves |
+| T8b | [Mode 1] **BUILT 29 Dec.** **From the audit: rides without a black screen**: bus, train, lift, passengers one sees; the other dark screens that hide something (D9, D10, J4, L3) | 3 | M | T5, T8 | One gets in, sits, looks out |
+| T8c | [Mode 1] **BUILT 29 Dec.** Beside T8b, **from the audit: clothes that sit**: apron, scarf, hems, gown in the vault (K6) | 3 | M | T1 | Nothing passes through clothes |
 | | **You play the test street. Only when it feels right does stage B begin** | | | | |
 
 ### Stage B. The living city
@@ -216,7 +216,8 @@ Numbers are those of ORDER AND BATCHES below, M numbers those of `MECHANICS.md` 
   Still open: a dress with sleeves that roll up for wudu in the women's area; the wording and order of all acts by a person of knowledge; shoes in other people's homes and the madrasa; somebody who takes the washing down.
 - Vehicles: 9 truck and bus exit, M26 indicators, hazard lights, headlights by hand; getting on and off motorbikes, scooters, quads and bicycles, pedalling from recordings (`saddle.gd`). M30, slide over the bonnet, is moved on.
   Still open: the side stand of the motorbike is part of the model and stays down while riding; for a moment a thigh dips up to 6 cm into the saddle; no pictures at night.
-- Clothes, still open: the belt of the apron stands off the back when bending low; a small fold at the nape of the scarf; shoes through the hem when kneeling; bell-shaped hem of the abaya; gowns tear in the vault.
+- Clothes, still open after T8c: a small gap at the ankle in a full run; an apron hangs a little to one side when kneeling.
+- Bus and train, for T13: passengers who stand and hold on; the other buses in the city are seen with people only up to 60 m.
 - Keepers of broken stalls (`keepers.gd`): they call out, gather, can be helped or paid, and remember.
 
 **PAUSE after push 3 (user, 28 December 2026). The user has played it and sent feedback: see the top of this file.**

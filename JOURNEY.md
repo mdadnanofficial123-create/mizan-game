@@ -70,4 +70,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **29 December 2026, midday:** `9d0695e` brought the actions and the controller. Then the vehicles: the jerk the user felt on tipping was one single picture in which the model stood upright again. Lesson: measure the place of the model from step to step; the number showed 1.3 m where the eye only felt a jerk.
 
+**29 December 2026, afternoon:** `3adb810` brought vehicles and everyday moves. Then prayer rows, sleeves, the bus and the train without a dark screen, and clothes. Lesson: an old line that carried the player along the middle of the bus lived on beside the new owner and made a jump of 3 m; look for the old owner first.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

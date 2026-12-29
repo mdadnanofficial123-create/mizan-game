@@ -102,7 +102,8 @@ All paths are inside `godot_project/`.
 | Tyre marks and exhaust | `scripts/world/tyre_marks.gd` (one shared mesh, the oldest mark goes first), `scripts/systems/fumes.gd` (the eight nearest engines); where the smoke comes out is an `exhaust` point in each vehicle file (`ENDS`, `PIPES` in `tools/blender/vehicles.py`) |
 | The island (open: Crescent Heights) | `scripts/bigger/island.gd` (joins tiles to the city), `streamer.gd`, `tile.gd`, `ribbons.gd`; `scripts/world/street_line.gd` (street pieces along bends); `Roads.OPEN` is the part one can enter, `scripts/bigger/edge.gd` closes the roads at its edge and stops vehicles before it without harm; data in `data/world/` (made by `tools/world/make_world.py`). Bus line 7: `streets.gd` HEIGHTS |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
-| Bicycle, bus, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd` |
+| Bicycle, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd`; bots `machines`, `rides` |
+| Riding by bus and train | `scripts/coach.gd` (bus), `scripts/systems/trains.gd`, `scripts/world/passenger.gd` (steps, seats, passengers) |
 | Masjid, wudu area, wudu | `scripts/world/masjid.gd`, `scripts/wudu.gd` |
 | Shop, errands, cats, football | `scripts/world/shops.gd`, `scripts/errands.gd`, `data/errands.json`, `scripts/world/cat.gd`, `football.gd` |
 | Clothes | `data/outfits.json`, `scripts/clothes.gd` (wardrobe: camera before the person, tried on live, dyes kept in `GameState.body["dyes"]` by group and outfit), `scripts/ui/wardrobe_screen.gd`, `scripts/world/character_look.gd` |

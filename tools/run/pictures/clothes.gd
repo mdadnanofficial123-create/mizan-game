@@ -57,6 +57,7 @@ func _initialize() -> void:
 			for v in 2:
 				var mid := Vector3(0, high, 0.2 if c == 5 else 0.05)
 				var turn: float = ([0.6, 2.6] if OS.has_environment("MOVES") else [0.35, -1.35])[v]
+				turn += float(OS.get_environment("TURN")) if OS.has_environment("TURN") else 0.0
 				cam.global_position = mid + Vector3(sin(turn), 0.15, cos(turn)) * 2.75 * Look.height(m) / 1.78
 				cam.look_at(mid)
 				for i in 2:

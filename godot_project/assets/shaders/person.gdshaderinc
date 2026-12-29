@@ -19,7 +19,13 @@ varying flat vec2 pic;
 
 void vertex() {
 	rest = CUSTOM0.xyz;
-	pic = UV2;
+	pic = vec2(UV2.x, floor(UV2.y));
+	// What is worn under something else is drawn so many metres further off, straight along the line of sight: it keeps its place on the
+	// screen, but a thigh in full stride no longer comes through the apron over it. See _give_way in character_look.gd. Not from the sun.
+	float back = UV2.y - pic.y;
+	if (back > 0.002 && PROJECTION_MATRIX[3][3] < 0.5) {
+		VERTEX += normalize(VERTEX - (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz) * back;
+	}
 }
 
 float grain(vec3 p) {

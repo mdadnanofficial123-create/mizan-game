@@ -277,7 +277,7 @@ static func _body(body: String) -> Dictionary:
 static func _part(body: String, layer: String) -> Array:
 	var parts: Dictionary = _body(body)["parts"]
 	if parts[layer] is ArrayMesh:
-		parts[layer] = _layer(parts[layer], _body(body)["pull"].get(layer, []), _body(body)["hid"].get(layer, {}), layer in ["apron", "vest", "vest_trim"])
+		parts[layer] = _layer(parts[layer], _body(body)["pull"].get(layer, []), _body(body)["hid"].get(layer, {}), layer in ["apron", "vest", "vest_trim", "abaya", "thobe"])
 	return parts[layer]
 
 ## Where the bones pull at the clothes more evenly than in the model, so that nothing tears in a deep pose (tools/people_weights.py):
@@ -536,6 +536,8 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 	var which := PackedVector2Array()
 	which.resize(tint.size())
 	which.fill(Vector2(where[0], where[1]))
+	if worn:
+		_give_way(which, body, layer, worn, a)
 	g["pic"].append_array(which)
 	var bits: PackedInt32Array = a[Mesh.ARRAY_MAX + 2]
 	if layer.begins_with("arm_") and g["list"].any(func(o: Array) -> bool: return o.size() > 3 and o[3] is String):
@@ -547,6 +549,26 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 			if f[0] <= FAR[k]:
 				best = f[1]
 		g["far"][k].append_array(_moved(_seen(best, bits, worn), first))
+
+## How far a layer gives way in depth to what is worn over it, corner by corner: metres, kept in the fraction of the number of its picture.
+## Not at the feet and, under short things, not below the knee: there it would sink into the ground or into a chair.
+## A gown only below the hip: further up there is skin beneath it, which does not give way.
+static func _give_way(which: PackedVector2Array, body: String, layer: String, worn: int, a: Array) -> void:
+	var on := func(names: Array) -> bool: return names.any(func(n: String) -> bool: return worn & (1 << COVERS.find(n)) != 0)
+	var legs := layer in ["wool", "jeans", "suit_trousers"]
+	var far := 0.0
+	var gown: bool = on.call(["abaya", "thobe"])
+	if legs:
+		far = (0.07 if gown or on.call(["kurta"]) else 0.0) + (0.05 if on.call(["apron"]) else 0.0)
+	elif layer in ["kurta", "thobe", "abaya"] and on.call(["apron"]):
+		far = 0.04
+	if far == 0.0:
+		return
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var tall: float = (_arms(body)[0][0] as Vector3).y / 0.82
+	var low := (0.06 if gown else 0.20) * tall
+	for i in v.size():
+		which[i].y += far * (clampf((v[i].y - low) / (0.07 * tall), 0.0, 1.0) if legs else clampf((0.50 * tall - v[i].y) / (0.06 * tall), 0.0, 1.0))
 
 const FOLD := 0.045  # So far above the elbow a sleeve ends that is pushed up, in metres.
 const BUNCH := 0.060  # And so wide is the cloth that gathers there.
