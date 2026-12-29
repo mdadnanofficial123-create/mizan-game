@@ -61,7 +61,7 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 
 | | Task | Worth | Size | Needs | What you will see |
 |---|---|---|---|---|---|
-| T9 | [Mode 1] **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
+| T9 | [Mode 1] **BUILT for people 29 Dec, far vehicles go with T13.** **Stages by distance for people and vehicles** (17 to 20) | 4 | L | T2 | Nothing yet; carries T10, T12, T13 |
 | T10 | [Mode 2] **One finished street corner** of the present city: fronts, wooden signs with logo, windows with rooms, shutters by the hour (W4, W9, W10, W13, W19, W21; Blender batches 4 and 7) | 5 | L | | How the whole city will look. **Shown to you first** |
 | T11 | [Mode 2] Beside T10: **sounds of the city** (L4, C8, part of 61): engines, steps, market, birds, sirens. Free recordings. **Yes first: downloads** | 4 | M | | A city one hears |
 | T12 | [Mode 1, new cases 2] **Smarter people** (21 to 24, audit E3, E6, E8, E10, E11, E20, C13, G7, G8, M9, M11, M23, W7): theft, ramming, attack first, then more rows | 5 | L | T5, T9 | People who react like people |

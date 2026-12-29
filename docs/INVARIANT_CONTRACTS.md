@@ -100,6 +100,13 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Solid shape of the player:** only `player.gd` `_fit` sets it: as tall as the body, 0.72 of it crouched; standing up asks for room first. Tested by bot `steady` (beam at 1.45 m).
 - **The body one sees:** only `character_look.gd` joins it, at once (`apply`) or bit by bit (`shoes(..., soon)`, worked off by `sew` from `crowd.gd`). The later wish wins.
 
+## People far away
+
+- **Must hold:** nobody vanishes or appears close by; a light figure becomes a real person of the same outfit in the same place; nobody is there twice; nobody the player has something open with is moved.
+- **Owner:** `scripts/world/afar.gd` alone moves and shows the figures. `crowd.gd` `take_over` alone decides which real person steps in.
+- **Way out:** nobody free or enough people near: the figure turns back; nearer than 60 m it fades in dots.
+- **Tested:** bot `afar`.
+
 ## Riding as a passenger
 
 - **Must hold:** one is seen walking in, sitting and walking out; nobody is moved further than a step; the vehicle stands with its door open meanwhile.

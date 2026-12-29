@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -206,6 +206,7 @@ func _initialize() -> void:
 		"smash_bus": await smash()
 		"rolls": await rolls()
 		"machines": await machines()
+		"afar": await afar()
 		"seats": await seats()
 		"reading": await reading()
 		"banter": await banter()
@@ -6686,6 +6687,50 @@ func rolls() -> void:
 	await wait(1.0)
 
 ## Bars, forks and wheels turn with the steering, brakes hold as tyres do, and going over is one movement without a hop.
+## People far away: light figures on the pavements, for which a real person steps in when one comes closer.
+func afar() -> void:
+	var g := current_scene
+	var a: Node3D = g.crowd.afar
+	root.get_node("PrayerClock").hour = 10.0
+	g.player.global_position = Vector3(5, 0.2, -70)
+	await wait(4)
+	var out := func() -> Array: return a.folk.filter(func(f: Dictionary) -> bool: return f["on"])
+	check(out.call().size() > 90, "in the morning the far streets are full (%d of %d)" % [out.call().size(), a.folk.size()])
+	var was := {}
+	var steps := 0.0
+	var close := 0
+	var odd := 0
+	var taken := 0
+	for i in 40 * 60:  # Along the street at a run, as somebody who looks ahead.
+		await physics_frame
+		g.player.global_position = Vector3(5, 0.2, -70 + i * 0.06)
+		for k in a.folk.size():
+			var f: Dictionary = a.folk[k]
+			if not f["on"]:
+				was.erase(k)
+				continue
+			var at: Vector3 = a.place(f)
+			if f["gone"] > 0.0 and was.has(k) and was[k][1] == 0.0:
+				taken += 1
+				var there: bool = g.crowd.strangers.any(func(n: Node3D) -> bool: return n.visible and n.global_position.distance_to(at) < 1.5)
+				if not there and g.crowd.watched(at) and at.distance_to(g.player.global_position) < a.NEAR - 14.0 + 1.0:
+					close += 1
+				var who: Array = g.crowd.strangers.filter(func(n: Node3D) -> bool: return n.global_position.distance_to(at) < 0.3 and not n.has_meta("post"))
+				if not who.is_empty() and not who.any(func(n: Node3D) -> bool: return a.OUTFITS.get(n.get_meta("type"), "") == f["outfit"]):
+					odd += 1
+			if was.has(k):
+				if was[k][1] == 0.0:
+					steps = maxf(steps, at.distance_to(was[k][0]))
+			was[k] = [at, f["gone"]]
+	check(taken > 4, "real people step in for those who come closer (%d times)" % taken)
+	check(close == 0, "nobody vanishes close by without somebody real in their place (%d)" % close)
+	check(odd == 0, "a man for a man, a child for a child (%d wrong)" % odd)
+	check(steps < 0.2, "nobody jumps (%.2f m at most in one step)" % steps)
+	root.get_node("PrayerClock").hour = 23.5
+	g.player.global_position = Vector3(5, 0.2, 0)
+	await wait(20)
+	check(out.call().size() < 45, "at night few are out (%d)" % out.call().size())
+
 func machines() -> void:
 	var g := current_scene
 	g.city.director.gap = 1e9

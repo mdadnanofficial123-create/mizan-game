@@ -49,6 +49,7 @@ const CELL := 2.5
 var cells := {}  # Who is where, in squares of CELL metres. Filled once per physics step.
 var all: Array = []
 var tick := 0
+var afar: Node3D  # The light figures in the distance, see afar.gd.
 var owed := {}  # Time that people far away have not walked yet.
 
 func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
@@ -95,6 +96,10 @@ func setup(w: Node3D, p: CharacterBody3D, people: Dictionary) -> void:
 	# A door the player has used is no longer theirs to close.
 	for id: String in world.doors:
 		world.doors[id].used.connect(func(_s: Area3D) -> void: doors_open.erase(id))
+	if w.wide:  # Whoever walks far away.
+		afar = preload("res://scripts/world/afar.gd").new()
+		add_child(afar)
+		afar.setup(self)
 	greeter = Interactable.new()
 	greeter.place_id = "stranger"
 	greeter.radius = 1.7
@@ -180,6 +185,36 @@ func _bring_closer(n: Node3D) -> void:
 		if far > 38.0 and far < 70.0 and (camera == null or not camera.is_position_in_frustum(c + Vector3(0, 1, 0))):
 			n.global_position = c
 			return
+
+## A real person steps in for a light figure from afar, in the same place and on the same way. The one it looks like, or somebody of the same outfit
+## who is far off themselves and unseen, and with whom the player has nothing open. False if nobody is free.
+func take_over(like: Node3D, at: Vector3, corner: int) -> bool:
+	var best: Node3D = null
+	for n: Node3D in afar.likes:
+		if (n == like or (best == null and afar.OUTFITS.get(n.get_meta("type"), "") == afar.OUTFITS[like.get_meta("type")])) and _free_far(n):
+			best = n
+			if n == like:
+				break
+	if best == null:
+		return false
+	best.crossing = null
+	best.waiting = null
+	best.global_position = at
+	best.reset_physics_interpolation()
+	var to := paths.corner(corner) - at
+	best.rotation.y = atan2(to.x, to.z)
+	best.go([[paths.corner(corner), null]])
+	best.visible = false
+	appear(best, true)
+	return true
+
+func _free_far(n: Node3D) -> bool:
+	if not n.visible or n.busy or n.crossing != null or n in jamaah or fading.has(n) or near_eyes.has(n):
+		return false
+	for k: String in ["post", "scene", "stays", "dead", "down", "chatting"]:
+		if n.has_meta(k):
+			return false
+	return n.global_position.distance_squared_to(player.global_position) > 8100.0 and not watched(n.global_position) and absf(GameState.trust(n.get_meta("key"))) < 0.01
 
 # --- Walking -----------------------------------------------------------------
 

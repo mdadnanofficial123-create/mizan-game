@@ -27,7 +27,11 @@ NOW
   poles moved in Blender so that one can walk through. The dark screen stays where time is skipped, in Father's lift (until the story is rebuilt), on stairs
   and lifts between floors (T10, T14) and at the train's own cab.
   T8c: trousers no longer come through gowns, kurtas and aprons; gowns hang straight. OPEN: a small gap at the ankle in a full run.
-  NEXT: T9 stages by distance; T10 one finished street corner, shown first; T11 sounds, needs a yes for downloads.
+  PUSHED as e94eb30: the passengers sit still; 87 and 86 pictures a second, 89 and 86 before in the same test. The user's copy stands there.
+  ON THE BRANCH: T9, the far stage for people: 110 light figures walk the pavements beyond 74 m, wait at red, thin out at night; a real person of the same
+  kind steps in when one comes closer (`scripts/world/afar.gd`). 83.8 pictures a second, 84.8 before (four trips each, less than the spread).
+  OPEN from T9: far vehicles as one picture each and more of them (goes with T13); figures only in the old town, not in Crescent Heights.
+  NEXT: T10 one finished street corner is shown first; T11 sounds needs a yes for downloads; so T12 smarter people.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).
