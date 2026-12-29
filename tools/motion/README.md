@@ -44,6 +44,8 @@ trunk by direction. New bodies with the same bone names need no new fitting. The
 | `from`, `to` | Seconds of the recording to use. Without them `once` finds the movement by itself |
 | `fps` | Pictures a second, where the file is wrong about it (subject 143 of CMU says 120 and is 60) |
 | `stretch` | Longer steps for a gait, 1.2 is a fifth more. For a run slower than ours |
+| `sits` | Mean height of the hips in lengths of the leg, for crouching: 0.82 sneaking, 0.72 resting |
+| `arms_of` | Arms and hands come from this other recording, stretched to the same step, where the first holds a stick or plays a part |
 | `mirror` | Swap left and right |
 | `whole` | For a gait: the recording is one full round of steps already (pushing, pulling), taken as it is, whichever way the person leans |
 | `least`, `most` | Length of a loop in seconds |

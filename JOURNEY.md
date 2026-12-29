@@ -64,4 +64,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **Later, each only after a yes:** police, court and prison; places, work and trade; the Mizan engine; home, family and calendar; story from childhood to old age, pilgrimage; Noor Quarter and Mecca (after review); voices, music, final picture and release.
 
+**29 December 2026, night:** push `fb11849` brought the walk the user chose (three rounds of films until it was right), quiet map, shops that close at night. After it: old people with their own walk, sneaking, proper shop names, a modern map, and stutters found by asking each system by itself. Lesson: what felt like slow physics was somebody taking off their shoes.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

@@ -94,7 +94,9 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **First step:** `paces.gd` `_set_off`: the coming gait from where a foot leaves the ground, 5 m/s for each second; from a walk into a run 10. No recording of its own.
 - **Feet:** `alive.gd` `_plant` holds a standing foot by at most a tenth of the height; one that got out of reach is lifted before it is held again.
 - **Bearing:** lean and distance of the arms are numbers in `tools/motion/recipes.json` ("upright", "room", "even"), measured with `tools/motion/posture.py`.
-- **Open:** still one owner too many (`player.gd`, `paces.gd`, `alive.gd`); step 3 of T1. Elders and children walk with recordings of adults.
+- **Open:** still one owner too many (`player.gd`, `paces.gd`, `alive.gd`); step 3 of T1. Children walk with recordings of adults; elders have their own since 29 December.
+- **Solid shape of the player:** only `player.gd` `_fit` sets it: as tall as the body, 0.72 of it crouched; standing up asks for room first. Tested by bot `steady` (beam at 1.45 m).
+- **The body one sees:** only `character_look.gd` joins it, at once (`apply`) or bit by bit (`shoes(..., soon)`, worked off by `sew` from `crowd.gd`). The later wish wins.
 
 ## CameraOwnership
 

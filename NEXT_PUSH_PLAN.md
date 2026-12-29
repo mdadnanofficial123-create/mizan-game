@@ -1,6 +1,6 @@
 # Plan of the next push: T1 to T4a
 
-**Status, 29 December 2026:** all five approved by the user ("Build it all"). **Built:** T3, T4a, T4 (doors, light on the pavement, nights). **Measured:** T2. **Now:** T1, two walks side by side for the user to choose from. Nothing pushed yet.
+**Status, 29 December 2026, night:** T1, T3, T4, T4a and the first part of T2 are pushed as `fb11849`. After it, on the branch: elders and sneaking (rest of T1), stutters (T2), shop names (T4b), map look A (T4c). Open: children's walk, trial of the animation tree, pauses of about 10 ms.
 Order of T1 to T38: `TASK_QUEUE.md`. "Today" was read from the code and the audit on this day.
 
 ---
@@ -81,7 +81,8 @@ All moves are filmed from the side and through the player's camera. **Then you p
 
 **Measured by script, 29 December 2026** (`clock.gd`, `clock_traffic.gd`, microseconds for one step): traffic 1021 (of it the lights 345, who is on foot 160, about 40 for each car that thinks), crowd 793, player 335, stalls 149, gusts 139, trains 136. For one picture: faces 216, courtyard 173, wheels 98, sounds 92 (longest 1303).
 **Built:** lights think 15 times a second in turns and touch their lamps only when something changes; drivers look at people in the squares near by; a face that does not move is not worked out again; people beyond 100 m decide less often whether they must be seen moving. Before and after under the same load: traffic 1170 to 919, crowd 1083 to about 910, faces 223 to 175.
-**Open:** the stutters (steps 3 to 5), spikes of sounds and trains, other threads.
+**Stutters, found with `WHY=1` in `tests/soak.gd`:** (1) somebody who takes off or puts on shoes had the whole body joined anew in one picture, 10 to 23 ms: now one layer at a time, 1 ms for each picture (`character_look.gd` `sew`), same body corner for corner. (2) The main thread waited 2 to 12 ms for the thread that builds districts: it keeps what it has asked for once, and meshes nobody else knows are sent without the lock. (3) That thread now rests 2 ms after each millisecond of work. Pictures over 25 ms in a drive of 24 s: 19 before, 15 and 16 after, at the same 86 pictures a second.
+**Open:** about ten pauses of 10 ms in 24 s that fall on any script at random. Ruled out: the computer itself, the sound, the building thread. Also the change of the hour by a jump (26 ms, only in the test) and the first use of a new look of a surface. Steps 4 and 5.
 
 **Goal:** the slowest pictures shorter, at least as many pictures per second as now, nothing missing in the picture. No number is promised before step 1.
 **Not taken:** drawing on its own thread. It gave 78 to 98 pictures a second, but the manual calls it experimental and names crashes. Only as a switch, later, after long tests.

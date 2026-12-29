@@ -1,10 +1,14 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 29 December 2026, camera pushed as 42c1e0b
+Last updated: 29 December 2026, night, after fb11849
 
 NOW
-  29 December, on the branch, NOT pushed: names and map (T3), small faults (T4a), shops with doors that lock at night, readable nights, no slipping
-  in the rain (T4), walk mended as the user chose (T1, first part: first step, arms, jog, run, jump, stop). Next: speed (T2), then the queue in order.
+  PUSHED 29 December as fb11849 (74 of 74 bots, 1565 checks, 88 pictures a second, as before): walk mended as the user chose (first step, arms, jog, run,
+  jump, stop), names and map (T3), small faults (T4a), shops with doors that lock at night, readable nights, no slipping in the rain (T4), first part of speed.
+  ON THE BRANCH after it, goes out with the next push: elders walk like elders with the stick on the ground; upright sneaking, a solid shape as tall as
+  the body; proper shop names (T4b); modern map, version A (T4c); fewer stutters (T2). The user slept meanwhile: the shop names and the map wait for their eye.
+  OPEN from T1 and T2: walk of children, trial of the animation tree; pauses of about 10 ms at random moments whose cause is not found.
+  NEXT: plan of the new Noor Quarter (T4d, shown first), then T5 actions, T6 controller, T7 vehicles.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).
