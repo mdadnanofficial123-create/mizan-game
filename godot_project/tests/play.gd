@@ -4602,7 +4602,7 @@ func lakeside() -> void:
 	var s: Node = g.sport
 	var popup: Node = g.popup
 	for id: String in ["ride", "swim"]:
-		p.global_position = s.LAKE + Vector3(0.5, 0.1, -1.0)
+		p.global_position = s.friend.global_position + Vector3(0.5, 0.1, -1.0)
 		await wait(1.0)
 		check(p.focus_prompt.begins_with("Race with"), "the friend at the lake offers a race (%s)" % p.focus_prompt)
 		await tap(KEY_E)
@@ -4619,16 +4619,19 @@ func lakeside() -> void:
 				if g.rides.mode == "bike" and not g.rides.stepping and p.ride:
 					break
 		p.global_position = s.RACES[id]["start"] + Vector3(-0.6, 0.1 if id == "ride" else -0.7, 0)
-		for i in 60:
+		for i in 500:
 			await wait(0.1)
 			if s.racing:
+				print("the friend took %.1f s" % (i / 10.0))
 				break
 		check(s.racing, "it begins at the line (at %s, swims %s, mode %s, busy %s, waiting %s, frozen %s)" % [p.global_position.round(), p.swimming, g.rides.mode, g.busy, s.waiting, p.frozen])
 		var worst := 0.0
+		var got := 0  # Rings of the friend.
 		key(KEY_W, true)
 		for i in 1600:
 			if not s.racing or s.mine >= s.rings.size():
 				break
+			got = s.theirs
 			var to: Vector3 = s.rings[s.mine] - p.global_position
 			p.yaw = atan2(-to.x, -to.z)
 			key(KEY_SHIFT, not p.winded and s.wind > 0.05)
@@ -4639,9 +4642,9 @@ func lakeside() -> void:
 		key(KEY_W, false)
 		key(KEY_SHIFT, false)
 		var all: int = s.RACES[id]["gates"].size() * int(s.RACES[id].get("laps", 1))
-		check(s.mine == all, "the course can be done (%.1f s, rival at ring %d of %d)" % [s.time, s.theirs, all])
+		check(s.mine == all, "the course can be done (%.1f s, rival at ring %d of %d)" % [s.time, got, all])
 		check(worst < (1.2 if id == "ride" else 0.5), "the rival moves without a jump (%.2f m in 0.1 s)" % worst)
-		check(s.theirs > all * 0.7, "and is a match")
+		check(got > all * 0.7, "and is a match")
 		await wait(1.0)
 		check(not g.busy and not p.frozen and gs.steps.has(s.RACES[id]["best"]), "the time is kept and the player is free at once")
 		if id == "swim":

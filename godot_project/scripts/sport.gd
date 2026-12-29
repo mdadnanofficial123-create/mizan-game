@@ -47,6 +47,8 @@ var saddle: RefCounted
 var waiting := ""  # The race that was agreed on: it begins when the player is at the start, on the bicycle or in the water.
 var left := 0.0  # Seconds until nobody waits any more.
 var fast := 0.0  # Of the rival.
+var set_out := false  # The friend is at the start.
+var spot: Area3D  # Where one asks the friend; it goes where they stand.
 var cue := -1  # For the test player: the open try.
 
 func setup(g: Node3D) -> void:
@@ -66,7 +68,8 @@ func setup(g: Node3D) -> void:
 		friend = _partner(("woman" if girl else "man") if adult else ("girl" if girl else "boy"), LAKE + Vector3(0, 0.02, 0), 150.0)
 		Names.role(friend, "friend at the lake")
 		_second_bike.call_deferred()  # The bicycles are made after the sports.
-		_spot("lake_races", LAKE, 2.0, func() -> String: return "Race with %s" % Names.mid(friend) if friend.visible and not friend.busy and waiting == "" else "").used.connect(func(_s: Area3D) -> void: game._guard(lake))
+		spot = _spot("lake_races", LAKE, 2.0, func() -> String: return "Race with %s" % Names.mid(friend) if friend.visible and not friend.busy and waiting == "" else "")
+		spot.used.connect(func(_s: Area3D) -> void: game._guard(lake))
 	gate = Node3D.new()
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(Style.BRASS, 0.45)
@@ -222,6 +225,7 @@ func lake() -> void:
 		return
 	waiting = "ride" if pick == 0 else "swim"
 	left = 90.0
+	_get_ready(waiting)
 	if pick == 0:
 		if not near:
 			PrayerClock.advance(10.0 / 60.0)
@@ -240,8 +244,10 @@ func _physics_process(delta: float) -> void:
 	gate.visible = true
 	gate.position = Vector3(at.x, c["y"], at.z)
 	if left <= 0.0 or p.global_position.distance_to(at) > 70.0 or p.down or not friend.visible:
+		var was := waiting
 		waiting = ""
 		gate.visible = false
+		_give_up(was)
 		game.hud.comment("%s stops waiting. Another time." % Names.start(friend))
 		return
 	var there := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < 2.6
@@ -279,6 +285,19 @@ func contest(id: String) -> void:
 		p.act("warm_up")
 	else:
 		p.halts = true  # Nobody rolls or swims off before the word.
+	if with:
+		foe.busy = true
+		if id == "run":
+			foe.global_position = start + Vector3(0.9, 0, 0.2)
+			foe.rotation.y = PI
+			foe.anim.play("warm_up", 0.2)
+		else:
+			while not set_out:  # The friend is still on the way to the line; every part of it has an end of its own.
+				await get_tree().physics_frame
+				if Input.is_action_just_pressed("ui_cancel"):
+					p.halts = false
+					_give_up(id)
+					return
 	course = c
 	rings = []
 	for lap in int(c.get("laps", 1)):
@@ -286,16 +305,6 @@ func contest(id: String) -> void:
 	fast = 0.0
 	mine = 0
 	theirs = 0
-	if with:
-		foe.busy = true
-		if id == "run":
-			foe.global_position = start + Vector3(0.9, 0, 0.2)
-			foe.rotation.y = PI
-			foe.anim.play("warm_up", 0.2)
-		elif id == "ride":
-			_mount()
-		else:
-			_dive()
 	racing = true
 	for s: String in ["Three", "Two", "One"]:
 		game.hud.show_lines("", s, "")
@@ -381,35 +390,104 @@ func _way(n: Node3D, next: int) -> float:
 		far += rings[i].distance_to(rings[i - 1])
 	return far
 
-func _mount() -> void:
+## The friend goes to the start on their own feet: to the bicycle, onto it and to the line, or to the bank and into the water.
+func _get_ready(id: String) -> void:
+	friend.busy = true
+	set_out = false
+	fast = 0.0
 	friend.anim.speed_scale = 1.0
-	friend.global_position = course["start"] + Vector3(2.4, 0, 0)
-	friend.rotation.y = 0.0
-	second.reparent(friend.model, false)
-	second.transform = Transform3D(Basis.from_scale(Vector3.ONE * game.player.bike_size()), Vector3.ZERO)
-	saddle = load("res://scripts/world/saddle.gd").new(friend.model, second, "bicycle", game.player.bike_size())
-	saddle.sit()
+	if id == "swim":
+		await _go(Vector3(-121.2, 0.02, 261.6), 3.2)
+		friend.anim.speed_scale = 1.0
+		var from := friend.global_position
+		var to: Vector3 = RACES["swim"]["start"] + Vector3(2.4, -0.7 * friend.tall, -9.5)
+		friend.anim.play("fall" if friend.anim.has_animation("fall") else "tread", 0.2)
+		var k := 0.0
+		while k < 1.0:
+			await get_tree().physics_frame
+			k = minf(k + get_physics_process_delta_time() / 0.7, 1.0)
+			friend.global_position = from.lerp(to, k) + Vector3(0, (from.y - to.y) * k * (1.0 - k) * 1.6, 0)
+		game.sound.play("splash")
+		friend.rotation.y = 0.0
+		await _along([RACES["swim"]["start"] + Vector3(2.4, 0, 0)], id)
+		friend.anim.play("tread", 0.4)
+	else:
+		saddle = load("res://scripts/world/saddle.gd").new(friend.model, second, "bicycle", game.player.bike_size())
+		var s := saddle
+		s.going = func() -> bool: return saddle == s
+		var to: Vector3 = s.beside()
+		await _go(Vector3(to.x, 0.02, to.z), 1.5)
+		friend.anim.speed_scale = 1.0
+		await s.get_on()
+		var here: Transform3D = second.global_transform
+		friend.global_position = Vector3(here.origin.x, 0.02, here.origin.z)
+		friend.rotation.y = here.basis.get_euler().y
+		friend.model.rotation = Vector3.ZERO
+		friend.model.position = Vector3.ZERO
+		second.reparent(friend.model, false)
+		second.transform = Transform3D(Basis.from_scale(Vector3.ONE * game.player.bike_size()), Vector3.ZERO)
+		s.sit()
+		await _along([RACES["ride"]["start"] + Vector3(2.4, 0, -6.0), RACES["ride"]["start"] + Vector3(2.4, 0, 2.0)], id)
+		await _brake()
+	set_out = true
 
-func _dive() -> void:
-	friend.global_position = course["start"] + Vector3(2.2, -0.7 * friend.tall, 0)
-	friend.rotation.y = 0.0
-	friend.anim.play("tread", 0.3)
+## Nobody came: back to the shore, as soon as they have got as far as the start.
+func _give_up(id: String) -> void:
+	while not set_out:
+		await get_tree().physics_frame
+		if not is_instance_valid(friend):
+			return
+	rings = []
+	theirs = 0
+	_back(id)
+
+## On foot, straight there.
+func _go(to: Vector3, pace: float) -> void:
+	var most := 12.0
+	while most > 0.0 and friend.global_position.distance_to(to) > 0.06:
+		await get_tree().physics_frame
+		var dt := get_physics_process_delta_time()
+		most -= dt
+		var way := to - friend.global_position
+		friend.rotation.y = lerp_angle(friend.rotation.y, atan2(way.x, way.z), minf(1.0, dt * 7.0))
+		friend.global_position = friend.global_position.move_toward(to, pace * dt)
+		var gait := Moves.gait(friend.tall, pace)
+		friend.play(gait[0])
+		friend.anim.speed_scale = gait[1]
+
+## Riding or swimming at ease through some places, outside a race.
+func _along(places: Array, id: String) -> void:
+	course = RACES[id]
+	rings = places
+	theirs = 0
+	var most := 120.0
+	while theirs < rings.size() and most > 0.0:
+		await get_tree().physics_frame
+		if not is_instance_valid(friend):
+			return
+		most -= get_physics_process_delta_time()
+		time += get_physics_process_delta_time()
+		_rival(friend, id, get_physics_process_delta_time())
+
+func _brake() -> void:
+	while fast > 0.02:
+		await get_tree().physics_frame
+		if not is_instance_valid(friend):
+			return
+		var dt := get_physics_process_delta_time()
+		fast = move_toward(fast, 0.0, 4.5 * dt)
+		friend.global_position += Vector3(sin(friend.rotation.y), 0, cos(friend.rotation.y)) * fast * dt
+		friend.model.rotation.z = move_toward(friend.model.rotation.z, 0.0, dt)
+		saddle.ride(dt, fast < 0.7, false)
 
 ## The race is over for the player. The friend does what is left of it, comes back to the shore and gets off there. From the water they
 ## climb out where nobody sees it; as long as somebody looks, they tread water.
 func _back(id: String) -> void:
 	var swims := id == "swim"
 	var home := [] if swims else [Vector3(-112, 0, 254), LAKE + Vector3(3.0, 0, -0.6)]
-	rings = rings + home
-	var t := 0.0
-	while theirs < rings.size() and t < 120.0:
-		await get_tree().physics_frame
-		if not is_instance_valid(friend):
-			return
-		var dt := get_physics_process_delta_time()
-		t += dt
-		time += dt
-		_rival(friend, id, dt)
+	await _along(rings.slice(theirs) + home, id)
+	if not is_instance_valid(friend):
+		return
 	if swims:
 		friend.anim.speed_scale = 1.0
 		friend.anim.play("tread", 0.4)
@@ -423,15 +501,9 @@ func _back(id: String) -> void:
 		friend.global_position = LAKE + Vector3(0, 0.02, 0)
 		friend.rotation.y = friend.home_yaw
 	else:
-		while fast > 0.05:
-			await get_tree().physics_frame
-			if not is_instance_valid(friend):
-				return
-			var dt := get_physics_process_delta_time()
-			fast = move_toward(fast, 0.0, 4.5 * dt)
-			friend.global_position += Vector3(sin(friend.rotation.y), 0, cos(friend.rotation.y)) * fast * dt
-			friend.model.rotation.z = move_toward(friend.model.rotation.z, 0.0, dt)
-			saddle.ride(dt, fast < 0.7, false)
+		await _brake()
+		if not is_instance_valid(friend):
+			return
 		second.reparent(game)
 		var s := saddle
 		var to: Vector3 = s.off_at()
@@ -453,6 +525,7 @@ func _back(id: String) -> void:
 	friend.anim.speed_scale = 1.0
 	friend.busy = false
 	friend.settle_down()
+	spot.global_position = friend.global_position
 
 func _gate(p: CharacterBody3D) -> void:
 	if mine >= rings.size():
@@ -473,6 +546,8 @@ func _rival(n: Node3D, id: String, dt: float) -> void:
 		return
 	var paces: Array = course["paces"]
 	var now: float = paces[theirs % paces.size()]
+	if id != "run" and not racing:
+		now = minf(now, 4.5 if id == "ride" else 1.5)
 	if id == "run":
 		n.global_position += to.normalized() * now * dt
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(to.x, to.z), minf(1.0, dt * 6.0))

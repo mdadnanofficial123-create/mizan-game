@@ -3,6 +3,9 @@ START HERE. This page says where the project is now and what comes next.
 Last updated: 29 December 2026, night, with T12 (first part)
 
 NOW
+  30 Dec: cycle race and swimming race at the lake (open city): a friend who gets on, rides, swims and comes home by themself; best times kept.
+  Look of the filled blocks on the map approved. NEXT, the user's order: Noor Quarter, then village and desert, then the developed city with
+  skyscrapers, every building modelled in Blender, many new models. Order and details: TASK_QUEUE.md.
   PUSHED 29 December as fb11849 (74 of 74 bots, 1565 checks, 88 pictures a second, as before): walk mended as the user chose (first step, arms, jog, run,
   jump, stop), names and map (T3), small faults (T4a), shops with doors that lock at night, readable nights, no slipping in the rain (T4), first part of speed.
   PUSHED 29 December as 5187f52 (74 of 74 bots, 1569 checks, 88 pictures a second, 86 before): elders walk like elders with the stick on the ground;

@@ -161,3 +161,11 @@ There is no automatic hook on purpose: every check opens the game, which would t
 - Always out: a locked door opens from the inside. Never locked: masjid, police, and what is open day and night. In the story nothing is locked.
 - Leaf and shutter are solid the whole way (hull of frame and pane, the pane breaks). A leaf shuts before it opens to the other side, and frees whoever stands behind it. The shutter waits for people and loose things.
 - **Proof:** bots `shops` (66 doors, in and out, walking and running) and `closing`; pictures `tools/run/pictures/shopfronts.gd`.
+
+## Races (`sport.gd`, 30 December 2026)
+
+- One function `contest(id)` over one table `RACES`: rings, laps, breath, pace of the rival, longest time, how far one may stray. A new race is a new line.
+- One owner steers the friend at any time: `_get_ready`, then the race, then `_back`. The race waits until `_get_ready` has ended.
+- The friend walks to the bicycle, gets on, rides to the line, and rides home and gets off; slips into the water from the bank. Out of the water only while nobody looks (DEFERRED:climb-out-rival).
+- Ways out: Esc (also while waiting), a fall, off the bicycle or out of the water for 2 s, straying, the longest time, 90 s without coming to the line. Nothing is wagered.
+- **Proof:** bots `lakeside` (both races from the word to the friend being home, no step above 1.2 m in 0.1 s) and `sport`.

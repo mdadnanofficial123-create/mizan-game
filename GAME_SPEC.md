@@ -187,7 +187,7 @@ All paths are inside `godot_project/`.
 | Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |
 | Action wheel, helping people | `data/actions.json`, `scripts/actions.gd`, `scripts/ui/wheel.gd` |
 | Harm, defence, anger | `scripts/fight.gd` |
-| Wrestling and the race | `scripts/sport.gd` |
+| Wrestling, races on foot, by bicycle and swimming (table `RACES`; the last two at the lake, open city only) | `scripts/sport.gd` |
 | People: bodies, dressing, faces | `tools/blender/humans.py` builds each body (`blender -b --factory-startup -P tools/blender/humans.py -- adult_m`) from the MakeHuman base (`humanbase.py`, needs the MPFB add-on) and the CC0 packs (`packs.py`; which parts belong to what is in `packs_parts.json`; the packs lie in `third_party/makehuman_packs`, not on GitHub). `tools/people_textures.py` makes `skin.png`, `cloth.png` and `hair.png`. Results in `assets/ready/people/`, put together by `scripts/world/character_look.gd` with `assets/shaders/person.gdshader` and `hair.gdshader`; `face.gd` moves the face. Every hairstyle, beard and piece of clothing is a layer of its own and can be replaced. `blender_src/people.py` holds the older makers that `humans.py` still uses |
 | Poses and movement clips | `scripts/world/rig.gd` (solver), `postures.gd`, `moves.gd` (same folder) |
 | Getting in, out and breaking in | `scripts/world/climb_in.gd` (steps, sills and floors of every kind), `wheel.gd` `act`, `scripts/rides.gd` `_step_in`/`_step_out`, `scripts/systems/theft.gd` `_smash`, `scripts/ui/wires.gd` (wiring by signs and timing) |
@@ -303,7 +303,7 @@ All paths are inside `godot_project/`.
 - **Film strips of movements:** `--resolution 420x560 --fixed-fps 30 -s tests/strip.gd` with `SHOT_DIR` set.
 
 - **Bots:** set `PLAN` to `good`, `bad`, `walk`, `save`, `start`, `objects`, `city`,
-  `view`, `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `steady` (camera, wall, fall, motorbike without rider, end of a fight), `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `shops`, `closing`, `wind` or `wheels`, then run Godot with
+  `view`, `people`, `paths`, `rides`, `drive`, `clothes`, `life`, `moves`, `acts`, `fight`, `sport`, `lakeside`, `salah`, `nature`, `living`, `motor`, `events`, `street`, `harm`, `visit`, `travel`, `brawl`, `guide`, `physique`, `pilot`, `blocks`, `peril`, `popping`, `settings`, `lift`, `stock`, `bridges`, `breaks`, `glass`, `heft`, `water`, `steady` (camera, wall, fall, motorbike without rider, end of a fight), `handling`, `jumping` (out of a moving car, doors left open), `acoustics`, `layers`, `shops`, `closing`, `wind` or `wheels`, then run Godot with
   `--headless --fixed-fps 60 --path godot_project -s tests/play.gd`. How many run at a time follows the free memory and the processor, up to six (`tools/run/mizan_run.sh`).
 - **Screenshots and frame rate:** set `SHOT_DIR` and `GROUP` (listed at the top of `tests/shots.gd`), then run
   Godot with `--path godot_project -s tests/shots.gd`. Run the `fps` group alone.
