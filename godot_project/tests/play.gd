@@ -1729,6 +1729,17 @@ func canvas() -> void:
 	await wait(1.2)
 	check(absf((hold.affine_inverse() * p.global_position).y - 2.37) < 0.1, "and its roof carries again")
 
+## Something solid carries it: it does not float.
+func lies_on(r: RigidBody3D) -> bool:
+	for c: CollisionShape3D in r.find_children("*", "CollisionShape3D", false, false):
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = c.shape
+		q.transform = c.global_transform.translated(Vector3(0, -0.05, 0))
+		q.exclude = [r.get_rid()]
+		if not r.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			return true
+	return false
+
 ## Goods from everywhere are knocked off their places. Each has to come to rest on what is solid below, and to stay there.
 func resting() -> void:
 	var g := await quiet()
@@ -3335,7 +3346,7 @@ func breaks() -> void:
 			await wait(0.2)
 			if n > 4 and bits.all(func(r: RigidBody3D) -> bool: return r.sleeping):
 				break
-		check(bits.size() > 0 and bits.all(func(r: RigidBody3D) -> bool: return r.global_position.y < maxf(1.4, f["size"].y / 2.0 + 0.2) and r.global_position.y > -4.0 and r.linear_velocity.length() < 2.0), "%s: %d pieces come to rest (%s)" % [kind, bits.size(), bits.map(func(r: RigidBody3D) -> String: return "%.1f up, %.1f m away" % [r.global_position.y, r.global_position.distance_to(spot[2])])])
+		check(bits.size() > 0 and bits.all(func(r: RigidBody3D) -> bool: return (r.global_position.y < maxf(1.4, f["size"].y / 2.0 + 0.2) or lies_on(r)) and r.global_position.y > -4.0 and r.linear_velocity.length() < 2.0), "%s: %d pieces come to rest (%s)" % [kind, bits.size(), bits.map(func(r: RigidBody3D) -> String: return "%.1f up, %.1f m away" % [r.global_position.y, r.global_position.distance_to(spot[2])])])
 		if g.rides.mode != "drive":
 			check(false, "still at the wheel")
 			g.rides._drive()
