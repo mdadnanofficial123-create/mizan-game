@@ -76,4 +76,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **29 December 2026, `ef553c8`, hands as recorded:** the user saw it rightly: the recordings were good, the way onto our bodies lost the fingers. Now Blender puts them on each body. Direction from here: better recordings with fingers, CMU goes when everything has one. Lesson: some recordings are weak themselves (claws on a pushed crate); look at the recording before blaming the transfer.
 
+**29 December 2026, `1ffb2b5`, three quick tasks, and a change of direction:** vehicles fall all the way, hips are calmer, small sights mended. The user parks the polishing of movements and models: from here the game grows by things to do, police and jail, the whole island and the story.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.
