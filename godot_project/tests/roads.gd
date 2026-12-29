@@ -135,7 +135,8 @@ func _net(called: String, seconds: float, here: Vector3) -> void:
 		traffic.sorting = 0.0
 		traffic._stay_near(1.0)
 	var was := {}
-	var jump := 0.0
+	var fast := {}
+	var jump := -INF
 	var worst := ""
 	var off := -INF
 	var hit := 0
@@ -153,11 +154,13 @@ func _net(called: String, seconds: float, here: Vector3) -> void:
 			if was.has(id):
 				var step: float = p.distance_to(was[id])
 				if step < 10.0:  # More is a car that was sent somewhere else.
+					way += step
+					step -= maxf(c["v"], fast[id]) / 20.0  # Far away a car moves in every third step. What is more than its own speed is a jump.
 					if step > jump:
 						jump = step
 						worst = "%s>%s>%s at %d,%d, %s" % [c["a"], c["b"], c["next"], p.x, p.z, "turning" if c["curve"] else "%.1f of %.1f m" % [c["s"], Roads.length(c["a"], c["b"])]]
-					way += step
 			was[id] = p
+			fast[id] = c["v"]
 		if i % 30 == 0:
 			for c: Dictionary in traffic.cars:
 				var p: Vector3 = c["node"].position
@@ -172,7 +175,7 @@ func _net(called: String, seconds: float, here: Vector3) -> void:
 						print("  close: %s %s>%s %.1f %s and %s %s>%s %.1f %s" % [c["kind"], c["a"], c["b"], c["s"], c["curve"] != null, o["kind"], o["a"], o["b"], o["s"], o["curve"] != null])
 		if i % 300 == 299:
 			await process_frame
-	check(jump < 0.7, "%s: cars move without a jump (largest step %.2f m, %s)" % [called, jump, worst])
+	check(jump < 0.25, "%s: cars move without a jump (at most %.2f m more than their speed, %s)" % [called, jump, worst])
 	check(off < 0.0, "%s: cars on their lanes stay on the road (%.2f m from its edge)" % [called, -off])
 	check(hit == 0, "%s: no car stands in another (%d)" % [called, hit])
 	check(way / traffic.cars.size() / seconds > 1.0, "%s: traffic flows (%.1f m/s on average, %.0f cars near)" % [called, way / traffic.cars.size() / seconds, near / (seconds * 2.0)])
