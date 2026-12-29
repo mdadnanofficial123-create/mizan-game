@@ -68,4 +68,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **29 December 2026, morning:** `5187f52` went out while the user slept, and the actions were begun: the umbrella became one thing in the hand, nobody ends inside a car any more, and the game can be played with a controller. Lesson: a mended thing (the forgiving jump key) can break another one (a hop after each climb); only watching the height of the feet showed it.
 
+**29 December 2026, midday:** `9d0695e` brought the actions and the controller. Then the vehicles: the jerk the user felt on tipping was one single picture in which the model stood upright again. Lesson: measure the place of the model from step to step; the number showed 1.3 m where the eye only felt a jerk.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

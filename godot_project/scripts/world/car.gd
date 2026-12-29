@@ -206,7 +206,7 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 			wheels.bar = mi
 		elif id == "stand":
 			wheels.stand = mi
-			wheels.stands = not driven
+			wheels.set_stand(not driven)
 		if id == "body_glass":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif id == "driver":

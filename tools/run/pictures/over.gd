@@ -97,6 +97,8 @@ func one(kind: String, how: String) -> void:
 			cam.look_at(c.global_position + Vector3(0, 0.9, 0))
 			if cells.size() < (rows + 1) * 8:
 				await shot(c)
+		if OS.has_environment("TRACE") and began >= 0 and (i - began) % 15 == 0:
+			print("SAY +", i - began, " loose ", is_instance_valid(c.tumbling), " over ", c.over, " roll %.2f y %.2f" % [now.basis.get_euler().z, now.origin.y], (" v %.1f w %.2f sleeping %s on %s" % [c.tumbling.linear_velocity.length(), c.tumbling.angular_velocity.length(), c.tumbling.sleeping, c.tumbling.get_colliding_bodies().map(func(o: Node) -> String: return str(o.get_parent().name) + "/" + str(o.name) + " " + str(o.global_position) + " " + str(o.get_meta_list()) + " " + str(o.collision_layer) + " " + str(o.get_children().map(func(k: Node) -> String: return k.get_class() + (" " + k.shape.get_class() + (str(k.shape.size) if k.shape is BoxShape3D else "") if k is CollisionShape3D else ""))).left(160) + " in " + str(o.get_parent().get_meta_list()) + str(o.get_parent().get_children().size()))]) if is_instance_valid(c.tumbling) else "")
 		if began >= 0 and i - began > 160:
 			break
 	press("move_left", false)

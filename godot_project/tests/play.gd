@@ -6648,7 +6648,7 @@ func machines() -> void:
 		var grip: Vector3 = r.saddle.grip(".L")
 		key(KEY_A, true)
 		await wait(0.9)
-		check(w.steer > 0.3 and w.bar.basis.get_euler().y > 0.25 and r.saddle.grip(".L").distance_to(grip) > 0.05, "%s: standing, bar and fork turn with the steering, and the hands go along (%.2f)" % [kind, w.steer])
+		check(w.steer > 0.25 and w.bar.basis.get_euler().y > 0.2 and r.saddle.grip(".L").distance_to(grip) > 0.05, "%s: standing, bar and fork turn with the steering, and the hands go along (%.2f)" % [kind, w.steer])
 		key(KEY_A, false)
 		await wait(0.9)
 		check(absf(w.steer) < 0.05, "%s: let go it stands straight again" % kind)

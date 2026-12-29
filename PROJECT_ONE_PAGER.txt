@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 29 December 2026, morning, after 5187f52
+Last updated: 29 December 2026, midday, after 9d0695e
 
 NOW
   PUSHED 29 December as fb11849 (74 of 74 bots, 1565 checks, 88 pictures a second, as before): walk mended as the user chose (first step, arms, jog, run,
@@ -8,11 +8,16 @@ NOW
   PUSHED 29 December as 5187f52 (74 of 74 bots, 1569 checks, 88 pictures a second, 86 before): elders walk like elders with the stick on the ground;
   upright sneaking, a solid shape as tall as the body; proper shop names (T4b); modern map, version A (T4c); fewer stutters (T2).
   The user slept meanwhile: shop names, map and NOOR_QUARTER_PLAN.md (T4d, three decisions) wait for their eye.
-  ON THE BRANCH, goes out with the next push: actions, first part (T5): one umbrella in the hand; out of vehicles never into them, a real leap from a
+  PUSHED 29 December as 9d0695e (74 of 75 bots in the full run, 1640 checks; the one that failed asked the wrong question about a broken post, was
+  mended and passed again; 86 pictures a second, 88 before): actions, first part (T5): one umbrella in the hand; out of vehicles never into them, a real leap from a
   rolling car, up onto cars from every side; hands on the doors of fridge and wardrobe, knuckles on the wood; the thing in the hand is saved.
   Game controller (T6): everything can be played with it. Tested with made-up button presses, NOT with a real controller.
   OPEN from T1, T2, T5: walk of children, trial of the animation tree; random pauses of about 10 ms; one runner for all actions (L2), D6 to D8, D11, D12.
-  NEXT: T7 vehicles, then T8 everyday moves.
+  ON THE BRANCH, goes out with the next push: vehicles (T7): bars, forks and front wheels turn on bicycle, motorbike, scooter and quad, hands go along;
+  side stand; going over is one movement without a jerk, by width and height of the weight; kerbs trip; real brakes, 54 to 150 km/h; front, rear and
+  four-wheel drive; loose vehicles break posts; legs and flaps of the aeroplanes; the boat runs up on the bank. New bot `machines`. Not played by a person.
+  OPEN from T7: driving is still worked out by formula, not by a body on four sprung wheels (C2); no gears by hand (C7); traffic pushed by an amount (C3).
+  NEXT: T8 everyday moves.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).

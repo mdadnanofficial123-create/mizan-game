@@ -118,6 +118,9 @@ func _physics_process(delta: float) -> void:
 	var c: CharacterBody3D = game.rides.under_way()
 	if c and absf(c.speed) > SLOW and c.flood <= 0.0:
 		_ahead(c, delta)
+	for l: Dictionary in game.city.rollover.loose:
+		if is_instance_valid(l.get("body")) and not l.has("rests") and l["body"].linear_velocity.length_squared() > SLOW * SLOW:
+			_rolls(l, delta)
 	for b: Variant in game.world.loose:
 		if is_instance_valid(b) and not b.sleeping and not b.freeze and b.linear_velocity.length_squared() > 6.0:
 			_flies(b, b.of, delta)
@@ -162,6 +165,35 @@ func _flies(b: RigidBody3D, of: String, delta: float) -> void:
 		GameState.deed("people", "broke_window", "Broke a window with a throw", -4.0, {"choice": "broke_window", "barakah": -2.0, "harmed": whose, "who": [whose]})
 		GameState.change_trust(whose, -8.0)
 		game.hud.comment("That was somebody's window.", 4.0)
+
+## A vehicle that rolls or slides without its wheels breaks what a driven one would, by the same energy.
+func _rolls(l: Dictionary, delta: float) -> void:
+	var b: RigidBody3D = l["body"]
+	var v := b.linear_velocity
+	var size: Vector3 = game.city.rollover.Car.SIZE[l["kind"]]
+	probe.size = size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = probe
+	q.collision_mask = FRAIL
+	q.transform = b.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, size.y / 2.0, 0))
+	q.transform.origin += v * delta * 2.0
+	for hit: Dictionary in b.get_world_3d().direct_space_state.intersect_shape(q, 6):
+		var i := int(hit["collider"].get_meta("frail_id"))
+		var f: Dictionary = game.world.frails[i]
+		if f.is_empty() or hurt.get(i, {}).get("broken", false):
+			continue
+		var kind: Dictionary = KINDS[f["kind"]]
+		var state: Dictionary = hurt.get_or_add(i, {"broken": false, "taken": 0.0, "at": time, "pieces": [], "stand": null})
+		state["at"] = time
+		var left: float = float(kind["hold"]) - float(state["taken"])
+		var power := 0.5 * b.mass * v.length_squared()
+		if power < left:
+			continue  # It holds: the solid body stops there by itself.
+		var at: Vector3 = hit["collider"].global_position
+		at.y = clampf(b.global_position.y + 0.6, 0.3, 2.0)
+		_break(i, f, state, (v * Vector3(1, 0, 1)).normalized(), v.length(), at)
+		v *= sqrt(maxf(1.0 - left / power, 0.04)) * b.mass / (b.mass + float(kind["mass"]) * 0.6)
+		b.linear_velocity = v
 
 ## What the vehicle will touch in this step or the next.
 func _ahead(c: CharacterBody3D, delta: float) -> void:

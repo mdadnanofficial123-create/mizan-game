@@ -1,11 +1,11 @@
 extends SceneTree
 ## Legs and flaps of the aeroplanes, from in and half to out. Env: OUT (folder/name.jpg).
-const Airport := preload("res://scripts/world/airport.gd")
 const W := 480
 const H := 300
 
 func _initialize() -> void:
 	await process_frame
+	var Airport: GDScript = load("res://scripts/world/airport.gd")
 	var world := Node3D.new()
 	root.add_child(world)
 	var sun := DirectionalLight3D.new()

@@ -72,6 +72,8 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 	var l := {"node": n, "kind": kind, "car": car, "body": b, "time": 0.0, "still": 0.0, "off": off, "tilt": 0.0}
 	loose.append(l)
 	b.knocked.connect(_knocked.bind(l))
+	if v.length_squared() > 9.0:  # What stands right in front of it breaks now, before the solid body stops there.
+		game.city.breakage._rolls(l, 1.0 / Engine.physics_ticks_per_second)
 	if not car.is_empty():
 		game.city.nerve.chasing.erase(car)
 		car["chase"] = {"loose": true, "time": 14.0, "yaw": n.rotation.y, "v": 0.0, "rams": 0, "cool": 0.0, "back": 0.0, "stuck": 0.0, "home": true, "lost": 0.0}

@@ -3,7 +3,7 @@ extends Node3D
 ## them. Every vehicle has one of these, the bicycle too. How far the front stands turned (`steer`) is also where the hands are (saddle.gd).
 
 const NEAR := 45.0
-const MOST := 0.42  # Radians to each side, standing: as far as both arms still reach the bar.
+const MOST := {"scooter": 0.30, "motorbike": 0.36, "quad": 0.34}  # Radians to each side, standing: as far as both arms still reach the bar. 0.5 where one has a wheel.
 ## The axis of the fork: a point on it, and which way it goes up. As modelled in tools/blender/vehicles.py ("steer").
 const AXIS := {"motorbike": [Vector3(0, 0.97, 0.405), Vector3(0, 0.66, -0.295)], "scooter": [Vector3(0, 0.95, 0.41), Vector3(0, 0.71, -0.21)],
 	"quad": [Vector3(0, 1.0, 0.40), Vector3(0, 0.40, -0.12)], "bicycle": [Vector3(0, 0.60, 0.28), Vector3(0, 0.075, -0.018)]}
@@ -21,7 +21,7 @@ var kind := ""
 var bar: MeshInstance3D
 var stand: MeshInstance3D
 var stands := false  # The side stand is down.
-var folded := 1.0
+var folded := 0.0  # As modelled it is down.
 var base := 2.6  # Metres between the wheels.
 var fork := Transform3D.IDENTITY
 var shown := NAN
@@ -40,6 +40,11 @@ static func turned(what: String, by: float) -> Transform3D:
 	var p: Vector3 = AXIS[what][0]
 	var b := Basis((AXIS[what][1] as Vector3).normalized(), by)
 	return Transform3D(b, p - b * p)
+
+## Down at once, or up at once: for a vehicle that is only now put there.
+func set_stand(down: bool) -> void:
+	stands = down
+	folded = 0.5  # So that the next picture shows it.
 
 ## The wheels of the vehicle below this node.
 static func of(machine: Node) -> Node:
@@ -61,7 +66,7 @@ func _process(delta: float) -> void:
 		else:
 			way = 0.0
 	if not is_nan(asked):  # Standing, the hands decide. The faster it goes, the more one sees the way it really takes.
-		to = lerpf(asked * MOST, to, clampf(absf(way) / maxf(delta, 0.001) / 5.0, 0.0, 1.0))
+		to = lerpf(asked * float(MOST.get(kind, 0.5)), to, clampf(absf(way) / maxf(delta, 0.001) / 5.0, 0.0, 1.0))
 	steer = lerpf(steer, to, minf(1.0, delta * 9.0))
 	if way != 0.0 or absf(steer - shown) > 0.0005 or is_nan(shown):
 		_show()

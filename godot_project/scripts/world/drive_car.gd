@@ -14,8 +14,8 @@ const Panels := preload("res://scripts/world/panels.gd")
 ## How high the middle of its weight lies, in metres, with whoever and whatever is in it. With half the distance between the wheels this
 ## gives everything about tipping: the inner wheels lift when the push to the side is more than g x half the track / height, and it goes
 ## over once the weight is past the outer wheels. So a car slides before it lifts and only a kerb, a slope or a blow throws it over,
-## while a loaded truck lifts its wheels in a bend taken too fast.
-const HIGH := {"truck": 1.28, "bus": 1.16, "van": 0.88, "pickup": 0.76, "tuktuk": 0.76, "quad": 0.60, "car": 0.55, "sport": 0.45}
+## while a loaded truck lifts its wheels in a bend taken too fast. On a quad the rider leans into the bend, which counts as lower.
+const HIGH := {"truck": 1.28, "bus": 1.16, "van": 0.88, "pickup": 0.76, "tuktuk": 0.64, "quad": 0.45, "car": 0.55, "sport": 0.45}
 const TRACK := 0.85  # Where the outer edge of the tyre stands, as a part of half the width.
 ## Which wheels the engine turns. In front: pulls itself wide when one presses on in a bend. At the back: the tail comes round. All four:
 ## away from mud and wet ground without spinning.
@@ -52,6 +52,7 @@ var driving := false:
 		else:
 			blink = 0
 			lights = -1.0
+		_stand_out()
 		show_lamps()
 var water := Callable()  # What water lies at a place.
 const LYING := 1.25  # Radians. A machine on two wheels that lies on its side rests on bar and peg.
@@ -124,6 +125,12 @@ func open_air() -> bool:
 func two_wheels() -> bool:
 	return spec["model"] in ["motorbike", "scooter"]
 
+## The side stand is out while nobody rides.
+func _stand_out() -> void:
+	var wheels := Car.Wheels.of(hull)
+	if wheels:
+		wheels.stands = not driving
+
 func dress(color: Color) -> void:
 	for c in hull.get_children():
 		hull.remove_child(c)
@@ -134,6 +141,7 @@ func dress(color: Color) -> void:
 		made.get_node("driver").visible = false  # Whoever drives it sits there in person, see drivers.gd.
 	glazing = made.get_node_or_null("body_glass")
 	hull.add_child(made)
+	made.get_node("Wheels").set_stand(not driving)
 	windows()
 	show_lamps()
 	var tall: float = maxf(1.25, Car.SIZE[spec["model"]].y) - 0.3
@@ -471,7 +479,7 @@ func _physics_process(delta: float) -> void:
 	hold *= 1.4 - 0.8 * front
 	var wanted := absf(turn * speed)
 	if wanted > hold and wanted > 0.1:
-		slip += turn * speed * delta * (1.0 - hold / wanted) * 1.6
+		slip += turn * speed * delta * (1.0 - hold / wanted) * 2.0
 	# In the wet the nose runs wide before the back comes round, which a driver can feel and correct.
 	if wanted > steers and wanted > 0.1:
 		turn *= lerpf(1.0, steers / wanted, lerpf(0.55, 0.68, wet))
