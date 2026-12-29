@@ -17,7 +17,10 @@ NOW
   side stand; going over is one movement without a jerk, by width and height of the weight; kerbs trip; real brakes, 54 to 150 km/h; front, rear and
   four-wheel drive; loose vehicles break posts; legs and flaps of the aeroplanes; the boat runs up on the bank. New bot `machines`. Not played by a person.
   OPEN from T7: driving is still worked out by formula, not by a body on four sprung wheels (C2); no gears by hand (C7); traffic pushed by an amount (C3).
-  NEXT: T8 everyday moves.
+  AND everyday moves (T8): picking up is a recording (CMU 63_17) that goes down to the ground, elders slower; all moves of the arms (give, greet, touch,
+  comfort, calm, hug, cap, talking hands) stand on the recorded legs and hips; long gestures go on to their end unless one walks off; a cat is stroked
+  on one's heels, the hand follows its back; a loaf lasts for three throws to the ducks; a child cannot pull a grown man up.
+  NEXT: T8a wudu, prayer and Qur'an look right; T8b rides without a black screen; T8c clothes.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).

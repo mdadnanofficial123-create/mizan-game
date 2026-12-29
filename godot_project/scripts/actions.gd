@@ -324,7 +324,9 @@ func _together(id: String, n: Node3D) -> void:
 		"help":
 			p.act("help")
 			await wait(0.6)
-			await rise(n)
+			# A child gives a hand, but the weight of a grown person stays theirs.
+			await rise(n, 0.62 if n.tall - p.tall > 0.3 else 1.0)
+			n.anim.speed_scale = 1.0
 			n.remove_meta("down")
 			if n == fallen:
 				_stand_again()
@@ -370,8 +372,8 @@ func trip(n: Node3D) -> void:
 	game.hud.show_toast("%s has tripped, over there." % Names.start(n), 5.0)
 
 ## Up again, from wherever and however they lie.
-func rise(n: Node3D) -> void:
-	if not await Tumble.lift(n):
+func rise(n: Node3D, pace := 1.0) -> void:
+	if not await Tumble.lift(n, pace):
 		n.anim.play("rise", 0.1)
 		await wait(1.2)
 

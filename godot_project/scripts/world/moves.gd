@@ -416,7 +416,7 @@ static func _clips(old: bool, female: bool, ankle := 0.045) -> Dictionary:
 		return p
 	var H := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 	# People do not stand like posts: feet a little apart and turned out, elbows loose, more weight on one leg.
-	var easy := {"dip": Vector3(0.010, -0.010, 0), "leg_l": {"to": Vector3(0.042, ankle, 0.012), "knee": Vector3(0.22, 0, 1), "foot": Vector3(0.24, -0.42, 0.9), "toes": Vector3(0.24, -0.05, 1)},
+	var easy := {"dip": Vector3(0.010, -0.004, 0), "leg_l": {"to": Vector3(0.042, ankle, 0.012), "knee": Vector3(0.22, 0, 1), "foot": Vector3(0.24, -0.42, 0.9), "toes": Vector3(0.24, -0.05, 1)},
 		"leg_r": {"to": Vector3(-0.052, ankle, -0.012), "knee": Vector3(-0.30, 0, 1), "foot": Vector3(-0.34, -0.42, 0.9), "toes": Vector3(-0.34, -0.05, 1)}}
 	var rap := func(k: float) -> Dictionary:
 		return st.call({"arm_r": {"from": "chest", "to": Vector3(-0.055, 0.045, 0.150 + 0.045 * k), "elbow": Vector3(-0.7, -1, -0.1), "hand": Vector3(0.1, 0.92, 0.25 + 0.35 * k), "palm": Vector3(0.35, -0.2, 0.9 - 0.2 * k), "curl": 0.95}})

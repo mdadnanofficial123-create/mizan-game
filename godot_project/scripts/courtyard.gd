@@ -283,10 +283,8 @@ func _park_life() -> void:
 		cat.used.connect(func(_s: Area3D) -> void:
 			if city.feeding.offer(cat):
 				return
-			player.act("pick_up")
-			cat.stroke(hud)
-			if city.feeding.hungry(cat):
-				city.feeding.hint(true))
+			if not busy:
+				_guard(city.feeding.stroke.bind(cat)))
 		add_child(cat)
 	football = Football.new()
 	add_child(football)

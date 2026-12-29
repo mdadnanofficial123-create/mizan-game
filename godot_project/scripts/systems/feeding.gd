@@ -6,7 +6,9 @@ const Things := preload("res://scripts/world/things.gd")
 const Service := preload("res://scripts/systems/service.gd")
 const POND := Vector3(-20, 0, 66)
 const EDGE := 9.2  # The rim of the pond, from its middle.
-const PIECES := 6  # That one bread is torn into here.
+const SHORE := 4.2  # How far from the water one can still throw into it.
+const PIECES := 6  # That one bread is torn into for a cat.
+const HANDFULS := 3  # Throws in one loaf, with some crusts each.
 const FULL := 1.0  # Hours until a cat wants more.
 const LONGEST := 45.0  # Seconds. What nobody eats is gone after that, when nobody looks.
 const DUCK_LINES := ["The two that were arguing have made peace, for as long as the bread lasts.", "They eat first and decide afterwards whether they trust you.",
@@ -20,10 +22,11 @@ var ducks := []
 var cats := []
 var crumbs: Array[Node3D] = []
 var tick := 0.0
+var loaf := 0  # Handfuls left of the bread that is torn open.
 
 func start() -> void:
 	# Not `small`: with bread in the bag, giving it comes before watching.
-	spot = game.place("feed_ducks", Vector3(0, -60, 0), 1.3, func() -> String: return "Throw some bread to the ducks" if _able() else "", feed_ducks, false)
+	spot = game.place("feed_ducks", Vector3(0, -60, 0), 1.3, func() -> String: return ("Throw some more (%d left)" % loaf if loaf > 0 else "Throw some bread to the ducks") if _able() else "", feed_ducks, false)
 	for c: Area3D in get_tree().get_nodes_in_group("animals"):
 		c.prompt_source = func() -> String:
 			if wants(c):
@@ -44,7 +47,7 @@ func hint(cat := false) -> void:
 
 func _able(cat: Area3D = null) -> bool:
 	var p: CharacterBody3D = game.player
-	return game.city.on and _food(cat) != "" and p.seat.is_empty() and not p.carrying and not p.swimming and not p.frozen and game.rides.mode == "" and game.city.lift.hand_free()
+	return game.city.on and (_food(cat) != "" or (cat == null and loaf > 0)) and p.seat.is_empty() and not p.carrying and not p.swimming and not p.frozen and game.rides.mode == "" and game.city.lift.hand_free()
 
 func _hour() -> float:
 	return GameState.day * 24.0 + PrayerClock.hour
@@ -66,19 +69,75 @@ func feed_ducks() -> void:
 	var p: CharacterBody3D = game.player
 	var way := POND - p.global_position
 	way.y = 0.0
-	if not game.city.bag.take("bread"):
-		return
+	if loaf <= 0:
+		if not game.city.bag.take("bread"):
+			return
+		loaf = HANDFULS
+	loaf -= 1
 	p.attend(p.global_position + way)
 	p.act("throw_far")
 	await game.actions.wait(0.36)
 	var from := Service.palm(p.model)
 	var side := way.normalized().cross(Vector3.UP)
-	for i in PIECES:
-		var to := p.global_position + way.normalized() * randf_range(2.9, 4.6) + side * randf_range(-1.1, 1.1)
+	for i in 2 + randi() % 2:
+		var to := p.global_position + way.normalized() * randf_range(2.9, 5.6) + side * randf_range(-1.1, 1.1)
 		var in_ := to - POND
 		in_.y = 0.0
 		_throw(from, POND + in_.limit_length(7.4) + Vector3(0, 0.13, 0), 0.62 + i * 0.05, true)
-	_kind("Fed the ducks", DUCK_LINES)
+	if loaf == HANDFULS - 1:
+		_kind("Fed the ducks", DUCK_LINES)
+
+const STROKE := 1.05  # Seconds for one way of the hand over the back.
+
+## Down on one's heels beside the cat, and the hand goes over its back from the neck to the tail, wherever that is just now.
+## Walking away ends it at once, and so does whatever frightens the cat.
+func stroke(c: Area3D) -> void:
+	var p: CharacterBody3D = game.player
+	var s := 1.0 if c.to_local(p.global_position).x > 0.0 else -1.0
+	var side: Vector3 = c.global_basis.x * s
+	var hand := ".R" if s > 0.0 else ".L"  # The one nearer to the tail, or the arm goes across its face.
+	var spot: Vector3 = c.global_position + side * p.tall * 0.31
+	var way: Vector3 = c.global_position - spot
+	if p.carrying or not await p.step_to(spot, atan2(way.x, way.z) + 0.22 * s):
+		p.attend(c.global_position)
+		p.act("pick_up")
+		c.stroke(game.hud)
+		return
+	p.anim.speed_scale = 1.0
+	p.anim.play("pick_up", 0.2)  # Its lowest moment is held while the hand is at work.
+	var long: float = p.anim.get_animation("pick_up").length
+	c.enjoys = true
+	c.stroke(game.hud)
+	p.alive.grip_of = {}
+	var t := -0.45
+	while t < STROKE * 3.0 and not p.down and is_instance_valid(c) and c.fine and not c.scared:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if p.anim.current_animation == "pick_up" and p.anim.current_animation_position > long * 0.46:
+			p.anim.speed_scale = 0.10 * cos(t * 1.9)
+		if t > 0.2 and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+			break
+		var k := fposmod(maxf(t, 0.0), STROKE) / STROKE
+		var on := smoothstep(0.0, 0.72, k)  # Slowly along the back, then in a small arc to the neck again.
+		var over := 0.0
+		if k > 0.72:
+			on = 1.0 - smoothstep(0.72, 1.0, k)
+			over = 0.07 * sin(PI * (k - 0.72) / 0.28)
+		p.alive.grips = {hand: c.back(on, over)}
+		if hand == ".L":  # The recorded one reaches down with the right: that rests on the knee.
+			var knee: Transform3D = p.alive.sk.global_transform * p.alive.sk.get_bone_global_pose(p.alive.ix["shin.R"])
+			p.alive.grips[".R"] = knee.origin + Vector3(0, 0.07, 0) + p.model.global_basis.z * 0.03
+		p.alive.grip = 1.0
+	p.alive.grips = {}
+	p.alive.grip = 0.0
+	if is_instance_valid(c):
+		c.enjoys = false
+	if not p.down:
+		p.anim.speed_scale = 1.0
+		await game.actions.wait(long * 0.45)
+	p.set_frozen(false)
+	if is_instance_valid(c) and hungry(c):
+		hint(true)
 
 func feed_cat(c: Area3D) -> void:
 	var p: CharacterBody3D = game.player
@@ -134,7 +193,7 @@ func _physics_process(delta: float) -> void:
 	for d: Node3D in ducks:
 		d.set_process(off < 75.0)
 	if spot:
-		spot.global_position = here if off < EDGE + 2.2 and off > 7.0 and here.y < 1.0 else Vector3(0, -60, 0)
+		spot.global_position = here if off < EDGE + SHORE and off > 7.0 and here.y < 1.0 else Vector3(0, -60, 0)
 	if not crumbs.is_empty():
 		_serve()
 

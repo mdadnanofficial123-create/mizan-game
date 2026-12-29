@@ -3102,7 +3102,7 @@ func kindness() -> void:
 	var was: float = gs.barakah
 	await tap(KEY_E)
 	await wait(1.6)
-	check(g.city.bag.count("bread") == 2 and f.crumbs.size() >= 4, "one bread is torn up (%d pieces)" % f.crumbs.size())
+	check(g.city.bag.count("bread") == 2 and f.crumbs.size() >= 2 and f.loaf == 2, "one bread is torn open, a handful of %d pieces flies" % f.crumbs.size())
 	check(gs.barakah > was, "a small kindness counts")
 	var took := 0.0
 	while not f.crumbs.is_empty() and took < 30.0:
@@ -3113,7 +3113,7 @@ func kindness() -> void:
 	was = gs.barakah
 	await tap(KEY_E)
 	await wait(1.0)
-	check(gs.barakah == was, "it counts once a day")
+	check(gs.barakah == was and g.city.bag.count("bread") == 2 and f.loaf == 1, "it counts once a day, and the same bread goes on")
 	# A cat.
 	var cat: Area3D = get_nodes_in_group("animals")[0]
 	p.global_position = cat.global_position + Vector3(0.9, 0.1, 0)
@@ -3121,7 +3121,7 @@ func kindness() -> void:
 	check(p.focus_prompt == "Give the cat some bread", "a cat takes bread too (%s)" % p.focus_prompt)
 	await tap(KEY_E)
 	await wait(1.4)
-	check(g.city.bag.count("bread") == 0 and not f.crumbs.is_empty(), "it lies on the ground")
+	check(g.city.bag.count("bread") == 1 and not f.crumbs.is_empty(), "it lies on the ground")
 	took = 0.0
 	while f.crumbs.any(func(c: Node3D) -> bool: return not c.get_meta("water")) and took < 30.0:
 		await wait(0.5)
@@ -3131,6 +3131,29 @@ func kindness() -> void:
 	p.global_position = cat.global_position + Vector3(0.7, 0.1, 0)
 	await wait(0.4)
 	check(p.focus_prompt == "Stroke the cat", "and is full (%s)" % p.focus_prompt)
+	# The hand goes over its back, and whoever walks away has stopped at once.
+	cat = p.focus
+	await tap(KEY_E)
+	var least := 9.0
+	var low := 9.0
+	for i in 150:
+		await physics_frame
+		for h: String in p.alive.grips:
+			var from: Vector3 = p.alive.sk.global_transform * p.alive.sk.get_bone_global_pose(p.alive.ix["upper_arm" + h]).origin
+			if i > 90 and (p.alive.grips[h] as Vector3).distance_to(cat.back(0.5)) < 0.25:
+				least = minf(least, from.distance_to(p.alive.grips[h]) / p.tall)
+		low = minf(low, (p.alive.sk.global_transform * p.alive.sk.get_bone_global_pose(p.alive.ix["head"]).origin).y - p.global_position.y)
+	check(least < 0.43 and low < p.tall * 0.72 and cat.enjoys, "the back of the cat is within the arm's reach (%.2f of the height), down on one's heels (%.2f)" % [least, low])
+	key(KEY_S, true)
+	await wait(1.0)
+	key(KEY_S, false)
+	check(not p.frozen and not cat.enjoys and p.alive.grips.is_empty(), "walking away ends it")
+	# Moves of the arms stand on the recorded legs, and nobody squats a little for them.
+	var made: AnimationPlayer = p.model.get_node("AnimationPlayer")
+	var hips := func(id: String, t: float) -> float: return p.Recorded.bone_at(p.model, id, t, "hips").origin.y
+	for id: String in ["give", "interact", "greet", "shake", "comfort"]:
+		check(absf(hips.call(id, 0.5) - hips.call("idle", 0.5)) < 0.004 * p.tall, "%s: the hips stay where they are when one stands (%.3f m)" % [id, hips.call(id, 0.5) - hips.call("idle", 0.5)])
+	check(hips.call("pick_up", made.get_animation("pick_up").length * 0.55) < 0.32 * p.tall, "picking up goes down on the heels (%.2f m)" % hips.call("pick_up", made.get_animation("pick_up").length * 0.55))
 	p.global_position = Vector3(150, 0.2, 0)
 	await wait(0.6)
 	check(not ducks[0].is_processing(), "far from the pond the ducks cost nothing")
@@ -4180,6 +4203,8 @@ func tempers() -> void:
 	# A slide that is held with the accelerator, and caught with the wheel.
 	clear.call()
 	car.ground_at = func(_p: Vector3) -> String: return "asphalt"
+	car.spec = car.spec.duplicate()
+	car.spec["model"] = "sport"  # Pulled by its back wheels. With front wheels alone nobody holds a slide by power.
 	car.global_position = Vector3(1.75, 0.02, 200)
 	car.rotation.y = PI
 	car.speed = 16.0

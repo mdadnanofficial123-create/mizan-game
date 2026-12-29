@@ -12,6 +12,9 @@ const SWITCHES := "res://data/motion.json"  # {"on": true, "clips": {"walk": fal
 const TRUNK := 5
 const ROW := 69
 const SIDE := 23  # Numbers for one side of the body, after 23 for hips and trunk.
+## Worked out moves of the arms alone. Legs, hips and breath under them are the recorded resting stance ("idle").
+const ARMS := ["interact", "give", "greet", "shake", "comfort", "calm", "hug", "knock", "cap_on", "cap_off", "talk_open", "talk_count", "listen"]
+const LEAD := 0.22  # Seconds in which the arms come out of the resting stance and go back into it.
 const LONGEST := 0.9  # Seconds the game lets somebody take to sit down or get up.
 
 static var _files := {}     # Clip: what is in its file.
@@ -97,12 +100,58 @@ static func over(made: AnimationLibrary, sk: Skeleton3D, path: String) -> Animat
 		if not ready:
 			fitted.add_animation(id, _fit(sk, path, id, _files[key], k["made"].get(id)))
 		k["found"][id] = fitted.get_animation(id)
+	if fitted.has_animation("idle"):
+		for id: String in ARMS:
+			if fitted.has_animation(id) or not k["made"].has(id):
+				continue
+			if not ready:
+				fitted.add_animation(id, _on_feet(sk, path, k["made"][id], k["made"]["interact"], fitted.get_animation("idle")))
+			k["found"][id] = fitted.get_animation(id)
 	_known[body] = k
 	for id: String in k["found"]:
 		_place(k, id)
 	if not ready and kept != "":
 		_keep(fitted, body, kept)
 	return k["lib"]
+
+## A move of the arms over the recorded resting stance. `rest` begins with the worked out stance from which `made` was drawn.
+static func _on_feet(sk: Skeleton3D, path: String, made: Animation, rest: Animation, idle: Animation) -> Animation:
+	var out := made.duplicate(true) as Animation
+	var loop := made.loop_mode != Animation.LOOP_NONE
+	# A round of the stance would not close within a shorter one: it goes there and back.
+	var at_idle := func(t: float) -> float: return minf(made.length, idle.length) * 0.25 * (1.0 - cos(TAU * t / made.length)) if loop else fposmod(t, idle.length)
+	var moves := {"L": false, "R": false}  # An arm with nothing to do stays with the stance.
+	for t in out.get_track_count():
+		var bone := str(out.track_get_path(t)).get_slice(":", 1)
+		var r := rest.find_track(out.track_get_path(t), Animation.TYPE_ROTATION_3D)
+		if bone.begins_with("upper_arm") or bone.begins_with("forearm"):
+			for n in out.track_get_key_count(t):
+				if (out.track_get_key_value(t, n) as Quaternion).angle_to(rest.rotation_track_interpolate(r, 0.0)) > 0.12:
+					moves[bone.right(1)] = true
+	for t in out.get_track_count():
+		var kind := out.track_get_type(t)
+		var bone := str(out.track_get_path(t)).get_slice(":", 1)
+		var i := idle.find_track(out.track_get_path(t), kind)
+		if i < 0:
+			continue
+		var arm := false
+		for part: String in ["shoulder", "upper_arm", "forearm", "hand", "thumb", "index", "middle", "ring", "pinky", "finger"]:
+			arm = arm or bone.begins_with(part)
+		var trunk := bone in ["spine", "chest", "neck", "head"]
+		var r := rest.find_track(out.track_get_path(t), kind)
+		for n in out.track_get_key_count(t):
+			var when := out.track_get_key_time(t, n)
+			if kind == Animation.TYPE_POSITION_3D:
+				out.track_set_key_value(t, n, idle.position_track_interpolate(i, at_idle.call(when)))
+				continue
+			var own := idle.rotation_track_interpolate(i, at_idle.call(when))
+			var worked: Quaternion = out.track_get_key_value(t, n)
+			if trunk:
+				own = own * rest.rotation_track_interpolate(r, 0.0).inverse() * worked
+			elif arm and moves.get(bone.right(1), false):
+				own = own.slerp(worked, 1.0 if loop else smoothstep(0.0, LEAD, minf(when, made.length - when)))
+			out.track_set_key_value(t, n, own.normalized())
+	return out
 
 ## The way a body goes in a clip that leaves it to the game: metres [forward, up], evenly over the clip. Empty if it stays.
 static func travel(model: Node3D, id: String) -> PackedVector2Array:

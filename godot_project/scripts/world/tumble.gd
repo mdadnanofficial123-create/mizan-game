@@ -13,6 +13,7 @@ const Postures := preload("res://scripts/world/postures.gd")
 var who: Node3D
 var model: Node3D
 var v := Vector3.ZERO
+var eager := 1.0  # How fast they come up. Slower when the one who helps cannot carry any of the weight.
 var rest := 2.0
 var forward := false
 var touched := false
@@ -42,11 +43,12 @@ static func of(person: Node3D) -> Node:
 	return null
 
 ## Lets somebody who lies there get up now, and waits for it. False when they are not in a fall.
-static func lift(person: Node3D) -> bool:
+static func lift(person: Node3D, pace := 1.0) -> bool:
 	var t := of(person)
 	if t == null:
 		return false
 	t.rest = 0.0
+	t.eager = pace
 	await t.up
 	return true
 
@@ -111,7 +113,7 @@ func _up_from_ground() -> void:
 	var at: Vector3 = loose.middle()
 	# The clip begins with somebody who lies there too. The person is put so that the two lie on top of each other.
 	var sk: Skeleton3D = model.get_meta("skeleton")
-	anim.speed_scale = 1.0
+	anim.speed_scale = eager
 	anim.play(clip, 0.0)
 	anim.seek(0.0, true)
 	var hips := sk.get_bone_global_pose(sk.find_bone("hips")).origin
@@ -129,7 +131,7 @@ func _up_from_ground() -> void:
 	loose.queue_free()
 	loose = null
 	alive.limp = null
-	rising = anim.get_animation(clip).length * 0.96
+	rising = anim.get_animation(clip).length * 0.96 / eager
 
 func _floor(at: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.9, 0), at - Vector3(0, 8, 0), 1, _self())

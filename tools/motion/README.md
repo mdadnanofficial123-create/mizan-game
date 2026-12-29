@@ -112,7 +112,7 @@ FBX and glTF are not read: neither CMU, ACCAD nor 100STYLE needs it.
 | `idle` | 113_21 | Longest quiet standing with both feet in place |
 | `talk` | 18_08 | Explaining with the hands, 8 seconds |
 | `sit_down`, `stand_up` | 113_15, 111_09 | Chair of usual height |
-| `pick_up`, `wave`, `fall` | 115_06, 113_27, 90_18 | An old man with a stick keeps the worked out way to pick things up. |
+| `pick_up`, `wave`, `fall` | 63_17, 113_27, 90_18 | A golfer picks up the ball: found among all 2,548 by measuring a hand on the ground between two moments of standing (29 December 2026). Elders get it slower. |
 
 The markers of the head were on askew by 5 to 66 degrees. The fitting takes the usual way the head points over a recording
 as straight ahead, and `build.py` prints how much it put right.
@@ -166,6 +166,9 @@ Wudu itself: searched were all 2,548 CMU recordings by measurement (arms raised,
 of the Qur'an is therefore made by hand, over a recorded body that sways and rubs. Paid and not bought: "Body Wash Pack" by Ailive on Fab.
 
 ## Moves still made by hand, and the recording that can replace them
+
+Moves of the arms alone (`ARMS` in `recorded.gd`: give, greet, shake, comfort, calm, hug, knock, cap, talking) are laid over the recorded `idle`: legs, hips and
+breath are recorded, only the arms are worked out. `pick_one_hand` of Mixamo is a reach to a shelf, not to the ground.
 
 | Move | Recording |
 |---|---|

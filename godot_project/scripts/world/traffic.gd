@@ -11,6 +11,7 @@ const StreetKit := preload("res://scripts/world/street_kit.gd")
 
 const SPEED := 11.0  # 40 km/h, as the signs say.
 const TURN_SPEED := 5.5
+const LONG := 3.0  # Half a length. A bus or a truck needs the whole width of a corner.
 const COUNT := 24
 const BUS_ROUTE: Array[Vector2i] = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
 	Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(3, 4), Vector2i(2, 4), Vector2i(2, 3)]
@@ -467,12 +468,12 @@ func _free_ahead(c: Dictionary, length: float) -> float:
 			for o: Dictionary in on_lane.get([c["b"], c["next"]], []):
 				stop = stop or o["s"] - o["half"] < c["half"] * 2.0 + 2.5
 			for o: Dictionary in turning:
-				stop = stop or (not is_same(o, c) and o["a"] != c["a"] and (j["lit"] or o["next"] == c["next"]))  # Who comes from another road leaves the junction first.
+				stop = stop or (not is_same(o, c) and o["a"] != c["a"] and (j["lit"] or o["next"] == c["next"] or maxf(o["half"], c["half"]) > LONG))  # Who comes from another road leaves the junction first.
 			for m: Vector2i in j["ways"]:  # And who has crossed the line there, but does not turn yet.
 				if m != c["a"] and not stop:
 					var end := Roads.length(m, c["b"]) + 0.4
 					for o: Dictionary in on_lane.get([m, c["b"]], []):
-						stop = stop or (o["s"] + o["half"] >= end and (j["lit"] or o["next"] == c["next"]))
+						stop = stop or (o["s"] + o["half"] >= end and (j["lit"] or o["next"] == c["next"] or maxf(o["half"], c["half"]) > LONG))
 		if stop:
 			free = minf(free, length - front - 0.5)
 	return free

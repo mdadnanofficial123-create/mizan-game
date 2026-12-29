@@ -76,6 +76,7 @@ var pitch: float:
 	set(v): if spring_arm: spring_arm.look(spring_arm.yaw, v)
 var frozen := false
 var action_time := 0.0
+var acted := ""  # A longer move goes on to its end after `action_time`, unless one walks away.
 var focus: Node
 var focus_prompt := ""
 var indoors := false
@@ -198,6 +199,7 @@ func act(n: String) -> void:
 	anim.speed_scale = 1.0
 	anim.play(n, 0.16)
 	action_time = minf(anim.get_animation(n).length, 0.9)
+	acted = n if anim.get_animation(n).loop_mode == Animation.LOOP_NONE else ""
 
 func face(point: Vector3) -> void:
 	var to := point - global_position
@@ -539,6 +541,8 @@ func _physics_process(delta: float) -> void:
 		if stairs != "" and not carrying and not crouched:
 			gait = [stairs, clampf(flat.length() / Moves.natural_speed(tall, stairs), 0.5, 2.0)]
 		Moves.stride(anim, gait[0], gait[1])
+	elif landing <= 0.0 and acted != "" and anim.is_playing() and anim.current_animation == acted and stance == "" and not carrying and not crouched:
+		pass
 	elif landing <= 0.0:
 		_play("crouched" if crouched else ("carry" if carrying else (stance if stance != "" else "idle")))
 

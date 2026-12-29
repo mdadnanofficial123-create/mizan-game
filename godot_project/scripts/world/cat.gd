@@ -17,6 +17,8 @@ var fine := true  # Not lying hurt.
 var scared := false
 var bite: Node3D  # A piece of bread that lies there for it: systems/feeding.gd.
 var eating := 0.0
+var petted := 0.0  # 1: a hand goes over its back. It pushes up against it.
+var enjoys := false
 
 var torso: Node3D  # Turns and sinks with the pose. The legs and the head hang on it, the paws stay where they stand.
 var neck: Node3D
@@ -99,7 +101,9 @@ func _pose(delta: float, sits: float, eats: float) -> void:
 			foot.y += 0.034 * sin(u * PI) * going
 		foot.z += (-0.040 if l[4] else 0.080) * a + (0.018 if l[4] else 0.030) * b
 		_leg(l, back * foot)
-	neck.rotation.x = 0.60 * a + (0.92 + 0.10 * sin(time * 13.0)) * b + 0.03 * sin(stride * TAU * 2.0 + 1.0) * going + look.y * (1.0 - b)
+	petted = move_toward(petted, 1.0 if enjoys else 0.0, delta * 2.0)
+	torso.position.y += 0.014 * petted
+	neck.rotation.x = -0.16 * petted + 0.60 * a + (0.92 + 0.10 * sin(time * 13.0)) * b + 0.03 * sin(stride * TAU * 2.0 + 1.0) * going + look.y * (1.0 - b)
 	neck.rotation.y = look.x * (1.0 - b)
 	for i in 4:  # Carried behind while it stands, high while it walks, round the body while it sits.
 		var bend: float = [-1.95, 0.42, 0.42, 0.40][i]
@@ -119,6 +123,10 @@ func _leg(l: Array, foot: Vector3) -> void:
 	var knee := 1.0 if l[4] else -1.0  # The elbow points back, the knee ahead.
 	(l[0] as Node3D).rotation.x = way + knee * up
 	(l[1] as Node3D).rotation.x = -knee * (up + down)
+
+## A place on its back, `along` from the neck (0) to the root of the tail (1), `over` metres above the fur.
+func back(along: float, over := 0.0) -> Vector3:
+	return torso.to_global(Vector3(0, 0.290 - 0.022 * along + over, lerpf(0.135, -0.165, along)))
 
 func stroke(hud: Control) -> void:
 	wait_time = 5.0
@@ -165,7 +173,7 @@ func _physics_process(delta: float) -> void:
 	var to := goal - position
 	to.y = 0.0
 	var turn := angle_difference(rotation.y, atan2(to.x, to.z)) if to.length() > 0.05 else 0.0
-	var rests := to.length() < 0.1 or far < 1.6
+	var rests := to.length() < 0.1 or far < 1.6 or enjoys
 	pace = move_toward(pace, 0.0 if rests else 0.55 * clampf(cos(turn), 0.15, 1.0), delta * 1.2)
 	_see(player, far, delta)
 	_pose(delta, 1.0 if rests and pace < 0.05 else 0.0, 0.0)
