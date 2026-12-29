@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["lakeside", "walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
+	if plan in ["lakeside", "drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -232,6 +232,7 @@ func _initialize() -> void:
 		"travel": await travels()
 		"wheels": await wheels()
 		"sport": await sports()
+		"lakeside": await lakeside()
 		"salah": await prayers()
 		"save": await saves()
 		"nature": await nature()
@@ -252,7 +253,8 @@ func _initialize() -> void:
 		"physique": await physique()
 		"pilot": await pilot()
 		"settings": await settings()
-		_: await life()
+		"", "good", "bad": await life()
+		_: check(false, "there is no test called " + plan)
 	gs.clear_save()
 	gs.clear_city()
 	print("RESULT %s: %d failures" % [plan, fails])
@@ -4590,6 +4592,15 @@ func sports() -> void:
 		if not g.busy:
 			break
 	check(not g.busy and not p.frozen and s.runner.global_position.distance_to(s.START) < 3.0 and gs.steps.has("best_race"), "and both are back at the start")
+
+## The two races at the lake, from the word to the friend being back at the shore.
+func lakeside() -> void:
+	var g := await quiet()
+	clock.hour = 10.0
+	await wait(1.0)
+	var p: CharacterBody3D = g.player
+	var s: Node = g.sport
+	var popup: Node = g.popup
 	for id: String in ["ride", "swim"]:
 		p.global_position = s.LAKE + Vector3(0.5, 0.1, -1.0)
 		await wait(1.0)
@@ -4612,7 +4623,7 @@ func sports() -> void:
 			await wait(0.1)
 			if s.racing:
 				break
-		check(s.racing, "it begins at the line")
+		check(s.racing, "it begins at the line (at %s, swims %s, mode %s, busy %s, waiting %s, frozen %s)" % [p.global_position.round(), p.swimming, g.rides.mode, g.busy, s.waiting, p.frozen])
 		var worst := 0.0
 		key(KEY_W, true)
 		for i in 1600:
@@ -4627,17 +4638,26 @@ func sports() -> void:
 				worst = maxf(worst, was.distance_to(s.friend.global_position))
 		key(KEY_W, false)
 		key(KEY_SHIFT, false)
-		check(s.mine == s.rings.size(), "the course can be done (%.1f s, rival at ring %d of %d)" % [s.time, s.theirs, s.rings.size()])
+		var all: int = s.RACES[id]["gates"].size() * int(s.RACES[id].get("laps", 1))
+		check(s.mine == all, "the course can be done (%.1f s, rival at ring %d of %d)" % [s.time, s.theirs, all])
 		check(worst < (1.2 if id == "ride" else 0.5), "the rival moves without a jump (%.2f m in 0.1 s)" % worst)
-		check(s.theirs > s.rings.size() * 0.7, "and is a match")
-		for i in 400:
+		check(s.theirs > all * 0.7, "and is a match")
+		await wait(1.0)
+		check(not g.busy and not p.frozen and gs.steps.has(s.RACES[id]["best"]), "the time is kept and the player is free at once")
+		if id == "swim":
+			p.global_position = Vector3(-100, 0.2, 250)  # Walks off and looks away.
+			p.yaw = -0.8
+		for i in 900:
 			await wait(0.1)
-			if not g.busy and not s.friend.busy:
+			if not s.friend.busy:
 				break
-		check(not g.busy and not p.frozen and gs.steps.has(s.RACES[id]["best"]) and s.friend.global_position.distance_to(s.LAKE) < 1.0, "the time is kept and the friend stands at the shore again")
+		check(not s.friend.busy and s.friend.global_position.distance_to(s.LAKE) < 6.0 and s.friend.global_position.y > -0.1, "the friend is back at the shore (%s)" % s.friend.global_position)
 		if id == "ride":
 			g.rides.leave_bike()
-			await wait(0.5)
+			for i in 60:
+				await wait(0.1)
+				if g.rides.mode == "" and not g.rides.stepping and not p.frozen:
+					break
 
 ## Sitting, crouching, reaching, and that every body fits every prayer posture.
 func moves() -> void:
