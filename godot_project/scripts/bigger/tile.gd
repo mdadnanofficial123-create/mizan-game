@@ -4,6 +4,7 @@ extends "res://scripts/world/city_world.gd"
 
 const Ribbons := preload("res://scripts/bigger/ribbons.gd")
 const Lines := preload("res://scripts/world/street_line.gd")
+const ShopNames := preload("res://scripts/world/shop_names.gd")
 const Doors := [Color("6f4d34"), Color("1f7a78"), Color("7c2f3d"), Color("3f6f8c")]
 const SHOPS := {"grocer": ["Grocer", "3f8a4f"], "cafe": ["Coffee House", "7a4a2a"], "restaurant": ["Kitchen", "b5552e"], "bakery": ["Bakery", "c98a2e"], "clothes": ["Clothes", "7c2f3d"], "barber": ["Barber", "3f6f8c"], "pharmacy": ["Pharmacy", "2f8f86"], "clinic": ["Clinic", "c23b2e"], "school": ["School", "5b5fa8"], "police": ["Police", "2f4f7f"], "bank": ["Bank", "1f4a3c"], "gym": ["Gym", "8a5a80"], "bookshop": ["Books", "5a3a28"], "garage": ["Garage", "4b5157"], "fuel": ["Fuel", "c23b2e"], "market": ["Market", "d9772f"], "masjid": ["Masjid", "1f7a78"], "flats_over_shops": ["Shop", "8a5a3c"]}
 
@@ -90,7 +91,7 @@ func _plot(p: Array, kind: String) -> void:
 	Kit.box(self, Vector3(size.x + 0.6, 0.3, size.z + 1.2), c + Vector3(0, -0.155, 0.4), Kit.mat(Color("b3aea3"), 0.95))
 	var use: String = p[6]
 	if SHOPS.has(use) and shape != "house":
-		Districts._shopfront(self, front, 0.0, minf(size.x - 2.6, 9.0), SHOPS[use][0], Color(SHOPS[use][1]))
+		Districts._shopfront(self, front, 0.0, minf(size.x - 2.6, 9.0), ShopNames.at(use, SHOPS[use][0], Vector2(p[0], p[1])), Color(SHOPS[use][1]))
 		Districts._door(self, front + Vector3(size.x / 2.0 - 1.4, 0, 0), 0.0, Doors[absi(int(c.x)) % 4])
 	else:
 		Districts._door(self, front + Vector3(size.x * 0.12, 0, 0), 0.0, Doors[absi(int(c.x)) % 4])

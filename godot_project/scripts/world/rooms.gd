@@ -6,6 +6,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Joinery := preload("res://scripts/world/joinery.gd")
 const Interiors := preload("res://scripts/world/interiors.gd")
 const ShopDoor := preload("res://scripts/world/shop_door.gd")
+const ShopNames := preload("res://scripts/world/shop_names.gd")
 const H := 3.4
 
 static var shops: Dictionary = GameState.load_json("res://data/shops.json")
@@ -19,6 +20,7 @@ const ROOMY := {"shop": Vector2(11, 8), "cafe": Vector2(10, 8.4), "books": Vecto
 	"barber": Vector2(10.6, 8.4), "station": Vector2(14, 11.4), "ward": Vector2(20, 13), "class": Vector2(14.4, 12)}
 
 static func build(w: Node3D, c: Vector3, wide: float, deep: float, side: int, info: Dictionary) -> void:
+	info["name"] = ShopNames.of(info["id"], info["name"])
 	if not info.has("hours"):  # One place says when a shop is open: here, for its door, its keeper, its counter and its light.
 		info["hours"] = shops.get(info["id"], {}).get("hours", [7, 21])
 	var front: Vector3 = c

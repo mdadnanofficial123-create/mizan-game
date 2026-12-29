@@ -33,16 +33,15 @@ var moved := false
 var drawn := ""
 var boxes: Array[Rect2] = []  # Where writing stands already.
 var said := ""  # Why a click did nothing.
-var serif: Font
+var plain: Font
 var bold: Font
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
-	serif = Style.serif()
-	bold = Style.serif()
-	bold.font_weight = 700
+	plain = Style.plain(500)
+	bold = Style.plain(700)
 	sheet = Node2D.new()
 	sheet.draw.connect(func() -> void: Art.of(world).draw_on(sheet, true))
 	frame = Control.new()
@@ -165,7 +164,7 @@ func _draw() -> void:
 			draw_rect(paper(), Art.LAND)
 
 ## Writes a name if nothing stands there yet. `at` is the middle of it.
-func _write(font: Font, text: String, at: Vector2, big: int, tone: Color, must := false, halo := Color("fbf4e4")) -> bool:
+func _write(font: Font, text: String, at: Vector2, big: int, tone: Color, must := false, halo := Art.HALO) -> bool:
 	var s := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, big)
 	var box := Rect2(at - Vector2(s.x / 2.0, s.y * 0.5), Vector2(s.x, s.y))
 	if not paper().intersects(box) or (not must and boxes.any(func(b: Rect2) -> bool: return b.intersects(box))):
@@ -189,7 +188,7 @@ func _draw_over() -> void:
 	else:
 		for n: String in world.names:
 			if not world.wide:
-				_write(serif, n, o + world.names[n] * k, 14, Art.INK)
+				_write(plain, n, o + world.names[n] * k, 14, Art.INK)
 	for s: Dictionary in world.Streets.STOPS:
 		var p: Vector3 = world.Streets.stop_place(s)
 		var at := o + Vector2(p.x, p.z) * k
@@ -199,7 +198,7 @@ func _draw_over() -> void:
 			over.draw_string(get_theme_default_font(), at + Vector2(-3.2, 3.8), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 	for s: Dictionary in GameState.city.get("vehicles", []) if world.wide else []:
 		if s["at"].size() == 4:
-			over.draw_circle(o + Vector2(s["at"][0], s["at"][2]) * k, 5.0, Color("fbf4e4"), true, -1.0, true)
+			over.draw_circle(o + Vector2(s["at"][0], s["at"][2]) * k, 5.0, Art.HALO, true, -1.0, true)
 			over.draw_circle(o + Vector2(s["at"][0], s["at"][2]) * k, 3.8, Color("33506e"), true, -1.0, true)
 	if guide and guide.on and guide.path.size() > 1:
 		var line := PackedVector2Array()
@@ -300,6 +299,38 @@ func _island(art: RefCounted, k: float, o: Vector2) -> void:
 		if paper().grow(20).has_point(at):
 			art.sign_at(over, m[1], at, m[3], 0.7)  # None of them is built yet.
 			boxes.append(Rect2(at - Vector2.ONE * m[3], Vector2.ONE * m[3] * 2.0))
+	# Shops and services: dots from afar, signs closer in. What would lie on another sign waits until one
+	# comes closer; what one needs most goes first. The names are written over them.
+	var reach := paper().size.length() / 2.0 / k
+	if k > 0.3:
+		for one: Array in art.near((paper().get_center() - o) / k, reach):
+			var at: Vector2 = o + one[0] * k
+			if not paper().has_point(at):
+				continue
+			if k < 0.9:
+				over.draw_circle(at, 3.0, Art.HALO)
+				over.draw_circle(at, 2.1, Color(art.data["signs"][one[1]][2], 1.0 if one[3] else 0.6))
+			else:
+				art.sign_at(over, one[1], at, 7.5 if k < 2.0 else 10.0, 1.0 if one[3] else 0.6)
+				_point(at, one[2] + (", you cannot go in yet" if one[3] else ", not open yet"))
+	var taken: Array[Vector2] = []
+	var known: Dictionary = GameState.city.get("known", {})
+	var ids: Array = world.venues.keys()
+	ids.sort_custom(func(x: String, y: String) -> bool: return int(Art.SIGN_OF.get(world.venues[x]["kind"], "") in Art.VITAL) > int(Art.SIGN_OF.get(world.venues[y]["kind"], "") in Art.VITAL))
+	for id: String in ids:
+		var v: Dictionary = world.venues[id]
+		var at := o + Vector2(v["door"].x, v["door"].z) * k
+		if not paper().has_point(at) or k < 0.45:
+			continue
+		if known.has(id):
+			var r := 6.5 if k < 0.9 else (8.0 if k < 2.0 else 11.0)
+			if not taken.any(func(q: Vector2) -> bool: return q.distance_to(at) < r * 1.7):
+				taken.append(at)
+				art.sign_at(over, Art.SIGN_OF.get(v["kind"], "grocer"), at, r)
+			_point(at, v["name"])
+		else:  # A place you have not found yet.
+			over.draw_circle(at, 4.2, Art.HALO, true, -1.0, true)
+			over.draw_circle(at, 3.2, Color("a99f90"), true, -1.0, true)
 	for d: Dictionary in art.layout["districts"]:
 		var mid := Vector2.ZERO
 		for p: Array in d["outline"]:
@@ -310,48 +341,23 @@ func _island(art: RefCounted, k: float, o: Vector2) -> void:
 				var at := o + mid * k + Vector2(0, off)
 				if _write(bold, str(d["name"]).to_upper(), at, 11 if k < 0.22 else (14 if k < 0.6 else 17), Art.INK if open else Color(Art.INK, 0.62)):
 					if not open and k > 0.3:
-						_write(serif, "not open yet", at + Vector2(0, 17), 11, Color("8a5f28"))
+						_write(plain, "not open yet", at + Vector2(0, 17), 11, Color("8a5f28"))
 					break
 	if k < 0.7:
 		for z: Dictionary in art.layout["zones"]:
 			var mid := Vector2.ZERO
 			for p: Array in z["outline"]:
 				mid += Vector2(p[0], p[1]) / z["outline"].size()
-			_write(serif, z["name"], o + mid * k, 13, Color("3f5a37") if z["id"] != "desert" else Color("8a5f28"))
+			_write(plain, z["name"], o + mid * k, 13, Color("3c6b3a") if z["id"] != "desert" else Color("8a5f28"))
 		for t: Array in [["Gulf of Salam", Vector2(1950, -560)], ["Western Sea", Vector2(-2600, -2050)], ["Southern Sea", Vector2(1650, 2150)], ["North Sound", Vector2(-60, -2230)]]:
-			_write(serif, t[0], o + t[1] * k, 17, Color("2f5d70"), false, Color("93bfca"))
+			_write(plain, t[0], o + t[1] * k, 17, Color("2f6f94"), false, Color("b7dcee"))
 	else:
 		for n: String in world.Outskirts.NAMES:
 			_write(bold, n, o + world.Outskirts.NAMES[n] * k, 13, Art.INK)
 	if k > 0.25:
 		for m: Array in marks:
 			if m[2] != "":
-				_write(serif, m[2], o + m[0] * k + Vector2(0, m[3] + 10.0), 12, Color("5a3f34"))
-	# Shops and services: dots from afar, signs closer in. First those of the island, then the rooms of the city, which know a guest.
-	var reach := paper().size.length() / 2.0 / k
-	if k > 0.3:
-		for one: Array in art.near((paper().get_center() - o) / k, reach):
-			var at: Vector2 = o + one[0] * k
-			if not paper().has_point(at):
-				continue
-			if k < 0.9:
-				over.draw_circle(at, 3.0, Color("fbf4e4"))
-				over.draw_circle(at, 2.1, Color(art.data["signs"][one[1]][2], 1.0 if one[3] else 0.6))
-			else:
-				art.sign_at(over, one[1], at, 7.5 if k < 2.0 else 10.0, 1.0 if one[3] else 0.6)
-				_point(at, one[2] + (", you cannot go in yet" if one[3] else ", not open yet"))
-	var known: Dictionary = GameState.city.get("known", {})
-	for id: String in world.venues:
-		var v: Dictionary = world.venues[id]
-		var at := o + Vector2(v["door"].x, v["door"].z) * k
-		if not paper().has_point(at) or k < 0.45:
-			continue
-		if known.has(id):
-			art.sign_at(over, Art.SIGN_OF.get(v["kind"], "grocer"), at, 6.5 if k < 0.9 else (8.0 if k < 2.0 else 11.0))
-			_point(at, v["name"])
-		else:  # A place you have not found yet.
-			over.draw_circle(at, 4.2, Color("fbf4e4"), true, -1.0, true)
-			over.draw_circle(at, 3.2, Color("a99f90"), true, -1.0, true)
+				_write(plain, m[2], o + m[0] * k + Vector2(0, m[3] + 10.0), 12, Color("4b4f5a"))
 	if k > 0.8:
 		_streets(art, k, o)
 
@@ -368,7 +374,7 @@ func _streets(art: RefCounted, k: float, o: Vector2) -> void:
 		if not see.has_point(at) or r[3] == "alley":
 			continue
 		var big := 11 if r[3] == "street" else 13
-		var long := serif.get_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+		var long := plain.get_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 		if r[2] * k < long + 24.0 or said_at.get(r[0], []).any(func(p: Vector2) -> bool: return p.distance_to(at) < 320.0):
 			continue
 		var box := Rect2(at - Vector2(long, long) * 0.36, Vector2(long, long) * 0.72)
@@ -380,8 +386,8 @@ func _streets(art: RefCounted, k: float, o: Vector2) -> void:
 		if absf(turn) > PI / 2.0:
 			turn += PI
 		over.draw_set_transform(at, turn)
-		over.draw_string_outline(serif, Vector2(-long / 2.0, big * 0.34), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big, 4, Color("fbf4e4"))
-		over.draw_string(serif, Vector2(-long / 2.0, big * 0.34), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color("6a5238"))
+		over.draw_string_outline(plain, Vector2(-long / 2.0, big * 0.34), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big, 4, Art.HALO)
+		over.draw_string(plain, Vector2(-long / 2.0, big * 0.34), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color("5c6370"))
 		over.draw_set_transform(Vector2.ZERO)
 
 ## What one can do here, where the way leads, and how long 100 m are.
@@ -476,5 +482,5 @@ func _side(art: RefCounted) -> void:
 		head.call("Your mission")
 		pairs.call(shown.map(func(p: Array) -> Array: return [p[0], func(at: Vector2) -> void: _face(at + Vector2(10, 0), p, minf(8.0, step * 0.46))]))
 	head.call("Land")
-	pairs.call([["Forest", field.call(Color("8fae7c"))], ["Fields", field.call(Color("cbd59b"))], ["Desert", field.call(Color("ead09c"))], ["Marsh", field.call(Color("a9c4a4"))], ["One can enter", field.call(Art.ENTER)], ["Other houses", field.call(Art.CLOSED)], ["Not open yet", field.call(Color("bd9f88").lerp(Color(0.95, 0.93, 0.87), 0.5))]])
+	pairs.call([["Forest", field.call(Color("b1d89e"))], ["Fields", field.call(Color("e2ebc4"))], ["Desert", field.call(Color("f6e7c1"))], ["Marsh", field.call(Color("cbe2d5"))], ["One can enter", field.call(Art.ENTER)], ["Other houses", field.call(Art.CLOSED)], ["Not open yet", field.call(Color("eceded"))]])
 	over.draw_string(font, Vector2(20, size.y - 10), "* not built yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, DIM)

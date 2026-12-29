@@ -6,6 +6,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const COLORS := [Color("c2453c"), Color("3d86b3"), Color("6f9a45"), Color("d9a441"), Color("8a5a80"), Color("e9e4d6"), Color("e08a2e"), Color("2f7d6b")]
 
 const Interiors := preload("res://scripts/world/interiors.gd")
+const ShopNames := preload("res://scripts/world/shop_names.gd")
 const GOODS := ["milk", "eggs", "rice", "lentils", "flour", "oil", "sugar", "tea", "cheese", "water_bottle", "juice", "soap", "cat_food", "cereal", "pasta", "coffee", "butter", "yogurt", "jam", "pickles", "bean_tin", "tomato_tin", "tuna", "salt", "crisps", "chocolate", "soda", "cola", "detergent", "sponge", "tissues", "toothpaste"]
 
 static func shop(w: Node3D, c: Vector3) -> void:
@@ -26,7 +27,7 @@ static func shop(w: Node3D, c: Vector3) -> void:
 	Kit.box(w, Vector3(10.4, 0.2, 9.4), c + Vector3(0, h + 0.1, 0), m, true)
 	w._block(c + Vector3(0, h + 0.2, 0), Vector3(10.2, 6.2, 9.2), Color("cbb79c"), false)
 	Kit.box(w, Vector3(9.6, 0.7, 0.2), c + Vector3(0, 3.0, -4.75), Kit.mat(Color("2f7d4f")))
-	w.sign_board(c + Vector3(0, 3.0, -4.88), PI, "Corner Shop", Vector2(3.4, 0.6), Color("2f7d4f"))
+	w.sign_board(c + Vector3(0, 3.0, -4.88), PI, ShopNames.of("shop", "Corner Shop"), Vector2(4.6, 0.6), Color("2f7d4f"))
 	for i in 8:
 		var strip := Kit.box(w, Vector3(1.2, 0.06, 1.3), c + Vector3(-4.2 + i * 1.2, 2.5, -5.3), Kit.mat(Color("f1eee6") if i % 2 == 0 else Color("2f7d4f")))
 		strip.rotation.x = -0.25

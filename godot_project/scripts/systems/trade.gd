@@ -9,6 +9,8 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	rng.randomize()
 	for id: String in shops:
+		shops[id]["name"] = preload("res://scripts/world/shop_names.gd").of(shops[id].get("venue", id), shops[id]["name"])
+	for id: String in shops:
 		var s: Dictionary = shops[id]
 		if s.has("at"):
 			game.place("shop_" + id, Vector3(s["at"][0], s["at"][1], s["at"][2]), 1.7, func() -> String: return ("Shop at %s" % s["name"] if is_open(id) else "%s is closed" % s["name"]) if GameState.explore else "", func() -> void: await visit(id))

@@ -3,6 +3,7 @@ python tools/world/draw_map.py          Writes docs/bigger_world_map.png and doc
 import json, math, os, random, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from modern_map import paint
 from shape import HERE, coast, height, load, noise, smooth
 
 DOCS = os.path.normpath(os.path.join(HERE, "..", "..", "docs"))
@@ -28,16 +29,29 @@ def font(size, face="georgia"):
     return ImageFont.load_default(size)
 
 # --- Icons, drawn in a box from -1 to 1 --------------------------------------
-def icon(im, x, y, r, what, family):
+NEW_FAMILY = {"faith": C("0f9d8a"), "food": C("ee7d33"), "shop": C("2f9e58"), "care": C("e0474c"), "learn": C("6760d2"), "city": C("33689f"), "car": C("66707d"), "sight": C("9a6b44"), "fun": C("bb4a9b")}
+
+def icon(im, x, y, r, what, family, modern=False):
     k = 4
     n = int(r * 2.6 * k)
     t = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(t)
     c, R = n / 2, r * k
-    d.ellipse((c - R * 1.14, c - R * 1.14, c + R * 1.14, c + R * 1.14), fill=CREAM + (255,))
-    d.ellipse((c - R, c - R, c + R, c + R), fill=FAMILY[family] + (255,))
-    w = CREAM + (255,)
-    bg = FAMILY[family] + (255,)
+    if modern:  # A rounded badge with a white rim and a soft shadow.
+        FAMILIES, white = NEW_FAMILY, (255, 255, 255)
+        shade = Image.new("L", (n, n), 0)
+        ImageDraw.Draw(shade).rounded_rectangle((c - R * 1.08, c - R * 0.98, c + R * 1.08, c + R * 1.18), R * 0.46, fill=90)
+        t.putalpha(shade.filter(ImageFilter.GaussianBlur(R * 0.07)))
+        d = ImageDraw.Draw(t)
+        d.rounded_rectangle((c - R * 1.08, c - R * 1.08, c + R * 1.08, c + R * 1.08), R * 0.46, fill=white + (255,))
+        d.rounded_rectangle((c - R * 0.94, c - R * 0.94, c + R * 0.94, c + R * 0.94), R * 0.34, fill=NEW_FAMILY[family] + (255,))
+        R *= 0.86
+    else:
+        FAMILIES, white = FAMILY, CREAM
+        d.ellipse((c - R * 1.14, c - R * 1.14, c + R * 1.14, c + R * 1.14), fill=CREAM + (255,))
+        d.ellipse((c - R, c - R, c + R, c + R), fill=FAMILY[family] + (255,))
+    w = white + (255,)
+    bg = FAMILIES[family] + (255,)
     P = lambda *q: [(c + a * R, c + b * R) for a, b in q]
     poly = lambda *q, f=w: d.polygon(P(*q), fill=f)
     line = lambda *q, t=0.13, f=w: d.line(P(*q), fill=f, width=max(1, int(t * R)), joint="curve")
@@ -574,18 +588,18 @@ def for_game():
     out = os.path.join(home, "assets", "ready", "map")
     os.makedirs(out, exist_ok=True)
     near_view = [-480, -760, 480, 440]
-    draw(L["frame"], 0.4, land_only=True).save(os.path.join(out, "land.webp"), quality=86)
-    draw(near_view, 2.0, near=True, land_only=True).save(os.path.join(out, "land_near.webp"), quality=86)
+    paint(L["frame"], 0.4).save(os.path.join(out, "land.webp"), quality=86)
+    paint(near_view, 2.0).save(os.path.join(out, "land_near.webp"), quality=86)
     signs = {u: USES[u] for u in USES}
     for m in L["landmarks"]:
         signs.setdefault(m["icon"], (SIGHTS[m["icon"]], m["icon"]))
     signs["train"], signs["plane"] = ("city", "Station"), ("city", "Airport")
-    size, cols = 72, 8
+    size, cols = 128, 8
     sheet = Image.new("RGBA", (size * cols, size * math.ceil(len(signs) / cols)), (0, 0, 0, 0))
     places = {}
     for i, (what, (family, text)) in enumerate(signs.items()):
-        icon(sheet, (i % cols + 0.5) * size, (i // cols + 0.5) * size, 27, what, family)
-        places[what] = [i % cols, i // cols, "%02x%02x%02x" % FAMILY[family], text]
+        icon(sheet, (i % cols + 0.5) * size, (i // cols + 0.5) * size, 48, what, family, True)
+        places[what] = [i % cols, i // cols, "%02x%02x%02x" % NEW_FAMILY[family], text]
     sheet.save(os.path.join(out, "signs.webp"), lossless=True)
     flat = lambda line: [[round(float(p[0]), 1), round(float(p[1]), 1)] for p in line]
     data = {"about": "Made by tools/world/draw_map.py for scripts/ui/map_art.gd.", "land": L["frame"], "near": near_view, "sign_size": size, "signs": places,

@@ -3,18 +3,21 @@ extends RefCounted
 ## city as meshes. All of it is made once, on a second thread, and then only moved. One unit is one metre, x to the east and y to the south.
 
 const Roads := preload("res://scripts/world/roads.gd")
+const ShopNames := preload("res://scripts/world/shop_names.gd")
 const HOME := "res://assets/ready/map/"
 const INK := Color("4a2430")
-const PAPER := Color("efe6d2")
-const SEA := Color("86b4c4")
-const LAND := Color("dcdcb4")
+const PAPER := Color("f2f2ee")
+const SEA := Color("9fcfe8")
+const LAND := Color("e9efda")
+const HALO := Color("ffffff")  # Round the writing.
 const CITY := Rect2(-352, -228, 580, 576)  # Today's city, with its airfield and hills.
 ## Edge and filling of each kind of road, how wide its edge is, and in which row it is drawn.
-const WAYS := {"track": ["b08e5e", "b08e5e", 0.0, 0], "alley": ["c4a678", "f4e3c0", 0.6, 1], "street": ["b3a68f", "fdf8ea", 0.8, 1], "avenue": ["a08a62", "fbe3a0", 1.1, 2], "highway": ["a9763a", "f7c667", 1.4, 2], "motorway": ["9c5a2c", "f0a04b", 1.8, 3]}
-const ROOF := {"downtown": "8b9bb0", "neon": "b27a99", "midrise": "bd9f88", "suburb": "c48f76", "old": "b98a55", "estate": "ad9384", "industry": "8e8f94", "port": "a07b68", "resort": "cda274", "town": "ba8f5c", "village": "c29c6e"}
-const ENTER := Color("f2b56b")  # A building one can go into: warm, with its walls round it, so that it also stands out without colour.
-const WALL := Color("94745f")
-const CLOSED := Color("d8cfbf")  # All others stay quiet.
+const WAYS := {"track": ["cbb78f", "cbb78f", 0.0, 0], "alley": ["d3d6db", "fafafa", 0.6, 1], "street": ["c3c8d0", "ffffff", 0.8, 1], "avenue": ["d9bd6a", "fff0b8", 1.0, 2], "highway": ["dba23f", "ffd978", 1.3, 2], "motorway": ["d5803a", "ffb765", 1.6, 3]}
+const ROOF := {"downtown": "c9d0dc", "neon": "dcc6d8", "midrise": "d6d3cf", "suburb": "dfd2c6", "old": "dcc9a8", "estate": "d8cfc8", "industry": "c6c9ce", "port": "c8ced4", "resort": "e6d5b9", "town": "ddcdb2", "village": "e0d1ba"}
+const ENTER := Color("ffb45e")  # A building one can go into: warm, with its walls round it, so that it also stands out without colour.
+const WALL := Color("c77a2c")
+const EDGE := 0.7  # Metres of darker line round a closed building.
+const CLOSED := Color("d9dbdf")  # All others stay quiet.
 ## Kinds of rooms in the city, and the sign for them. All others are shops.
 const SIGN_OF := {"masjid": "masjid", "madrasa": "school", "class": "school", "ward": "clinic", "pharmacy": "pharmacy", "barber": "barber", "books": "bookshop", "cafe": "cafe", "food": "restaurant", "gym": "gym", "field": "sport", "garage": "garage",
 	"station": "police", "rail": "train", "camp": "camp", "view": "view", "water": "water", "office": "bank", "hall": "bank", "tailor": "clothes", "shoes": "clothes", "yard": "craft", "store": "market"}
@@ -56,6 +59,16 @@ class Pile:
 			c.append(tone)
 		for k in Geometry2D.triangulate_polygon(o):
 			i.append(n + k)
+
+	## A block from above with its corners cut a little, so that it looks soft at every size.
+	func block(t: Transform2D, w: float, d: float, tone: Color) -> void:
+		var r := minf(1.4, minf(w, d) * 0.25)
+		var n := v.size()
+		for p: Vector2 in [Vector2(-w + r, -d), Vector2(w - r, -d), Vector2(w, -d + r), Vector2(w, d - r), Vector2(w - r, d), Vector2(-w + r, d), Vector2(-w, d - r), Vector2(-w, -d + r)]:
+			v.append(t * p)
+			c.append(tone)
+		for k in range(2, 8):
+			i.append_array([n, n + k - 1, n + k])
 
 	func strip(line: PackedVector2Array, half: float, tone: Color, dashed := false) -> void:
 		var n := v.size()
@@ -129,9 +142,9 @@ func _make() -> void:
 			if CITY.has_point(p):
 				part.append(p)
 		if part.size() > 1:
-			pile.strip(part, l[1], Color(0.80, 0.84, 0.62, 0.8))
+			pile.strip(part, l[1], Color(0.93, 0.94, 0.9, 0.8))
 	# Where one cannot go yet lies under a pale veil: strips above, beside and below the open part, cut along the shores.
-	var tone := Color(0.95, 0.93, 0.87, 0.5)
+	var tone := Color(0.96, 0.97, 0.98, 0.5)
 	var o := Roads.OPEN
 	var far := 4000.0
 	for r: Rect2 in [Rect2(-far, -far, far * 2, far + o.position.y), Rect2(-far, o.position.y, far + o.position.x, CITY.position.y - o.position.y), Rect2(o.end.x, o.position.y, far, CITY.position.y - o.position.y),
@@ -185,7 +198,7 @@ func _ways() -> void:
 	ways = pile.mesh()
 
 static func _rail(pile: Pile, line: PackedVector2Array, tone: Color) -> void:
-	pile.strip(line, 3.4, Color("fbf4e4"))
+	pile.strip(line, 3.4, Color("ffffff"))
 	pile.strip(line, 1.0, tone)
 	var run := 0.0
 	for k in line.size() - 1:
@@ -202,18 +215,21 @@ func _houses() -> void:
 	for d: Dictionary in layout["districts"]:
 		of[d["id"]] = d["kind"]
 	var pile := Pile.new()
-	for shade in 2:
+	for layer in 3:  # Shadow, edge, roof.
 		for p: Array in all["plots"]:
 			var t := Transform2D(-deg_to_rad(p[5]), Vector2(p[0], p[1]))
 			var w: float = p[2] / 2.0
 			var d: float = p[3] / 2.0
-			var off := Vector2.ONE * minf(float(p[4]) * 0.16, 9.0) * (1 - shade)
+			if layer == 0:
+				t.origin += Vector2.ONE * minf(float(p[4]) * 0.12, 6.0)
 			var tone := Color(ROOF.get(of[all["districts"][int(p[7])]], "bd9f88"))
-			tone = tone.lerp(CLOSED, 0.55)  # Nobody can go into them yet.
-			tone = tone.lightened(float((int(p[0]) * 7 + int(p[1]) * 3) % 5) * 0.012) if shade else Color(0.35, 0.27, 0.22, 0.28)
-			pile.quad(t * Vector2(-w, -d) + off, t * Vector2(w, -d) + off, t * Vector2(w, d) + off, t * Vector2(-w, d) + off, tone)
-			if shade and data["signs"].has(p[6]):
-				_put(Vector2(p[0], p[1]), p[6], data["signs"][p[6]][3], is_open(Vector2(p[0], p[1])))
+			tone = tone.lerp(CLOSED, 0.35).lightened(float((int(p[0]) * 7 + int(p[1]) * 3) % 5) * 0.02)  # Quiet: nobody can go into them yet.
+			if layer == 2:
+				pile.block(t, w - EDGE, d - EDGE, tone)
+			else:
+				pile.block(t, w, d, tone.darkened(0.18) if layer else Color(0.25, 0.3, 0.4, 0.16))
+			if layer == 2 and data["signs"].has(p[6]):
+				_put(Vector2(p[0], p[1]), p[6], ShopNames.at(p[6], str(data["signs"][p[6]][3]).get_slice(",", 0), Vector2(p[0], p[1])), is_open(Vector2(p[0], p[1])))
 	houses = pile.mesh()
 
 func _put(at: Vector2, sign_: String, name_: String, open: bool) -> void:
@@ -230,8 +246,15 @@ func _city(world: Node3D) -> void:
 		var a: Vector2 = s["at"]
 		if s["size"].x > 300.0 and world.wide:  # The bare ground: the painted land shows it.
 			continue
-		if not s["wall"]:
-			pile.quad(a - h, a + Vector2(h.x, -h.y), a + h, a + Vector2(-h.x, h.y), tint(s["color"]))
+		if s["wall"]:
+			continue
+		var tone := tint(s["color"])
+		if tone == CLOSED and minf(h.x, h.y) > 2.0:
+			pile.block(Transform2D(0.0, a + Vector2.ONE * 1.2), h.x, h.y, Color(0.25, 0.3, 0.4, 0.16))
+			pile.block(Transform2D(0.0, a), h.x, h.y, tone.darkened(0.18))
+			pile.block(Transform2D(0.0, a), h.x - EDGE, h.y - EDGE, tone)
+		else:
+			pile.quad(a - h, a + Vector2(h.x, -h.y), a + h, a + Vector2(-h.x, h.y), tone)
 	for r: Rect2 in world.rooms:
 		var b := r.grow(0.9)
 		pile.quad(b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y), WALL)
@@ -247,12 +270,12 @@ static func tint(c: Color) -> Color:
 	if c == Color("8d8a84"):  # A closed block (city_world.gd _block, _mass).
 		return CLOSED
 	if c.b > c.r * 1.2:
-		return Color("a8cdd4")
+		return SEA
 	if c.g > c.r * 1.05 and c.g > c.b * 1.08:
-		return Color("b3cc93").lerp(Color(c, 1.0), 0.18)
+		return Color("c2e2ae").lerp(Color(c, 1.0), 0.1)
 	if c.s < 0.16:
-		return Color("fdf8ea") if c.v < 0.45 else Color("e3d8c4")
-	return Color(c, 1.0).lerp(PAPER, 0.4)
+		return Color("ffffff") if c.v < 0.45 else Color("e9eaea")
+	return Color(c, 1.0).lerp(PAPER, 0.6)
 
 ## Everything that lies still. `on` is moved and scaled by whoever shows it.
 func draw_on(on: CanvasItem, with_veil: bool) -> void:

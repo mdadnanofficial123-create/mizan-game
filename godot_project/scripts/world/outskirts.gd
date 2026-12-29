@@ -10,6 +10,7 @@ const Skyline := preload("res://scripts/world/skyline.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const Districts := preload("res://scripts/world/districts.gd")
 const Rooms := preload("res://scripts/world/rooms.gd")
+const ShopNames := preload("res://scripts/world/shop_names.gd")
 const Railway := preload("res://scripts/world/railway.gd")
 const Airport := preload("res://scripts/world/airport.gd")
 const House := preload("res://scripts/world/house.gd")
@@ -124,7 +125,6 @@ static func _fountain(w: Node3D, c: Vector3, r: float) -> void:
 static func _bazaar(w: Node3D) -> void:
 	w._flat(Vector2(76, 108), Vector3(-44, 0, -148), Color("c2a27e"), 0.01, Kit.ground_mat(Color("c2a27e"), 0.45))
 	var goods := [Color("c23b2e"), Color("e08a2e"), Color("d9a441"), Color("6f9a45"), Color("8a5a80"), Color("e6dcc0"), Color("3f6f8c")]
-	var signs := ["Lamps", "Copper", "Slippers", "Silk", "Baskets", "Nuts", "Soap", "Knives", "Tiles", "Rugs"]
 	var rooms := {1: {"id": "gold", "name": "Jeweller", "kind": "shop", "color": "d8c09a", "sign": "c98a2e", "keeper": "trader", "who": "jeweller"}, 2: {"id": "carpets", "name": "Carpets", "kind": "store", "color": "cfae84", "sign": "7c2f3d", "keeper": "trader", "who": "carpet seller"},
 		5: {"id": "sweets", "name": "Sweets", "kind": "cafe", "color": "e0cda8", "sign": "b5552e", "keeper": "trader", "who": "sweet maker"}, 8: {"id": "antiques", "name": "Antiques", "kind": "shop", "color": "c9a27a", "sign": "5a3a28", "keeper": "elder", "who": "antique seller"},
 		0: {"id": "lamps", "name": "Lamps", "kind": "shop", "color": "d8c09a", "sign": "8a5a3c", "keeper": "man", "who": "lamp maker"}, 4: {"id": "copper", "name": "Coppersmith", "kind": "store", "color": "cfae84", "sign": "9c4a36", "keeper": "elder", "who": "coppersmith"},
@@ -140,7 +140,7 @@ static func _bazaar(w: Node3D) -> void:
 				Rooms.build(w, c, 10.6, 9.6, 3 if s > 0.0 else 1, rooms[n])
 			else:
 				w._mass(c, Vector3(9.6, 5.0, 11.0), Color(["d8c09a", "cfae84", "e0cda8"][n % 3]), "bazaar")
-				Districts._shopfront(w, c + Vector3(-s * 4.82, 0, 0), -s * PI / 2.0, 8.0, signs[n % signs.size()], goods[n % goods.size()])
+				Districts._shopfront(w, c + Vector3(-s * 4.82, 0, 0), -s * PI / 2.0, 8.0, ShopNames.street("old_town", "Shop", n), goods[n % goods.size()])
 			n += 1
 	# Cloth over the covered street, held by arches.
 	for k in 14:
