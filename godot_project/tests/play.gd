@@ -3084,6 +3084,7 @@ func heaps() -> void:
 	await wait(1.0)
 	g.rides._drive()
 	car.state.merge({"dents": 0.0, "engine": 100.0, "fuel": 30.0}, true)
+	car.people = func() -> Array: return []  # It would stop by itself for a child that happens to stand there, as it should.
 	var solid_car: int = car.collision_layer
 	var beside := [Vector3.ZERO]  # How far to the side of the old stand it drives.
 	var put := func(far: float, speed: float) -> void:
@@ -3156,6 +3157,8 @@ func heaps() -> void:
 	for k in places.size():
 		if is_instance_valid(those[k]) and (places[k] as Vector3).distance_to(those[k].global_position) > 0.1:
 			moved += 1
+	if moved == 0:  # What was in its way?
+		print("HEAPS car %s speed %.1f mode %s, start %s, middle %s, reach %.1f, out %s, offs %s, solid %d of %d" % [car.global_position, car.speed, g.rides.mode, stands.origin, h["middle"], h["reach"], h["out"], offs.slice(0, 4), solid.call(), those.filter(func(p: Variant) -> bool: return is_instance_valid(p)).size()])
 	check(moved > 0, "a vehicle pushes them aside (%d)" % moved)
 	await put.call(45.0, 0.0)
 	took = 0.0

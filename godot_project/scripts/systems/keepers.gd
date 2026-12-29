@@ -387,7 +387,7 @@ func _find(j: Dictionary, who: String, from: Vector3, tall: float, not_me: Array
 			continue
 		best.append([minf(many, 7.0) - 0.4 * from.distance_to(sum / many), sum / many])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for h: Array in best.slice(0, 12 if who == "you" or j["failed"] > 0 else 4):  # Whoever offers to help is not sent away for nothing.
+	for h: Array in best.slice(0, best.size() if who == "you" else (12 if j["failed"] > 0 else 4)):  # Whoever offers to help is not sent away for nothing.
 		var at: Vector3 = h[1]
 		at.y = j["at"].y
 		var sides := range(8).map(func(k: int) -> Vector3: return at + Vector3.BACK.rotated(Vector3.UP, k * TAU / 8.0) * REACH * tall / 1.78)
@@ -699,10 +699,22 @@ func _help(j: Dictionary) -> void:
 	for turn in 2:
 		var not_me: Array[RID] = [p.get_rid()]
 		var to := {}
-		for k in 240:
+		var none := 0
+		var waits := 0
+		for k in 600:
+			if waits > 0:  # The keeper kneels where one could: he moves on in a moment.
+				waits -= 1
+				await get_tree().physics_frame
+				continue
 			to = _find(j, "you", p.global_position, p.tall, not_me)
-			if not to.has("again") and not to.has("wait"):
+			if to.has("way"):
 				break
+			if not to.has("again") and not to.has("wait"):
+				none += 1
+				waits = 20
+				j["grid"] = null  # What stood in the way may have left, as when he looks himself.
+				if none > (12 if moved == 0 else 2):
+					break
 			await get_tree().physics_frame
 		if not to.has("way") or not j in jobs:
 			break
