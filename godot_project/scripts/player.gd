@@ -353,6 +353,8 @@ func _physics_process(delta: float) -> void:
 		reset_physics_interpolation()
 	was_at = global_position
 	_carry_body(delta)
+	if frozen or rising > 0.0 or swimming or ride or not ladder.is_empty() or not seat.is_empty():
+		asked = 0.0  # The key did its work there: nobody hops once more after a climb.
 	if frozen:
 		if paces.id.begins_with("turn"):
 			paces.carry_turn(delta)
@@ -712,6 +714,15 @@ func mantle(flying := false) -> bool:
 		if _ray(stand + Vector3(0, 0.3, 0), stand + Vector3(0, 0.95 * tall, 0)).is_empty() and _ray(Vector3(base.x, edge + 0.25, base.z), Vector3(stand.x, edge + 0.25, stand.z)).is_empty():
 			beyond = {"at": stand}
 			break
+	if beyond.is_empty():  # A bonnet, a roof, a heap rise from the edge on: one comes to stand where the feet will be, not inside the slope.
+		var stands := edge
+		for deep: float in [0.14, 0.28, 0.42, 0.56]:
+			var on := _ray(face_ + ahead * deep + Vector3(0, stands - base.y + 0.3, 0), face_ + ahead * deep + Vector3(0, edge - base.y - 0.1, 0))
+			if on.is_empty() or on["normal"].y < 0.7 or on["position"].y > stands + 0.16:
+				break
+			stands = maxf(stands, on["position"].y)
+		edge = stands
+		rise = (edge - base.y) / tall
 	var room := _fits(Vector3(top["position"].x, edge, top["position"].z) + ahead * 0.22)
 	if beyond.is_empty() and (rise < 0.2 or not room):
 		refused = "no room on top" if not room else "low enough to walk"

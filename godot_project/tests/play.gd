@@ -7144,6 +7144,44 @@ func jumping_out() -> void:
 	check(road.is_empty() or Vector3(road[0], road[1], road[2]).distance_to(c.global_position) < 1.5, "the car is kept where it stands")
 	await doors_left(g, c)
 	await beside_it(g, c)
+	await onto_it(g, c)
+
+## Onto a vehicle from every side, standing and at a run: up there one stands on the metal, and does not hop once more by oneself.
+func onto_it(g: Node, c: CharacterBody3D) -> void:
+	var p: CharacterBody3D = g.player
+	c.global_position = Vector3(-60, 0.05, 74)
+	c.rotation.y = 0.0
+	c.speed = 0.0
+	for d: Dictionary in g.rides.ajar.doors.duplicate():
+		g.rides.ajar._slam(d, 0.05)
+	for runs: bool in [false, true]:
+		for side: Array in [["front", Vector3(0, 0, 1), 0.85], ["back", Vector3(0, 0, -1), 1.03], ["side", Vector3(1, 0, 0), 1.40]]:
+			var out: Vector3 = side[1]
+			var edge: float = float(c.spec["wide"]) if side[0] == "side" else float(c.spec["half"])
+			p.global_position = c.global_position + out * (edge + (4.5 if runs else 0.55)) + Vector3(0, 0.05, 0)
+			p.velocity = Vector3.ZERO
+			p.yaw = atan2(out.x, out.z)
+			p.model.rotation.y = atan2(-out.x, -out.z)
+			await wait(0.5)
+			if runs:
+				key(KEY_W, true)
+				key(KEY_SHIFT, true)
+				for i in 200:
+					await physics_frame
+					if (p.global_position - c.global_position).dot(out) - edge < 1.1:
+						break
+			await tap(KEY_SPACE)
+			await wait(0.3)
+			key(KEY_W, false)
+			key(KEY_SHIFT, false)
+			var hop := 0.0
+			for i in 260:
+				await physics_frame
+				if not p.frozen:
+					hop = maxf(hop, p.global_position.y - c.global_position.y)
+			var high: float = p.global_position.y - c.global_position.y
+			check(absf(high - float(side[2])) < 0.12 and p.is_on_floor(), "onto the car, %s%s: one stands on it (%.2f m %s)" % [side[0], ", at a run" if runs else "", high, p.refused])
+			check(hop < high + 0.15, "and stays there (%.2f)" % hop)
 
 ## Whoever gets out ends beside the vehicle and never in it: at the end, and when one walks off at any moment.
 func beside_it(g: Node, c: CharacterBody3D) -> void:
