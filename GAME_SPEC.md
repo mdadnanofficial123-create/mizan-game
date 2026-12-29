@@ -137,6 +137,7 @@ All paths are inside `godot_project/`.
 | Fat, muscle and body shape | `scripts/systems/physique.gd` (rules), `scripts/world/figure.gd` (shape). Saved as `fat` and `muscle` in `GameState.city`, 0 to 100, 35 is the modelled body |
 | Damage stages of all vehicles (dents, smoke from 48, black from 78, flames from 92, explosion), exhaust | `scripts/systems/wreck.gd` (`_catch_fire`, `_burst_other` for traffic and parked ones), `scripts/world/gusts.gd`, `scripts/systems/fumes.gd` |
 | Drivers and people who were hit: drive on, ram, run, fight or call | `scripts/systems/nerve.gd`; habits, giving way and overtaking in `scripts/world/traffic.gd` |
+| People who see a deed or have suffered it: look on, scold, help, run, call; witnesses, drivers after a crash or a robbery | `scripts/systems/mind.gd` (`DEEDS`: from how far, how wrong, what the police write down); getting out and in for others `scripts/world/alight.gd`. The police hear of a deed when a call is finished (about 12 s); bot `mind` |
 | Furniture of special rooms, goods on shelves | `scripts/world/interiors.gd`, called by `rooms.gd` |
 | Front doors and shared insides of closed buildings | `scripts/world/halls.gd` builds them beyond the map at x = -430, `scripts/systems/blocks.gd` moves the player |
 | What can be done in places and at flat doors | `data/places.json` (same form as `encounters.json`), `scripts/systems/places.gd` |

@@ -349,7 +349,7 @@ func _process(delta: float) -> void:
 				_lost()
 	for g: Array in gone.duplicate():
 		g[1] -= delta
-		if g[1] <= 0.0 or g[0].global_position.distance_to(game.player.global_position) > 60.0:
+		if (g[1] <= 0.0 or g[0].global_position.distance_to(game.player.global_position) > 60.0) and game.crowd.may_go(g[0].global_position):
 			gone.erase(g)
 			var t := _tumble(g[0])
 			if t:

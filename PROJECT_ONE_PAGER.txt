@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 29 December 2026, evening, after deb265a
+Last updated: 29 December 2026, night, with T12 (first part)
 
 NOW
   PUSHED 29 December as fb11849 (74 of 74 bots, 1565 checks, 88 pictures a second, as before): walk mended as the user chose (first step, arms, jog, run,
@@ -28,10 +28,16 @@ NOW
   and lifts between floors (T10, T14) and at the train's own cab.
   T8c: trousers no longer come through gowns, kurtas and aprons; gowns hang straight. OPEN: a small gap at the ankle in a full run.
   PUSHED as e94eb30: the passengers sit still; 87 and 86 pictures a second, 89 and 86 before in the same test. The user's copy stands there.
-  ON THE BRANCH: T9, the far stage for people: 110 light figures walk the pavements beyond 74 m, wait at red, thin out at night; a real person of the same
-  kind steps in when one comes closer (`scripts/world/afar.gd`). 83.8 pictures a second, 84.8 before (four trips each, less than the spread).
+  PUSHED as afda39d (77 of 77 bots, 1677 checks): T9, the far stage for people: 110 light figures walk the pavements beyond 74 m, wait at red, thin out at night; a real person of the same
+  kind steps in when one comes closer (`scripts/world/afar.gd`). 84 pictures a second, 84 before.
   OPEN from T9: far vehicles as one picture each and more of them (goes with T13); figures only in the old town, not in Crescent Heights.
-  NEXT: T10 one finished street corner is shown first; T11 sounds needs a yes for downloads; so T12 smarter people.
+  ON THE BRANCH: T12, first part, smarter people (`scripts/systems/mind.gd`): who sees a theft, a blow or a crash looks on, scolds, helps, runs or calls; the
+  police know only when the call is finished, and one can ask the caller to hang up. A driver after a crash gets out, looks at the dent, has a word, gets in
+  again. A robbed driver runs after the car or calls; doors may be locked in time. Chasers differ and search where they lost sight. Nobody hurt or dead is
+  taken away in sight. Nobody waits for ever at a junction whose lights sleep.
+  OPEN from T12: hands up (M11), through a crowd (M23), people of every background (W7), goods of a snatched bag (G8), a driver who holds on.
+  THE USER ASKED FOR A PAUSE after T12 (29 December). Then: T12b hips in the walk, T12c the half tipped three-wheeler, T12d opening doors, then T13.
+  T10 one finished street corner is shown first; T11 sounds needs a yes for downloads.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
   does not follow the hand, water that moves one across the city, people who vanish, passing through a car (USER_FEEDBACK.md, BUG_LOG.md).

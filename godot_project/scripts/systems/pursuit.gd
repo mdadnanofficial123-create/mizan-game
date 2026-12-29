@@ -4,7 +4,6 @@ extends Node
 
 const Names := preload("res://scripts/names.gd")
 const FAST := 4.7  # Metres a second. You sprint faster than this, but not for ever.
-const GIVE_UP := 26.0  # Metres.
 
 var game: Node3D
 var who: Node3D
@@ -18,6 +17,11 @@ var grip := 0.3  # The chance that they do not let go.
 var stuck := 0.0
 var shout := 0.0
 var home := Vector3.ZERO
+var give_up := 26.0  # Metres, by who they are.
+var blind := 0.0  # Seconds without seeing the player.
+var seen_at := Vector3.ZERO  # Where they saw them last: that is where they run to.
+var looks := 0.0
+var search := 0.0
 var was_pace := 1.4
 
 func on() -> bool:
@@ -30,7 +34,13 @@ func begin(n: Node3D, what: String, worth: int, from_shop := "") -> void:
 	item = what
 	coins = worth
 	shop = from_shop
-	wind = randf_range(15.0, 24.0) * (0.55 if str(n.model.get_meta("kind")) == "elder" else 1.0)
+	var stubborn: float = game.city.mind.trait_of(n, "brave")
+	wind = randf_range(11.0, 19.0) * (0.85 + 0.7 * stubborn) * (0.55 if str(n.model.get_meta("kind")) == "elder" else 1.0)
+	give_up = 18.0 + 24.0 * stubborn
+	blind = 0.0
+	looks = 0.0
+	search = 0.0
+	seen_at = game.player.global_position
 	home = n.global_position
 	stuck = 0.0
 	side = 0.0
@@ -64,12 +74,36 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	var far := to.length()
 	wind -= delta
-	if far > GIVE_UP or wind <= 0.0 or p.swimming or (high > 2.2 and far < 4.0) or game.rides.mode in ["drive", "bus", "train", "lift", "fly", "pilot"]:
+	if far > give_up or wind <= 0.0 or p.swimming or (high > 2.2 and far < 4.0) or game.rides.mode in ["drive", "bus", "train", "lift", "fly", "pilot"]:
 		_lost()
 		return
 	if far < 1.15 and high < 1.2:
 		game._guard(caught)
 		return
+	looks -= delta
+	if looks <= 0.0:
+		looks = 0.2
+		var ray := PhysicsRayQueryParameters3D.create(who.global_position + Vector3(0, who.tall * 0.92, 0), p.global_position + Vector3(0, 1.45, 0), 1, [p.get_rid(), who.body.get_rid()])
+		if game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			blind = 0.0
+			search = 0.0
+			seen_at = p.global_position
+		else:
+			blind += 0.2
+			if blind < 1.0:  # One still hears the steps round the corner.
+				seen_at = p.global_position
+	if blind >= 1.0:
+		to = (seen_at - who.global_position) * Vector3(1, 0, 1)
+		far = to.length()
+		if far < 1.0 or blind > 8.0:  # Nobody there. They stop, look to both sides, and give it up.
+			search += delta
+			who.speed = 0.0
+			who.anim.speed_scale = 1.0
+			who.play("idle")
+			who.rotation.y += sin(search * 2.2) * delta * 1.5
+			if search > 3.0:
+				_lost()
+			return
 	shout -= delta
 	if shout <= 0.0:
 		shout = randf_range(3.5, 5.5)
@@ -154,8 +188,11 @@ func _lost() -> void:
 	game.hud.show_toast("%s stops, bent over, hands on the knees. You got away. They will not forget your face." % Names.start(n), 5.0)
 	GameState.deed("people", "got_away", "Ran off with what was not yours", -4.0, {"choice": "ran", "barakah": -3.0, "harmed": _key(n), "who": [_key(n)]})
 	GameState.change_trust(_key(n), -20.0)
-	game.city.theft.report("theft", 0.75)
 	_go_back(n)
+	if shop == "":
+		game.city.mind.wronged(n, "theft")
+	else:
+		game.city.theft.report("theft", 0.75)
 
 func _key(n: Node3D) -> String:
 	return "shop_" + shop if shop != "" else game.actions.id_of(n)

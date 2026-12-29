@@ -72,4 +72,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **29 December 2026, afternoon:** `3adb810` brought vehicles and everyday moves. Then prayer rows, sleeves, the bus and the train without a dark screen, and clothes. Lesson: an old line that carried the player along the middle of the bus lived on beside the new owner and made a jump of 3 m; look for the old owner first.
 
+**29 December 2026, night:** `afda39d` filled the far streets with light figures at no cost. Then people began to think: who sees a wrong, decides by who they are, and the police know only what somebody has told them. Lesson: the user said people still vanish; the case first suspected was innocent, the real one was a clock that took the hurt away in full view. Ask for every place where a person is switched off, not only the one named.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

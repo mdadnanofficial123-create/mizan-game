@@ -66,6 +66,8 @@ func slots(n: Node3D) -> Array:
 		out.append({"id": a["id"], "name": a["name"], "off": off})
 	if GameState.explore and n and not is_child(n) and not is_child(game.player) and not id_of(n) in FAMILY and not n.has_meta("dead"):
 		out.append({"id": "steal", "name": "Steal", "off": "They are watching you" if n == game.fight.foe else ""})
+	if GameState.explore and n and game.city.mind.calling(n):
+		out.append({"id": "persuade", "name": "Ask to hang up", "off": ""})
 	if game.fight.upset(n):
 		out.append({"id": "calm", "name": "Calm down", "off": ""})
 	elif n and not GameState.wrongs(id_of(n)).is_empty():
@@ -146,6 +148,9 @@ func perform(id: String, n: Node3D) -> void:
 			await game.fight.calm()
 		"sorry":
 			await game.fight.sorry(n)
+		"persuade":
+			if n and is_instance_valid(n) and game.city.mind.calling(n):
+				await game.city.mind.persuade(n)
 		"steal":
 			await game.city.theft.from(n)
 		"wave":
@@ -211,6 +216,8 @@ func meet(n: Node3D, gap: float) -> bool:
 	var p: CharacterBody3D = game.player
 	p.stand_up()
 	p.set_frozen(true)
+	if GameState.explore:
+		game.city.mind.let_go(n)
 	n.busy = true
 	if n.rest_pose == "" and not n.has_meta("down"):
 		n.anim.speed_scale = 1.0

@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "afar", "mind", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -207,6 +207,7 @@ func _initialize() -> void:
 		"rolls": await rolls()
 		"machines": await machines()
 		"afar": await afar()
+		"mind": await mind()
 		"seats": await seats()
 		"reading": await reading()
 		"banter": await banter()
@@ -946,6 +947,8 @@ func acts() -> void:
 ## Harm always costs, defence never does, and there is always a way out.
 func fights() -> void:
 	var g := await quiet()
+	if gs.explore:
+		g.city.mind.always = "off"  # What the others in the street make of it is for the bot "mind".
 	var p: CharacterBody3D = g.player
 	var f: Node = g.fight
 	var a: Node = g.actions
@@ -1084,6 +1087,7 @@ func brawl() -> void:
 	var g := await quiet()
 	var p: CharacterBody3D = g.player
 	var h: Node = g.city.harm
+	g.city.mind.driver_does = "out"
 	var gr: Node = g.city.grapple
 	var f: Node = g.fight
 	g.city.director.gap = 1e9
@@ -1211,7 +1215,7 @@ func brawl() -> void:
 	g.city.body.stamina = 1.0
 	await pick("Break free")
 	await wait(0.2)
-	p.global_position = man.global_position + Vector3(29, 0.1, 0)
+	p.global_position = man.global_position + Vector3(46, 0.1, 0)  # The stubborn run up to 42 m.
 	await calm_down()
 	await wait(1.5)
 	check(not ch.on() and g.city.bag.has("umbrella"), "or far enough away, and you are gone")
@@ -1288,11 +1292,19 @@ func brawl() -> void:
 			if leaf and leaf.transform.basis.get_rotation_quaternion().angle_to((leaf.get_meta("rest") as Transform3D).basis.get_rotation_quaternion()) < 0.7:
 				shut_early[1] += 1
 	physics_frame.connect(watch)
+	g.city.law.last.clear()
+	g.city.nerve.always = "call"
+	g.city.mind.always = "call"
 	await g._guard(th.take_vehicle)
 	physics_frame.disconnect(watch)
 	check(shut_early[0] > 20 and shut_early[1] == 0, "the door stays open until one sits inside (shut in %d of %d moments)" % [shut_early[1], shut_early[0]])
 	await wait(0.5)
 	check(g.rides.mode == "drive" and not c in g.world.traffic.cars and g.world.traffic.cars.size() >= many - 1, "the driver is dragged out")
+	for i in 300:  # Not at once: the driver gets up, goes to the pavement and makes the call.
+		g.rides.car.speed = 0.0
+		if g.city.law.heat() >= 5.0:
+			break
+		await wait(0.1)
 	check(g.city.law.heat() >= 5.0, "and the police hear of it (%.0f)" % g.city.law.heat())
 	g.rides.car.speed = 0.0
 	g.rides._stop_driving()
@@ -7707,3 +7719,179 @@ func doors_left(g: Node, c: CharacterBody3D) -> void:
 		g.world.traffic.cars.pop_back()
 		node.queue_free()
 		check(ajar.doors.is_empty() and str(c.state.get("lost", {}).get("door_fl", "off")) == "off", "a passing vehicle tears it off")
+
+## People who see a deed, a driver after a crash, and one whose car is taken.
+func mind() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var m: Node = g.city.mind
+	var law: Node = g.city.law
+	g.city.nerve.always = ""
+	var kinds := {}
+	for k: String in ["theft", "assault", "car_theft"]:
+		for n: Node3D in g.crowd.strangers:
+			if not g.actions.is_child(n) and not n.has_meta("post"):
+				var does: String = m._choose(n, n.global_position + Vector3(7, 0, 0), m.DEEDS[k], g.crowd.strangers[0], false, false)
+				kinds[does] = int(kinds.get(does, 0)) + 1
+	check(kinds.size() == 6 and kinds.values().max() < 0.6 * 3 * g.crowd.strangers.size(), "people differ in what they do (%s)" % str(kinds))
+	# Seen, not seen, and a call that is made to its end.
+	for n: Node3D in g.crowd.strangers:
+		if n.global_position.distance_to(LAWN) < 60.0 and not n.has_meta("post"):
+			n.busy = true
+			n.global_position = Vector3(0, -20, 0)
+	var man := await meet("man", LAWN)
+	p.global_position = LAWN + Vector3(0, 0.1, 8)
+	man.rotation.y = PI
+	m.always = "call"
+	gs.city["heat"] = 0.0
+	law.last.clear()
+	check(not m.happened("theft", p.global_position) and not man.busy, "behind their back nobody sees a theft")
+	man.rotation.y = 0.0
+	check(m.happened("theft", p.global_position) and m.calling(man), "who sees it goes for the phone")
+	await wait(5.0)
+	check(law.heat() == 0.0 and man.busy and man.model.find_child("screen", true, false) != null, "the police know nothing while it rings (%s)" % man.anim.current_animation)
+	await wait(12.0)
+	check(law.heat() >= 3.0 and not m.calling(man) and not man.has_meta("minds"), "and know it when the call is made (%.0f)" % law.heat())
+	check(man.model.find_child("screen", true, false) == null and not man.busy, "the phone is put away, and the day goes on")
+	# Stepping up to them and asking.
+	gs.city["heat"] = 0.0
+	law.last.clear()
+	m.last.clear()
+	gs.coins = 40
+	man = await meet("man", LAWN)
+	p.global_position = LAWN + Vector3(0, 0.1, 3)
+	man.rotation.y = 0.0
+	m.happened("theft", p.global_position)
+	await wait(3.0)
+	check(g.actions.slots(man).any(func(s: Dictionary) -> bool: return s["id"] == "persuade"), "one can ask them to hang up")
+	g._guard(g.actions.perform.bind("persuade", man))
+	await pick("\"Put that away, or else.\"")
+	await wait(14.0)
+	check(not m.calling(man) and not g.busy and not p.frozen, "after that it is settled one way or the other (heat %.0f)" % law.heat())
+	# Hit while on the phone: the call is broken off.
+	gs.city["heat"] = 0.0
+	law.last.clear()
+	m.last.clear()
+	man = await meet("man", LAWN)
+	man.rotation.y = 0.0
+	m.happened("theft", p.global_position)
+	await wait(4.0)
+	man.set_meta("down", true)
+	await wait(0.2)
+	man.remove_meta("down")
+	check(m.doing(man) == "" and man.model.find_child("screen", true, false) == null, "a blow ends the call")
+	g.fight._resume(man)
+	await wait(12.0)
+	check(law.heat() == 0.0, "and nobody has told the police")
+	# After a crash the other driver gets out, looks, has a word, and gets in again.
+	m.always = "look"
+	var t: Node3D = g.world.traffic
+	var car: CharacterBody3D = g.rides.car
+	var e: Array = _long_road()
+	for c: Dictionary in t.cars.duplicate():
+		if c["a"] == e[0] and c["b"] == e[1]:
+			t.remove_car(c)
+	if car.state.is_empty():
+		car.state = g.city.garage.new_state("hatch", "33506e", true)
+	var Roads: GDScript = load("res://scripts/world/roads.gd")
+	var long: float = Roads.length(e[0], e[1])
+	var d: Vector3 = Roads.heading(e[0], e[1], long * 0.4)
+	car.global_position = Roads.lane(e[0], e[1], long * 0.4) + Vector3(0, 0.02, 0)
+	car.rotation.y = atan2(d.x, d.z)
+	car.reset_physics_interpolation()
+	p.global_position = car.global_position + Vector3(0, 0.5, 0)
+	g.rides._drive()
+	var c: Dictionary = t.add_car("car", Color("7a2f34"), e[0], e[1], long * 0.4 + 7.5)
+	c["dwell"] = 9.0
+	c["v"] = 0.0
+	await wait(1.5)
+	car.hit_at = c["node"].to_global(Vector3(0.2, 0.6, -2.1))
+	m.crashed(c, 5.0)
+	var stood: Vector3 = c["node"].global_position
+	var hop := 0.0
+	var n: Node3D = null
+	var was := Vector3.INF
+	var asked := false
+	for i in 60 * 60:
+		await physics_frame
+		car.speed = 0.0
+		if m.scene.is_empty():
+			break
+		n = m.scene["n"]
+		if n and n.visible and c.has("empty"):
+			var at: Vector3 = n.alive.sk.global_transform * n.alive.sk.get_bone_global_pose(n.alive.sk.find_bone("hips")).origin
+			if was != Vector3.INF and at.distance_to(p.global_position) < 40.0:
+				hop = maxf(hop, at.distance_to(was))
+			was = at
+		if popup.visible:
+			asked = true
+			popup.choose(1)
+	check(asked and m.scene.is_empty(), "the driver gets out and has a word")
+	check(hop < 0.16, "and never hops (%.2f m in one step)" % hop)
+	check(is_instance_valid(c["node"]) and not c.has("empty") and c["node"].global_position.distance_to(stood) < 1.0, "sits in the car again")
+	await wait(5.0)
+	check(is_instance_valid(c["node"]) and c["node"].global_position.distance_to(stood) > 5.0, "and drives on")
+	# A locked door, and one who wants the car back.
+	g.rides._stop_driving()
+	await wait(0.5)
+	c = t.add_car("car", Color("4f7a8c"), e[0], e[1], long * 0.6)
+	c["dwell"] = 30.0
+	c["v"] = 0.0
+	var th: Node = g.city.theft
+	p.global_position = th.door({"node": c["node"], "kind": "car"}) + c["node"].global_basis.x * 0.5 + Vector3(0, 0.1, 0)
+	await wait(0.6)
+	c["dwell"] = 30.0
+	c["v"] = 0.0
+	m.driver_does = "locks"
+	th.near = {"car": c, "node": c["node"], "kind": "car"}
+	await g._guard(th.take_vehicle)
+	check(g.rides.mode == "" and c in t.cars and not p.frozen, "a locked door stays shut")
+	m.driver_does = "out"
+	c.erase("locked")
+	c["dwell"] = 30.0
+	c["v"] = 0.0
+	g.city.nerve.always = "fight"
+	p.global_position = th.door({"node": c["node"], "kind": "car"}) + c["node"].global_basis.x * 0.5 + Vector3(0, 0.1, 0)
+	await wait(0.3)
+	th.near = {"car": c, "node": c["node"], "kind": "car"}
+	await g._guard(th.take_vehicle)
+	check(g.rides.mode == "drive", "the next one is pulled out")
+	for i in 60 * 20:
+		await physics_frame
+		if g.rides.mode == "drive":
+			g.rides.car.speed = 0.0
+		if g.fight.foe:
+			break
+	check(g.rides.mode == "" and g.fight.foe != null, "who does not drive off is pulled out by the owner")
+	if g.fight.foe:
+		g.fight._end("left")
+	m.always = "off"
+	g.city.nerve.always = ""
+	# The dead and the badly hurt are not taken away while one looks at them.
+	await wait(1.0)
+	var view: Camera3D = root.get_viewport().get_camera_3d()
+	var ahead: Vector3 = -view.global_basis.z * Vector3(1, 0, 1)
+	man = await meet("man", LAWN)
+	p.global_position = LAWN + Vector3(0, 0.1, 40)
+	await wait(1.0)
+	ahead = (-view.global_basis.z * Vector3(1, 0, 1)).normalized()
+	man.global_position = view.global_position * Vector3(1, 0, 1) + ahead * 45.0
+	man.busy = true
+	g.city.harm.dead[g.actions.id_of(man)] = {"day": gs.day, "name": "Somebody", "mine": false, "how": "road"}
+	g.city.harm.gone.append([man, 0.1])
+	await wait(1.0)
+	check(man.visible and not man.has_meta("dead"), "whoever lies in sight is not taken away")
+	man.global_position = view.global_position * Vector3(1, 0, 1) - ahead * 45.0
+	await wait(1.0)
+	check(not man.visible, "only when nobody looks")
+
+## The longest straight road of the old city: [from, to].
+func _long_road() -> Array:
+	var Roads: GDScript = load("res://scripts/world/roads.gd")
+	var best := []
+	var long := 0.0
+	for e: Array in Roads.edges():
+		if Roads.open(e[0], e[1]) and not Roads.bridge(e[0], e[1]) and Roads.length(e[0], e[1]) > long and Roads.at(e[0]).length() < 260.0:
+			long = Roads.length(e[0], e[1])
+			best = [e[0], e[1]]
+	return best

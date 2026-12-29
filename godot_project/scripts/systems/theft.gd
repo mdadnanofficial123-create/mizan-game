@@ -127,6 +127,9 @@ func take_vehicle() -> void:
 		what["car"]["dwell"] = 8.0
 		what["car"]["v"] = 0.0
 	await t.finished
+	if what.has("car") and (what["car"].get("locked", false) or game.city.mind.at_the_door(what["car"]) != "out"):
+		await _shut_out(what, at)
+		return
 	if what.has("car"):
 		p.act("interact")
 		p.touch(at + Vector3(0, 0.95, 0), 0.3)
@@ -172,7 +175,7 @@ func take_vehicle() -> void:
 			GameState.deed("people", "car_try", "Broke into somebody's car", -7.0, {"choice": "tried"})
 			return
 	GameState.deed("people", "car_theft", "Stole a vehicle", -14.0, {"choice": "stole", "barakah": -10.0})
-	report("car_theft", 1.0 if what.has("car") else 0.35)
+	report("car_theft", 0.0 if what.has("car") else 0.35)  # The driver calls for themselves, see mind.gd.
 
 const BLOW := 0.37  # When the elbow lands in "smash", as a share of the clip.
 
@@ -222,7 +225,7 @@ func _smash(c: CharacterBody3D) -> void:
 	game.sound.play("bottle", mid, 10.0, 1.15)
 	game.sound.play("tool", mid, 0.0, 1.5)
 	GameState.practise("sleight", 4.0)
-	report("car_theft", 0.15)
+	report("car_try", 0.1)
 	if randf() < 0.55:
 		alarm = 16.0
 		alarm_at = mid
@@ -256,6 +259,29 @@ func _hotwire(c: CharacterBody3D) -> bool:
 		c.state["runs"] = true
 		alarm = 0.0
 	return runs
+
+## The driver was quicker: the lock clicks, or they put their foot down. Frightened, and on the phone as soon as they are round the corner.
+func _shut_out(what: Dictionary, at: Vector3) -> void:
+	var p: CharacterBody3D = game.player
+	var c: Dictionary = what["car"]
+	var n: Node3D = what["node"]
+	var off: bool = game.city.mind.at_the_door(c) == "off"
+	c["locked"] = true
+	p.act("interact")
+	p.touch(at + Vector3(0, 0.95, 0), 0.3)
+	await game.actions.wait(0.3)
+	game.sound.play("tool", at, -4.0, 1.8)
+	game.world.traffic.hooted.emit(n.global_position)
+	game.hud.show_toast("They put their foot down before you have hold of the door." if off else "The lock clicks. Behind the glass somebody shakes their head and leans on the horn.", 4.0)
+	c["mood"] = "wary"
+	c["mood_time"] = 30.0
+	c["dwell"] = 0.0 if off else 3.0
+	near = {}
+	tick = 4.0
+	await game.actions.wait(0.5)
+	p.set_frozen(false)
+	GameState.deed("people", "car_try", "Tried to take somebody's car", -7.0, {"choice": "tried"})
+	report("car_try", 0.8)
 
 ## Somebody was sitting there. They land in the road, and get up angry or afraid.
 func _drag_out(what: Dictionary, at: Vector3) -> void:
@@ -324,8 +350,7 @@ func _thrown(n: Node3D, car: Node3D, side: Vector3, force: float) -> void:
 		if n.has_meta("dead") or n.has_meta("dying"):
 			return
 		n.remove_meta("down")
-		game.fight._resume(n)
-		n.pace = maxf(n.pace, 1.9))
+		game.city.mind.lost_car(n))
 
 ## The driver of a bus sits too far from the door for anybody's arm: they get up and come out by themselves, and are pulled off
 ## the last step.
@@ -351,16 +376,14 @@ func _ordered_out(n: Node3D, car: Node3D, kind: String) -> void:
 	p.act("push")
 	await game.actions.wait(0.25)
 
-## Whether anybody saw it. `sure` is the chance that it is reported even when nobody stands there.
-func report(what: String, sure := 0.0) -> bool:
-	var seen := 0
-	for o: Node3D in game.crowd.around(game.player.global_position):
-		if o.visible and not o.has_meta("down") and o.global_position.distance_to(game.player.global_position) < 18.0:
-			seen += 1
-	if randf() < maxf(sure, 1.0 - pow(0.78, seen)):
-		game.city.law.offence(what, true)
-		return true
-	return false
+## Tells those who could see it (mind.gd): the police hear of it when one of them has made the call. `sure` is the chance that the owner
+## finds out and reports it when nobody does, a little later.
+func report(what: String, sure := 0.0) -> void:
+	if game.city.mind.happened(what, game.player.global_position) or randf() >= sure:
+		return
+	get_tree().create_timer(randf_range(12.0, 25.0), false).timeout.connect(func() -> void:
+		if GameState.explore:
+			game.city.law.offence(what, true))
 
 # --- People ------------------------------------------------------------------
 
@@ -390,6 +413,7 @@ func from(n: Node3D) -> void:
 	var what: String = all[i][1]
 	var p: CharacterBody3D = game.player
 	var down := n.has_meta("down")
+	game.city.mind.let_go(n)
 	n.busy = true
 	p.set_frozen(true)
 	p.face(n.global_position)
@@ -450,12 +474,13 @@ func from(n: Node3D) -> void:
 		if is_instance_valid(n) and not n.has_meta("down"):
 			game.city.pursuit.begin(n, "umbrella" if what == "umbrella" else "", 12 if what == "umbrella" else taken)
 		return
-	report("theft", 0.4)
+	report("theft")
 	if weak or randf() < 0.4:
 		n.anim.play("calm", 0.1)
 		await game.actions.wait(1.0)
-		game.fight._resume(n)
-		game.hud.show_toast("%s: \"Thief! Stop!\"" % who, 3.0)
+		if is_instance_valid(n) and not n.has_meta("down"):
+			game.fight._resume(n)
+			game.city.mind.wronged(n, "theft")
 	else:
 		game.fight._engage(n, false, 3)
 

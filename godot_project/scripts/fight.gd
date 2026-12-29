@@ -323,7 +323,8 @@ func _wrong(n: Node3D, kind: String) -> void:
 	for o: Node3D in game.crowd.everyone():
 		if o != n and o.visible and not o.busy and not o.has_meta("down") and o.global_position.distance_to(n.global_position) < 14.0:
 			seen += 1
-			GameState.change_trust(game.actions.id_of(o), -4.0)
+			if not GameState.explore or not o.has_meta("type"):
+				GameState.change_trust(game.actions.id_of(o), -4.0)
 			if o.route.is_empty() and o.rest_pose == "":
 				var to: Vector3 = n.global_position - o.global_position
 				o.rotation.y = atan2(to.x, to.z)
@@ -331,6 +332,8 @@ func _wrong(n: Node3D, kind: String) -> void:
 		GameState.record("Seen harming %s" % who, 0.0, -minf(seen, 4))
 		line += "\"\nSomeone who saw it: \"" + str(game.actions.data["witness_f" if game.actions.female(n) else "witness"].pick_random())
 	game.hud.show_toast("%s: \"%s\"" % [Names.short(n), line], 5.0)
+	if GameState.explore:
+		game.city.mind.happened("assault", n.global_position, n)
 	if foe == n:
 		if not n.has_meta("down"):
 			next = maxf(next, 0.9)

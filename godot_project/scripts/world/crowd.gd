@@ -402,6 +402,10 @@ func watched(at: Vector3) -> bool:
 	var to := at + Vector3(0, 1, 0) - camera.global_position
 	return to.length() < 170.0 and (to.length() < 3.0 or to.normalized().dot(-camera.global_basis.z) > 0.36)
 
+## Whether somebody who lies there may be taken away now: far enough off, and nobody is looking. The one rule for the hurt and the dead.
+func may_go(at: Vector3) -> bool:
+	return at.distance_to(player.global_position) > 25.0 and not watched(at)
+
 func _solid(n: Node3D, on: bool) -> void:
 	n.body.get_child(0).set_deferred("disabled", not on)
 

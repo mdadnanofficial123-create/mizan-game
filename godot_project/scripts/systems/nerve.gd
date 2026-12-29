@@ -39,6 +39,8 @@ func struck(c: Dictionary, force: float) -> void:
 	if c["mood"] == "angry":
 		c["dwell"] = 1.3
 		game.world.traffic.hooted.emit(c["node"].position)
+	elif may and always == "":
+		game.city.mind.crashed(c, force)
 
 ## After a crash that threw it out of its lane: on with the chase for who is angry, and back into the lane for all others.
 func go_home(c: Dictionary) -> void:
@@ -316,9 +318,13 @@ func run(n: Node3D, help := false, away := Vector3.INF) -> void:
 	n.go(way)
 	n.strayed = true
 	if help:
-		get_tree().create_timer(4.0, false).timeout.connect(func() -> void:
-			if is_instance_valid(n) and not n.has_meta("down") and not n.has_meta("dead"):
-				game.city.law.offence("assault", true))
+		get_tree().create_timer(4.0, false).timeout.connect(func() -> void:  # Out of reach first, and then the phone.
+			if is_instance_valid(n) and not n.has_meta("down") and not n.has_meta("dead") and n != game.fight.foe:
+				if n.has_meta("calm_pace"):
+					n.pace = n.get_meta("calm_pace")
+					n.remove_meta("calm_pace")
+				n.busy = false
+				game.city.mind.wronged(n, "assault"))
 	get_tree().create_timer(rng.randf_range(11.0, 16.0), false).timeout.connect(func() -> void:
 		if is_instance_valid(n) and n.has_meta("calm_pace"):
 			n.pace = n.get_meta("calm_pace")

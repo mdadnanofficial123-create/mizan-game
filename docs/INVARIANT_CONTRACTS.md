@@ -17,7 +17,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | [HeldItemOwnership](#helditemownership) | MOSTLY KEPT | `arms.gd` owns what is in the hand, also in the save; one umbrella, in the hand (`brolly.gd`). Open: stick for walking and heavy things have owners of their own |
 | [GroundClothContact](#groundclothcontact) | PARTLY KEPT | Feet hold, but the walk looks wrong; small cloth faults |
 | [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
-| [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
+| [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); the hurt and the dead go only when far off and unseen (`crowd.gd` `may_go`); to be confirmed by the user |
 | [VehicleBody](#vehiclebody) | PARTLY KEPT | Going over is one movement now, with the same place, speed and turn on both sides of the change. Open: one body for both; coming down on the wheels keeps only the speed along the vehicle for whoever does not drive |
 | [Locomotion](#locomotion) | PARTLY | Three scripts share it; elders and children lack recordings of their own |
 | [CameraOwnership](#cameraownership) | KEPT, not played by a person yet | One owner (`world/view.gd`); bot `view` looks for anybody else in the code |
@@ -106,6 +106,13 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Owner:** `scripts/world/afar.gd` alone moves and shows the figures. `crowd.gd` `take_over` alone decides which real person steps in.
 - **Way out:** nobody free or enough people near: the figure turns back; nearer than 60 m it fades in dots.
 - **Tested:** bot `afar`.
+
+## What people make of a deed
+
+- **Must hold:** the police know only what somebody has told them; every call can be stopped (words, a blow, a fright); nobody does two things at once; children only look or run; a driver who has got out gets in again or leaves the car for good reason.
+- **Owner:** `scripts/systems/mind.gd` alone (`acts`, `scene`). Others announce (`happened`, `wronged`, `crashed`) or take a person over (`let_go`).
+- **Way out:** down, dead, in a fight, in a chase, in prayer or spoken to: the phone goes away and only what was given here is taken back. At most 7 at once, one driver on foot at a time, 45 s to come to rest.
+- **Tested:** bot `mind`; films crash, door, seen. **Open:** `harm.gd` `scare` still sends people away by itself after a death.
 
 ## Riding as a passenger
 

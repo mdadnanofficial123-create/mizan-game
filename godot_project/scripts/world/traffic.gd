@@ -231,10 +231,10 @@ func _run_junction(n: Vector2i, delta: float) -> void:
 				j["time"] = 0.0
 	_show_lights(j)
 
-## True while people may step onto the crossings of this junction.
+## True while people may step onto the crossings of this junction. One that sleeps, far from the player, never changes its lights: nobody waits for it.
 func may_walk(n: Vector2i) -> bool:
 	var j: Dictionary = junctions[n]
-	return not j["lit"] or (j["state"] == "walk" and j["time"] < 2.4)
+	return not j["lit"] or j["asleep"] or (j["state"] == "walk" and j["time"] < 2.4)
 
 # --- Driving -----------------------------------------------------------------
 

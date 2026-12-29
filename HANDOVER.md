@@ -35,6 +35,8 @@ The branches of the working copies exist only on this computer. GitHub has `main
 
 ## 3. State on 28 December 2026
 
+**29 December 2026, late: `afda39d` is out** (T9, people far off). On the branch: T12, first part. `scripts/systems/mind.gd` is the one owner of what people make of a deed: `happened(deed, place, victim)` for those who see it, `wronged(person, deed)` for the one it was done to, `crashed(car, force)` for the other driver, `lost_car(person)` for a driver pulled out. `always`, `driver_does` fix the answers for tests. `scripts/world/alight.gd` lets anybody get out of a car and in again. Bot `mind`, film `tools/run/pictures/mind.gd` (SCENE=crash, door, seen). **The user wants a pause after this push; begin nothing new until they say so.** Then T12b, T12c, T12d (their own findings).
+
 **29 December 2026, night: `fb11849` is out** (walk, names and map, shop doors and nights, small faults, first part of speed; 74 of 74 bots, 1565 checks). The next push holds elders, sneaking, shop names (`data/shop_names.json`), the map in a modern look (`tools/world/modern_map.py`) and fewer stutters. How to find a stutter: `WHY=1` with `tests/soak.gd` names the system, `TRIP=700` with `tools/run/pictures/clock.gd` the single call. Then T4d (plan only), T5, T6, T7.
 
 **29 December 2026, evening: `e94eb30` is out** (T8a to T8c; passengers made cheap after `deb265a` had cost 8 pictures a second). On the branch: T9, `scripts/world/afar.gd` with `assets/shaders/afar.gdshader`; figures baked by `tools/people_afar.gd` (run again after new people or a new walk); bot `afar`, film `afar.gd`. T10 is to be shown first and T11 needs a yes for downloads, so T12 comes next.

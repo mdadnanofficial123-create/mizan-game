@@ -185,6 +185,7 @@ func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBo
 			game.rides.thrown_off(way * speed * 0.6 + Vector3(0, 2.4, 0))
 	var id: String = game.actions.id_of(n)
 	var who := Names.mid(n)
+	game.city.mind.happened("hit", n.global_position, n)
 	GameState.deed("people", "hit_person", "Hit %s with a %s" % [who, "bicycle" if bike else "vehicle"], -3.0 if not hard else -8.0, {"harmed": id, "who": [id], "choice": "hit"})
 	GameState.change_trust(id, -14.0 if hard else -6.0)
 	var harm: Node = game.city.harm
@@ -243,7 +244,7 @@ func _leave_case() -> void:
 
 ## Nobody vanishes before your eyes: they lie there until you are far off or look away.
 func _when_unseen(n: Node3D, fall: Node) -> void:
-	while is_instance_valid(n) and n.global_position.distance_to(game.player.global_position) < 70.0 and (n.global_position.distance_to(game.player.global_position) < 25.0 or not game.city.director.unseen(n.global_position)):
+	while is_instance_valid(n) and not game.crowd.may_go(n.global_position):
 		await get_tree().create_timer(1.0, false).timeout
 	if is_instance_valid(n) and not n.has_meta("dead") and not n.has_meta("dying"):
 		_carried_away(n, fall)
@@ -295,6 +296,10 @@ func _carried_away(n: Node3D, fall: Node) -> void:
 		fall.queue_free()
 	n.visible = false
 	get_tree().create_timer(90.0, false).timeout.connect(func() -> void:
+		if not is_instance_valid(n) or n.has_meta("dead"):
+			return
+		while is_instance_valid(n) and not n.has_meta("post") and not "id" in n and not game.crowd.may_go(n.global_position):  # Nor do they stand there again all at once.
+			await get_tree().create_timer(2.0, false).timeout
 		if not is_instance_valid(n) or n.has_meta("dead"):
 			return
 		game.Postures.release(n.model)
