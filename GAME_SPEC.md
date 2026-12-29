@@ -101,6 +101,7 @@ All paths are inside `godot_project/`.
 | Smoke and fire | `tools/blender/smoke.py` works them out and writes `assets/textures/fx/` (8 x 8 pictures; light from six sides, thickness, heat); `assets/shaders/smoke.gdshader`, `scripts/world/smoke.gd` (`dress`), used by `scripts/systems/wreck.gd` and `fumes.gd` |
 | Tyre marks and exhaust | `scripts/world/tyre_marks.gd` (one shared mesh, the oldest mark goes first), `scripts/systems/fumes.gd` (the eight nearest engines); where the smoke comes out is an `exhaust` point in each vehicle file (`ENDS`, `PIPES` in `tools/blender/vehicles.py`) |
 | The island (open: Crescent Heights) | `scripts/bigger/island.gd` (joins tiles to the city), `streamer.gd`, `tile.gd`, `ribbons.gd`; `scripts/world/street_line.gd` (street pieces along bends); `Roads.OPEN` is the part one can enter, `scripts/bigger/edge.gd` closes the roads at its edge and stops vehicles before it without harm; data in `data/world/` (made by `tools/world/make_world.py`). Bus line 7: `streets.gd` HEIGHTS |
+| No building on a road | `python tools/world/off_road.py` after each `make_world.py`: must say 0 and 0 |
 | People on the street | `data/crowd.json`, `scripts/world/crowd.gd`, `walker.gd`, `pavements.gd` (same folder) |
 | Bicycle, lifts, driving | `scripts/rides.gd`, `scripts/world/drive_car.gd`; bots `machines`, `rides` |
 | People far away | `scripts/world/afar.gd`: light figures from `assets/ready/people/afar.bin` (made by `tools/people_afar.gd`), drawn at once; `crowd.gd` `take_over` puts a real person in their place at 74 m. Bot `afar` |

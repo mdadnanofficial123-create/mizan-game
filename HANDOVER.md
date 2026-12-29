@@ -53,6 +53,7 @@ The branches of the working copies exist only on this computer. GitHub has `main
 and read by `recorded.gd`. The files lie only on this computer (`godot_project/assets/ready/motion/baked`, left out by `.gitignore`), copied by hand into the user's copy, until the user decides about the public repository.
 Out as `ef553c8`: 78 of 78 tests clean with the new files in place, 82 pictures a second against 83 before (within the scatter). After it three quick tasks: vehicles never rest half tipped, calmer hips, small sights (`BUG_LOG.md`).
 Out as `1ffb2b5` (77 of 78 bots, the last one clean when run again; 85 against 84 pictures a second).
+Not pushed yet: 21 buildings of the island made a little smaller so that none stands on a road (`plots.json`); it needs the next full test.
 **Movements are parked. New direction (user, 29 December, night):** activities one can play, police and jail, the whole world, then story. Paused before the first of it; begin at "DECIDED" in `TASK_QUEUE.md`: the map of the new Noor Quarter is drawn and waits for a yes (`NOOR_QUARTER_PLAN.md`), then cycle race, swimming race, archery.
 
 **NOW (28 December 2026, late night): the user chose Mode 1 and the order recommended by the audit.** Step 1 is built and out as `eef1445` (71 of 71 bots clean, 1498 checks): the 15 small faults, with A5, C9 and K9, and the cheap features of Godot. What was wrong and why: the last rows of `BUG_LOG.md`.

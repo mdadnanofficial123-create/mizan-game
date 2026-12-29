@@ -5,6 +5,7 @@ import json, math, os, random, sys
 from collections import defaultdict
 import numpy as np
 from PIL import Image, ImageDraw
+from off_road import reach as onto_road
 from shape import DATA, coast, height, length, load, noise, smooth
 
 PLACE = sys.argv[1] + "/" if len(sys.argv) > 1 else ""
@@ -574,6 +575,13 @@ for what, rule in L["needs"].items():
 ids = [d["id"] for d in L["districts"]] + ["farm"]
 plots.sort(key=lambda p: (p["z"] // L["tile"], p["x"] // L["tile"]))
 rows = [[round(p["x"], 1), round(p["z"], 1), round(p["w"], 1), round(p["d"], 1), round(p["h"], 1), round(p["yaw"], 1), p["use"], ids.index(p["dist"]), p["tone"]] for p in plots]
+# The sheet that keeps houses off the roads is a little coarse. Whoever still reaches onto a pavement or road becomes smaller by as much.
+for again in range(4):
+    over = [(r, max(k[0], k[1])) for r, k in zip(rows, onto_road(rows, out_edges, KINDS, [])) if k[1] > 0.1]
+    for r, k in over:
+        for i in (2, 3):
+            r[i] = round(r[i] - 2 * k - 0.1, 1)
+print("buildings that still reach onto a pavement: %d" % len(over))
 write(PLACE + "plots.json", {"about": "Made by tools/world/make_world.py. Do not edit. plots: [x, z, width along the street, depth, height, yaw in degrees (the front looks to +Z before turning), use, district, colour]", "districts": ids}, {"plots": rows})
 
 # --- Report ------------------------------------------------------------------
