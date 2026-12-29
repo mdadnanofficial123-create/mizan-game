@@ -96,6 +96,7 @@ func _line() -> void:
 				climb = move_toward(climb, 0.24, d * 0.06)
 			jet.rotation.x = -climb
 			jet.position += Vector3(0, sin(climb) * v, cos(climb) * v) * d
+			Airport.work(jet, d, jet.position.y < 12.0, 0.5 if jet.position.y < 60.0 else 0.0)
 			jet_speed = v
 			_blow()
 		jet.visible = false
@@ -117,6 +118,7 @@ func _line() -> void:
 			elif left < 60.0:
 				jet.rotation.x = move_toward(jet.rotation.x, -0.10, d * 0.05)
 			jet.position = Vector3(x, high, jet.position.z - v * d)
+			Airport.work(jet, d, high < 80.0, 1.0)
 			jet_speed = v
 			if left < 0.0 and left + v * d >= 0.0:
 				game.sound.play("skid", jet.position, 2.0, 1.3)
@@ -147,6 +149,7 @@ func _taxi(points: Array, v: float) -> void:
 		while jet.position.distance_to(goal) > 1.0:
 			var d := await _tick()
 			var to := goal - jet.position
+			Airport.work(jet, d, true, 0.0)
 			jet.rotation.y = rotate_toward(jet.rotation.y, atan2(to.x, to.z), d * 0.5)
 			jet_speed = move_toward(jet_speed, v if absf(angle_difference(jet.rotation.y, atan2(to.x, to.z))) < 0.7 else 2.0, d * 4.0)
 			jet.position = jet.position.move_toward(goal, jet_speed * d)
@@ -263,6 +266,7 @@ func _physics_process(delta: float) -> void:
 		_tour(delta)
 	else:
 		_fly(delta, Input.get_vector("move_left", "move_right", "move_forward", "move_back"), Input.is_action_pressed("jump"))
+	Airport.work(small, delta, true, 0.5 if small.position.y < 25.0 else 0.0)
 	(small.get_node("Prop") as Node3D).rotate_z(delta * (12.0 + speed * 0.8))
 	hum.pitch_scale = 0.9 + speed * 0.02
 	var p: CharacterBody3D = game.player

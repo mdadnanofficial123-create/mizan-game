@@ -4,6 +4,7 @@ extends RefCounted
 ## The body moves as recorded: "saddle_on" and "saddle_off" are somebody who steps sideways over a stool, first one leg, then the
 ## other (CMU 40_08). What the recording cannot know is led here: how high the saddle is, where the feet stand and the hands hold.
 
+const Wheels := preload("res://scripts/world/wheels.gd")
 const Rig := preload("res://scripts/world/rig.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 const Wheel := preload("res://scripts/world/wheel.gd")
@@ -17,7 +18,7 @@ const Recorded := preload("res://scripts/world/recorded.gd")
 ## machine while the leg goes over, astride: where they are when it is over, if that is somewhere else: ahead of a narrow saddle, not in it. tilt: how far it leans towards whoever gets on. board: one steps up on this first.
 const AT := {
 	"bicycle": {"seat": Vector3(0, 0.612, -0.20), "grip": Vector3(0.195, 0.728, 0.236), "over": 0.72, "back": 0.60, "bow": 0.55, "from": 0.02, "astride": 0.105, "tilt": 0.20, "two": true},
-	"motorbike": {"seat": Vector3(0, 0.80, -0.27), "grip": Vector3(0.31, 1.025, 0.365), "peg": Vector3(0.185, 0.315, -0.10), "over": 1.02, "back": 0.95, "bow": 0.50, "from": -0.12, "tilt": 0.16, "two": true},
+	"motorbike": {"seat": Vector3(0, 0.815, -0.27), "grip": Vector3(0.31, 1.025, 0.365), "peg": Vector3(0.185, 0.315, -0.10), "over": 1.02, "back": 0.95, "bow": 0.50, "from": -0.12, "tilt": 0.16, "two": true},
 	"scooter": {"seat": Vector3(0, 0.792, -0.36), "grip": Vector3(0.27, 1.025, 0.325), "peg": Vector3(0.11, 0.328, 0.16), "over": 0.60, "back": -0.04, "bow": 0.0, "from": -0.13, "tilt": 0.10, "two": true},
 	"quad": {"seat": Vector3(0, 0.808, -0.27), "grip": Vector3(0.31, 1.025, 0.365), "peg": Vector3(0.29, 0.352, 0.13), "over": 0.98, "back": 0.72, "bow": 0.52, "from": -0.04, "tilt": 0.0, "board": Vector3(0.30, 0.352, 0.02)}}
 const HIPS := 0.052  # The hip bone over the saddle, as a share of the height.
@@ -32,6 +33,7 @@ var model: Node3D
 var on: Node3D  # The machine. It leans about its z axis, on the ground.
 var kind := ""
 var size := 1.0
+var wheels: Node  # They know how far the bar is turned.
 var side := 1.0  # 1: from the left of the machine, -1: from the right.
 var at := {}
 var alive: Node
@@ -85,7 +87,9 @@ func _m(which: String) -> float:
 	return 1.0 if which == ".L" else -1.0
 
 func grip(which: String) -> Vector3:
-	return (at["grip"] as Vector3) * Vector3(_m(which), 1, 1) * size
+	if wheels == null or not is_instance_valid(wheels):
+		wheels = Wheels.of(on)
+	return Wheels.turned(kind, wheels.steer if wheels else 0.0) * ((at["grip"] as Vector3) * Vector3(_m(which), 1, 1)) * size  # Where the bar has gone.
 
 ## What the ball of a foot stands on: a peg, a board, or the pedal that goes round.
 func peg(which: String) -> Vector3:
@@ -105,7 +109,7 @@ func pose() -> Dictionary:
 		var m := _m(which)
 		var foot := Vector3(m * 0.10, -0.18, 1)
 		var ankle := peg(which) + Vector3(0, sole - ball + 0.03, -0.125 * H / 1.78)
-		p["leg_l" if m > 0.0 else "leg_r"] = {"to": ankle / H, "knee": Vector3(m * 0.22, 0.3, 1), "foot": foot}
+		p["leg_l" if m > 0.0 else "leg_r"] = {"to": ankle / H, "knee": Vector3(m * (0.36 if kind == "motorbike" else 0.22), 0.3, 1), "foot": foot}  # Round the tank, not through it.
 		p["arm_l" if m > 0.0 else "arm_r"] = {"to": (grip(which) + Vector3(m * -0.005, 0.03, -0.075)) / H, "elbow": Vector3(m * 0.9, -0.75, -0.3), "hand": Vector3(-m * 0.06, -0.12, 1), "palm": Vector3(0, -1, -0.15), "curl": 0.9}
 	return p
 

@@ -18,7 +18,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | [GroundClothContact](#groundclothcontact) | PARTLY KEPT | Feet hold, but the walk looks wrong; small cloth faults |
 | [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
 | [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
-| [VehicleBody](#vehiclebody) | BROKEN | Driving and rolling over are two systems; a jerk between them (two-wheelers topple by themselves since step 1) |
+| [VehicleBody](#vehiclebody) | PARTLY KEPT | Going over is one movement now, with the same place, speed and turn on both sides of the change. Open: one body for both; coming down on the wheels keeps only the speed along the vehicle for whoever does not drive |
 | [Locomotion](#locomotion) | PARTLY | Three scripts share it; elders and children lack recordings of their own |
 | [CameraOwnership](#cameraownership) | KEPT, not played by a person yet | One owner (`world/view.gd`); bot `view` looks for anybody else in the code |
 
@@ -84,7 +84,9 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 
 - **Must hold:** speed, direction and turning never jump, whichever way the vehicle is being moved.
 - **Owners (read):** `world/drive_car.gd` (a body moved by code, with a lean `tip` worked out beside it) and, above a lean of 0.52, `systems/rollover.gd` (a real body).
-- **Broken:** at the change-over the body is lifted 3 cm and gets a speed worked out anew; on the way back (`_rolls_on`) only the part along the vehicle is kept. That is the jerk the user feels.
+- **Mended 29 December (T7):** tipping follows from half the track and the height of the weight (`HIGH`, `balance()`), over the outer wheels; only when the weight is past them does the loose body take over, at the same place, with the same speed, turning about the same wheels (`wreck.gd` `over`, `rollover.gd` `let_go`). The upright picture in between is gone. A kerb turns the speed sideways into a turn. Each wheel goes up and down by itself (`_hang`), the body follows on its springs.
+- **Wheels, bar, fork, stand:** `world/wheels.gd` is the only owner, for every vehicle and the bicycle. Hands ask it where the grip is (`saddle.gd` `grip`).
+- **Open:** driving is still worked out by formula, not by four sprung wheels of a real body; what is pushed over the road in traffic goes by an amount (`o["push"]`).
 - **Goal:** one body with springs and tyres for driving, tipping and rolling (proposal, not decided).
 
 ## Locomotion

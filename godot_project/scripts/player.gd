@@ -1497,9 +1497,7 @@ func _cycle(delta: float) -> void:
 	ride_speed = minf(ride_speed, Vector2(velocity.x, velocity.z).length() + 0.3)
 	# In a low gear at first, then in higher ones: 70 turns a minute at an easy pace, not 190 at full speed.
 	pedal += minf(ride_speed * 2.0, 4.2 + ride_speed * 0.55) * delta * (1.0 if pushing else 0.0)
-	var roll := ride_speed * delta / (0.24 * ride.scale.x)
-	ride.get_node("Back").rotate_x(roll)
-	ride.get_node("Front").rotate_x(roll)
+	ride.get_node("Wheels").asked = clampf(angle_difference(model.rotation.y, atan2(want.x, want.z)) * 1.2, -1.0, 1.0) if want.length() > 0.1 else 0.0
 	ride.get_node("Pedals").rotation.x = pedal
 	saddle.turn_crank(pedal)
 	saddle.ride(delta, slow, false)

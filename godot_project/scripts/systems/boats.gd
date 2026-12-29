@@ -150,9 +150,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		var lies: Array = [Vector3(0, 0, 1.6), Vector3(0, 0, -1.6), Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0)].map(func(q: Vector3) -> float: return Afloat.height(w, n.global_transform * q))
 		var fast := clampf(absf(speed) / TOP, 0.0, 1.0) if here else 0.0
-		n.position.y = (lies[0] + lies[1] + lies[2] + lies[3]) / 4.0 + 0.06 + 0.1 * fast * fast
+		n.position.y = (lies[0] + lies[1] + lies[2] + lies[3]) / 4.0 + 0.06 + 0.1 * fast * fast + 0.12 * float(b.get("dry", 0.0))
 		hull.rotation.z = lerpf(hull.rotation.z, float(b["lean"]) + atan2(lies[2] - lies[3], 1.4) + 0.012 * sin(time * 1.1), minf(1.0, delta * 3.0))
-		hull.rotation.x = lerpf(hull.rotation.x, atan2(lies[1] - lies[0], 3.2) - 0.16 * smoothstep(0.1, 0.7, fast) + 0.05 * smoothstep(0.7, 1.0, fast) + 0.02 * sin(time * 1.7), minf(1.0, delta * 4.0))
+		hull.rotation.x = lerpf(hull.rotation.x, atan2(lies[1] - lies[0], 3.2) - 0.13 * float(b.get("dry", 0.0)) * float(b.get("dry_end", 1.0)) - 0.16 * smoothstep(0.1, 0.7, fast) + 0.05 * smoothstep(0.7, 1.0, fast) + 0.02 * sin(time * 1.7), minf(1.0, delta * 4.0))
 		b["spot"].global_position = n.global_position
 		if here:
 			var p: CharacterBody3D = game.player
@@ -178,14 +178,24 @@ func _steer(b: Dictionary, delta: float) -> void:
 	n.move_and_slide()
 	n.velocity -= flow
 	game.player.shove_things(n, 4.0)
-	var bow := n.global_transform * Vector3(0, 0, 1.9)
-	if game.world.water_at(bow).is_empty() or game.world.water_at(n.global_position).is_empty():
-		n.position = from
-		if absf(speed) > 2.5:
-			game.sound.play("bump")
-			game.city.body.shake(0.3)
-		speed *= -0.25
-		n.velocity = n.basis.z * speed
+	# At the bank it runs up on the ground: the farther, the more of its weight lies there and rubs. The motor pulls it off again.
+	var end := 1.0 if speed >= 0.0 else -1.0
+	var dry := 0.0
+	for z: float in [1.9, 1.5, 1.1, 0.7]:
+		if game.world.water_at(n.global_transform * Vector3(0, 0, z * end)).is_empty():
+			dry += 0.25
+	if dry > 0.0 and float(b.get("dry", 0.0)) == 0.0 and absf(speed) > 1.5:
+		game.sound.play("bump", n.global_position, clampf(absf(speed) - 7.0, -8.0, 0.0))
+		game.city.body.shake(clampf(absf(speed) * 0.05, 0.05, 0.35))
+	b["dry"] = dry
+	b["dry_end"] = end
+	if dry > 0.0:
+		speed = move_toward(speed, 0.0, delta * (4.0 + 16.0 * dry))
+		n.velocity = n.velocity.move_toward(Vector3.ZERO, delta * (4.0 + 16.0 * dry))
+		if dry >= 0.75:  # Most of it is out: from here nothing pushes it on.
+			n.position = from
+			speed = 0.0 if speed * end > 0.0 else speed
+			n.velocity = n.basis.z * speed
 	elif n.get_slide_collision_count() > 0:
 		speed = minf(speed, n.velocity.length())
 	n.position.y = from.y

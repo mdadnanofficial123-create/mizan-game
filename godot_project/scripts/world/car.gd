@@ -53,6 +53,18 @@ static func hulls(kind: String, clear := 0.0) -> Array:
 	Kit.lock.unlock()
 	return it
 
+## The outline of the vehicle from the front, as the corners that can touch the ground when it leans over.
+static func outline(kind: String) -> PackedVector2Array:
+	if not _outlines.has(kind):
+		var all := PackedVector2Array()
+		for hull: ConvexPolygonShape3D in hulls(kind):
+			for p: Vector3 in hull.points:
+				all.append(Vector2(p.x, p.y))
+		_outlines[kind] = Geometry2D.convex_hull(all)
+	return _outlines[kind]
+
+static var _outlines := {}
+
 ## Gives a body the shape of the vehicle.
 static func solid(kind: String, body: CollisionObject3D, clear := 0.0) -> void:
 	for hull: Shape3D in hulls(kind, clear):
@@ -132,7 +144,7 @@ static func _light(car: Node3D, kind: String) -> void:
 
 const BY_ITSELF := Vector4(-1, 0, 0, 0)  # Headlights after dark, nothing else.
 const AMBER_FROM := {"motorbike": 0.09, "scooter": 0.09, "tuktuk": 0.3}  # Where the indicators begin; 0.5 m from the middle for all others.
-const LAMP_PARTS := ["body", "part_body", "part_bonnet", "part_boot"]
+const LAMP_PARTS := ["body", "steer", "part_body", "part_bonnet", "part_boot"]
 
 ## The lamps of one vehicle: headlights (-1 by themselves after dark, 0 off, 1 on), left and right indicator (0, 1, or 2 and more:
 ## it blinks by itself from there on) and brakes. Only a change costs anything.
@@ -173,6 +185,7 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 	var coat := paint(color)
 	var wheels := Wheels.new()
 	wheels.name = "Wheels"
+	wheels.kind = kind
 	var broad: bool = SIZE.has(kind) and SIZE[kind].x > 1.2
 	car.set_meta("amber_from", AMBER_FROM.get(kind, 0.5))
 	car.set_meta("breadth", SIZE[kind].x if SIZE.has(kind) else 0.6)
@@ -189,6 +202,11 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			wheels.add(mi, mi.mesh.get_aabb().size.y / 2.0)
 			continue
+		if id == "steer":
+			wheels.bar = mi
+		elif id == "stand":
+			wheels.stand = mi
+			wheels.stands = not driven
 		if id == "body_glass":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif id == "driver":
@@ -197,6 +215,8 @@ static func build(kind: String, color: Color, driven := false) -> Node3D:
 			Kit.fade_far(mi, 50.0, 8.0)
 		car.add_child(mi)
 	car.add_child(wheels)
+	if not driven and SIZE.has(kind) and SIZE[kind].x < 1.0:
+		wheels.steer = 0.38  # Left standing, the bar falls to the side of the stand.
 	if broad:  # One plain block under the car makes the shadow that four detailed wheels made before.
 		var under := Kit.box(car, Vector3(SIZE[kind].x * 0.86, 0.45, SIZE[kind].z * 0.8), Vector3(0, 0.26, 0), coat)
 		under.name = "Under"

@@ -172,6 +172,15 @@ func _physics_process(delta: float) -> void:
 		var on: bool = is_same(c, mine)
 		c["spin"] = move_toward(float(c["spin"]), 1.0 if on else 0.0, delta * 0.45)
 		_blades(c, delta)
+		if c["kind"] != "heli" and not c["wreck"]:  # The legs come up by themselves on the climb and down again for the landing.
+			var up: float = c["node"].position.y
+			var high := up - ground(c["node"].position) if c["aloft"] else 0.0
+			if not c["aloft"] or high < 40.0 and up < float(c.get("was_up", up)) or int(c["flaps"]) == 2:
+				c["legs"] = true
+			elif high > 14.0 and up > float(c.get("was_up", up)):
+				c["legs"] = false
+			c["was_up"] = up
+			Airport.work(c["node"], delta, c.get("legs", true), int(c["flaps"]) / 2.0)
 		if on:
 			var stick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			if c["kind"] == "heli":

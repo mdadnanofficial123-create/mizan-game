@@ -9,7 +9,7 @@ const Roads := preload("res://scripts/world/roads.gd")
 const Streets := preload("res://scripts/world/streets.gd")
 const StreetKit := preload("res://scripts/world/street_kit.gd")
 
-const SPEED := 9.0
+const SPEED := 11.0  # 40 km/h, as the signs say.
 const TURN_SPEED := 5.5
 const COUNT := 24
 const BUS_ROUTE: Array[Vector2i] = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0),
@@ -394,8 +394,8 @@ func _drive(c: Dictionary, delta: float, people: Array, roll := -1.0) -> void:
 	else:
 		c["blocked"] = minf(c["blocked"], 0.0) if someone else 0.0
 	var top: float = SPEED if c["curve"] == null else TURN_SPEED
-	if c["curve"] == null and length - c["s"] < 12.0:
-		top = lerpf(TURN_SPEED, SPEED, clampf((length - c["s"]) / 12.0, 0.0, 1.0))
+	if c["curve"] == null and length - c["s"] < 16.0:
+		top = lerpf(TURN_SPEED, SPEED, clampf((length - c["s"]) / 16.0, 0.0, 1.0))
 	if c["dwell"] > 0.0:
 		c["dwell"] -= delta
 		top = 0.0

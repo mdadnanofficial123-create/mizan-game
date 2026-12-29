@@ -137,18 +137,25 @@ func adult() -> bool:
 # --- Bicycle -----------------------------------------------------------------
 
 func _build_bike() -> Node3D:
-	# The frame and wheels are modelled in Blender. Player.gd turns "Back" and "Front".
+	# The frame, the fork and the wheels are modelled in Blender. wheels.gd turns what turns.
 	var b := Node3D.new()
 	var dark := Kit.mat(Color("22252a"), 0.6)
 	var steel := Kit.mat(Color("b9bec2"), 0.3)
 	var all := Car.parts("bicycle")
+	var wheels := Car.Wheels.new()
+	wheels.name = "Wheels"
+	wheels.kind = "bicycle"
+	b.add_child(wheels)
 	for id: String in all:
 		var mi := MeshInstance3D.new()
 		mi.mesh = all[id][0]
 		mi.transform = all[id][1]
 		mi.material_override = Car.paint(Color("a83a32"))
 		if id.begins_with("wheel"):
-			mi.name = "Back" if mi.position.z < 0.0 else "Front"
+			wheels.add(mi, mi.mesh.get_aabb().size.y / 2.0)
+			continue
+		if id == "steer":
+			wheels.bar = mi
 		b.add_child(mi)
 	var pedals := Node3D.new()
 	pedals.name = "Pedals"

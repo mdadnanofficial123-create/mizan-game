@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "machines", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -205,6 +205,7 @@ func _initialize() -> void:
 		"smash_sport": await smash()
 		"smash_bus": await smash()
 		"rolls": await rolls()
+		"machines": await machines()
 		"seats": await seats()
 		"reading": await reading()
 		"banter": await banter()
@@ -6609,6 +6610,141 @@ func rolls() -> void:
 			break
 	check(over, "a slide into the kerb lifts a car off its wheels")
 	await wait(1.0)
+
+## Bars, forks and wheels turn with the steering, brakes hold as tyres do, and going over is one movement without a hop.
+func machines() -> void:
+	var g := current_scene
+	g.city.director.gap = 1e9
+	for o: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(o)
+	var r: Node = g.rides
+	var p: CharacterBody3D = g.player
+	var Wheels: GDScript = load("res://scripts/world/wheels.gd")
+	for kind: String in ["motorbike", "scooter", "quad"]:
+		var c: CharacterBody3D = r.new_car(g.city.garage.new_state(kind, "4f7a8c", true))
+		c.global_position = Vector3(1.75, 0.02, 60)
+		c.rotation.y = PI
+		r.car = c
+		p.global_position = c.global_position + Vector3(-1.6, 0.1, -0.6)
+		await wait(0.5)
+		var w: Node = Wheels.of(c)
+		if kind == "motorbike":
+			check(w.stands and w.stand.basis.is_equal_approx(Basis.IDENTITY), "motorbike: it stands on its side stand")
+		await r.get_in()
+		await wait(1.2)
+		if kind == "motorbike":
+			check(w.stand.basis.y.y < 0.3, "motorbike: the stand is folded away while somebody rides")
+		var grip: Vector3 = r.saddle.grip(".L")
+		key(KEY_A, true)
+		await wait(0.9)
+		check(w.steer > 0.3 and w.bar.basis.get_euler().y > 0.25 and r.saddle.grip(".L").distance_to(grip) > 0.05, "%s: standing, bar and fork turn with the steering, and the hands go along (%.2f)" % [kind, w.steer])
+		key(KEY_A, false)
+		await wait(0.9)
+		check(absf(w.steer) < 0.05, "%s: let go it stands straight again" % kind)
+		await r.get_out()
+		r.fleet.erase(c)
+		r.car = r.fleet[0]
+		c.queue_free()
+		await wait(0.2)
+	var bike: Node3D = r.bike
+	bike.global_position = Vector3(1.75, 0, 60)
+	bike.rotation = Vector3(0, PI, 0)
+	p.global_position = bike.global_position + Vector3(-1.2, 0.1, -0.4)
+	await wait(0.3)
+	await r.ride_bike()
+	p.yaw = bike.global_rotation.y + PI
+	key(KEY_W, true)
+	await wait(1.0)
+	key(KEY_A, true)
+	var most := 0.0
+	for i in 40:
+		await physics_frame
+		most = maxf(most, absf(bike.get_node("Wheels").steer))
+	key(KEY_A, false)
+	key(KEY_W, false)
+	check(most > 0.08, "bicycle: bar and front wheel turn in a bend (%.2f)" % most)
+	await wait(1.5)
+	await r.get_off_bike()
+	# A car on the road.
+	var car: CharacterBody3D = r.car
+	p.global_position = Vector3(6, 0.1, 190)
+	r._drive()
+	var was: Dictionary = car.spec
+	car.spec = g.city.garage.kinds["family"]
+	car.global_position = Vector3(1.75, 0.02, 226)
+	car.rotation.y = PI
+	car.reset_physics_interpolation()
+	await wait(0.4)
+	car.speed = 20.0
+	var from := car.global_position
+	key(KEY_S, true)
+	for i in 240:
+		await physics_frame
+		if car.speed <= 0.05:
+			break
+	key(KEY_S, false)
+	var far := from.distance_to(car.global_position)
+	check(far > 19.0 and far < 30.0, "from 72 km/h a car needs %.1f m to stop, as real tyres do" % far)
+	# One wheel up on the kerb: that wheel goes up, and the car does not jump.
+	var up := 0.0
+	var was_y := car.global_position.y
+	car.global_position = Vector3(3.3, 0.02, 200)
+	car.rotation.y = PI
+	car.reset_physics_interpolation()
+	was_y = car.hull.global_position.y
+	for i in 60:
+		car.speed = 5.0
+		await physics_frame
+		up = maxf(up, absf(car.hull.global_position.y - was_y))
+		was_y = car.hull.global_position.y
+	check(up < 0.03, "over a kerb the body goes up on its springs, not in one jump (%.1f cm a step)" % (up * 100))
+	# It goes over: the same place and the same speed before and after the change.
+	car.spec = g.city.garage.kinds["truck"]
+	car.dress(Color("4f7a8c"))
+	car.global_position = Vector3(0, 0.02, 215)
+	car.rotation.y = PI
+	car.slip = 0.0
+	car.reset_physics_interpolation()
+	await wait(0.3)
+	car.speed = 21.0
+	key(KEY_A, true)
+	key(KEY_W, true)
+	var at: Vector3 = car.hull.global_position
+	var step := Vector3.ZERO
+	var hop := 0.0
+	var v := 0.0
+	var gone := -1
+	for i in 300:
+		await physics_frame
+		var now: Vector3 = car.hull.global_position
+		if gone < 0 and is_instance_valid(car.tumbling):
+			gone = i
+			check(car.tumbling.linear_velocity.length() > v * 0.85, "going over, it keeps its speed (%.1f of %.1f m/s)" % [car.tumbling.linear_velocity.length(), v])
+		if i > 5 and (gone < 0 or i < gone + 3):
+			hop = maxf(hop, (now - at - step).length())
+		if gone < 0:
+			v = absf(car.speed)
+		step = now - at
+		at = now
+		if gone >= 0 and i > gone + 3:
+			break
+	key(KEY_A, false)
+	key(KEY_W, false)
+	check(gone > 0 and hop < 0.16, "a truck in too fast a bend goes over in one movement, without a hop (%.1f cm)" % (hop * 100))
+	await wait(6.0)
+	r._stop_driving()
+	g.city.rollover.upright(car)
+	car.spec = was
+	car.dress(Color("4f7a8c"))
+	# Legs and flaps.
+	var jet: Dictionary = g.city.pilot.crafts.filter(func(c: Dictionary) -> bool: return c["kind"] == "small")[0]
+	var flap: Node3D = jet["node"].get_node("flap_in_l")
+	jet["flaps"] = 2
+	await wait(4.5)
+	check(flap.basis.get_euler().length() > 0.4, "the flaps of the aeroplane come out where one can see them")
+	jet["flaps"] = 0
+	await wait(4.5)
+	check(flap.basis.get_euler().length() < 0.02, "and go in again")
 
 ## Two people stop, take turns and part again. A stranger answers what you ask.
 func banter() -> void:

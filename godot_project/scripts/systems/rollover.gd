@@ -4,6 +4,7 @@ extends Node
 
 const Car := preload("res://scripts/world/car.gd")
 const Panels := preload("res://scripts/world/panels.gd")
+const DriveCar := preload("res://scripts/world/drive_car.gd")
 const MOST := 7
 const LONGEST := 9.0
 
@@ -38,7 +39,7 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 	b.top_level = true
 	b.mass = float(game.city.breakage.WEIGHT.get(kind, 1300.0))
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	b.center_of_mass = Vector3(0, size.y * 0.36, 0)
+	b.center_of_mass = Vector3(0, float(DriveCar.HIGH.get(kind, size.y * 0.36)), 0)
 	b.continuous_cd = true
 	b.contact_monitor = true
 	b.max_contacts_reported = 4
@@ -60,7 +61,11 @@ func let_go(n: Node3D, kind: String, car: Dictionary, v: Vector3, w: Vector3) ->
 				off.append([k, k.collision_layer])
 				k.collision_layer = 0
 	n.add_child(b)
-	b.global_transform = place.orthonormalized().translated(Vector3(0, 0.03, 0))
+	place = place.orthonormalized()
+	var deep := 0.0  # Only what reaches into the ground is lifted out of it. Everything else would be a hop.
+	for p in Car.outline(kind):
+		deep = maxf(deep, n.global_position.y + 0.004 - (place * Vector3(p.x, p.y, 0)).y)
+	b.global_transform = Transform3D(place.basis, place.origin + Vector3(0, minf(deep, 0.05), 0))
 	b.reset_physics_interpolation()
 	b.linear_velocity = v
 	b.angular_velocity = w
@@ -87,7 +92,7 @@ func _physics_process(delta: float) -> void:
 		_follow(l)
 		l["time"] += delta
 		l["tilt"] = maxf(l["tilt"], b.global_basis.y.angle_to(Vector3.UP))
-		if l["node"] is CharacterBody3D and l["time"] > 0.3 and _on_wheels(l):
+		if l["node"] is CharacterBody3D and (l["node"].driving or l["node"].alone) and l["time"] > 0.3 and _on_wheels(l):  # One that is parked slides until it stands.
 			_rolls_on(l)
 			continue
 		var calm := b.linear_velocity.length() < 0.35 and b.angular_velocity.length() < 0.35
@@ -114,10 +119,10 @@ func _rolls_on(l: Dictionary) -> void:
 	b.queue_free()
 	n.tumbling = null
 	n.solid(n.visible)
-	n.speed = v.dot(flat.z) if n.driving else 0.0
+	n.speed = v.dot(flat.z)
 	n.last_speed = n.speed
-	n.slip = -v.dot(flat.x) if n.driving else 0.0
-	n.spin = clampf(b.angular_velocity.y, -1.2, 1.2) if n.driving else 0.0
+	n.slip = -v.dot(flat.x)
+	n.spin = clampf(b.angular_velocity.y, -1.2, 1.2)
 	n.fall = 0.0
 	n.lean = Vector3(0, clampf(roll, -0.14, 0.14), 0)
 	n.jolt(-0.6)

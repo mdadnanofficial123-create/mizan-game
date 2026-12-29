@@ -90,7 +90,7 @@ def lay(s, at, d, size, kind, tint=None, both=True, rim=None, deep=.012):
 
 # --- In the air ---------------------------------------------------------------
 def jet():
-    s = Shape(); T = lambda k: [(z, v) for z, v in k]
+    s = Shape(); nose = Shape(); legs = {1: Shape(), -1: Shape()}; flaps = {}; T = lambda k: [(z, v) for z, v in k]
     wide = T([(-11.5, .10), (-10.9, .24), (-9.5, .62), (-7.5, 1.12), (-5.4, 1.42), (-3.8, 1.5), (7.3, 1.5), (8.6, 1.42), (9.8, 1.20), (10.7, .86), (11.2, .54), (11.42, .10)])
     low = T([(-11.5, 3.05), (-10.9, 2.92), (-9.5, 2.42), (-7.5, 1.72), (-5.4, 1.24), (-3.8, 1.1), (7.3, 1.1), (8.6, 1.17), (9.8, 1.40), (10.7, 1.66), (11.2, 1.90), (11.42, 2.24)])
     top = T([(-11.5, 3.30), (-10.9, 3.52), (-9.5, 3.86), (-7.5, 4.06), (-5.4, 4.1), (7.3, 4.1), (8.4, 4.05), (9.2, 3.84), (9.9, 3.42), (10.7, 3.02), (11.2, 2.72), (11.42, 2.36)])
@@ -121,16 +121,21 @@ def jet():
         s.turned([(.44, .55), (.44, .1), (.36, -.12), (.34, -.10), (.40, .5)], c, "z", "steel", 30, hexa("6b6761"), True); s.turned([(.28, .4), (.24, -.1), (.02, -.62)], c, "z", "steel", 24, hexa("57534e"))
         foil(s, [((e * 4.4, 2.02, 2.75), 2.9, .06, (1, 0, 0)), ((e * 4.4, 2.2, 1.9), 2.6, .05, (1, 0, 0))], GLOSS, WHITE)
         # Legs and wheels
-        for z in (-.45, -1.15): tyre(s, e * 1.62, .42, z, .42, .26); tyre(s, e * 1.98, .42, z, .42, .26)
-        s.tube([(e * 1.8, .42, -.8), (e * 1.72, 1.2, -.8), (e * 1.6, 1.75, -.75)], [.075, .085, .12], "chrome", 14); s.tube([(e * 1.8, .42, -.38), (e * 1.8, .42, -1.22)], .07, "steel", 10)
-        s.tube([(e * 1.45, .42, -.45), (e * 2.15, .42, -.45)], .04, "steel", 8); s.tube([(e * 1.45, .42, -1.15), (e * 2.15, .42, -1.15)], .04, "steel", 8); s.tube([(e * 1.77, .75, -.8), (e * 1.2, 1.4, -.8)], .04, "steel", 8)
-        s.box((.03, .75, 1.0), (e * 2.05, 1.30, -.8), GLOSS, .01, Matrix.Rotation(-e * .12, 4, "Z"), WHITE)
+        g = legs[e]  # Each leg by itself: pilot.gd folds it into the belly.
+        for z in (-.45, -1.15): tyre(g, e * 1.62, .42, z, .42, .26); tyre(g, e * 1.98, .42, z, .42, .26)
+        g.tube([(e * 1.8, .42, -.8), (e * 1.72, 1.2, -.8), (e * 1.6, 1.75, -.75)], [.075, .085, .12], "chrome", 14); g.tube([(e * 1.8, .42, -.38), (e * 1.8, .42, -1.22)], .07, "steel", 10)
+        g.tube([(e * 1.45, .42, -.45), (e * 2.15, .42, -.45)], .04, "steel", 8); g.tube([(e * 1.45, .42, -1.15), (e * 2.15, .42, -1.15)], .04, "steel", 8); g.tube([(e * 1.77, .75, -.8), (e * 1.2, 1.4, -.8)], .04, "steel", 8)
+        g.box((.03, .75, 1.0), (e * 2.05, 1.30, -.8), GLOSS, .01, Matrix.Rotation(-e * .12, 4, "Z"), WHITE)
         s.blob((e * 11.98, 2.80, -2.38), (.05, .045, .10), "tail" if e > 0 else "lamp", hexa("d01c1c") if e > 0 else hexa("49d66a"), 10)
         s.box((.018, .20, .55), (e * .78, 1.45, 8.35), GLOSS, .006, Matrix.Rotation(e * .4, 4, "Z"), WHITE)
-        tyre(s, e * .17, .34, 8.4, .34, .20)
+        tyre(nose, e * .17, .34, 8.4, .34, .20)
+        # The flaps lie inside the back of the wing and slide out and down on their rails.
+        for name, x0, x1 in (("in", 1.75, 4.55), ("out", 4.95, 8.0)):
+            line = lambda x: (e * x, 1.62 + .30 * (x - .9) / 3.7 if x < 4.6 else 1.92 + .70 * (x - 4.6) / 7.0, (-1.2 + .05 * (x - .9) / 3.7 if x < 4.6 else -1.15 - 2.25 * (x - 4.6) / 7.0) + .60)
+            f = flaps["flap_%s_%s" % (name, "l" if e > 0 else "r")] = Shape(); foil(f, between((line(x0), .57, .085, side), (line(x1), .57 if name == "in" else .50, .085, side), 4), GLOSS, WHITE)
     pod_fix(s); s.blob((0, 2.30, 11.38), (.11, .07, .09), GLOSS, WHITE)
-    s.tube([(0, .34, 8.4), (0, 1.0, 8.42), (0, 1.55, 8.5)], [.06, .07, .10], "chrome", 14); s.tube([(-.26, .34, 8.4), (.26, .34, 8.4)], .04, "steel", 8); s.tube([(0, .75, 8.42), (0, 1.4, 7.8)], .035, "steel", 8)
-    for x in (-.13, .13): s.turned([(.02, -.03), (.075, -.02), (.085, .02), (.07, .035), (.01, .045)], (x, 1.0, 8.52), "z", "lamp", 16)
+    nose.tube([(0, .34, 8.4), (0, 1.0, 8.42), (0, 1.55, 8.5)], [.06, .07, .10], "chrome", 14); nose.tube([(-.26, .34, 8.4), (.26, .34, 8.4)], .04, "steel", 8); nose.tube([(0, .75, 8.42), (0, 1.4, 7.8)], .035, "steel", 8)
+    for x in (-.13, .13): nose.turned([(.02, -.03), (.075, -.02), (.085, .02), (.07, .035), (.01, .045)], (x, 1.0, 8.52), "z", "lamp", 16)
     foil(s, between(((0, 3.7, -6.6), 4.0, .10, (1, 0, 0)), ((0, 7.55, -10.0), 1.75, .09, (1, 0, 0)), 9) + [((0, 7.68, -10.25), 1.4, .05, (1, 0, 0))], "paint")
     foil(s, [((0, 3.9, -4.4), 3.0, .02, (1, 0, 0)), ((0, 4.35, -6.9), 1.2, .05, (1, 0, 0))], "paint")
     pod(s, [(3.9, 1.35, .3, .1), (3.0, 1.22, 1.0, .22), (.6, 1.2, 1.42, .30), (-1.6, 1.22, 1.2, .26), (-3.2, 1.35, .3, .1)], GLOSS, GREY, 28, 2.6)
@@ -139,7 +144,7 @@ def jet():
         for a, b in (((e * 1.7, -.72), (e * 4.6, -.50)), ((e * 4.9, -.55), (e * 8.0, -1.75)), ((e * 8.2, -1.82), (e * 11.2, -2.95))): seam(s, [a, b], r=.007, down=True, both=False)
         for x, z0, z1 in ((4.75, -.5, -1.1), (8.1, -1.75, -2.2), (11.25, -2.95, -3.2)): seam(s, [(e * x, z0), (e * x, z1)], r=.006, down=True, both=False)
     s.blob((0, 4.13, .5), (.07, .07, .09), "tail", seg=10); s.blob((0, .90, 1.0), (.07, .06, .09), "tail", seg=10); s.slab([(3.2, 4.08), (3.0, 4.38), (2.8, 4.38), (2.75, 4.08)], -.012, .012, "plastic", .003); s.turned([(.09, .0), (.07, -.25)], (0, 3.15, -11.42), "z", "steel", 16)
-    return {"body": s}
+    return {"body": s, "gear_n": nose, "gear_l": legs[1], "gear_r": legs[-1], **flaps}
 
 def pod_fix(s):
     """Hangs the covers of the flap rails under both wings."""
@@ -198,7 +203,9 @@ def small():
         for a, b in zip(rows, rows[1:]): p.strip(a, b, True)
         p.face(rows[0]); p.face(rows[-1]); p.own(old, "plastic", DARK)
         p.box((.10, .10, .010), (0, e * .92, 0), GLOSS, 0, tint=hexa("e8b52e"))
-    return {"body": s, "prop": p}
+    flaps = {}
+    for e in (1, -1): f = flaps["flap_in_" + ("l" if e > 0 else "r")] = Shape(); foil(f, between(((e * .68, 2.255, -.38), .30, .10, (0, 1, 0)), ((e * 2.68, 2.31, -.38), .30, .10, (0, 1, 0)), 4), GLOSS, WHITE)
+    return {"body": s, "prop": p, **flaps}
 
 def shift_last(s, dx):
     """Moves the piece made last sideways. Its corners are the ones round x = 0 that nothing else shares."""

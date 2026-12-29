@@ -75,11 +75,50 @@ static func heli(color: Color) -> Node3D:
 	_turning(n, "tailrotor", "Tail", Vector3(0.18, 2.2, -5.0), color)
 	return n
 
+## What folds and slides on a craft: where it turns, round which axis, how far (radians), and how far it slides on its rails.
+static func moving(kind: String) -> Dictionary:
+	var out := {}
+	if kind == "jet":
+		out["gear_n"] = [Vector3(0, 1.55, 8.5), Vector3.RIGHT, 1.55, Vector3.ZERO]
+		for e: float in [1.0, -1.0]:
+			var s := "l" if e > 0.0 else "r"
+			out["gear_" + s] = [Vector3(e * 1.6, 1.70, -0.78), Vector3(0, 0, -e), 1.57, Vector3.ZERO]
+			out["flap_in_" + s] = [Vector3(e * 1.75, 1.69, -0.59), Vector3(-e * 2.80, -0.23, -0.04).normalized() * e, 0.62, Vector3(0, -0.10, -0.46)]
+			out["flap_out_" + s] = [Vector3(e * 4.95, 1.955, -0.66), Vector3(-e * 3.05, -0.305, 0.98).normalized() * e, 0.62, Vector3(0, -0.10, -0.40)]
+	elif kind == "small":
+		for e: float in [1.0, -1.0]:
+			out["flap_in_" + ("l" if e > 0.0 else "r")] = [Vector3(e * 0.68, 2.255, -0.38), Vector3(-e * 2.0, -0.055, 0).normalized() * e, 0.60, Vector3(0, -0.03, -0.14)]
+	return out
+
+## Lets gear and flaps go to where they should be, at the pace of their motors: about 5 s for the legs, 4 s for the flaps. Everybody who
+## flies a craft calls this. `down`: the legs are out. `flaps`: 0 to 1.
+static func work(n: Node3D, delta: float, down: bool, flaps: float) -> void:
+	var was: Vector2 = n.get_meta("limbs", Vector2(1, 0))
+	var now := Vector2(move_toward(was.x, 1.0 if down else 0.0, delta * 0.2), move_toward(was.y, flaps, delta * 0.25))
+	if now != was:
+		n.set_meta("limbs", now)
+		pose_craft(n, smoothstep(0.0, 1.0, now.x), now.y)
+
+## Moves them: `gear` 0 is folded away and 1 down, `flaps` 0 is in and 1 full out.
+static func pose_craft(n: Node3D, gear: float, flaps: float) -> void:
+	var all := moving(n.get_meta("craft", ""))
+	for id: String in all:
+		var mi := n.get_node_or_null(id) as Node3D
+		if mi == null:
+			continue
+		var how: Array = all[id]
+		var k := (1.0 - gear) if id.begins_with("gear") else flaps
+		var b := Basis(how[1], float(how[2]) * k)
+		mi.transform = Transform3D(b, (how[0] as Vector3) - b * (how[0] as Vector3) + (how[3] as Vector3) * k)
+		mi.visible = id.begins_with("flap") or k < 0.99
+
 ## The fixed parts of a craft or a train car. Parts that move are placed by whoever moves them.
 static func craft(kind: String, color: Color) -> Node3D:
 	var n := Node3D.new()
 	n.set_meta("craft", kind)
 	piece(n, kind, "body", color)
+	for id: String in moving(kind):
+		piece(n, kind, id, color)
 	return n
 
 ## Adds one part, with its glass if it has any.

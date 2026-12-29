@@ -147,7 +147,7 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 			return
 		mine.take(both[2], mine.to_local(c.hit_at))
 		crumple(mine, mine.hull.to_local(c.hit_at), minf(float(both[2]) * 0.028, 0.34), both[2])
-		if (both[0] as Vector3).length() > 1.5 and not mine.two_wheels() and not mine.over:
+		if (both[0] as Vector3).length() > 0.5 and not mine.two_wheels() and not mine.over:
 			game.city.rollover.let_go(mine, mine.spec["model"], {}, both[0], both[1])
 		return
 	var car := _traffic_car(c.hit_on)
@@ -174,18 +174,14 @@ func _hit_other(c: CharacterBody3D, force: float) -> void:
 	if not car.is_empty():
 		car["shove"] = 1.0 if force > 4.0 else 0.0  # Shoved over the road on wheels that do not turn.
 		game.city.nerve.struck(car, force)
-	if ((got[0] as Vector3) - rolls).length() > 2.4 and not o.has("burning") and not car.get("rider", false) and not (car.get("bus", false) and force < 12.0):
+	if ((got[0] as Vector3) - rolls).length() > (0.5 if car.is_empty() else 2.4) and not o.has("burning") and not car.get("rider", false) and not (car.get("bus", false) and force < 12.0):
 		game.city.rollover.let_go(node, kind, car, got[0], got[1])
 	else:
 		# A light one only moves it a little.
 		var way := (node.global_position - c.global_position) * Vector3(1, 0, 1)
 		way = way.normalized() * minf(force * 0.07, 0.9) * share
 		var turn := clampf((c.hit_at - node.global_position).cross(way).y * 0.12, -0.22, 0.22)
-		if car.is_empty():
-			var t := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-			t.tween_property(node, "global_position", node.global_position + way, 0.35)
-			t.parallel().tween_property(node, "rotation:y", node.rotation.y + turn, 0.35)
-		else:
+		if not car.is_empty():
 			o["push"] = ((o["push"] as Vector3) + way).limit_length(1.6)
 			o["twist"] = clampf(float(o["twist"]) + turn, -0.4, 0.4)
 			car["v"] = 0.0
@@ -219,7 +215,7 @@ func _exchange(c: CharacterBody3D, other: Node3D, kind: String, rolls: Vector3) 
 	var theirs := -blow / float(m[1])
 	c.knocked = [v + mine, (arms[0] as Vector3).cross(blow).y / float(turns[0])]
 	c.felt = maxf(mine.length() * 1.55, 0.1)
-	if c.TIPS.has(c.spec["model"]):
+	if c.HIGH.has(c.spec["model"]):
 		c.tip_v += mine.dot(flat.x) * -0.09
 	var spun := Vector3(0, clampf((arms[1] as Vector3).cross(-blow).y / float(turns[1]), -4.0, 4.0), 0)
 	# A blow into the side of a high one lifts it as well.
@@ -234,7 +230,11 @@ func over(c: CharacterBody3D, side: float) -> void:
 		return
 	var flat := Basis(Vector3.UP, c.rotation.y)
 	var v: Vector3 = flat * Vector3(-c.slip, 0, c.speed)
-	game.city.rollover.let_go(c, c.spec["model"], {}, v, flat.z * side * maxf(absf(c.tip_v), 1.5) + Vector3(0, c.spin, 0))
+	# It goes on exactly as it was: the same place, the same speed, turning about the wheels it still stands on.
+	var w: Vector3 = flat.z * (c.tip_v if absf(c.tip_v) > 0.2 else side * 0.2) + Vector3(0, c.spin, 0)
+	var b: Vector2 = c.balance()
+	var arm: Vector3 = c.hull.global_transform * Vector3(0, b.y, 0) - c.global_transform * Vector3(-side * b.x, 0, 0)
+	game.city.rollover.let_go(c, c.spec["model"], {}, v + w.cross(arm), w)
 	c.tip = 0.0
 	c.tip_v = 0.0
 	game.sound.play("skid", c.global_position)
