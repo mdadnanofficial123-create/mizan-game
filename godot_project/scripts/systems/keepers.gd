@@ -713,7 +713,11 @@ func _help(j: Dictionary) -> void:
 				none += 1
 				waits = 20
 				j["grid"] = null  # What stood in the way may have left, as when he looks himself.
-				if none > (12 if moved == 0 else 2):
+				# As long as the keeper himself is at work he only is in the way for the moment, and one waits for him. A step ends the waiting.
+				var most := 36 if not j["stage"] in ["away", "night"] and not _lying(j).is_empty() else 12
+				if none > (most if moved == 0 else 2) or Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.1:
+					if OS.has_environment("PLAN"):
+						print("      gave up after %d looks: keeper %s, %d lie, moved %d" % [none, j["stage"], _lying(j).size(), moved])
 					break
 			await get_tree().physics_frame
 		if not to.has("way") or not j in jobs:
