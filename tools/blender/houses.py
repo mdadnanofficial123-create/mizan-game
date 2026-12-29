@@ -1,8 +1,8 @@
 """Models whole houses, for Noor Quarter first. The fronts are the wall sections of bays.py (2.6 m wide, 3.1 m high), what stands on the roofs comes from there too,
 balconies and coolers from pieces.py; new here are the bodies, floors, roofs, parapets, courts, stairs, tin and unfinished concrete.
 Run in Blender:  blender -b --factory-startup -P houses.py -- OUT_FOLDER OUT.blend [PICTURE.png]
-Axes of the game: x right, y up, z towards the street; the middle of the plot is the origin. For each house: <name>.glb with the objects `body`, `glass`
-(panes, the game gives them their light at night) and `cloth`; its solid shape stands in houses.json as boxes [middle, size, turn], from the same walls."""
+Axes of the game: x right, y up, z towards the street; the middle of the plot is the origin. For each house: <name>.glb with the objects `walls`, `body`
+and `cloth`, and a light <name>_far.glb. houses.json: solid boxes [middle, size, turn] from the same walls, and panes [x, y, z, turn, width, height]."""
 import bpy, json, math, os, random, sys
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,9 +26,12 @@ def upper(make):
     return run
 
 
+GLASS = {"door": (0, -.355, 1.4, 2.21), "low_window": (0, 0, 1.1, 1.24), "shop": (0, -.19, 2.28, 1.86)}  # As GLASS in facade.gd: middle and size of the glass in a section.
+
+
 class House:
     def __init__(self, name, wide, deep, tone):
-        self.name, self.w, self.d, self.tone, self.solid = name, wide, deep, hexa(tone), []
+        self.name, self.w, self.d, self.tone, self.solid = name, wide, deep, hexa(tone), []; self.panes = []
         self.body, self.glass, self.cloth, self.rnd = Piece("body", FAR), Piece("glass", True), Piece("cloth", True), random.Random(name)
         self.walls = Piece("walls", True); self.walls.low = 1.0; self.free = self.cloth.bm.verts.layers.int.new("free")  # Walls take no baked shade: their pieces must fit to each other without stripes.
     def box(self, size, at, c=None, skin=PLASTER, bevel=.015, turn=0.0, solid=True):
@@ -63,7 +66,8 @@ class House:
                     if edge > .02: p, q = (a, a3 + way * edge) if k == 0 else (b3 - way * edge, b); g = lambda v: v if isinstance(v, tuple) else (v.x, v.z); self.wall(g(p), g(q), low, low + step, (), .3, None, skin)
                 for i, name in enumerate(row):
                     m = a3 + way * (edge + 2.6 * (i + .5)); at = m - out * Y.T + Vector((0, low - Y.LOW, 0)); base, *more = name.split("+"); self.add(upper(Y.BAYS[base]) if f else Y.BAYS[base], at, turn, skin, None, side != "south")
-                    self.glass.box((2.2, 2.2, .02), at - out * .03 + Vector((0, -.35, 0)), hexa("5d7480"), 0, 0, Matrix.Rotation(turn, 4, "Y"))
+                    x, y, wide, high = GLASS["door"] if base.endswith("_door") else GLASS["shop"] if base.startswith("shop") else GLASS.get(base, (0, 0, 1.4, 1.5))
+                    if base != "blank" and base != "shutter" and not base.startswith("entry"): self.pane(at + way * x + Vector((0, y, 0)), turn, wide, high)
                     for extra in more:
                         if extra == "balcony" or extra == "lived": self.add(P.balcony if extra == "balcony" else P.balcony_lived, at + out * Y.T + Vector((0, DROP, 0)), turn)
                         elif extra == "cooler": self.add(P.cooler, at + out * Y.T + Vector((0, -.75, 0)) , turn)
@@ -89,11 +93,14 @@ class House:
         for s0, s1, free in runs:
             for h0, h1 in free: part(s0, s1, h0, h1)
         for at, mid, wide, high, what in holes: m = a + way * at; self.fill(what, Vector((m.x, mid, m.z)), turn, wide, high, thick)
+    def pane(self, at, turn, wide, high):
+        """A pane: the game puts its own there, with a room behind it and light at night. The picture for people gets a plain one."""
+        self.panes.append([round(at.x, 3), round(at.y, 3), round(at.z, 3), round(turn, 4), round(wide, 3), round(high, 3)]); self.glass.box((wide, high, .02), at - Matrix.Rotation(turn, 4, "Y") @ Vector((0, 0, .03)), hexa("5d7480"), 0, 0, Matrix.Rotation(turn, 4, "Y"))
     def on(self, at, turn, x, y, z): v = Matrix.Rotation(turn, 4, "Y") @ Vector((x, y, z)); return at + v
     def fill(self, what, at, turn, wide, high, thick):
         """What stands in an opening."""
         r = Matrix.Rotation(turn, 4, "Y"); b = lambda size, x, y, z, c, skin=0, bev=.008: self.body.box(size, self.on(at, turn, x, y, z), c, skin, bev, r, 1)
-        pane = lambda z=-.13: self.glass.box((wide, high, .02), self.on(at, turn, 0, 0, z), hexa("5d7480"), 0, 0, r)
+        pane = lambda z=-.13: self.pane(self.on(at, turn, 0, 0, z), turn, wide, high)
         if what in ("modern", "classic", "shutters", "arched", "grille"): self.add(getattr(P, what), at, turn); pane(-.16)
         elif what == "door":
             b((wide, high, .06), 0, 0, -.12, self.wood, PLANK)
@@ -129,8 +136,9 @@ class House:
     def pipe(self, x, z, y0, y1, c=ALU): self.body.tube([(x, y0, z), (x, y1, z)], .05, c); [self.body.box((.16, .04, .08), (x, y, z), IRON, 0, .005, None, 1) for y in [y0 + .8 + i * 2 for i in range(int((y1 - y0) / 2))]]
     def save(self, folder):
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-        obs = [p.finish(False)[0] for p in (self.walls, self.body, self.glass, self.cloth) if len(p.bm.faces)]
-        f = os.path.join(folder, self.name + ("_far" if FAR else "") + ".glb"); bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
+        obs = [p.finish(False)[0] for p in (self.walls, self.body, self.cloth, self.glass) if len(p.bm.faces)]
+        for o in obs: o.select_set(o.name.split(".")[0] != "glass")
+        f = os.path.join(folder, self.name + ("_far" if FAR else "") + ".glb"); bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", use_selection=True, export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
         return obs, sum(len(o.data.polygons) for o in obs)
 
 
@@ -238,7 +246,7 @@ def main(folder, blend, picture=""):
     global FAR
     for make in ALL:
         FAR = True; far = make().save(folder)[1]; FAR = False
-        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid}; say("SAY", h.name, n, "triangles, far", far, len(h.solid), "solid boxes"); x += h.w / 2 + 2
+        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid, "panes": h.panes}; say("SAY", h.name, n, "triangles, far", far, len(h.solid), "solid boxes"); x += h.w / 2 + 2
         for o in obs: o.name = h.name + "_" + o.name; kept.append((o.data.copy(), o.name, x))
         x += h.w / 2 + 2
     json.dump(solids, open(os.path.join(folder, "houses.json"), "w"), separators=(",", ":"))
