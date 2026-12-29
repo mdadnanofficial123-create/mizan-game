@@ -38,6 +38,7 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 | 30 Dec | yes this is better (the filled blocks) | look approved; Noor Quarter and the whole island follow after the races |
 | 30 Dec | after this start building the world. First noor quarter and then the village and desert and then the developed city with skyscrapers | order written into `TASK_QUEUE.md`; begins after the two races |
 | 30 Dec | All building assets are blender created. And we will need many more building and other asset models created | rule for the world: every building and thing from a Blender script in `tools/blender`, many new models per district; open |
+| 30 Dec | Just go ahead and have a checkpoint system saving progress | `CHECKPOINT.md`, rewritten and saved after every finished piece; work goes on with Noor Quarter |
 | 29 Dec, evening | Let's take a pause after this next batch, i think your plan is to push after T12, if yes then do till that then take a pausd | kept: T9 and T12 are pushed, then nothing new is begun |
 | 29 Dec, evening | Few things to note from my latest run, now add it somewhere where you think is good for you to work on this (not necessarily needs to be done next): 1. Please check 3 wheeler rolling or toppling, I was driving and it almost toppled mrore than half but got stuck there without fully toppling | worked on in T7, **open again**: T12c |
 | 29 Dec, evening | 2. Walking and running looks ok, just one more issue, during walk the guy moves his hip too much (like a girl) can we make it better | new: T12b |
