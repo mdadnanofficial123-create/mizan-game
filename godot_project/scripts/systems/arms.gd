@@ -31,6 +31,9 @@ func start() -> void:
 			game.city.uses[id] = ["Hold it in your hand", take_up.bind(id)]
 	for l: Array in LOOSE:
 		_lay(l[0], l[1])
+	hand = str(GameState.city.get("in_hand", ""))  # As one left the city.
+	if not game.city.bag.has(hand):
+		hand = ""
 
 ## Something that lies about until it is picked up. It is there again the next day.
 func _lay(id: String, at: Vector3) -> void:
@@ -194,6 +197,8 @@ func _process(delta: float) -> void:
 func _show() -> void:
 	if hand != "" and not game.city.bag.has(hand):
 		put_away()
+	if str(GameState.city.get("in_hand", "")) != hand and not by_rain:
+		GameState.city["in_hand"] = hand
 	var p: CharacterBody3D = game.player
 	if hand != "" and (shown == null or not is_instance_valid(shown) or body != p.model):
 		_let(shown)

@@ -16,6 +16,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	hide()
+	add_to_group("wheel")  # A controller points at its fields (pad.gd).
 
 func choose(list: Array, title: String) -> String:
 	slots = list
@@ -47,6 +48,12 @@ func _input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_pick(on)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			picked.emit("")
+	elif event is InputEventAction:
+		get_viewport().set_input_as_handled()
+		if event.action == "wheel" and not event.pressed and held > 0.3:
+			_pick(on)
+		elif event.action == "ui_cancel" and event.pressed:
 			picked.emit("")
 	elif event is InputEventKey:
 		get_viewport().set_input_as_handled()

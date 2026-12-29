@@ -113,7 +113,9 @@ func become(d: Dictionary, n: Node3D) -> void:
 
 ## Somebody from the street with the same body, out of sight.
 func double(d: Dictionary) -> Node3D:
-	var n: Node3D = game.city.director._actor([d["type"]] if d["type"] != "man" else ["man", "worker", "trader", "thobe"], [])
+	# Nobody whom the player has had to do with: that one would be missing where one left them.
+	var known: Array = game.crowd.strangers.filter(func(o: Node3D) -> bool: return GameState.trust(game.actions.id_of(o)) != 0.0)
+	var n: Node3D = game.city.director._actor([d["type"]] if d["type"] != "man" else ["man", "worker", "trader", "thobe"], known)
 	if n:
 		become(d, n)
 	return n

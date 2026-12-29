@@ -420,6 +420,8 @@ func _physics_process(delta: float) -> void:
 	sprint = Input.is_action_pressed("run") and not winded and not crouched and not blocking and move_dir.length() > 0.1 and is_on_floor()
 	var hurry := sprint or (Input.is_action_pressed("run") and not winded and not is_on_floor())
 	var speed := 1.1 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
+	if not hurry and input_dir.length() < 0.95:  # A stick can be pushed a little: then one strolls.
+		speed *= lerpf(0.45, 1.0, clampf(input_dir.length(), 0.0, 1.0))
 	speed = paces.top_speed(speed, hurry)
 	# Weight: getting going takes a step, stopping a little less. From a walk into a run takes two steps.
 	var gain := 7.0 + speed * 2.2 if Vector2(velocity.x, velocity.z).length() < 1.6 else 10.0

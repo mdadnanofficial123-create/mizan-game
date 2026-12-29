@@ -772,7 +772,7 @@ func _on_prayer_missed(p: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not busy:
 		_guard(_pause)
-	elif event is InputEventKey and event.pressed and not event.echo and event.is_action("head") and not busy and not player.frozen and rides.mode == "":
+	elif event.is_action_pressed("head") and not event.is_echo() and not busy and not player.frozen and rides.mode == "":
 		clothes.toggle_head()
 
 ## Whether the houses round the player are there: the picture does not open before (hud.gd fade_to).

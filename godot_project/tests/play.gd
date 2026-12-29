@@ -166,14 +166,14 @@ func _initialize() -> void:
 	honor = root.get_node("HonorManager")
 	gs.save_path = "user://test_%s.json" % plan
 	gs.new_life({"gender": "girl" if plan == "bad" else "boy"})
-	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
+	Engine.time_scale = 1.0 if plan in ["walk", "city", "people", "rides", "drive", "life", "moves", "acts", "fight", "harm", "visit", "travel", "wheels", "sport", "nature", "living", "motor", "street", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"] else (4.0 if plan == "salah" else 16.0)
 	if plan == "start":
 		await start()
 		gs.clear_save()
 		print("RESULT start: %d failures" % fails)
 		quit(1 if fails else 0)
 		return
-	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
+	if plan in ["drive", "fight", "harm", "visit", "travel", "wheels", "living", "motor", "street", "events", "brawl", "lift", "stock", "homely", "seats", "reading", "canvas", "resting", "belongings", "hinges", "guide", "physique", "pilot", "settings", "blocks", "peril", "popping", "bridges", "breaks", "handling", "jumping", "pad", "rolls", "heaps", "keepers", "kindness", "smash", "smash_car", "smash_truck", "smash_motorbike", "smash_tuktuk", "smash_sport", "smash_bus", "banter", "tempers", "crashes", "glass", "heft", "water", "steady", "view", "taps", "acoustics", "layers", "wind", "island", "shops", "closing"]:
 		gs.start_exploring("boy")
 	change_scene_to_file("res://scenes/courtyard.tscn")
 	await wait(4.5)
@@ -189,6 +189,7 @@ func _initialize() -> void:
 		"breaks": await breaks()
 		"handling": await handling()
 		"jumping": await jumping_out()
+		"pad": await pad()
 		"crashes": await crashes()
 		"heaps": await heaps()
 		"taps": await taps()
@@ -1416,8 +1417,11 @@ func belongings() -> void:
 	await wait(1.9)
 	check(p.holds_brolly(), "afterwards it is open again")
 
+	await kept_in_hand()
+
 
 ## One thing in the hand: nothing else is picked up, it strikes, B puts it into the bag, T throws it, and it is still the same thing.
+
 func one_hand(g: Node3D, by: Node3D, _was: Variant) -> void:
 	var p: CharacterBody3D = g.player
 	var a: Node = g.city.arms
@@ -7170,6 +7174,177 @@ func beside_it(g: Node, c: CharacterBody3D) -> void:
 		key(KEY_A, false)
 		check(g.rides.mode == "" and not p.frozen, "out of the car (%.1f)" % after)
 		check(inside <= 2, "and at no moment inside it (%d steps)" % inside)
+
+## What was in the hand when one left the city is in the hand when one comes back.
+func kept_in_hand() -> void:
+	var g := current_scene
+	g.player.set_frozen(false)
+	g.city.bag.add("torch")
+	if g.city.arms.hand != "torch":
+		g.city.arms.take_up("torch")
+	await wait(0.5)
+	g.city.save()
+	gs.city = {}
+	check(gs.load_game(true) and gs.city.get("in_hand", "") == "torch", "the thing in the hand is saved (%s)" % gs.city.get("in_hand", ""))
+	change_scene_to_file("res://scenes/courtyard.tscn")
+	await wait(5.0)
+	g = current_scene
+	check(g.city.arms.hand == "torch" and is_instance_valid(g.city.arms.shown) and g.city.bag.has("torch"), "and one comes back with it (%s)" % g.city.arms.hand)
+
+## Everything with a controller: the way it is walked, looked, driven, chosen from a wheel and clicked in a menu.
+func joy(b: int, on: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b as JoyButton
+	e.pressed = on
+	Input.parse_input_event(e)
+
+func tilt(axis: int, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis as JoyAxis
+	e.axis_value = v
+	Input.parse_input_event(e)
+
+func pad() -> void:
+	var g := await quiet()
+	var p: CharacterBody3D = g.player
+	var node: Node = root.get_node("GameState").get_children().filter(func(n: Node) -> bool: return n.has_method("_situation"))[0]
+	var Pad: GDScript = node.get_script()
+	var C: GDScript = Pad.get_script_constant_map()["Controls"]
+	check(not node.seen and not C.on_pad and C.named("interact") == "E", "without a controller nothing changes")
+	Pad.menu = 0
+	p.global_position = Vector3(-60, 0.1, 74)
+	await wait(0.4)
+	var speeds := []
+	for how: float in [-0.5, -1.0]:
+		tilt(JOY_AXIS_LEFT_Y, how)
+		await wait(1.6)
+		speeds.append(Vector2(p.velocity.x, p.velocity.z).length())
+	joy(JOY_BUTTON_LEFT_STICK, true)
+	await wait(0.1)
+	joy(JOY_BUTTON_LEFT_STICK, false)
+	await wait(1.6)
+	speeds.append(Vector2(p.velocity.x, p.velocity.z).length())
+	check(speeds[0] > 0.5 and speeds[0] < speeds[1] - 0.3 and speeds[1] < speeds[2] - 1.0, "a little tilt strolls, all the way walks, a press on the stick runs (%.1f, %.1f, %.1f m/s)" % speeds)
+	tilt(JOY_AXIS_LEFT_Y, 0.0)
+	await wait(1.2)
+	check(Vector2(p.velocity.x, p.velocity.z).length() < 0.1 and not Input.is_action_pressed("run") and not Input.is_action_pressed("move_forward"), "let go, and one stands")
+	check(C.on_pad and C.named("interact") == "X" and C.words("Press E to get off, WASD to walk") == "Press X to get off, the left stick to walk", "the hints name the buttons (%s)" % C.words("Press E to get off, WASD to walk"))
+	joy(JOY_BUTTON_A, true)
+	await wait(0.25)
+	check(not p.is_on_floor(), "A jumps")
+	joy(JOY_BUTTON_A, false)
+	await wait(1.4)
+	joy(JOY_BUTTON_B, true)
+	await wait(0.4)
+	check(p.crouched, "B crouches")
+	joy(JOY_BUTTON_B, false)
+	await wait(0.6)
+	# Two uses of one button: a short press and a long one.
+	g.city.bag.add("umbrella")
+	g.city.arms.take_up("umbrella")
+	await wait(0.6)
+	joy(JOY_BUTTON_DPAD_DOWN, true)
+	await wait(0.1)
+	joy(JOY_BUTTON_DPAD_DOWN, false)
+	await wait(1.0)
+	check(p.holds_brolly(), "a short press opens the umbrella")
+	var many: int = g.city.bag.count("umbrella")
+	joy(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await wait(0.6)
+	joy(JOY_BUTTON_RIGHT_SHOULDER, false)
+	await wait(0.3)
+	check(g.city.bag.count("umbrella") == many - 1 and g.city.arms.hand == "", "a long press throws it")
+	# The wheel of actions: hold, point, let go.
+	var chosen_ := [""]
+	var round_: Control = get_first_node_in_group("wheel")
+	joy(JOY_BUTTON_LEFT_SHOULDER, true)
+	for i in 30:
+		await process_frame
+		if round_.visible:
+			break
+	Pad.menu = 1  # In the game the pointer that appears says so.
+	await wait(0.2)
+	check(round_.visible, "LB opens the wheel")
+	round_.picked.connect(func(id: String) -> void: chosen_[0] = id, CONNECT_ONE_SHOT)
+	var field := 0  # One that can be picked where nobody is near.
+	while field < round_.slots.size() - 1 and round_.slots[field]["off"] != "":
+		field += 1
+	var to_it := Vector2.from_angle(field * TAU / round_.slots.size() - PI / 2.0)
+	tilt(JOY_AXIS_LEFT_X, to_it.x)
+	tilt(JOY_AXIS_LEFT_Y, to_it.y)
+	await wait(0.4)
+	var first: String = round_.slots[field]["id"]
+	check(round_.on == field, "the stick points at a field (%d, meant %d)" % [round_.on, field])
+	joy(JOY_BUTTON_LEFT_SHOULDER, false)
+	await wait(0.2)
+	Pad.menu = 0
+	tilt(JOY_AXIS_LEFT_X, 0.0)
+	tilt(JOY_AXIS_LEFT_Y, 0.0)
+	check(not round_.visible and chosen_[0] == first, "letting go picks it (%s)" % chosen_[0])
+	await wait(4.0)
+	for i in 40:
+		if not g.busy and not p.frozen:
+			break
+		await wait(0.2)
+	# A menu: Start opens it, the pointer goes to a button, A presses it, B goes back.
+	joy(JOY_BUTTON_START, true)
+	await wait(0.1)
+	joy(JOY_BUTTON_START, false)
+	await wait(0.6)
+	check(g.popup.visible, "Start opens the menu")
+	Pad.menu = 1
+	await wait(0.1)
+	var before: Vector2 = node.at
+	tilt(JOY_AXIS_LEFT_X, 1.0)
+	await wait(0.3)
+	tilt(JOY_AXIS_LEFT_X, 0.0)
+	check(node.at.x > before.x + float(root.size.y) * 0.2, "the stick moves the pointer (%.0f points)" % (node.at.x - before.x))
+	var button: Button = g.popup.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and b.text.contains("Continue"))[0]
+	node._mouse(button.get_viewport().get_screen_transform() * button.get_global_rect().get_center(), Vector2.ONE)
+	await wait(0.1)
+	joy(JOY_BUTTON_A, true)
+	await wait(0.1)
+	joy(JOY_BUTTON_A, false)
+	await wait(0.6)
+	check(not g.popup.visible, "A presses the button under it")
+	Pad.menu = 0
+	await wait(0.4)
+	# At the wheel the triggers are the pedals.
+	var c: CharacterBody3D = g.rides.car
+	for x: Dictionary in g.world.traffic.cars.duplicate():
+		g.world.traffic.remove_car(x)
+	c.global_position = Vector3(1.75, 0.02, 34)
+	c.rotation.y = PI
+	g.rides._drive()
+	await wait(0.5)
+	check(C.named("move_forward") == "RT" and C.named("horn") == "B", "in a car the hints change (%s)" % C.named("move_forward"))
+	tilt(JOY_AXIS_TRIGGER_RIGHT, 0.45)
+	await wait(1.5)
+	var gently: float = c.speed
+	tilt(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await wait(1.5)
+	check(gently > 0.3 and c.speed > gently * 1.6, "half the trigger is half the pedal (%.1f, then %.1f m/s)" % [gently, c.speed])
+	tilt(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	tilt(JOY_AXIS_LEFT_X, -1.0)
+	var way: float = c.rotation.y
+	await wait(0.5)
+	check(absf(angle_difference(way, c.rotation.y)) > 0.05, "the stick steers")
+	tilt(JOY_AXIS_LEFT_X, 0.0)
+	tilt(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await wait(1.2)
+	tilt(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	c.speed = 0.0
+	await wait(0.3)
+	joy(JOY_BUTTON_X, true)
+	await wait(0.1)
+	joy(JOY_BUTTON_X, false)
+	await wait(6.0)
+	check(g.rides.mode == "", "X gets out (mode '%s', %.1f m/s)" % [g.rides.mode, c.speed])
+	await tap(KEY_L)
+	check(not C.on_pad and C.named("interact") == "E", "a key pressed, and the hints name keys again")
+	for id: String in C.LIST:
+		check(["foot", "drive", "fly", "heli"].any(func(w: String) -> bool: return C.button(id, w) != ""), "there is a button for: %s" % id)
+	Pad.menu = -1
 
 ## Doors that nobody shuts: after a change of mind, after walking off at once. Pushed shut by walking, shut by driving off, torn off by traffic.
 func doors_left(g: Node, c: CharacterBody3D) -> void:

@@ -266,8 +266,8 @@ func _keys() -> void:
 		row.add_child(b)
 		key_buttons[id] = b
 	_heading("In and on things")
-	for way: Array in Controls.WAYS:
-		_row(way[0], Controls.words(way[1]))
+	for i in Controls.WAYS.size():
+		_row(Controls.WAYS[i][0], Controls.words(Controls.WAYS[i][1], Controls.SPOTS[i] if Controls.on_pad else ""))
 	body.add_child(_button("Back to the usual keys", func() -> void:
 		Controls.reset()
 		_name_keys()))
@@ -276,7 +276,7 @@ func _keys() -> void:
 
 func _name_keys() -> void:
 	for id: String in key_buttons:
-		key_buttons[id].text = "Press a key" if id == waiting else Controls.named(id)
+		key_buttons[id].text = "Press a key" if id == waiting else Controls.name_of(Controls.code(id))
 	if game:
 		game.hud.name_keys()
 

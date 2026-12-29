@@ -23,7 +23,46 @@ const WAYS := [
 	["Parachute", "First you fall: Space or E opens it. A and D turn, W dives, S floats and brakes before the ground"],
 	["Fight", "Left mouse strikes, hold right mouse to block. Space steps away. G grabs and throws, hold right mouse then to choke, E lets go"],
 	["In the hand", "One thing at a time. Left mouse strikes with a stick, an umbrella or a tool, T throws it, B puts it into the bag. R opens and closes an umbrella and switches a torch. What needs both hands is put down with E and thrown with T"],
-	["Everywhere", "M map, Tab all goals, Esc pause"]]
+	["Everywhere", "WASD to walk, Shift to run, Space jumps and climbs, Ctrl crouches, E uses things, Q opens the wheel of actions, I bag, P phone, J journal, M map, Tab all goals, Esc pause"]]
+
+## The buttons of a controller (pad.gd), by situation. Two actions: a short press and a long one. "L-", "L+", "Lu", "Ld" is the left stick.
+const LOOKING := {"Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"}
+const WHEELS := {"L-": "move_left", "L+": "move_right", "RT": "move_forward", "LT": "move_back", "A": "jump", "X": "interact", "B": "horn", "Y": "handle",
+	"LB": "rudder", "RB": "push", "Down": ["lights", "hazard"], "Left": "bag", "Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"}
+const WINGS := {"L-": "move_left", "L+": "move_right", "Lu": "move_forward", "Ld": "move_back", "RT": "run", "LT": "crouch", "A": "jump", "X": "interact",
+	"LB": "rudder", "RB": "push", "Down": "flaps", "Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"}
+const PAD := {
+	"foot": {"L-": "move_left", "L+": "move_right", "Lu": "move_forward", "Ld": "move_back", "A": "jump", "B": "crouch", "X": "interact", "Y": "grab", "LB": "wheel", "RB": ["push", "throw"],
+		"RT": "strike", "LT": "block", "L3": "run", "R3": "hold_back", "Down": ["handle", "head"], "Left": "bag", "Right": "weapon", "Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"},
+	"drive": WHEELS,
+	"bike": {"L-": "move_left", "L+": "move_right", "RT": "move_forward", "LT": "move_back", "A": "run", "X": "interact", "B": "horn", "Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"},
+	"fly": WINGS,
+	"heli": {"L-": "move_left", "L+": "move_right", "Lu": "move_forward", "Ld": "move_back", "RT": "jump", "LT": "crouch", "X": "interact", "LB": "rudder", "RB": "push",
+		"Up": ["phone", "notes"], "Back": ["map", "goals"], "Start": "ui_cancel"},
+	"chute": {"L-": "move_left", "L+": "move_right", "Lu": "move_forward", "Ld": "move_back", "A": "jump", "X": "interact", "Start": "ui_cancel"}}
+const SMOOTH := ["move_left", "move_right", "move_forward", "move_back"]  # Also "run", "crouch" and "jump" on the triggers would do; a key is enough there.
+const SONY := {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2", "Back": "Share", "Start": "Options"}
+const SPOTS := ["drive", "bike", "fly", "heli", "drive", "drive", "chute", "foot", "foot", "foot"]  # Which of them each row of WAYS is about.
+
+static var on_pad := false
+static var sony := false
+static var situation := ""
+static var _said := {}
+
+## What the texts say has changed: another device, another situation, another key.
+static func fresh() -> void:
+	_said.clear()
+
+## The button for an action, as it is printed on the controller. Empty when there is none.
+static func button(id: String, where := "") -> String:
+	var t: Dictionary = PAD[where if where != "" else (situation if situation != "" else "foot")]
+	for b: String in t:
+		var what: Variant = t[b]
+		if what is String and what != id or what is Array and not id in what:
+			continue
+		var name_: String = {"L-": "left stick to the left", "L+": "left stick to the right", "Lu": "left stick forward", "Ld": "left stick back", "Up": "D-pad up", "Down": "D-pad down", "Left": "D-pad left", "Right": "D-pad right"}.get(b, SONY.get(b, b) if sony else b)
+		return "%s (hold)" % name_ if what is Array and what[1] == id else name_
+	return ""
 
 static var chosen := {}  # Only what differs from the list: id to code. Mouse buttons are below zero.
 
@@ -38,6 +77,7 @@ static func add() -> void:
 		if c != int(LIST[id][1]):
 			chosen[id] = c
 		_bind(id)
+	fresh()
 
 static func code(id: String) -> int:
 	return int(chosen.get(id, LIST[id][1]))
@@ -82,6 +122,7 @@ static func reset() -> void:
 	_keep()
 
 static func _keep() -> void:
+	fresh()
 	var f := ConfigFile.new()
 	f.load(file)
 	if f.has_section("keys"):
@@ -99,6 +140,8 @@ static func pressed(event: InputEvent) -> int:
 	return 0
 
 static func named(id: String) -> String:
+	if on_pad and button(id) != "":
+		return button(id)
 	return name_of(code(id))
 
 static func name_of(c: int) -> String:
@@ -107,13 +150,28 @@ static func name_of(c: int) -> String:
 	return OS.get_keycode_string(c as Key)
 
 ## Puts the chosen keys into a text that was written for the usual ones, such as "E to get off".
-static func words(text: String) -> String:
-	if chosen.is_empty():
+## With a controller in the hands it is the buttons, of the situation one is in or of `where`.
+static func words(text: String, where := "") -> String:
+	if chosen.is_empty() and not on_pad:
 		return text
+	var key := where + "|" + text
+	if not _said.has(key):
+		if _said.size() > 300:
+			_said.clear()
+		_said[key] = _words(text, where)
+	return _said[key]
+
+static func _words(text: String, where: String) -> String:
 	var out := text
 	var marks := {}
 	var next := 0xE000
-	for id: String in chosen:
+	if on_pad:
+		out = out.replace("WASD", "the left stick" if not (where if where != "" else situation) in ["drive", "bike"] else "%s, %s and the left stick" % [button("move_forward", where), button("move_back", where)])
+		out = out.replace("A and D", "the left stick").replace("Esc", "Options" if sony else "Start").replace("Hold right mouse", "Hold " + button("block", "foot")).replace("hold right mouse", "hold " + button("block", "foot"))
+	for id: String in (LIST if on_pad else chosen):
+		var new_ := button(id, where) if on_pad else named(id)
+		if new_ == "":
+			continue
 		var usual := name_of(int(LIST[id][1]))
 		var pattern := "\\b%s\\b" % usual
 		if usual in ["A", "I"]:  # Also words of the language.
@@ -122,8 +180,8 @@ static func words(text: String) -> String:
 		var mark := String.chr(next)
 		next += 1
 		out = r.sub(out, mark, true)
-		marks[mark] = named(id)
-	if ["move_forward", "move_left", "move_back", "move_right"].any(func(id: String) -> bool: return chosen.has(id)):
+		marks[mark] = new_
+	if not on_pad and ["move_forward", "move_left", "move_back", "move_right"].any(func(id: String) -> bool: return chosen.has(id)):
 		out = out.replace("WASD", " ".join(["move_forward", "move_left", "move_back", "move_right"].map(func(id: String) -> String: return named(id))))
 	for m: String in marks:
 		out = out.replace(m, marks[m])

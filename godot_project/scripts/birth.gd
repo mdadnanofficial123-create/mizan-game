@@ -192,7 +192,7 @@ func _fade(a: float, s: float) -> void:
 	await t.finished
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("jump") or event.is_action_pressed("ui_accept"):
 		skip = true
 
 func _say(a: String, t: String, e: String, seconds: float) -> void:

@@ -5,6 +5,7 @@ extends Node3D
 ## The hand on the mouse always wins: nothing turns or tips the view while it moves, nor for REST seconds after.
 ## It works in every picture and not in the steps of the physics, so the mouse is felt at once.
 
+const Pad := preload("res://scripts/pad.gd")
 const Options := preload("res://scripts/options.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
@@ -142,6 +143,7 @@ func cut() -> void:
 	_cut = true
 
 func shake(force: float) -> void:
+	Pad.rumble(force)
 	if Options.on("shake"):
 		_shaking = maxf(_shaking, force)
 

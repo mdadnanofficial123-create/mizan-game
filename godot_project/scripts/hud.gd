@@ -470,7 +470,7 @@ func refresh_tasks() -> void:
 		if i < SHORT_LIST or show_all:
 			_task(list[i][0], list[i][1], list[i][2])
 	if list.size() > SHORT_LIST and not show_all:
-		tasks.add_child(_right(_text("%d more    Tab" % (list.size() - SHORT_LIST), 11, Style.SOFT)))
+		tasks.add_child(_right(_text("%d more    %s" % [list.size() - SHORT_LIST, Controls.named("goals")], 11, Style.SOFT)))
 
 func _task(heading: String, hint: String, urgent: bool) -> void:
 	var in_it := VBoxContainer.new()

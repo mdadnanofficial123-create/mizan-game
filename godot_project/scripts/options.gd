@@ -15,6 +15,7 @@ const FLAGS := {
 	"centre": ["mouse", "The view comes back behind vehicles", "By itself, a moment after you let go of the mouse", true],
 	"left_side": ["mouse", "Look over the left shoulder", "Off: over the right one", false],
 	"lean": ["mouse", "The view leans with motorbikes", "Very little", true],
+	"rumble": ["mouse", "The controller shakes", "After a blow or a crash", true],
 	"voices": ["voice", "People speak", "With the voices of this computer. Qur'an and prayers are never spoken by it", true],
 	"invert": ["mouse", "Mouse up looks down", "", false],
 	"easy_flying": ["mouse", "Easy flying", "The aeroplane levels itself when you let go. Off: it stays as you leave it, and you fly every bit of it", true],

@@ -36,6 +36,7 @@ var city := {}  # Everything only the open city needs: body, bag, home, phone, s
 
 func _ready() -> void:
 	new_life({})
+	add_child(load("res://scripts/pad.gd").new())  # The controller, in every scene.
 
 static func load_json(path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

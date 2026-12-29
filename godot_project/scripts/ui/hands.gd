@@ -130,9 +130,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_score(_hit())
 		elif kind == "fill":
 			holding = true
-	elif kind == "order" and event is InputEventKey and event.pressed and word != "":
+	elif kind == "order" and (event is InputEventKey or event is InputEventAction) and event.is_pressed() and word != "":
 		for k: String in KEYS:
-			if event.physical_keycode == KEYS[k] or event.is_action_pressed({"W": "ui_up", "A": "ui_left", "S": "ui_down", "D": "ui_right"}[k]):
+			if (event is InputEventKey and event.physical_keycode == KEYS[k]) or event.is_action_pressed({"W": "move_forward", "A": "move_left", "S": "move_back", "D": "move_right"}[k]) or event.is_action_pressed({"W": "ui_up", "A": "ui_left", "S": "ui_down", "D": "ui_right"}[k]):
 				get_viewport().set_input_as_handled()
 				if word[0] == k:
 					word = word.substr(1)
