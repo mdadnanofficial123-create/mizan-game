@@ -14,7 +14,6 @@ const Kit := preload("res://scripts/world/kit.gd")
 const PATIENCE := 50.0  # Seconds one waits at the most.
 const AWAY := 14.0  # Metres from the stop: whoever is farther off has missed it.
 const RIDERS := {"bus": 5, "train": 6}
-const TYPES := ["man", "woman", "student", "trader", "woman", "worker", "thobe", "man"]
 const SEEN := 60.0  # Metres up to which one sees somebody behind a pane.
 
 var game: Node3D
@@ -335,11 +334,21 @@ func _fill() -> void:
 	var here := player.global_position
 	for n: Variant in guests.keys():
 		if not is_instance_valid(n):
+			for m: Variant in guests[n]:  # Whoever was taken out of the picture does not go with the bus by themselves.
+				if is_instance_valid(m):
+					m.queue_free()
 			guests.erase(n)
 		elif (n as Node3D).global_position.distance_to(here) > 190.0:
 			for m: Node3D in guests[n]:
 				m.queue_free()
 			guests.erase(n)
+		else:  # Too far off to be seen through a window: they need not be carried along.
+			var near: bool = (n as Node3D).global_position.distance_to(here) < SEEN + 20.0
+			for m: Node3D in guests[n]:
+				if near and m.get_parent() == null:
+					n.add_child(m)
+				elif not near and m.get_parent() != null and m.process_mode == Node.PROCESS_MODE_DISABLED:
+					n.remove_child(m)
 	var all := []
 	for c: Dictionary in rides.traffic.cars:
 		if c["bus"] and not c.has("ruined") and not c.has("chase") and is_instance_valid(c["node"]):
@@ -361,8 +370,11 @@ func _seat_one(n: Node3D, kind: String) -> void:
 	var places := Passenger.seats(kind)
 	var k := there.size()
 	made += 1
-	var l: Array = game.crowd.look_of(TYPES[(made * 3 + k) % TYPES.size()], made * 7 + k)
-	var m := Look.person(l[0], l[1])
+	# They look like somebody who walks about in the city already: that body is sewn, so a new passenger costs neither time nor memory.
+	var like: Node3D = game.crowd.strangers[(made * 7) % game.crowd.strangers.size()].model
+	if like.get_meta("kind") == "child":
+		return
+	var m := Look.person(like.get_meta("kind"), like.get_meta("look"))
 	n.add_child(m)
 	Passenger.sit(m, kind, places[(k * 4 + n.get_index()) % places.size()])
 	var body := (m.get_meta("skeleton") as Node).get_node("Body") as MeshInstance3D
@@ -370,3 +382,8 @@ func _seat_one(n: Node3D, kind: String) -> void:
 	Kit.fade_far(body, SEEN, 8.0)
 	m.get_meta("alive").feet_on = false
 	there.append(m)
+	await get_tree().create_timer(0.3, false).timeout
+	if is_instance_valid(m):  # Seated. From here on it is a still figure behind a window: no breathing, no glances, no work.
+		m.get_meta("alive").active = false
+		m.get_node("AnimationPlayer").active = false
+		m.process_mode = Node.PROCESS_MODE_DISABLED

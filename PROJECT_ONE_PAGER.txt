@@ -1,6 +1,6 @@
 MIZAN - PROJECT ONE-PAGER
 START HERE. This page says where the project is now and what comes next.
-Last updated: 29 December 2026, afternoon, after 3adb810
+Last updated: 29 December 2026, evening, after deb265a
 
 NOW
   PUSHED 29 December as fb11849 (74 of 74 bots, 1565 checks, 88 pictures a second, as before): walk mended as the user chose (first step, arms, jog, run,
@@ -21,7 +21,7 @@ NOW
   AND everyday moves (T8): picking up is a recording (CMU 63_17) that goes down to the ground, elders slower; all moves of the arms (give, greet, touch,
   comfort, calm, hug, cap, talking hands) stand on the recorded legs and hips; long gestures go on to their end unless one walks off; a cat is stroked
   on one's heels, the hand follows its back; a loaf lasts for three throws to the ducks; a child cannot pull a grown man up.
-  ON THE BRANCH, goes out with the next push:
+  PUSHED 29 December as deb265a (76 of 76 bots, but only 80 pictures a second; the cause, the passengers, was found and mended right after it):
   T8a: sleeves pushed up for wudu (women too), left hand steadies the copy of the Qur'an, close straight rows in the masjid, late comers close up.
   T8b: bus and train without a dark screen: it drives up, the door opens, one steps in, sits among passengers, rides, steps out at the stop. Bus seats and
   poles moved in Blender so that one can walk through. The dark screen stays where time is skipped, in Father's lift (until the story is rebuilt), on stairs
