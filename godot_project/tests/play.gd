@@ -2355,6 +2355,7 @@ func travels() -> void:
 	check(p.focus_prompt.begins_with("Wait for the train to " + str(rail[2]["name"])), "the platform knows the ticket (%s)" % p.focus_prompt)
 	var own_car: CharacterBody3D = g.rides.car
 	p.global_position = own_car.global_position + own_car.basis.x * 1.7 + Vector3(0, 0.15, 0)
+	_nobody_near(p.global_position)  # Else E greets whoever happens to stand there.
 	await wait(0.5)
 	await tap(KEY_E)
 	await wait(4.0)  # Round the car, the door, and in.
@@ -7470,15 +7471,25 @@ func beside_it(g: Node, c: CharacterBody3D) -> void:
 		if after > 5.0:
 			key(KEY_A, false)
 		var inside := 0
+		var touched := {}
+		_nobody_near(p.global_position)
 		for i in 260:
 			await physics_frame
 			if g.rides.mode == "" and not g.rides.fits(p.global_position):
 				inside += 1
+				var q := PhysicsShapeQueryParameters3D.new()
+				var ball := SphereShape3D.new()
+				ball.radius = 0.45
+				q.shape = ball
+				q.transform.origin = p.global_position + Vector3(0, 0.9, 0)
+				q.exclude = [p.get_rid()]
+				for h: Dictionary in p.get_world_3d().direct_space_state.intersect_shape(q, 4):
+					touched[str(h["collider"].get_path()).right(60)] = true
 			if after < 5.0 and i > (after - 1.6) * 60.0:
 				key(KEY_A, i % 20 < 10)
 		key(KEY_A, false)
 		check(g.rides.mode == "" and not p.frozen, "out of the car (%.1f)" % after)
-		check(inside <= 2, "and at no moment inside it (%d steps)" % inside)
+		check(inside <= 2, "and at no moment inside it (%d steps %s)" % [inside, touched.keys()])
 
 ## What was in the hand when one left the city is in the hand when one comes back.
 func kept_in_hand() -> void:
@@ -7884,6 +7895,14 @@ func mind() -> void:
 	man.global_position = view.global_position * Vector3(1, 0, 1) - ahead * 45.0
 	await wait(1.0)
 	check(not man.visible, "only when nobody looks")
+
+## Passers-by go somewhere else, so that a test does not hang on who walks past.
+func _nobody_near(at: Vector3) -> void:
+	for n: Node3D in current_scene.crowd.strangers:
+		if n.global_position.distance_to(at) < 25.0 and not n.has_meta("post"):
+			n.route = []
+			n.global_position = Vector3(0, -20, 0)
+			n.busy = true
 
 ## The longest straight road of the old city: [from, to].
 func _long_road() -> Array:
