@@ -93,7 +93,9 @@ func _sweep(at: Vector3, basis: Basis, speed: float, half: float, wide: float, c
 		if child or noticed[n][1]:
 			# A child is always quick enough.
 			recent[n] = time
-			_jump_clear(n, basis.x * (signf(side) if absf(side) > 0.05 else 1.0) * (wide + 0.95 - absf(side)))
+			var off := signf(side) if absf(side) > 0.05 else 1.0
+			if not _jump_clear(n, basis.x * off * (wide + 0.95 - absf(side)), basis.x * -off * (wide + 0.95 + absf(side))) and child and car:
+				car.speed = 0.0  # A wall on both sides. Nobody drives into a child.
 
 ## The wheels go over somebody who lies in the road.
 func _run_over(n: Node3D, speed: float, car: CharacterBody3D) -> void:
@@ -106,21 +108,41 @@ func _run_over(n: Node3D, speed: float, car: CharacterBody3D) -> void:
 	GameState.deed("people", "run_over", "Drove over somebody who lay in the road", -10.0, {"harmed": id, "who": [id], "choice": "hit"})
 	game.city.harm.hurt(n, 22.0 + speed * 4.0, "chest", 1.0, true, "road")
 
-func _jump_clear(n: Node3D, by: Vector3) -> void:
+## Out of the way, to the nearer side or else to the other, and never through a wall. False when there is no room.
+func _jump_clear(n: Node3D, near: Vector3, other: Vector3) -> bool:
 	if n.rest_pose != "":
-		return
+		return false
+	var by := near * _free_share(n, near)
+	var room := by.length() > near.length() - 0.05
+	if not room and _free_share(n, other) >= 1.0:
+		by = other
+		room = true
 	n.anim.speed_scale = 1.0
 	n.anim.play("dodge", 0.08)
 	var was: bool = n.busy
 	n.busy = true
 	var t := create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(n, "global_position", n.global_position + by, 0.3)
+	t.tween_property(n, "global_position", n.global_position + by, maxf(0.3, by.length() / 4.5))  # As fast as somebody leaps.
 	t.tween_interval(0.5)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(n) and not n.has_meta("down"):
 			n.busy = was)
 	if game.rides.mode == "drive" and randf() < 0.4:
 		game.hud.show_toast(["\"Slow down!\"", "\"Fear Allah! There are people here!\"", "\"Watch the road!\""].pick_random(), 2.5)
+	return room
+
+## How much of the way a body can go before it meets something solid that is not the vehicle: 0 to 1.
+func _free_share(n: Node3D, by: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var body := CapsuleShape3D.new()
+	body.radius = 0.24
+	body.height = maxf(0.5, float(n.tall) - 0.4)
+	q.shape = body
+	q.transform.origin = n.global_position + Vector3(0, 0.38 + body.height / 2.0, 0)
+	q.motion = by
+	q.collision_mask = 1
+	q.exclude = [n.body.get_rid()]
+	return n.get_world_3d().direct_space_state.cast_motion(q)[0]
 
 func struck(n: Node3D, way: Vector3, speed: float, side: float, car: CharacterBody3D) -> void:
 	var p: CharacterBody3D = game.player

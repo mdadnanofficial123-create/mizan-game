@@ -1008,8 +1008,13 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 		_hold_leaf(leaf, (PULL if s < 2.0 else HANDLE) + Vector3(0, step.get("lift", 0.0), 0), s < 1.3 or s > 3.4 and s < 3.98)
 	var t := Wheel.act(p.model, c.hull, "car_out", ClimbIn.parts(kind, OUT, ends, 1.3, 2.6, PACE), at, led)
 	var runs := false
+	var free := []
 	while t.is_running():
 		runs = now[0] > ON_FEET and now[0] < 3.4 and leaf != null and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
+		if runs:
+			var body: Vector3 = p.model.to_global(Wheel.hips_at(p.model, "car_out", now[0]).origin)  # The model itself stays at the seat, the recording carries the body away from it.
+			free = _clear_of(c, Vector3(body.x, spot.y, body.z), 1.0, 0.35)
+			runs = not free.is_empty()  # Else the way out goes on until there is room to stand.
 		if runs:  # Off at once: nobody shuts the door.
 			t.kill()
 			break
@@ -1021,10 +1026,32 @@ func _step_out(c: Node3D, made: Node3D, leaf: Node3D, door: Array, seat: Vector3
 	if mode != "drive" or car != c:
 		return
 	if runs:
-		_let_down(Vector3(p.model.global_position.x, spot.y, p.model.global_position.z), p.model.global_rotation.y)
+		_let_down(free[0], c.rotation.y + Wheel.hips_at(p.model, "car_out", now[0]).basis.get_euler().y)
 		ajar.leave(c, made, door[0], float(door[2]))
 		return
 	_let_down(spot, c.rotation.y + Wheel.hips_at(p.model, "car_out", ends).basis.get_euler().y)
+
+## Whether the whole body fits there, standing, with everything that is solid: also the vehicle one comes out of.
+func fits(at: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var body := (player.get_node("CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
+	var room := CapsuleShape3D.new()
+	room.radius = body.radius + 0.02
+	room.height = maxf(room.radius * 2.0, body.height - 0.12)
+	q.shape = room
+	q.transform.origin = at + Vector3(0, 0.14 + room.height / 2.0, 0)  # A kerb or a sill under the feet is no wall.
+	q.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+## The nearest place outwards from the vehicle, on this side, where the body stands free: [place], or empty when there is none within `most`.
+func _clear_of(c: Node3D, at: Vector3, side: float, most := 0.5) -> Array:
+	var way := c.global_basis.x.normalized() * side
+	var k := 0.0
+	while k <= most + 0.001:
+		if fits(at + way * k):
+			return [at + way * k]
+		k += 0.05
+	return []
 
 func _room_at(at: Vector3, but: Array[RID] = []) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -1072,7 +1099,10 @@ func get_out() -> void:
 		var aside := maxf(0.0, float(c.spec["wide"]) + 0.16 - seat.x - 0.70) if leaf == null else 0.0
 		var spot := c.to_global((seat + Vector3(aside, 0, 0) + Wheel.hips_at(player.model, "car_out", ends).origin * player.model.scale) * Vector3(1, 0, 1))
 		spot.y = _ground_under(spot)  # Two centimetres too high, and the body falls and lands with bent knees.
-		if _room_at(spot):
+		var clear := _clear_of(c, spot, 1.0)  # The step out is made so much longer that the body ends beside the vehicle and not in it.
+		if not clear.is_empty():
+			aside += clear[0].distance_to(spot)
+			spot = clear[0]
 			await _step_out(c, made, leaf, door, seat, spot, ends, aside)
 			stepping = false
 			if leaf and is_instance_valid(made) and mode == "" and ajar.open_of(made, door[0]) <= 0.0:
@@ -1191,26 +1221,41 @@ func jump_out() -> void:
 			game.hud.show_toast("There is no room to jump.")
 			return
 	var fast: float = c.speed
-	var push: Vector3 = c.velocity * Vector3(0.9, 0, 0.9) + c.basis.x * side * 2.2 + Vector3(0, 1.4, 0)
+	var push: Vector3 = c.velocity * Vector3(0.9, 0, 0.9) + c.basis.x * side * 2.4 + Vector3(0, 0.7, 0)
 	var id: String = str(door[0]) if not door.is_empty() else ""
 	if id != "" and Panels.split(made, c.spec["model"]) and Panels.part(made, id):
 		game.sound.play("car_door_open", c.global_position)
 		Panels.swing(made, id, door[2], 0.16).finished.connect(func() -> void:  # Nobody shuts it behind them.
 			if is_instance_valid(c) and is_instance_valid(made):
 				ajar.leave(c, made, id, float(door[2])))
-	release(c.global_position + c.basis.x * side * out + Vector3(0, 0.35, 0))
+	release(c.global_position + c.basis.x * side * out + Vector3(0, 0.08, 0))
+	# Out of the seat, folded low, and half turned to where one flies: nobody stands up first beside a rolling car.
+	player.model.rotation.y = c.rotation.y + side * 0.7
+	player.Postures.take(player.model, player.Postures.pose("bail"), 0.0)
 	c.speed = fast
 	c.alone = true
 	rolling = c
 	c.add_collision_exception_with(player)
 	player.add_collision_exception_with(c)
-	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
-		if is_instance_valid(c):
-			c.remove_collision_exception_with(player)
-			player.remove_collision_exception_with(c))
+	_apart(c)
 	if GameState.explore:
 		game.city.body.throw(push, 1.2)
 		game.city.body.hurt(maxf(0.0, absf(fast) - 3.0) * 1.8, "a jump from a moving vehicle")
+
+## The two are solid for each other again as soon as they no longer touch, however long that takes.
+func _apart(c: CharacterBody3D) -> void:
+	await get_tree().create_timer(0.15, false).timeout
+	while is_instance_valid(c) and mode != "drive" and c.global_position.distance_to(player.global_position) < 6.0:
+		c.remove_collision_exception_with(player)
+		player.remove_collision_exception_with(c)
+		if fits(player.global_position):
+			return
+		c.add_collision_exception_with(player)
+		player.add_collision_exception_with(c)
+		await get_tree().physics_frame
+	if is_instance_valid(c):
+		c.remove_collision_exception_with(player)
+		player.remove_collision_exception_with(c)
 
 ## The rider leaves the motorbike without wanting to.
 func thrown_off(push: Vector3) -> void:
@@ -1237,7 +1282,11 @@ func thrown_off(push: Vector3) -> void:
 
 ## Free ground beside the car, the side of the door first: [place], or empty.
 func _beside(side: float) -> Array:
-	for off: Vector3 in [Vector3(1.6 * side, 0, 0.3), Vector3(-1.6 * side, 0, 0.3), Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)]:
+	var wide := float(car.spec["wide"]) + 0.45
+	var ways := [Vector3(wide * side, 0, 0.3), Vector3(-wide * side, 0, 0.3)]
+	if car.over or car.flood > 0.0 or car.has_node("Burning"):  # Whoever has to get out climbs over the front or the back.
+		ways.append_array([Vector3(0, 0, -3.0), Vector3(0, 0, 3.0)])
+	for off: Vector3 in ways:
 		var at: Vector3 = car.global_position + car.basis * off + Vector3(0, 0.1, 0)
 		var q := PhysicsShapeQueryParameters3D.new()
 		var ball := SphereShape3D.new()
@@ -1264,7 +1313,8 @@ func let_go() -> void:
 	match mode:
 		"drive":
 			car.speed = 0.0
-			release(player.global_position)
+			var beside := _beside(1.0)
+			release(beside[0] if not beside.is_empty() else player.global_position)
 		"bike": leave_bike()
 		"boat": game.city.boats.let_go()
 		"train": game.city.trains.let_go()

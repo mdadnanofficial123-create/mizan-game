@@ -7139,6 +7139,37 @@ func jumping_out() -> void:
 	var road: Array = c.state.get("at", [])
 	check(road.is_empty() or Vector3(road[0], road[1], road[2]).distance_to(c.global_position) < 1.5, "the car is kept where it stands")
 	await doors_left(g, c)
+	await beside_it(g, c)
+
+## Whoever gets out ends beside the vehicle and never in it: at the end, and when one walks off at any moment.
+func beside_it(g: Node, c: CharacterBody3D) -> void:
+	var p: CharacterBody3D = g.player
+	for after: float in [9.0, 1.9, 2.3, 2.8]:
+		c.global_position = Vector3(1.75, 0.02, 34)
+		c.rotation.y = PI
+		c.speed = 0.0
+		for d: Dictionary in g.rides.ajar.doors.duplicate():
+			g.rides.ajar._slam(d, 0.05)
+		if g.rides.mode == "":
+			p.global_position = c.to_global(Vector3(float(c.spec["wide"]) + 1.0, 0.1, 0))
+			await wait(0.3)
+			g.rides._drive()
+		await wait(0.6)
+		g.rides.get_out()
+		await wait(minf(after, 1.6))
+		key(KEY_A, true)
+		if after > 5.0:
+			key(KEY_A, false)
+		var inside := 0
+		for i in 260:
+			await physics_frame
+			if g.rides.mode == "" and not g.rides.fits(p.global_position):
+				inside += 1
+			if after < 5.0 and i > (after - 1.6) * 60.0:
+				key(KEY_A, i % 20 < 10)
+		key(KEY_A, false)
+		check(g.rides.mode == "" and not p.frozen, "out of the car (%.1f)" % after)
+		check(inside <= 2, "and at no moment inside it (%d steps)" % inside)
 
 ## Doors that nobody shuts: after a change of mind, after walking off at once. Pushed shut by walking, shut by driving off, torn off by traffic.
 func doors_left(g: Node, c: CharacterBody3D) -> void:
