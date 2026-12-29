@@ -1,6 +1,6 @@
 # Plan: a new layout for Noor Quarter (T4d, building it is T35)
 
-**Status, 29 December 2026: only a plan. Nothing in the world was changed. It waits for the user's yes.**
+**Status, 29 December 2026, night: set aside. The user: this misunderstood them. Not only curved roads are meant but the whole layout made anew and realistic, matching the other parts of the world: how each road is built, how each building stands, shops, park and everything else. A new plan comes in place of this one; what still holds: the feel of a poor, underdeveloped quarter and the assets stay the same. Nothing in the world was changed.**
 Picture, today beside the proposal: `docs/noor_quarter_plan.png`, drawn from the real houses of the game by `tools/world/noor_bend.py`.
 
 **The user's words:** the redesign "should not remove the overall under developed city vibe, it should be more on how the curved roads and different shops at distance and these are designed in other places happens same with the noor quarter, assets remains same".
