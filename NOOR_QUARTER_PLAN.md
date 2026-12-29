@@ -1,37 +1,33 @@
-# Plan: a new layout for Noor Quarter (T4d, building it is T35)
+# Plan: a new Noor Quarter from an empty sheet (T4d, building it is T35)
 
-**Status, 29 December 2026, night: set aside. The user: this misunderstood them. Not only curved roads are meant but the whole layout made anew and realistic, matching the other parts of the world: how each road is built, how each building stands, shops, park and everything else. A new plan comes in place of this one; what still holds: the feel of a poor, underdeveloped quarter and the assets stay the same. Nothing in the world was changed.**
-Picture, today beside the proposal: `docs/noor_quarter_plan.png`, drawn from the real houses of the game by `tools/world/noor_bend.py`.
+**Status, 29 December 2026, night: map drawn, waits for the user's yes. Nothing in the game was changed.** It replaces the plan with bent streets, which missed the wish.
+Pictures: `docs/noor_quarter_new.png` (the plan), `docs/noor_quarter_compare.png` (today beside it), drawn by `tools/world/noor_new.py` (seeded, one table of roads, one of places).
 
-**The user's words:** the redesign "should not remove the overall under developed city vibe, it should be more on how the curved roads and different shops at distance and these are designed in other places happens same with the noor quarter, assets remains same".
+**The user's words:** "a realistic revamp of the whole layout which matches the other parts of the world design. So how each road are constructed along with how each building are put, shops park and everything else"; it "should not remove the overall under developed city vibe", "assets remains same".
 
-## The idea: bend it, do not build it anew
+## What it says
 
-The quarter is a net of straight streets with houses in every square. The proposal keeps every street, crossing, name and house, and only bends the net, up to about 14 m in the middle and nothing at the ring line, the bridges and the river.
-Whole blocks shift and turn a little (at most 11 degrees), so what stands inside a block fits as today: home, masjid, school, shops, their rooms and doors.
-Small streets, worn walls, empty lots and the medina stay. It looks grown instead of drawn with a ruler, like the districts beside it.
+- **Fixed:** the ring line, the ways out (Rose and College Avenue north, Justice Avenue and Noor Avenue east, Noor Avenue west, two bridges at x -88 and 88) and the river.
+- **Roads by kind:** 4 avenues (about 1320 m), streets (1550 m), lanes (860 m), earth tracks (450 m), alleys on foot in the medina (590 m); three dead ends. Rose and College Avenue lean towards the middle, as they do in Crescent Heights.
+- **Middle:** market with hall and stalls between the avenues, masjid on Noor Square across from it (straight, so that the prayer rows stay as they are), library and football pitch below, home at the edge of the park.
+- **How houses stand:** terraces on the avenues, gaps and front yards in side streets, blocks of flats in the north-east, one wall to the next in the medina, crooked and scattered at the edges. About 310 houses (209 today) in the sizes there are, about 17 half built, 41 empty plots, small houses in back yards.
+- **Shops:** about 50, close together round the market and in Bazaar Street, elsewhere one here and there, at least 44 m apart (medina 34 m).
+- **Poor and unfinished:** earth tracks and half-built houses in the west and south-east, workshops, boat sheds.
 
-**Shops:** 11 ordinary houses, spread over the quarter, get a small shop on the ground floor out of the sets that exist (tailor, tea, repairs, phone and so on), 60 to 120 m apart instead of all round the market.
+## Risks and how they are met
 
-## What was measured on the drawing
-
-- 209 houses. Today 3 stand nearer than 5 m to the middle of a road. Bent as proposed: 33, of them 11 reach into the road itself. Those get their place by hand, or their block turns less.
-- Stronger bend (a third more): 41 and 23. Gentler (a quarter less): 24 and 3. The proposal lies between.
+- More than 300 fixed points in about a dozen scripts (missions, homes, posts, doors). First they are moved out of the code into one table of places; then the layout only changes the table.
+- More houses than today: built as tiles that load, as in Crescent Heights; the measured pictures per second must not fall.
+- Traffic, police, guide and walkers use the road graph already, which knows curves.
+- The drawing knows no doors, heights or parking yet; places may move by some metres when built.
 
 ## Steps, once approved
 
 | Step | What | Size |
 |---|---|---|
-| 1 | One function that says where a point of the old quarter lies now, used by everything (`bend`), and the net of roads through it. Curved streets with the road pieces that the districts beside it use already | M |
-| 2 | Blocks turn as a whole; the 33 houses put right; pavements, lamps, signs, crossings, parked cars follow | L |
-| 3 | Places in code: missions, homes, shops, posts of people, prayer rows, doors. More than 300 fixed points in about a dozen scripts have to go through the function. **The greatest risk** | L |
-| 4 | The 11 shops, map and small map, all bots, a drive on film | M |
+| 1 | All fixed places of today into one table, city unchanged, all bots | L |
+| 2 | Roads, pavements, crossings, lamps and signs of the new net in a test scene; drive on film | M |
+| 3 | Houses, shops, medina, park, square, market on their plots | L |
+| 4 | Missions, homes, people, prayer rows and vehicles to their new places; map and small map; full test | L |
 
-**Limits:** no loss of pictures per second; prayer rows keep facing the qibla of the game, also when the masjid turns (or the masjid's block stays straight: recommended); saves from before need not open.
-**Order:** after the kits for fronts and signs (T14), because the new shops come from them. Doing it earlier is possible, but the fronts would be touched twice.
-
-## What the user decides
-
-1. Bend it like the picture, stronger, or gentler?
-2. Does the masjid's block stay straight? Recommended: yes.
-3. Now, or in the order above?
+Each step can stop by itself; the old quarter stays in the game until step 4 is clean.

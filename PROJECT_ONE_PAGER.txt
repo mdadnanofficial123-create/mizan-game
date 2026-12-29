@@ -41,7 +41,7 @@ NOW
   They are NOT in git (Mixamo, public repository): the user decides. Without them the game plays the clips from before.
   PUSHED 29 December as 1ffb2b5 (77 of 78 bots; `keepers` failed once by chance, an older rare fault, then clean 4 times; 85 pictures a second, 84 before):
   THREE QUICK TASKS: no vehicle stays half tipped (T12c), calmer hips (T12b), lamps of closed shops, beards, apron straps.
-  MOVEMENTS PARKED. NEW DIRECTION: things to do, then police and jail, the world, story. PAUSED for the allowance; begin with cycle race, swimming race, archery (TASK_QUEUE.md, "DECIDED").
+  MOVEMENTS PARKED. NEW DIRECTION: things to do, then police and jail, the world, story. New Noor Quarter: map drawn, waits for the yes. PAUSED for the allowance; begin with cycle race, swimming race, archery (TASK_QUEUE.md, "DECIDED").
   New wish (T12f): best motion capture, Mixamo first, CMU out once everything has a better recording.
   THE USER ASKED FOR A PAUSE after T12 (29 December): over since they asked for the trial. First after it, decided by the user: T12e part A, recordings put on our bones and baked in
   Blender, blending and reaching in Godot; a trial with three clips, shown as a film. Then T12b hips and gestures, T12e B holding things, T12d doors, T12c
