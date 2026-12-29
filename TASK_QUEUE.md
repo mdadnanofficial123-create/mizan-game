@@ -18,6 +18,22 @@ But nothing stands before what it needs (**Needs**): work on a weak base would b
 
 **Mode** (user, 29 December): 1 = mend and perfect what exists (`mizan-fix-perfect`), 2 = new, right the first time (`mizan-feature-first-go`). Tasks with both use each for its part. Plans of T1 to T4: `NEXT_PUSH_PLAN.md`.
 
+**NEW DIRECTION (user, 29 December, night): things to do, the whole world and the police come first. Perfecting movements, clothes and fingers is parked** (T12d, T12e, T12f, children's walk of T12b, K6 and the like; faults that break play are still mended).
+Proposed order, waits for the user's yes. Each push can be played:
+
+| Push | What | Exists already | Size |
+|---|---|---|---|
+| P1 | One shared base for games (start, score, opponent, leave at any time, best results), with **archery, table tennis, bowling** in the Sports Hall | hall as a room, race and wrestling in `sport.gd` | L |
+| P2 | **Wanted levels and police**: witnesses and reports, five levels, officers on foot and in cars, search area, hiding, giving oneself up, arrest | `law.gd` (fines, one number `heat`), `pursuit.gd` (a shopkeeper runs after one), `mind.gd` | L |
+| P3 | **Swimming race, cycle race, billiards, video games** (machines with small games of their own) | swimming, bicycle, foot race with rival and best time | L |
+| P4 | **Court and jail**: hearing, fine, service or days in jail (cell, yard, work, prayer, visits), release, tawbah; **smarter people** beside it | station with a desk, theft and mind of people | L |
+| P5 | **New Noor Quarter** (T4d, T35): its plan and map are drawn beside P1 and shown first | `NOOR_QUARTER_PLAN.md` (missed the wish) | XL |
+| P6 on | **The whole island by its map**, a push for each group of `BIGGER_WORLD_PLAN.md` part 8: Crescent Heights, Station Quarter, Rose Hill; motorway, Glass Bay, Lantern Mile; Old Medina, Palm Estate, Sailmakers' Quay; country; coast; desert | roads, tiles, map; Crescent Heights as streets only | XL |
+| when decided | **Music room** with instruments one plays (notes in time) | nothing | M |
+
+Limits that stay: no stakes in any game; children are never hurt, chased with force or jailed; music is a disputed matter (`GAME_DESIGN.md`, fiqh switch), the user decides how it is shown; instrument sounds are recordings and need a yes for the download.
+Open against this order: where story tasks T16 to T30 go. They stay behind P5 unless the user says otherwise.
+
 **PAUSE on movements (user, 29 December, night).** Before T12f, T12e and T12d comes a brainstorm with the user: how every movement, from the common to the small, plays like real life, and how it adapts to different things and situations.
 **Decided by the user for the movements (29 December, night; not started, only the quick bundle is):** walking and running stay, only the hips a little calmer. Order: (1) opening and closing doors; (2) taking people out of vehicles; (3) jumping out of a moving vehicle;
 (4) picking up and holding things; (5) jumping from standing and from running; (6) climbing over fences and obstacles of different heights; (7) ladders; then all others. **One general solution, not one for each case:** a thing can be in any state (a car door closed, half open, open) and the same logic handles it.
