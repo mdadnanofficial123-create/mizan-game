@@ -11,6 +11,7 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 
 | When | What the user said | Status |
 |---|---|---|
+| 29 Dec, night | Why are we not using any realistic animation, trying mocap or godot features for any reaction or any other animation, because they are real life in terms of what people do and reaction but the animation in the game itself is not realistic as that not how hands and body moves in real life so something to check for | checked by reading (table of clips); task T12e |
 | 29 Dec, evening | Let's take a pause after this next batch, i think your plan is to push after T12, if yes then do till that then take a pausd | kept: T9 and T12 are pushed, then nothing new is begun |
 | 29 Dec, evening | Few things to note from my latest run, now add it somewhere where you think is good for you to work on this (not necessarily needs to be done next): 1. Please check 3 wheeler rolling or toppling, I was driving and it almost toppled mrore than half but got stuck there without fully toppling | worked on in T7, **open again**: T12c |
 | 29 Dec, evening | 2. Walking and running looks ok, just one more issue, during walk the guy moves his hip too much (like a girl) can we make it better | new: T12b |
