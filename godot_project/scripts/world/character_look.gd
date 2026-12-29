@@ -23,6 +23,7 @@ const FACES := ["a", "b", "c", "d", "e", "f"]
 const FAR := [0.004, 0.010, 0.022, 0.045]  # How far off a corner may be, in metres, for each simpler version of a person.
 
 ## Clothes that cover others, in the order of COVERS in tools/people_weights.py.
+const SLEEVES := ["abaya", "thobe", "kurta", "thobe_trim", "kurta_trim", "shirt", "sweater", "jacket", "jacket_shirt", "suit", "suit_shirt"]
 const COVERS := ["abaya", "thobe", "kurta", "shirt", "tee", "polo", "sweater", "jacket", "suit", "overalls", "vest", "apron", "scarf"]
 const APRONS := ["#d8c9a8", "#38424f", "#7c2f3d"]  # Canvas, dark blue, red: the first that stands out from what is worn beneath.
 
@@ -158,6 +159,11 @@ static func layers(kind: String, look: Dictionary) -> Array:
 		_:
 			out.append([wear, top, CLOTH.get(wear, weave)])
 			arms = wear in ["tee", "polo"]
+	if look.get("rolled", false) and not arms:  # The sleeves are pushed up over the elbows, for wudu.
+		for l: Array in out:
+			if l[0] in SLEEVES:
+				l.append("rolled")
+		arms = true
 	if arms:
 		out.append_array([["arm_L", skin, skin_pic], ["arm_R", skin, skin_pic]])
 	if trousers:
@@ -500,6 +506,8 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 	g["n"].append_array(a[Mesh.ARRAY_NORMAL])
 	g["b"].append_array(a[Mesh.ARRAY_BONES])
 	g["w"].append_array(a[Mesh.ARRAY_WEIGHTS])
+	if l.size() > 3 and l[3] is String:
+		_push_up(g, body, first)
 	var color: Color = (l[1] as Color).srgb_to_linear()
 	var tint: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
 	var rough := _rough(layer)
@@ -507,7 +515,7 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 		var t := tint[i] * color
 		t.a = rough
 		tint[i] = t
-	if l.size() > 3 and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
+	if l.size() > 3 and l[3] is Color and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
 		var under: Color = (l[3] as Color).srgb_to_linear() * 0.8
 		var dense: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		for i in tint.size():
@@ -530,6 +538,8 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 	which.fill(Vector2(where[0], where[1]))
 	g["pic"].append_array(which)
 	var bits: PackedInt32Array = a[Mesh.ARRAY_MAX + 2]
+	if layer.begins_with("arm_") and g["list"].any(func(o: Array) -> bool: return o.size() > 3 and o[3] is String):
+		bits = _uncovered(body, a[Mesh.ARRAY_VERTEX], bits)
 	g["ix"].append_array(_moved(_seen(a[Mesh.ARRAY_INDEX], bits, worn), first))
 	for k in FAR.size():
 		var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -537,6 +547,75 @@ static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, fa
 			if f[0] <= FAR[k]:
 				best = f[1]
 		g["far"][k].append_array(_moved(_seen(best, bits, worn), first))
+
+const FOLD := 0.045  # So far above the elbow a sleeve ends that is pushed up, in metres.
+const BUNCH := 0.060  # And so wide is the cloth that gathers there.
+
+## [shoulder, elbow, wrist, bone of the upper arm, all bones below it] of both arms as the skin counts its bones.
+static func _arms(body: String) -> Array:
+	var b := _body(body)
+	if not b.has("arms"):
+		var sk := skeleton_of(b["rig"])
+		var skin: Skin = b["skin"]
+		var binds := {}
+		for i in skin.get_bind_count():
+			binds[str(skin.get_bind_name(i)) if skin.get_bind_name(i) != &"" else sk.get_bone_name(skin.get_bind_bone(i))] = i
+		b["arms"] = []
+		for side: String in [".L", ".R"]:
+			var at := func(bone: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(bone + side)).origin
+			var below := {}
+			var todo := [sk.find_bone("forearm" + side)]
+			while not todo.is_empty():
+				var i: int = todo.pop_back()
+				below[binds.get(sk.get_bone_name(i), -1)] = true
+				todo.append_array(Array(sk.get_bone_children(i)))
+			b["arms"].append([at.call("upper_arm"), at.call("forearm"), at.call("hand"), binds["upper_arm" + side], below])
+	return b["arms"]
+
+## Pushes a sleeve up: what lay round the forearm gathers in folds above the elbow and goes with the upper arm.
+static func _push_up(g: Dictionary, body: String, first: int) -> void:
+	var v: PackedVector3Array = g["v"]
+	var nn: PackedVector3Array = g["n"]
+	var bones: PackedInt32Array = g["b"]
+	var share: PackedFloat32Array = g["w"]
+	for arm: Array in _arms(body):
+		var elbow: Vector3 = arm[1]
+		var up := ((arm[0] as Vector3) - elbow).normalized()
+		var down := ((arm[2] as Vector3) - elbow).normalized()
+		var long := ((arm[2] as Vector3) - elbow).length()
+		for i in range(first, v.size()):
+			var held := 0.0
+			for q in 4:
+				held += share[i * 4 + q] if arm[4].has(bones[i * 4 + q]) or bones[i * 4 + q] == arm[3] else 0.0
+			var s := (v[i] - elbow).dot(down)
+			if held < 0.6 or s < -FOLD:
+				continue
+			var out := (v[i] - elbow - down * s)
+			var far := out.length()
+			out = (out - up * out.dot(up)).normalized()
+			var k := clampf((s + FOLD) / (long + FOLD), 0.0, 1.0)
+			# Three folds over one another, the hem tucked in under them.
+			var wave := sin(k * PI * 5.0)
+			var wide := minf(far, 0.062) if k < 0.05 else lerpf(minf(far, 0.056), 0.049, k) + 0.011 * maxf(wave, 0.0)
+			v[i] = elbow + up * (FOLD + BUNCH * 0.5 * (1.0 - cos(k * PI * 2.0)) * (1.0 - 0.4 * k)) + out * (wide if k < 0.92 else 0.041)
+			nn[i] = (out + up * 0.7 * cos(k * PI * 5.0)).normalized()
+			for q in 4:
+				bones[i * 4 + q] = arm[3] if q == 0 else 0
+				share[i * 4 + q] = 1.0 if q == 0 else 0.0
+	g["v"] = v
+	g["n"] = nn
+	g["b"] = bones
+	g["w"] = share
+
+## The skin of the arms shows from the pushed up sleeve downwards.
+static func _uncovered(body: String, v: PackedVector3Array, bits: PackedInt32Array) -> PackedInt32Array:
+	var out := bits.duplicate()
+	for i in out.size():
+		for arm: Array in _arms(body):
+			var down := ((arm[2] as Vector3) - (arm[1] as Vector3)).normalized()
+			if (v[i] - (arm[1] as Vector3)).dot(down) > -FOLD - 0.03 and v[i].distance_to(arm[1]) < 0.6 and signf(v[i].x) == signf((arm[1] as Vector3).x):
+				out[i] = 0
+	return out
 
 static func _surface(mesh: ArrayMesh, g: Dictionary) -> void:
 	var arrays := []

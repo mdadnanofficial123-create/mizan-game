@@ -13,10 +13,11 @@ const Interactable := preload("res://scripts/interactable.gd")
 const View := preload("res://scripts/world/view.gd")
 
 const MASJID := Vector3(19, 0, -17)
-const ROWS := [Vector3(-2.1, 0, -1.0), Vector3(2.1, 0, -1.0), Vector3(-3.15, 0, -1.0), Vector3(3.15, 0, -1.0), Vector3(0, 0, 0.35), Vector3(-1.05, 0, 0.35), Vector3(1.05, 0, 0.35), Vector3(-2.1, 0, 0.35), Vector3(2.1, 0, 0.35)]
+const GAP := 0.66  # From one to the next in a row: shoulder to shoulder.
+const ABREAST := 9  # In one row of men.
+const MEN := 10
+const WOMEN := 4
 const IMAM := Vector3(0, 0, -2.75)
-const SPARE := Vector3(3.15, 0, 0.35)
-const BACK_ROWS := [Vector3(1.7, 0, 1.7), Vector3(-1.75, 0, 1.7), Vector3(2.8, 0, 1.7)]
 
 signal footfall(at: Vector3)
 
@@ -494,13 +495,13 @@ func call_to_prayer() -> void:
 	var women := 0
 	for n: Node3D in near:
 		var spot := Vector3.ZERO
-		if (women >= BACK_ROWS.size() if n.get_meta("female") else men > ROWS.size()) or not _come_closer(n):
+		if (women >= WOMEN if n.get_meta("female") else men >= MEN) or not _come_closer(n):
 			continue
 		if n.get_meta("female"):
-			spot = BACK_ROWS[women]
+			spot = back_place(women)
 			women += 1
 		else:
-			spot = ROWS[men - 1] if men > 0 else IMAM  # The nearest man leads.
+			spot = row_place(men - 1) if men > 0 else IMAM  # The nearest man leads.
 			men += 1
 		n.visible = true
 		n.set_meta("seat", carpet() + spot)
@@ -525,6 +526,32 @@ func _come_closer(n: Node3D) -> bool:
 	n.global_position = paths.corner(spots[rng.randi() % spots.size()]) + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
 	return true
 
+## Place number `k` in the rows of the men: from the middle, right behind the imam, outwards, then the next row.
+static func row_place(k: int) -> Vector3:
+	var i := k % ABREAST
+	return Vector3(GAP * ((i + 1) / 2) * (1.0 if i % 2 else -1.0), 0, -1.0 + 1.35 * (k / ABREAST))
+
+## And of the women, behind the men and beside the way in, so that nobody who comes late walks through their row.
+static func back_place(k: int) -> Vector3:
+	return Vector3(-0.95 - GAP * k, 0, 1.7)
+
+## Closes the gaps: whoever is there moves up, in the order they stand, and late ones get the places after them.
+## `taken`: places at the front that belong to others.
+func _close_up(there: Array, taken := 0, taken_back := 0) -> void:
+	var order := there + jamaah.filter(func(n: Node3D) -> bool: return not n in there)
+	for women: bool in [false, true]:
+		var row := order.filter(func(n: Node3D) -> bool: return n.get_meta("female") == women)
+		var k := taken_back if women else taken
+		if not women and taken == 0 and not row.is_empty():
+			var leads := row.filter(func(n: Node3D) -> bool: return n.get_meta("seat") == carpet() + IMAM)
+			if leads.is_empty() or not leads[0] in there:  # The one who should lead is not here yet.
+				leads = [row[0]]
+			row.erase(leads[0])
+			leads[0].set_meta("seat", carpet() + IMAM)
+		for n: Node3D in row:
+			n.set_meta("seat", carpet() + (back_place(k) if women else row_place(k)))
+			k += 1
+
 func carpet() -> Vector3:
 	return world.places["carpet"]["pos"]
 
@@ -543,7 +570,7 @@ func _to_masjid(n: Node3D, seat: Vector3) -> Array:
 	points.append_array([[Vector3(19.6, 0, -9.6), null], [Vector3(19.6, 0.05, -12.6), null]])
 	if not n.get_meta("female"):
 		points.append_array([[Vector3(19.5, 0.05, -14.2), null], [Vector3(19.5, 0.05, -15.9), null]])
-	points.append([seat, null])
+	points.append([seat, null, true])
 	return points
 
 ## Prays together once enough people have come, unless the player is leading a prayer there now.
@@ -558,7 +585,15 @@ func _masjid(delta: float) -> void:
 			Look.shoes(n.model, false, true)
 		if there.size() == jamaah.size() or (there.size() > 0 and prayer_time > 40.0):
 			prayer_step = 0
-			prayer_time = 3.0
+			prayer_time = -1.0  # Time to close up.
+			prayer_long = 0.0
+			_close_up(there)
+			for n: Node3D in jamaah:
+				if n in there:
+					if n.global_position.distance_to(n.get_meta("seat")) > 0.06:
+						n.go([[n.get_meta("seat"), null, true]])
+				else:
+					n.route[-1][0] = n.get_meta("seat")
 		return
 	if prayer_time >= 1.9 + prayer_long:
 		prayer_time = 0.0
@@ -610,11 +645,13 @@ func _leave_masjid() -> void:
 ## The rows for a prayer the player joins. Everyone who set out is there.
 func stand_in_rows() -> Array:
 	player_prays = true
+	var girl := GameState.is_girl()
+	_close_up(jamaah.duplicate(), 2 if girl else 3, 2 if girl else 1)
 	for n in jamaah:
 		n.busy = true
 		n.crossing = null
 		n.route = []
-		n.global_position = n.get_meta("seat") if n.get_meta("seat") != carpet() + IMAM else carpet() + SPARE
+		n.global_position = n.get_meta("seat")
 		n.rotation.y = PI
 		Look.show_stick(n.model, false)
 		Look.shoes(n.model, false)

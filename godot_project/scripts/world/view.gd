@@ -151,6 +151,8 @@ func shake(force: float) -> void:
 func by_hand(turn: Vector2) -> void:
 	yaw -= turn.x
 	pitch = clampf(pitch - turn.y, deg_to_rad(DOWN), deg_to_rad(UP))
+	if turn.length() < 0.003:  # A pixel, or the empty movement that comes when the mouse is caught again after a menu.
+		return
 	rest = REST
 	_turn = {}
 

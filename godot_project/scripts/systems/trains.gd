@@ -8,7 +8,9 @@ const TOP := 18.0
 const PUSH := 1.3
 const WAIT := 14.0
 const FARE := 2
-const SEAT := Vector3(-0.82, 0.50, 0.9)
+const Passenger := preload("res://scripts/world/passenger.gd")
+const Coach := preload("res://scripts/coach.gd")
+const SEAT := Vector3(-0.59, 0.49, 0.9)
 
 var game: Node3D
 var trains: Array[Dictionary] = []
@@ -19,6 +21,7 @@ var cab := false  # The player holds the handle.
 var closed := {}  # Crossing: 1 when its barriers are down.
 var bell := 0.0
 var hit_wait := 0.0
+var moving := ""  # "in" or "out" while the traveller goes to the seat or to the platform.
 var called := ""  # The station where the waiting player was told that the train is in.
 
 func start() -> void:
@@ -109,11 +112,15 @@ func _physics_process(delta: float) -> void:
 	_call()
 	if not riding.is_empty():
 		var c: Node3D = riding["cars"][1]
+		if moving != "":
+			riding["dwell"] = clampf(float(riding["dwell"]), 3.0, WAIT - 1.0)  # It waits, with its doors open.
 		var p: CharacterBody3D = game.player
 		if cab:
 			c = riding["cars"][0]
-		p.global_position = c.global_transform * (SEAT if not cab else Vector3(0.0, 0.55, 5.3))
-		p.model.rotation.y = c.rotation.y
+			p.global_position = c.global_transform * Vector3(0.0, 0.55, 5.3)
+			p.model.rotation.y = c.rotation.y
+		elif moving == "":
+			Coach.carry(p, c, "train")
 
 ## Whoever waits with a ticket hears that the train is in.
 func _call() -> void:
@@ -312,8 +319,8 @@ func _platform(from: Dictionary, to: Dictionary) -> void:
 func _ride(t: Dictionary, from: Dictionary, to: Dictionary, paid: bool) -> void:
 	var list: Array = game.world.rail
 	var stops := posmod(list.find(to) - list.find(from), list.size())
-	t["dwell"] = maxf(float(t["dwell"]), 4.0)
-	_board(t)
+	if not await _get_on(t):
+		return
 	game.hud.show_lines("", "Ring line to " + str(to["name"]), "E skips the ride. R looks from outside")
 	if not paid:
 		_inspector.call_deferred()
@@ -327,7 +334,10 @@ func _ride(t: Dictionary, from: Dictionary, to: Dictionary, paid: bool) -> void:
 		await game.hud.fade_to(1.0)
 		_bring(to, t)
 		PrayerClock.advance(0.02 * stops)
-	await _alight(to)
+		await get_tree().physics_frame
+		game.player.spring_arm.cut()
+		game.hud.fade_to(0.0)
+	await _get_off(t, to)
 	game.hud.comment("%s. Mind the gap." % to["name"])
 
 ## Puts a train at a station, as if time had passed.
@@ -342,6 +352,79 @@ func _bring(s: Dictionary, t := {}) -> Dictionary:
 	_put(t)
 	return t
 
+## In through the open door and onto the seat. The train waits for it.
+func _get_on(t: Dictionary) -> bool:
+	var p: CharacterBody3D = game.player
+	var c: Node3D = t["cars"][1]
+	if not Passenger.can(p.model, "train"):
+		t["dwell"] = maxf(float(t["dwell"]), 4.0)
+		_board(t)
+		return true
+	riding = t
+	skip = false
+	outside = false
+	moving = "in"
+	game.rides.mode = "train"
+	p.set_frozen(true)
+	game.city.arms.put_away()
+	_spare(t)
+	_see_door()
+	t["dwell"] = 6.0
+	await game.rides._walk_round(c, c.to_global(Passenger.PLACES["train"]["before"]), 1.0, 1.34, 40.0)
+	p.face(p.global_position - c.global_basis.x)
+	p._play("idle")
+	while moving == "in" and float(t["doors"]) < 0.95:
+		await get_tree().physics_frame
+	if moving != "in":
+		return false
+	await Passenger.enter(p.model, c, "train", c.to_local(p.global_position).y, game.rides._goes_along(c, SEAT, Passenger.seconds(Passenger.IN["train"]) + 1.0))
+	if moving != "in":
+		return false
+	moving = ""
+	t["dwell"] = 2.4
+	_see(true)
+	return true
+
+## Up from the seat, out by the door, and one stands on the platform.
+func _get_off(t: Dictionary, s: Dictionary) -> void:
+	var p: CharacterBody3D = game.player
+	var c: Node3D = t["cars"][1]
+	if not Passenger.can(p.model, "train"):
+		await _alight(s)
+		return
+	moving = "out"
+	game.hud.hide_lines()
+	_see_door()
+	t["dwell"] = 6.0
+	while moving == "out" and float(t["doors"]) < 0.8:
+		await get_tree().physics_frame
+	if moving != "out":
+		return
+	var to: Vector3 = c.to_global(Vector3(2.05, 0, 2.56))
+	to.y = float(s["out"].y) - 0.05
+	await Passenger.leave(p.model, c, "train", c.to_local(to).y, game.rides._goes_along(c, c.to_local(to), Passenger.seconds(Passenger.OUT["train"]) + 1.0))
+	if moving != "out":
+		return
+	moving = ""
+	riding = {}
+	game.rides.mode = ""
+	Coach.stand(p, p.model.global_position, p.model.global_rotation.y)
+
+func _spare(t: Dictionary) -> void:
+	var p: CharacterBody3D = game.player
+	p.get_node("CollisionShape3D").set_deferred("disabled", true)
+	for c: Node3D in t["cars"]:
+		p.spring_arm.spare((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
+
+## From the platform through the open door.
+func _see_door() -> void:
+	var c: Node3D = riding["cars"][1]
+	var arm: Node3D = game.player.spring_arm
+	arm.leave("inside")
+	arm.leave("train")
+	arm.ask("door", {"of": c, "as_long": func() -> bool: return moving != "", "at": func() -> Vector3: return c.get_global_transform_interpolated() * Vector3(1.0, 0.35, 2.4),
+		"yaw": c.rotation.y + PI * 0.36, "pitch": -0.10, "turn": 0.8, "far": 3.6})
+
 func _board(t: Dictionary) -> void:
 	var p: CharacterBody3D = game.player
 	riding = t
@@ -349,9 +432,8 @@ func _board(t: Dictionary) -> void:
 	game.rides.mode = "train"
 	p.set_frozen(true)
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
-	Postures.take(p.model, Postures.seated("bench", 0.45, p.tall)[0], 0.4)
-	for c: Node3D in t["cars"]:
-		p.spring_arm.spare((c.find_children("*", "AnimatableBody3D", true, false)[0] as CollisionObject3D).get_rid())
+	Postures.take(p.model, Passenger.seated(p.model, "train", SEAT)[1], 0.4)
+	_spare(t)
 	outside = false
 	_see(true)
 	game.sound.play("cloth")
@@ -395,6 +477,10 @@ func _alight(s: Dictionary) -> void:
 func let_go() -> void:
 	var p: CharacterBody3D = game.player
 	riding = {}
+	moving = ""
+	Passenger.Strides.let_go(p.model)
+	p.alive.feet_on = true
+	p.model.position = Vector3.ZERO
 	if cab:
 		cab = false
 		p.model.visible = true
@@ -419,6 +505,8 @@ func _inspector() -> void:
 		GameState.deed("people", "no_ticket", "Rode the train without a ticket", -2.0, {"choice": "no_ticket"})
 
 func _unhandled_input(event: InputEvent) -> void:
+	if moving != "":
+		return
 	if not riding.is_empty() and event.is_action_pressed("handle") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		outside = not outside

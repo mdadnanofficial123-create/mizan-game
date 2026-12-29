@@ -123,7 +123,9 @@ func step(delta: float) -> void:
 	var next: Array = route[0]
 	var to: Vector3 = next[0] - global_position
 	to.y = 0.0
-	if to.length() < 0.35:
+	# A third entry in the point: exactly there, not only about there. The last steps are slower and nobody is pushed aside.
+	var exact: bool = next.size() > 2 and next[2]
+	if to.length() < (0.03 if exact else 0.35):
 		crossing = null
 		global_position.y = next[0].y
 		route.pop_front()
@@ -144,7 +146,10 @@ func step(delta: float) -> void:
 	if watch and crossing == null and global_position.distance_to(watch.global_position) < 2.2:
 		wanted = 0.0
 	var way := to.normalized()
-	var push: Vector3 = crowd.push_on(self, way) if wanted > 0.0 else Vector3.ZERO
+	var settling: bool = exact and to.length() < 0.8
+	if settling:
+		wanted *= clampf(to.length() / 0.5, 0.25, 1.0)
+	var push: Vector3 = crowd.push_on(self, way) if wanted > 0.0 and not settling else Vector3.ZERO
 	var move := (way * wanted + push).limit_length(pace * 1.15)
 	if wanted > 0.0 and move.dot(way) < 0.15 and crossing != null:
 		move += way * 0.3
@@ -154,8 +159,10 @@ func step(delta: float) -> void:
 		looks = 0.16
 		if _reach(way) < 1.3:
 			around = 1.4
-	if (strayed or around > 0.0) and move.length() > 0.05:
+	if (strayed or around > 0.0) and move.length() > 0.05 and not settling:
 		move = _round(move, delta)
+	if settling:
+		move = move.limit_length(to.length() / delta)
 	global_position += move * delta
 	speed = lerpf(speed, move.length(), minf(1.0, delta * 8.0))
 	if speed > 0.15:

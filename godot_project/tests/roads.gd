@@ -175,7 +175,7 @@ func _net(called: String, seconds: float, here: Vector3) -> void:
 						print("  close: %s %s>%s %.1f %s and %s %s>%s %.1f %s" % [c["kind"], c["a"], c["b"], c["s"], c["curve"] != null, o["kind"], o["a"], o["b"], o["s"], o["curve"] != null])
 		if i % 300 == 299:
 			await process_frame
-	check(jump < 0.25, "%s: cars move without a jump (at most %.2f m more than their speed, %s)" % [called, jump, worst])
+	check(jump < 0.15, "%s: cars move without a jump (at most %.2f m more than their speed, %s)" % [called, jump, worst])
 	check(off < 0.0, "%s: cars on their lanes stay on the road (%.2f m from its edge)" % [called, -off])
 	check(hit == 0, "%s: no car stands in another (%d)" % [called, hit])
 	check(way / traffic.cars.size() / seconds > 1.0, "%s: traffic flows (%.1f m/s on average, %.0f cars near)" % [called, way / traffic.cars.size() / seconds, near / (seconds * 2.0)])

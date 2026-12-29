@@ -615,12 +615,8 @@ func _line_up(id: String) -> Array:
 		player.global_position = origin + Vector3(0, 0.02, 0.35)
 		return rows
 	var girl := GameState.is_girl()
-	player.global_position = origin + (Vector3(0.5, 0, 1.7) if girl else Vector3(0.0, 0, -1.0))
-	var seats := {"father": Vector3(0, 0, -2.75), "grandfather": Vector3(-1.05, 0, -1.0), "yusuf": Vector3(1.0, 0, -1.0)}
-	if girl:
-		seats["grandfather"] = Vector3(-0.5, 0, -1.0)
-		seats["yusuf"] = Vector3(0.5, 0, -1.0)
-	seats["mother"] = Vector3(-0.6, 0, 1.7)
+	player.global_position = origin + (crowd.back_place(0) if girl else crowd.row_place(0))
+	var seats := {"father": crowd.IMAM, "yusuf": crowd.row_place(0 if girl else 1), "grandfather": crowd.row_place(1 if girl else 2), "mother": crowd.back_place(1 if girl else 0)}
 	for who: String in seats:
 		var n: Node3D = people[who]
 		n.busy = true

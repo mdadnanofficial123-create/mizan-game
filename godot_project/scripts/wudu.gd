@@ -61,9 +61,8 @@ static func perform(game: Node3D, at_home: bool) -> void:
 	look["barefoot"] = true
 	if at_home or not GameState.is_girl():
 		look["bare"] = true
-	if not GameState.is_girl() and not look.has("thobe") and look.get("wear", "shirt") == "shirt":
-		look["wear"] = "tee"
-	elif GameState.is_girl() and at_home:  # Among herself the arms are bare for the water, as they have to be.
+	look["rolled"] = true
+	if GameState.is_girl() and at_home:  # Among herself the arms are bare for the water, as they have to be.
 		look["wear"] = "tee"
 		look["top"] = look.get("top", "#6b5a45")
 	Look.apply(player.model, player.model.get_meta("kind"), look)

@@ -18,15 +18,16 @@ const OPENING := [
 	["A'udhu bi-llahi mina-sh-shaytani-r-rajim", "I seek refuge with Allah from Satan, the outcast", 3.0],
 	["Bismi-llahi-r-Rahmani-r-Rahim", "In the name of Allah, the Most Gracious, the Most Merciful", 2.8]]
 const SHOTS := {
-	"sit": [Vector3(1.35, 1.10, 1.45), Vector3(1.15, 0.95, 1.35), Vector3(0, 0.55, 0.18), 46.0],
+	"sit": [Vector3(1.55, 1.25, 1.70), Vector3(1.20, 0.95, 1.40), Vector3(0, 0.62, 0.16), 52.0],
 	"face": [Vector3(0.62, 0.78, 1.28), Vector3(0.50, 0.74, 1.14), Vector3(0, 0.60, 0.16), 40.0],
-	"page": [Vector3(0.40, 1.06, -0.06), Vector3(0.33, 0.99, 0.03), Vector3(0, 0.36, 0.46), 42.0],
-	"side": [Vector3(1.25, 0.66, 0.42), Vector3(1.12, 0.62, 0.50), Vector3(0, 0.48, 0.26), 42.0]}
+	"page": [Vector3(0.50, 0.98, 0.30), Vector3(0.42, 0.92, 0.32), Vector3(-0.01, 0.38, 0.50), 44.0],
+	"side": [Vector3(1.25, 0.66, 0.42), Vector3(1.12, 0.64, 0.50), Vector3(0, 0.55, 0.24), 45.0]}
 
 var game: Node3D
 var spot: Area3D
 var stand: Node3D  # The one in reach.
 var tick := 0.0
+var holds := {}  # The left hand, once one sits: it steadies the copy at its lower edge.
 
 func start() -> void:
 	spot = game.place("rehal", Vector3(0, -60, 0), 1.3, func() -> String: return "Read the Qur'an" if stand and _able() else "", func() -> void: await read())
@@ -110,6 +111,7 @@ func _wait(seconds: float, lesson := false) -> bool:
 func _through(at: Node3D, leaf: Node3D, first: bool) -> void:
 	var p: CharacterBody3D = game.player
 	var scene: Node = game.scene
+	holds = {}
 	if first:
 		game.hud.show_lines("", "Before you read", "You have wudu, and the place is clean. Sit down calmly, facing the qibla if you can.")
 		await _wait(0.5, true)
@@ -118,6 +120,8 @@ func _through(at: Node3D, leaf: Node3D, first: bool) -> void:
 	Postures.take(p.model, _pose({}), long, "cross_down" if down else "", LIVES)
 	if await _wait(long + 0.3):
 		return
+	holds = _reach(at, _paper(0.165, -0.075, 0.012), Vector3(-0.35, -0.45, 0.80), 0.35, 0.2, 1.0)
+	Postures.take(p.model, _pose({}), 0.9, "", LIVES)
 	for i in OPENING.size():
 		if i == 0:
 			scene.shot(scene.both(SHOTS["face"]), 6.5)
@@ -160,14 +164,16 @@ func _paper(x: float, z: float, over := 0.0) -> Vector3:
 	return Vector3(x * cos(TILT), 0.325 + absf(x) * sin(TILT) + over, z)
 
 ## An arm whose fingertip is at a point of the stand.
-func _reach(at: Node3D, there: Vector3, way: Vector3, curl: float, index: float) -> Dictionary:
+func _reach(at: Node3D, there: Vector3, way: Vector3, curl: float, index: float, side := -1.0) -> Dictionary:
 	var p: CharacterBody3D = game.player
 	var tall: float = p.tall
 	var tip: Vector3 = p.model.global_transform.orthonormalized().affine_inverse() * (at.global_transform.orthonormalized() * there)
-	return {"from": "", "to": tip / tall - way.normalized() * 0.098, "elbow": Vector3(-0.8, -0.7, -0.3), "hand": way, "palm": Vector3(0.25, -0.85, -0.55), "curl": curl, "index": index, "thumb": 0.3}
+	return {"from": "", "to": tip / tall - way.normalized() * 0.098, "elbow": Vector3(0.8 * side, -0.7, -0.3) if side < 0.0 else Vector3(0.35, -1.0, -0.25), "hand": way, "palm": Vector3(-0.25 * side, -0.85, -0.55), "curl": curl, "index": index, "thumb": 0.3}
 
 func _pose(more: Dictionary) -> Dictionary:
 	var q: Dictionary = Postures.pose("q_sit").duplicate(true)
+	if not holds.is_empty():
+		q["arm_l"] = holds
 	for k: String in more:
 		q[k] = more[k]
 	return q

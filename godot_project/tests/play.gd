@@ -600,8 +600,23 @@ func _bus(g: Node, from: String, to: String, skip: bool) -> void:
 	check(p.focus != null and p.focus.place_id == from, from + " can be reached")
 	await tap(KEY_E)
 	await pick(to)
-	await wait(1.6)
-	check(g.rides.mode == "bus", "on the bus to " + to)
+	var coach: Node = g.rides.coach
+	await wait(0.6)
+	check(coach.phase == "in" or (coach.phase == "wait" and not p.frozen), "nobody is held at the stop while the bus comes (%s)" % coach.phase)
+	var wait_ := 0.0
+	var largest := 0.0
+	var last: Vector3 = p.model.global_position
+	while coach.phase != "ride" and wait_ < 75.0:
+		await physics_frame
+		wait_ += 1.0 / 60.0
+		if coach.phase == "in":
+			largest = maxf(largest, p.model.global_position.distance_to(last))
+		last = p.model.global_position
+	check(g.rides.mode == "bus" and coach.phase == "ride" and wait_ < 70.0, "the bus comes, and one sits in it after %.0f s" % wait_)
+	check(largest < 0.12 and p.model.visible, "every step into it is seen (largest %.2f m)" % largest)
+	var n: Node3D = coach.bus["node"]
+	await wait(1.0)
+	check((n.global_transform.affine_inverse() * p.model.global_position).distance_to(coach.Passenger.seated(p.model, "bus", coach.Passenger.PLACES["bus"]["seat"])[0]) < 0.05, "on the seat by the door")
 	if skip:
 		await tap(KEY_E)
 	var time := 0
@@ -609,8 +624,9 @@ func _bus(g: Node, from: String, to: String, skip: bool) -> void:
 		await physics_frame
 		time += 1
 	await wait(1.0)
-	var near: String = p.focus.place_id if p.focus else "none"
-	check(time < 12000 and p.model.visible and not p.frozen and near.begins_with("stop_") and g.rides.at_stop(near)["name"] == to, "gets off at %s after %.0f s" % [to, time / 60.0])
+	var stop: Dictionary = g.world.Streets.STOPS.filter(func(s: Dictionary) -> bool: return s["name"] == to)[0]
+	var off: float = p.global_position.distance_to(g.world.Streets.stop_place(stop))
+	check(time < 12000 and p.model.visible and not p.frozen and not g.busy and off < 7.0 and p.is_on_floor(), "gets off at %s after %.0f s (%.1f m from the sign)" % [to, time / 60.0, off])
 
 ## Explore mode: drives the car, which stops for people and walls.
 func drive() -> void:
@@ -2269,6 +2285,22 @@ func visits() -> void:
 	for id: String in ["lamps", "copper", "nuts", "toys", "soap", "hospital"]:
 		check(g.world.is_indoors(g.world.venues[id]["at"]), id + " can be walked into")
 
+## Until the traveller sits in the train, and until they stand on a platform again.
+func _aboard(t: Node) -> void:
+	await wait(0.5)
+	for i in 1200:
+		if t.moving == "" and not t.riding.is_empty():
+			break
+		await physics_frame
+	await wait(0.3)
+
+func _ashore(g: Node) -> void:
+	for i in 1800:
+		if g.rides.mode == "":
+			break
+		await physics_frame
+	await wait(0.4)
+
 ## Trains, the airport, boats and the new vehicles.
 func travels() -> void:
 	var g := await quiet()
@@ -2286,14 +2318,14 @@ func travels() -> void:
 	g._guard(t.travel.bind(from))
 	await wait(0.3)
 	g.sheet.choose(0)
-	await wait(2.0)
-	check(g.rides.mode == "train" and gs.coins == coins - 2, "a ticket is paid and you sit inside")
+	await _aboard(t)
+	check(g.rides.mode == "train" and t.moving == "" and gs.coins == coins - 2, "a ticket is paid and you sit inside")
 	var far: float = p.global_position.distance_to(rail[2]["out"])
 	await wait(20.0)
 	check(p.global_position.distance_to(rail[2]["out"]) < far - 30.0, "the train carries you (%.0f of %.0f m left)" % [p.global_position.distance_to(rail[2]["out"]), far])
 	await tap(KEY_E)
-	await wait(3.0)
-	check(g.rides.mode == "" and p.global_position.distance_to(rail[2]["out"]) < 3.0 and not p.frozen, "and you step out at the airport")
+	await _ashore(g)
+	check(g.rides.mode == "" and p.global_position.distance_to(rail[2]["out"]) < 6.0 and not p.frozen, "and you step out at the airport")
 	# A ticket while no train stands there: the city stays open, and the ticket stays good.
 	from = rail[0]
 	t.trains[0].merge({"d": float(rail[3]["d"]), "stop": 3, "dwell": 60.0, "v": 0.0}, true)
@@ -2321,7 +2353,7 @@ func travels() -> void:
 	await wait(0.6)
 	check(p.focus_prompt == "Board the train to " + str(rail[2]["name"]), "the ticket is still good (%s)" % p.focus_prompt)
 	await tap(KEY_E)
-	await wait(2.0)
+	await _aboard(t)
 	check(g.rides.mode == "train" and gs.coins == coins - 2 and t.ticket().is_empty(), "it is used once and not paid twice")
 	# A blow that ends in a faint, while something else still holds the player.
 	g.city.body.health = 1.0
@@ -2329,7 +2361,8 @@ func travels() -> void:
 	await wait(0.5)
 	check(g.rides.mode == "train", "a faint waits for the ride to end")
 	await tap(KEY_E)
-	await wait(9.0)
+	await _ashore(g)
+	await wait(8.0)
 	check(g.rides.mode == "" and not p.frozen and not g.busy and not g.city.body.fainting and p.global_position.distance_to(g.world.venues["hospital"]["door"]) < 4.0, "and then you wake up in the hospital")
 	for how: String in ["boat", "cab", "bike"]:
 		match how:

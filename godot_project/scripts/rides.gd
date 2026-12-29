@@ -52,12 +52,15 @@ var step_began := 0
 var backs := false  # A step or E while getting in or out: one thinks better of it, or walks off at once. The door stays as it is then.
 var ajar := preload("res://scripts/world/ajar.gd").new()
 var leaving: Array[Dictionary] = []
+var coach := preload("res://scripts/coach.gd").new()
 
 func setup(g: Node3D) -> void:
 	game = g
 	player = g.player
 	traffic = g.world.traffic
 	add_child(marks)
+	coach.setup(self)
+	add_child(coach)
 	trample.game = g
 	add_child(trample)
 	ajar.game = g
@@ -411,43 +414,7 @@ func _choose_place(title: String, text: String, from: Dictionary) -> Dictionary:
 	return {} if pick >= places.size() else places[pick]
 
 func take_bus(id: String) -> void:
-	var from := at_stop(id)
-	var line: int = from.get("line", 2)
-	var to := await _choose_place("Number %d bus" % line, "Where are you going?" + (" A ride costs 1 coin." if GameState.explore else ""), from)
-	if to.is_empty():
-		return
-	if GameState.explore:
-		if not GameState.spend(1):
-			game.hud.show_toast("You have no coin for the bus. The driver looks at you, and nods towards a seat.")
-			GameState.city["bus_kindness"] = true
-		if int(to.get("line", 2)) != line:
-			await quick_trip(Streets.stop_place(to), 14.0)
-			game.hud.comment("%s. You changed buses once and shared a bench with a man and his melons." % to["name"])
-			return
-	await game.hud.fade_to(1.0)
-	var bus := {}
-	for c: Dictionary in traffic.cars:
-		if c["bus"] and int(c["line"]) == line:
-			bus = c
-			break
-	if bus.is_empty():  # No bus of this line on the road: the trip is told instead of shown.
-		await quick_trip(Streets.stop_place(to), 14.0)
-		game.hud.comment("%s. You thank the driver." % to["name"])
-		return
-	_stop_at(bus, from, 2.5)
-	_board(bus, "bus")
-	await game.hud.fade_to(0.0)
-	game.hud.show_lines("", "Number %d to %s" % [line, to["name"]], "E skips the ride")
-	var time := 0.0
-	while not (bus["served"] == to["id"] and bus["dwell"] > 0.0) and not skip and time < 240.0:
-		await get_tree().physics_frame
-		time += get_physics_process_delta_time()
-	if bus["served"] != to["id"]:
-		await game.hud.fade_to(1.0)
-		_stop_at(bus, to, 6.0)
-	bus["dwell"] = maxf(bus["dwell"], 3.0)
-	await _get_out(Streets.stop_place(to))
-	game.hud.comment("%s. You thank the driver." % to["name"])
+	await coach.take(id)
 
 func _stop_at(c: Dictionary, s: Dictionary, wait: float) -> void:
 	traffic.clear_spot(s["a"], s["b"], s["s"], c)
@@ -466,7 +433,7 @@ func _board(c: Dictionary, how: String) -> void:
 	var body: CollisionObject3D = c["node"].find_children("*", "AnimatableBody3D", true, false)[0]
 	player.spring_arm.spare(body.get_rid())
 	var n: Node3D = c["node"]
-	player.spring_arm.ask("coach", {"far": 10.0 if how == "bus" else 5.6, "up": 2.8 if how == "bus" else 1.7, "yaw": n.rotation.y + PI, "pitch": -0.22, "turn": 0.0,
+	player.spring_arm.ask("coach", {"far": 5.6, "up": 1.7, "yaw": n.rotation.y + PI, "pitch": -0.22, "turn": 0.0,
 		"at": func() -> Vector3: return n.get_global_transform_interpolated().origin, "behind": func() -> float: return n.rotation.y + PI,
 		"of": n, "as_long": func() -> bool: return is_instance_valid(n) and mode == how})
 	player.spring_arm.cut()
@@ -494,7 +461,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event.is_action_pressed("interact") or event.is_echo():
 		return
-	if mode in ["bus", "lift"]:
+	if mode == "lift":
 		get_viewport().set_input_as_handled()
 		skip = true
 	elif mode == "drive" and not stepping and not is_instance_valid(car.tumbling) and absf(car.speed) < (4.0 if car.has_node("Burning") or car.flood > 0.0 else 1.5):
@@ -1328,6 +1295,7 @@ func let_go() -> void:
 		"bike": leave_bike()
 		"boat": game.city.boats.let_go()
 		"train": game.city.trains.let_go()
+		"bus": coach.let_go()
 		"pilot", "chute": game.city.pilot.let_go()
 
 ## Off the seat: the body stands on its own feet again, where the player is.
@@ -1368,7 +1336,7 @@ func _physics_process(delta: float) -> void:
 	if mode != "drive" and seat.is_empty() and game.world.get("edge") and Vector2(player.velocity.x, player.velocity.z).length() > 0.5:
 		game.world.edge.mind(game, player.global_position, Vector3(player.velocity.x, 0, player.velocity.z).normalized(), 3.0)
 	marks.of_traffic(traffic.cars, player.global_position, delta)
-	if not seat.is_empty():
+	if mode == "lift" and not seat.is_empty():  # On the bus coach.gd carries the player.
 		player.global_position = seat["node"].position + Vector3(0, 0.6, 0)
 	elif mode == "drive":
 		marks.follow(car)

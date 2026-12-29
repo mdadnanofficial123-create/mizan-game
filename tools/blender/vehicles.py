@@ -655,10 +655,10 @@ def bus(leaves=True):
     blue = hexa("2f5f8c")
     for i in range(9):
         z = 2.5 - i * .78
-        for x in (.82, .40, -.82, -.40):
+        for x in (.89, .50, -.89, -.50):  # An aisle of 62 cm between them; the free seat of world/passenger.gd is the one at the front by the door.
             if x < 0 and (abs(z + .35) < .75): continue
-            s.box((.40, .07, .40), (x, 1.04, z), "cloth", .02, tint=blue, cuts=1); s.box((.40, .56, .06), (x, 1.34, z - .22), "cloth", .02, Matrix.Rotation(-.12, 4, "X"), blue, 1); s.box((.05, .40, .05), (x, .82, z), "steel", 0)
-    for z in (2.9, 1.3, -.35, -1.9): [s.tube([(x, .64, z), (x, 2.6, z)], .017, "amber", 6) for x in (.16, -.16)]
+            s.box((.375, .07, .40), (x, 1.04, z), "cloth", .02, tint=blue, cuts=1); s.box((.375, .56, .06), (x, 1.34, z - .22), "cloth", .02, Matrix.Rotation(-.12, 4, "X"), blue, 1); s.box((.05, .40, .05), (x, .82, z), "steel", 0)
+    for z in (2.26, .70, -.86, -2.42): [s.tube([(x, .64, z), (x, 2.6, z)], .017, "amber", 6) for x in (.29, -.29)]  # At the backs of the seats.
     for x in (.42, -.42): s.tube([(x, 2.35, 3.2), (x, 2.35, -4.0)], .016, "amber", 6)
     s.seat(.62, 3.65, 1.05); s.box((.34, .36, .34), (.62, .81, 3.63), "steel", .02, tint=hexa("2a2b2d")); s.box((.62, .45, .42), (.71, 1.02, 4.18), "plastic", .08, tint=hexa("2a2b2d")); s.helm(.62, 1.34, 3.98, .24, .9)
     for e in (-1, 1):

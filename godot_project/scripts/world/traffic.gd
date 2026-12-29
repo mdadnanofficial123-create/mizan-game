@@ -354,7 +354,7 @@ func _people_near(c: Dictionary) -> Array:
 ## Straight on as before, without looking. False at the end of a road, where there is something to decide.
 func _roll(c: Dictionary, delta: float) -> bool:
 	var length: float = Roads.length(c["a"], c["b"]) if c["curve"] == null else c["curve"].get_baked_length()
-	var on: float = c["s"] + c["v"] * delta
+	var on: float = c["s"] + c["v"] * delta * float(c.get("stretch", 1.0))
 	if on >= length or c["goal"] >= 0.0:
 		return false
 	c["s"] = on
@@ -416,7 +416,8 @@ func _drive(c: Dictionary, delta: float, people: Array, roll := -1.0) -> void:
 	c["rub"] = clampf(((was - c["v"]) / delta - 6.4) / 5.0, 0.0, 1.0) if was > 3.0 and top > 0.0 else 0.0  # Hard on the brakes: the tyres rub.
 	_lamps(c, delta, length, was)
 	_steer_aside(c, delta, length, roll)
-	c["s"] += c["v"] * roll
+	c["stretch"] = _stretch(c)
+	c["s"] += c["v"] * roll * float(c["stretch"])
 	if c["bus"] and c["curve"] == null:
 		_serve_stop(c)
 	if c["goal"] >= 0.0 and c["curve"] == null and c["route"].is_empty() and c["next"] == Vector2i(-1, -1) and c["s"] >= c["goal"] - 0.6:
@@ -434,6 +435,14 @@ func _drive(c: Dictionary, delta: float, people: Array, roll := -1.0) -> void:
 			c["served"] = ""
 			c["next"] = Vector2i(-1, -1) if c["goal"] >= 0.0 and c["route"].is_empty() else _choose(c)
 	_put(c)
+
+## Along a bend the lane is longer or shorter than the middle line on which `s` is counted. So many metres of that line go to one metre
+## of the lane; else everybody on the outer side would go faster in a bend.
+func _stretch(c: Dictionary) -> float:
+	if c["curve"] != null or Roads.net().way(c["a"], c["b"]).straight:
+		return 1.0
+	var s: float = clampf(c["s"], 1.0, Roads.length(c["a"], c["b"]) - 1.0)
+	return clampf(2.0 / maxf(0.1, Roads.lane(c["a"], c["b"], s - 1.0).distance_to(Roads.lane(c["a"], c["b"], s + 1.0))), 0.6, 1.6)
 
 ## Metres this vehicle can still roll before a red light, a full road or the vehicle in front.
 func _free_ahead(c: Dictionary, length: float) -> float:
