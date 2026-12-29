@@ -91,6 +91,9 @@ Write what is not tested or not finished as plainly as what is.
   in a script of its own that other objects can use too. Every object behaves with real-world physics: weight, momentum,
   drag, balance, contact, breaking. (User, 27 December 2026.)
 
+- That holds for everything one sees: whole buildings with walls and roof, landmarks, roads, pavements, bridges, walls, ground details. Game code only places, joins and moves models.
+  What code still draws stands in `BLENDER_LIST.md` and is replaced district by district. (User, 30 December 2026.)
+
 - Every animation comes from real motion capture. Make one by hand only when a search of the libraries in `third_party/motion`
   and of the web found no recording whose licence allows use in a game, and write it into the list of hand-made moves in
   `tools/motion/README.md` with what was searched. (User, 27 December 2026.)

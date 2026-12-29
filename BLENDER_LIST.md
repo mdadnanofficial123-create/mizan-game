@@ -31,6 +31,17 @@ missions 8, boats 7, goods 6, breakage 6, tile 6, thirty more files with 1 to 4.
 
 Crescent Heights was still in an early phase and may not be made in Blender everywhere (user, 28 December 2026). It is gone through piece by piece: model first, then the solid shape.
 
+**Everything (user, 30 December 2026): "all buildings and actually everything is a blender asset".** Counted again that day: 898 places in 60 scripts still build shapes in code (some are effects or invisible
+solid shapes and may stay). Order, together with building the world:
+
+| Step | What | Drawn by code today in |
+|---|---|---|
+| A | Whole houses of Noor Quarter: medina, terrace with shop, small house, half built, flats, workshop (`tools/blender/houses.py`, in work); then more varieties of each | `massing.gd`, `facade.gd`, `house.gd`, `tile.gd` |
+| B | Landmarks of the quarter: masjid with wudu area, home, school, clinic, market hall and stalls, library, police with cells, sports hall | `masjid.gd`, `districts.gd`, `home.gd`, `halls.gd`, `shops.gd` |
+| C | Ground: road pieces (straight, bend, junction), pavements, walls, park, river bank, bridges | `streets.gd`, `roads.gd`, `bridges.gd`, `city_world.gd`, `island.gd` |
+| D | Village and desert, then the developed city with skyscrapers | `outskirts.gd`, `skyline.gd`, `railway.gd`, `airport.gd` |
+| E | Rooms and what is left inside them | `interiors.gd`, `equipment.gd`, `rooms.gd`, `joinery.gd`, `birth.gd` |
+
 | Batch | Things | Where they are made now |
 |---|---|---|
 | 1. In the hand and loose | walking stick, umbrella, bat, pan, pipe, bottle, spade, plank, torch, fishing rod; cone, crate, ball, tyre; wallet and other finds | `arms.gd` thing, `loose.gd`, `director.gd` _prop, `walker.gd` umbrella, `goods.gd` |

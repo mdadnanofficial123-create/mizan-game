@@ -11,17 +11,22 @@ PLASTER, CONCRETE, BRICK, PLANK, STONE, TILE, METAL, FABRIC, EARTH = 1, 2, 3, 4,
 CEM, SAND, BLUE, RUST, DARK, TEAL = hexa("a7a39b"), hexa("d6b98a"), hexa("3f6f8c"), hexa("94583a"), hexa("1d2226"), hexa("2f7d6b")
 
 
+DROP = -.75  # A balcony hangs from the foot of its opening.
+FAR = False  # The light version of a house, for far away.
+
+
 class House:
     def __init__(self, name, wide, deep, tone):
         self.name, self.w, self.d, self.tone, self.solid = name, wide, deep, hexa(tone), []
-        self.body, self.glass, self.cloth, self.rnd = Piece("body"), Piece("glass", True), Piece("cloth", True), random.Random(name)
+        self.body, self.glass, self.cloth, self.rnd = Piece("body", FAR), Piece("glass", True), Piece("cloth", True), random.Random(name)
+        self.walls = Piece("walls", True); self.walls.low = 1.0  # Walls take no baked shade: their pieces must fit to each other without stripes.
     def box(self, size, at, c=None, skin=PLASTER, bevel=.015, turn=0.0, solid=True):
         """A block; it is solid too when it is large enough to run into."""
         self.body.box(size, at, c or self.tone, skin, bevel, Matrix.Rotation(turn, 4, "Y") if turn else None, 1)
         if solid and min(size) > .07 and max(size) > .5: self.solid.append([[round(x, 3) for x in at], [round(x, 3) for x in size], round(turn, 4)])
     def add(self, make, at, turn=0.0, tint=None, shift=0.0):
         """One of the shared parts (window, balcony, cooler) in its place on a wall. White takes the colour of this house."""
-        q = Piece("part"); make(q); m = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Translation((0, 0, shift)); b, col, sk = self.body.bm, self.body.col, self.body.skin; seen = {}
+        q = Piece("part", FAR); make(q); m = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Translation((0, 0, shift)); b, col, sk = self.body.bm, self.body.col, self.body.skin; seen = {}
         for f in q.bm.faces:
             try: g = b.faces.new([seen.setdefault(v, None) or seen.__setitem__(v, b.verts.new(m @ v.co)) or seen[v] for v in f.verts])
             except ValueError: continue
@@ -31,12 +36,21 @@ class House:
         """From a to b (x, z), the outside on the left hand of the way. holes: [metres along, middle height, wide, high, what]."""
         a, b = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1])); far = (b - a).length; way = (b - a) / far; turn = math.atan2(-way.z, way.x); out = Vector((-way.z, 0, way.x)); 
         def part(s0, s1, h0, h1):
-            if s1 - s0 > .01 and h1 - h0 > .01: m = a + way * (s0 + s1) / 2 - out * thick / 2; self.box((s1 - s0, h1 - h0, thick), (m.x, (h0 + h1) / 2, m.z), c, skin, 0, turn)
-        s = 0.0
-        for at, mid, wide, high, what in sorted(holes):
-            part(s, at - wide / 2, y0, y1); part(at - wide / 2, at + wide / 2, y0, mid - high / 2); part(at - wide / 2, at + wide / 2, mid + high / 2, y1); s = at + wide / 2
-            m = a + way * at; self.fill(what, Vector((m.x, mid, m.z)), turn, wide, high, thick)
-        part(s, far, y0, y1)
+            if s1 - s0 > .01 and h1 - h0 > .01:
+                m = a + way * (s0 + s1) / 2 - out * thick / 2; at = (m.x, (h0 + h1) / 2, m.z); size = (s1 - s0, h1 - h0, thick); self.walls.box(size, at, c or self.tone, skin, 0, Matrix.Rotation(turn, 4, "Y"), 1)
+                if max(size) > .5: self.solid.append([[round(x, 3) for x in at], [round(x, 3) for x in size], round(turn, 4)])
+        # Openings may stand above each other: strips between all their edges, and in each strip the wall between them.
+        cuts = sorted({0.0, far} | {min(max(x + k * w / 2, 0), far) for x, y, w, h, _ in holes for k in (-1, 1)}); runs = []
+        for s0, s1 in zip(cuts, cuts[1:]):
+            mid, y, free = (s0 + s1) / 2, y0, []
+            for x, my, w, h, _ in sorted(holes, key=lambda o: o[1]):
+                if abs(x - mid) < w / 2: free.append((y, my - h / 2)); y = my + h / 2
+            free.append((y, y1))
+            if runs and runs[-1][2] == free: runs[-1][1] = s1
+            else: runs.append([s0, s1, free])
+        for s0, s1, free in runs:
+            for h0, h1 in free: part(s0, s1, h0, h1)
+        for at, mid, wide, high, what in holes: m = a + way * at; self.fill(what, Vector((m.x, mid, m.z)), turn, wide, high, thick)
     def on(self, at, turn, x, y, z): v = Matrix.Rotation(turn, 4, "Y") @ Vector((x, y, z)); return at + v
     def fill(self, what, at, turn, wide, high, thick):
         """What stands in an opening."""
@@ -50,6 +64,7 @@ class House:
             self.body.tube([self.on(at, turn, wide * .36, -.06 + y, -.05) for y in (-.12, .12)], .016, hexa("b08a3a")); self.block(at, turn, wide, high)
         elif what == "gate":  # A shop at night: roller shutter in its rails; the shop itself comes from the game.
             n = int(high / .11)
+            if FAR: b((wide - .1, high, .03), 0, 0, -.15, self.gate, METAL); n = 0
             for i in range(n): b((wide - .1, .1, .03), 0, -high / 2 + .055 + i * .11, -.15 + .012 * (i % 2), self.gate, METAL, .012)
             for x in (-1, 1): b((.07, high, .1), x * (wide / 2 - .035), 0, -.13, IRON, METAL)
             b((wide + .1, .34, .3), 0, high / 2 + .12, .1, ALU, METAL); self.block(at, turn, wide, high)
@@ -70,8 +85,10 @@ class House:
         for k in range(4): t = k * math.pi / 2 + .78; self.body.box((.09, .5, .09), (x + math.cos(t) * r * .7, y + .25, z + math.sin(t) * r * .7), CEM, CONCRETE, .01, None, 1)
         self.body.turned([(r * .9, 0), (r, .06), (r, .3), (r * 1.03, .34), (r, .38), (r, .72), (r * 1.03, .76), (r, .8), (r, 1.0), (r * .55, 1.2), (r * .3, 1.22), (r * .3, 1.3), (.02, 1.32)], (x, y + .5, z), c, 0, 16); self.body.tube([(x + r, y + .7, z), (x + r + .2, y + .7, z), (x + r + .2, y + .04, z)], .025, ALU); self.solid.append([[x, y + .9, z], [r * 1.8, 1.8, r * 1.8], 0])
     def dish(self, x, z, y, turn):
+        if FAR: return
         m = Matrix.Translation((x, y + .75, z)) @ Matrix.Rotation(turn, 4, "Y") @ Matrix.Rotation(1.0, 4, "X"); self.body.tube([(x, y, z), (x, y + .72, z)], .03, ALU); self.body.turned([(.02, .0), (.2, .02), (.36, .09), (.45, .17), (.44, .18), (.35, .11), (.2, .04), (.02, .02)], (0, 0, 0), hexa("d5d6d3"), 0, 16, m); self.body.tube([m @ Vector((0, .02, .4)), m @ Vector((0, .42, 0))], .014, ALU)
     def washing(self, a, b, y):
+        if FAR: return
         a, b = Vector((a[0], y, a[1])), Vector((b[0], y, b[1])); way = b - a
         for q in (a, b): self.body.tube([(q.x, y - 1.75, q.z), (q.x, y + .08, q.z)], .03, ALU)
         self.body.tube([a + way * k / 8 - Vector((0, .1 * (1 - (k / 4 - 1) ** 2), 0)) for k in range(9)], .008, hexa("d8d4c8")); s = .25
@@ -88,8 +105,8 @@ class House:
         for a, b in (((x0, z1), (x1, z1)), ((x1, z1), (x1, z0)), ((x1, z0), (x0, z0)), ((x0, z0), (x0, z1))): pass
     def save(self, folder):
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-        obs = [p.finish(False)[0] for p in (self.body, self.glass, self.cloth) if len(p.bm.faces)]
-        f = os.path.join(folder, self.name + ".glb"); bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
+        obs = [p.finish(False)[0] for p in (self.walls, self.body, self.glass, self.cloth) if len(p.bm.faces)]
+        f = os.path.join(folder, self.name + ("_far" if FAR else "") + ".glb"); bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_materials="EXPORT", export_texcoords=False, export_extras=False)
         return obs, sum(len(o.data.polygons) for o in obs)
 
 
@@ -118,7 +135,7 @@ def terrace():
     h.slab(-X + .2, -Z + .2, X - .2, Z - .2, H); h.ring(-X, -Z, X, Z, H, H + .95)
     for y in (g - .05, g + s - .02): h.box((8.12, .18, .16), (0, y, Z + .05), CREAM, CONCRETE, .03, 0, False)
     h.box((8.3, .26, .3), (0, H - .1, Z + .1), CREAM, CONCRETE, .05, 0, False)
-    h.add(P.balcony, Vector((-1.9, g + 1.65, Z)), 0); h.add(P.balcony_lived, Vector((-1.9, g + s + 1.65, Z)), 0); h.add(P.cooler, Vector((3.35, g + s + 1.35, Z)), 0); h.add(P.flowers, Vector((1.9, g + 1.65, Z)), 0)
+    h.add(P.balcony, Vector((-1.9, g + 1.65 + DROP, Z)), 0); h.add(P.balcony_lived, Vector((-1.9, g + s + 1.65 + DROP, Z)), 0); h.add(P.cooler, Vector((3.35, g + s + 1.35, Z)), 0); h.add(P.flowers, Vector((1.9, g + 1.65, Z)), 0)
     h.awning(-3.5, .5, Z + .02, 3.25, hexa("b5493c")); h.stairhead(2.5, -3.0, H); h.tank(-2.7, -3.6, H); h.dish(-3.2, 3.8, H, -.4); h.washing((-3.0, -1.0), (1.2, -1.0), H + 1.75); h.pipe(3.8, Z + .07, .1, H); h.box((8.04, .5, .05), (0, .25, -Z - .02), CEM, CONCRETE, .01, 0, False); return h
 
 
@@ -171,7 +188,7 @@ def flats():
         h.box((14.1, .2, .12), (0, g + s * f - .05, Z + .03), CREAM, CONCRETE, .02, 0, False)
         for i, x in enumerate(spots):
             y = g + s * f + 1.6; k = h.rnd.random()
-            if i in (0, 3): h.add(P.balcony_lived if k < .55 else P.balcony, Vector((x - X, y, Z)), 0)
+            if i in (0, 3): h.add(P.balcony_lived if k < .55 else P.balcony, Vector((x - X, y + DROP, Z)), 0)
             elif k < .45: h.add(P.cooler, Vector((x - X + (1.5 if i == 1 else -1.5) * .82, y - .2, Z)), 0)
             elif k < .6: h.add(P.flowers, Vector((x - X, y, Z)), 0)
     for x in (-.62, .62): h.box((.3, H - 2.7, .25), (x, 2.7 + (H - 2.7) / 2, Z + .1), CREAM, PLASTER, .02, 0, False)
@@ -206,8 +223,10 @@ def main(folder, blend, picture=""):
     m = P.MAT = bpy.data.materials.new("piece"); m.use_nodes = True; nt = m.node_tree; vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Color"; g = nt.nodes.new("ShaderNodeGamma"); g.inputs[1].default_value = 2.2
     pr = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); pr.inputs["Roughness"].default_value = .8; nt.links.new(vc.outputs[0], g.inputs[0]); nt.links.new(g.outputs[0], pr.inputs["Base Color"])
     solids, kept, x = {}, [], 0.0
+    global FAR
     for make in ALL:
-        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid}; print("SAY", h.name, n, "triangles,", len(h.solid), "solid boxes"); x += h.w / 2 + 2
+        FAR = True; far = make().save(folder)[1]; FAR = False
+        h = make(); obs, n = h.save(folder); solids[h.name] = {"size": [h.w, h.d], "boxes": h.solid}; say("SAY", h.name, n, "triangles, far", far, ",",, len(h.solid), "solid boxes"); x += h.w / 2 + 2
         for o in obs: o.name = h.name + "_" + o.name; kept.append((o.data.copy(), o.name, x))
         x += h.w / 2 + 2
     json.dump(solids, open(os.path.join(folder, "houses.json"), "w"), separators=(",", ":"))
@@ -221,8 +240,13 @@ def main(folder, blend, picture=""):
         for e in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
             try: s.render.engine = e; break
             except TypeError: pass
-        s.view_settings.view_transform = "Standard"; s.render.resolution_x, s.render.resolution_y = 1500, 620
-        for i, (a, t) in enumerate((((x * .27, -26, 11), (x * .27, 0, 3)), ((x * .75, -28, 14), (x * .75, 0, 5)))): cam.location = a; cam.rotation_euler = (Vector(t) - Vector(a)).to_track_quat("-Z", "Y").to_euler(); s.render.filepath = picture.replace(".png", "_%d.png" % i); bpy.ops.render.render(write_still=True)
+        s.view_settings.view_transform = "Standard"; s.render.resolution_x, s.render.resolution_y = 1500, 640
+        for i, (a, t) in enumerate((((x * .24, -31, 14), (x * .24, 0, 3.5)), ((x * .74, -36, 17), (x * .74, 0, 5.5)))): cam.location = a; cam.rotation_euler = (Vector(t) - Vector(a)).to_track_quat("-Z", "Y").to_euler(); s.render.filepath = picture.replace(".png", "_%d.png" % i); bpy.ops.render.render(write_still=True)
 
 
-if __name__ == "__main__" and "--" in sys.argv: main(*sys.argv[sys.argv.index("--") + 1:])
+if __name__ == "__main__" and "--" in sys.argv:
+    import traceback  # The launcher of Blender shows nothing: what happened stands in houses.log beside the .blend.
+    args = sys.argv[sys.argv.index("--") + 1:]; log = open(args[1].replace(".blend", ".log"), "w"); say = lambda *a: print(*a, file=log, flush=True)
+    try: main(*args); say("DONE")
+    except Exception: say(traceback.format_exc(), "FAILED")
+    log.close()
