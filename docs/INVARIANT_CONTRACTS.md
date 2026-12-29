@@ -95,6 +95,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Chosen by the user, 29 December 2026:** the walk of today (2.15 m/s) stays, upright and with room for the arms; jog and run come from one person (CMU subject 16).
 - **First step:** `paces.gd` `_set_off`: the coming gait from where a foot leaves the ground, 5 m/s for each second; from a walk into a run 10. No recording of its own.
 - **Feet:** `alive.gd` `_plant` holds a standing foot by at most a tenth of the height; one that got out of reach is lifted before it is held again.
+- **Fingers:** a clip baked in Blender (`onto_body.py`, `<body>.bin`) owns its fingers and says where the phone lies in the hand; `alive.gd` closes a hand over it only while it holds on to something in the world. Without the file the fitted clip plays.
 - **Bearing:** lean and distance of the arms are numbers in `tools/motion/recipes.json` ("upright", "room", "even"), measured with `tools/motion/posture.py`.
 - **Open:** still one owner too many (`player.gd`, `paces.gd`, `alive.gd`); step 3 of T1. Children walk with recordings of adults; elders have their own since 29 December.
 - **Solid shape of the player:** only `player.gd` `_fit` sets it: as tall as the body, 0.72 of it crouched; standing up asks for room first. Tested by bot `steady` (beam at 1.45 m).

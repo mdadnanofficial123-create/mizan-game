@@ -27,3 +27,5 @@ tools/motion/proof/
 # Unpacked and zipped source packs from outside, too large for the repository
 third_party/makehuman_packs/
 .run/
+# Mixamo clips baked on our bodies: not in the public repository until the user has decided (its terms are silent on converted files)
+godot_project/assets/ready/motion/baked/

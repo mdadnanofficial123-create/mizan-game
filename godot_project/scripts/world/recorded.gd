@@ -8,6 +8,9 @@ extends RefCounted
 const Rig := preload("res://scripts/world/rig.gd")
 
 const FOLDER := "res://assets/ready/motion"
+## Clips whose recording has fingers, baked on each of our bodies in Blender (tools/blender/onto_body.py): <body>.bin. A clip that is
+## not in there, or a copy of the game without these files, plays the clip fitted here.
+const BAKED := "res://assets/ready/motion/baked"
 const SWITCHES := "res://data/motion.json"  # {"on": true, "clips": {"walk": false}}. A clip that is not named is on.
 const TRUNK := 5
 const ROW := 69
@@ -21,6 +24,7 @@ static var _files := {}     # Clip: what is in its file.
 static var _switches := {}
 static var _ready := false
 static var _folder := ""
+static var _baked := {}     # Body: {bones, clips, data, sum}, empty without a file.
 static var _known := {}     # Body: {lib, made: {id: Animation}, found: {id: Animation}}
 
 ## What was recorded, read once.
@@ -90,7 +94,7 @@ static func over(made: AnimationLibrary, sk: Skeleton3D, path: String) -> Animat
 	var ids := {}
 	for key: String in _files:
 		ids[key.get_slice(".", 0)] = true
-	var kept := _kept(sk, body)
+	var kept := _kept(sk, body)  # Reads what was baked for this body too.
 	var ready: AnimationLibrary = ResourceLoader.load(kept, "AnimationLibrary") if kept != "" and FileAccess.file_exists(kept) else null
 	var fitted := ready if ready else AnimationLibrary.new()
 	for id: String in ids:
@@ -225,7 +229,16 @@ static func mixed(model: Node3D, id: String, from: String, change: Callable, ste
 			change.call(all[n][1], all[n][0])
 			some.append(all[n])
 	var Moves: GDScript = load("res://scripts/world/moves.gd")
-	anim.get_animation_library("").add_animation(id, Moves._clip(sk, str(model.get_path_to(sk)), some, data["kind"] != "once"))
+	var made: Animation = Moves._clip(sk, str(model.get_path_to(sk)), some, data["kind"] != "once")
+	var own := _played(sk, str(model.get_path_to(sk)), from, data, data["seconds"])
+	if own:  # The fingers as they were recorded.
+		for t in made.get_track_count():
+			var bone := made.track_get_path(t).get_concatenated_subnames()
+			if bone.begins_with("index") or bone.begins_with("fingers") or bone.begins_with("thumb"):
+				var f := own.find_track(made.track_get_path(t), Animation.TYPE_ROTATION_3D)
+				for k in made.track_get_key_count(t):
+					made.track_set_key_value(t, k, own.rotation_track_interpolate(f, made.track_get_key_time(t, k)))
+	anim.get_animation_library("").add_animation(id, made)
 	return true
 
 ## How long that takes, or `other` if it was not recorded.
@@ -252,7 +265,7 @@ static func bent(a: Animation, sk: Skeleton3D, path: String, k: float, from: Arr
 
 ## Fitted clips are kept like the others. The name holds a sum of the files, the scripts and the bones.
 static func _kept(sk: Skeleton3D, body: String) -> String:
-	var sum := str(Engine.get_version_info()["string"])
+	var sum := str(Engine.get_version_info()["string"]) + str(_blender(body).get("sum", ""))
 	for f: String in ["recorded", "moves", "rig", "brawl", "strokes"]:
 		var md5 := FileAccess.get_md5("res://scripts/world/%s.gd" % f)
 		if md5 == "":
@@ -273,6 +286,86 @@ static func _keep(lib: AnimationLibrary, body: String, file: String) -> void:
 	if ResourceSaver.save(lib, part) == OK:
 		DirAccess.rename_absolute(part, file)
 
+static func _blender(body: String) -> Dictionary:
+	if not _baked.has(body):
+		var file := "%s/%s.bin" % [BAKED, body]
+		var raw := FileAccess.get_file_as_bytes(file) if OS.get_environment("BAKED") != "off" and FileAccess.file_exists(file) else PackedByteArray()
+		_baked[body] = {}
+		if raw.size() > 8 and raw.slice(0, 4).get_string_from_ascii() == "MIZB":
+			var head := raw.decode_u32(4)
+			_baked[body] = JSON.parse_string(raw.slice(8, 8 + head).get_string_from_utf8())
+			_baked[body]["data"] = raw.slice(8 + head)
+			_baked[body]["sum"] = FileAccess.get_md5(file)
+	return _baked[body]
+
+## Whether the fingers of this clip are recorded ones.
+static func has_fingers(model: Node3D, id: String) -> bool:
+	_read()
+	return is_on(id) and _folder == FOLDER and (_blender(load("res://scripts/world/character_look.gd").skeleton_of(model).get_meta("body")).get("clips", {}) as Dictionary).has(id)
+
+## Where the phone lies in the right hand of these recorded fingers (onto_body.py put them round it). The identity where there are none.
+static func phone_in_hand(model: Node3D, id: String) -> Transform3D:
+	var from := "phone_use" if id.begins_with("phone_use") else id  # On a seat they are the same hands.
+	if not has_fingers(model, from):
+		return Transform3D()
+	var sk: Skeleton3D = load("res://scripts/world/character_look.gd").skeleton_of(model)
+	var told: Array = _blender(sk.get_meta("body")).get("phone", [])
+	if told.is_empty():
+		return Transform3D()
+	var at: Array = told[0]
+	var m: Array = told[1]
+	var back := sk.get_bone_global_rest(sk.find_bone("hand.R")).basis.orthonormalized().inverse()
+	var right := Vector3(m[0][0], m[1][0], m[2][0])
+	var away := Vector3(m[0][1], m[1][1], m[2][1])
+	var out := Vector3(m[0][2], m[1][2], m[2][2])
+	return Transform3D(back * Basis(right, out, -away).orthonormalized(), back * Vector3(at[0], at[1], at[2]))
+
+## The clip as it was baked for this body, `seconds` long. Null where there is none, or where it was made from another cut of the recording.
+static func _played(sk: Skeleton3D, path: String, id: String, data: Dictionary, seconds: float) -> Animation:
+	var b := _blender(sk.get_meta("body"))
+	if b.is_empty() or not (b["clips"] as Dictionary).has(id) or _folder != FOLDER:
+		return null
+	var c: Dictionary = b["clips"][id]
+	if absf(float(c["seconds"]) - float(data["seconds"])) > 0.002:
+		push_warning("%s was baked from another cut and is left out" % id)
+		return null
+	var raw: PackedByteArray = b["data"]
+	var bones: Array = b["bones"]
+	var n := int(c["n"])
+	var at := int(c["at"])
+	var a := Animation.new()
+	a.length = seconds
+	a.loop_mode = Animation.LOOP_LINEAR if data["kind"] != "once" else Animation.LOOP_NONE
+	var turned := {}  # Bone: its turn away from rest in every picture, seen from the skeleton.
+	for k in bones.size():
+		var all: Array[Quaternion] = []
+		for i in n:
+			var p := at + (i * bones.size() + k) * 8
+			all.append(Quaternion(raw.decode_s16(p), raw.decode_s16(p + 2), raw.decode_s16(p + 4), raw.decode_s16(p + 6)).normalized())
+		turned[bones[k]] = all
+	for bone: String in bones:
+		var ix := sk.find_bone(bone)
+		var up := sk.get_bone_parent(ix)
+		var rest := sk.get_bone_global_rest(ix).basis.get_rotation_quaternion()
+		var above := sk.get_bone_global_rest(up).basis.get_rotation_quaternion().inverse()
+		var parent: Array = turned.get(sk.get_bone_name(up), [])
+		var t := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(t, "%s:%s" % [path, bone])
+		var last := Quaternion.IDENTITY
+		for i in n:
+			var q: Quaternion = above * ((parent[i] as Quaternion).inverse() if parent else Quaternion.IDENTITY) * (turned[bone][i] as Quaternion) * rest
+			last = -q if i > 0 and q.dot(last) < 0.0 else q
+			a.rotation_track_insert_key(t, seconds * i / (n - 1), last.normalized())
+	var hips := sk.find_bone("hips")
+	var from := sk.get_bone_global_rest(hips).origin
+	var into := sk.get_bone_global_rest(sk.get_bone_parent(hips)).affine_inverse()
+	var way := a.add_track(Animation.TYPE_POSITION_3D)
+	a.track_set_path(way, "%s:hips" % path)
+	for i in n:
+		var p := at + n * bones.size() * 8 + i * 12
+		a.position_track_insert_key(way, seconds * i / (n - 1), into * (from + Vector3(raw.decode_float(p), raw.decode_float(p + 4), raw.decode_float(p + 8))))
+	return a
+
 static func _fit(sk: Skeleton3D, path: String, id: String, data: Dictionary, made: Animation) -> Animation:
 	var Moves: GDScript = load("res://scripts/world/moves.gd")
 	var loop: bool = data["kind"] != "once"
@@ -282,7 +375,9 @@ static func _fit(sk: Skeleton3D, path: String, id: String, data: Dictionary, mad
 		seconds = float(data["trip"]) * leg_of(sk) / Moves.natural_speed(Rig.info(sk)["H"], id if Moves.GAITS.has(id) else "walk")
 	elif not loop and made and data.get("time", "") != "own":
 		seconds = made.length  # What happens at a moment of the clip still happens at that moment.
-	var a: Animation = Moves._clip(sk, path, frames(sk, data, seconds), loop)
+	var a := _played(sk, path, id, data, seconds)
+	if a == null:
+		a = Moves._clip(sk, path, frames(sk, data, seconds), loop)
 	if not loop and made and data.get("ends", "") != "own":
 		_lead(a, made, float(data.get("lead", 0.2)))
 	if not loop:

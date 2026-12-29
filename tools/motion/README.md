@@ -35,13 +35,19 @@ The clips hold no body. `scripts/world/recorded.gd` puts them on ours when the g
 stand, so they are planted whatever the length of the legs; hips lowered where a foot would be out of reach; arms and
 trunk by direction. New bodies with the same bone names need no new fitting. The result is kept in `user://clips`.
 
-## Baked in Blender (trial, 29 December 2026)
+## Baked in Blender (29 December 2026)
 
 `tools/blender/onto_body.py` takes the same cleaned recording (`fit.clean`) and puts it on the real skeleton of a body, with what the clips above leave
 out: middle of the back, lower neck, collar bones, every finger, the direction of the thumb, and hands that go where they were. `holds`: [["R", 0.85, 1.6, 0.033]]
 says that the right hand takes hold of a thing 3.3 cm in radius between those seconds. `shaky`: how much more hands are smoothed than the rest (1 there, 2 here).
 Where a recording has no collar bones or fingers (all of CMU) the shoulder follows the arm and the hand rests as a recorded resting hand does.
-Not used by the game yet.
+
+For the game: a job {"raw", "game": "<...>/godot_project/assets/ready/motion/baked", "bodies": [...], "clips": [names]} writes one <body>.bin with all
+clips named (about 25 seconds for four bodies). `recorded.gd` takes a clip from there and else from the .json; a clip cut anew has to be baked again, otherwise it is left out
+with a warning. `BAKED=off` plays the game without them. Compare: `tools/run/pictures/baked.gd` (stills or film), `fingers.gd` (in the running game).
+Keys in a recipe: `palms` (hands lie flat), `wraps` (closes round a bar of this radius unless opened), `phone` (`here`: this clip says where the phone lies; `held`).
+**The baked files are not in git**: they come from Mixamo, whose terms forbid handing on raw files and are silent on converted ones. The user decides.
+Only recordings with fingers gain from it: the 23 clips from Mixamo.
 
 ## Recipes
 

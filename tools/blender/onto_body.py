@@ -7,10 +7,16 @@ job: {"raw": folder of the recordings, "out": folder, "bodies": ["adult_m"], "cl
 Writes <out>/<clip>_<body>.glb (skeleton and movement), <out>/<clip>.rec.json (the recording itself as joints, for a film) and prints
 what it measured. The cleaning is that of tools/motion/fit.py.
 
+job "game": folder. Then every clip goes into <folder>/<body>.bin for the game (scripts/world/recorded.gd reads it), and no .glb is written:
+  "MIZB", length of the head (uint32), head as JSON {"bones", "phone": [place, axes] seen from the right hand, "clips": {name: {"at", "n", "seconds"}}} filled up with spaces to 4 bytes, then for each clip
+  n x bones x 4 int16 (the turn of the bone away from its rest, seen from the skeleton, x y z w times 32767) and n x 3 float32 (the hips from their rest, metres).
+"clips" may be a list of names: then the recipes are those of tools/motion/recipes.json. "only": pack nothing but these.
+
 All sums are in the axes of the game (+Y up, +Z forward, +X left); Blender has x, -z, y.
 """
 import json
 import os
+import struct
 import sys
 
 import bpy
@@ -70,6 +76,26 @@ class Body:
         self.leg = np.linalg.norm(a["shin.L"] - a["thigh.L"]) + np.linalg.norm(a["foot.L"] - a["shin.L"])
         self.upper = np.linalg.norm(a["forearm.L"] - a["upper_arm.L"])
         self.fore = np.linalg.norm(a["hand.L"] - a["forearm.L"])
+        self.out = 0.13 if name.endswith("_f") else 0.03  # As in rig.gd: sleeves and long dresses are wide.
+        self.old = name.startswith("elder")
+        self.tips = self._tips()
+
+    def _tips(self):
+        """How long the last bone of each finger is, told by the skin."""
+        far = {}
+        for o in bpy.data.objects:
+            if o.type != "MESH":
+                continue
+            names = {g.index: g.name for g in o.vertex_groups}
+            to = np.array(self.arm.matrix_world.inverted() @ o.matrix_world)
+            for v in o.data.vertices:
+                for g in v.groups:
+                    b = names.get(g.group, "")
+                    if g.weight > 0.6 and b[:-2] in ("index2", "fingers2", "thumb2"):
+                        p = C @ (to[:3, :3] @ np.array(v.co) + to[:3, 3]) - self.at[b]
+                        far[b] = max(far.get(b, 0), float(p @ self.rest[b][:, 1]))
+        size = np.linalg.norm(self.at["fingers1.L"] - self.at["hand.L"])
+        return {f + s: far.get(f + s, size * 0.45) for f in ("index2", "fingers2", "thumb2") for s in (".L", ".R")}
 
     def hang(self, bone, turn, at):
         """Where a bone begins, given its parent's turn and place."""
@@ -155,8 +181,65 @@ def palm_of(d, s):
     return along, unit(np.cross(along, a["index1." + s] - a["fingers1." + s]) * m_)
 
 
-def fingers(d, b, turn, at, s, n, told):
-    """Every finger as far bent as it was, the thumb pointing where it pointed."""
+def round_it(d, s, thick, bend, thumb):
+    """Fingers and thumb close round a thing of that radius which lies in the palm: as far as they were bent, but not into it, and their
+    tips come to rest on it. Seen from the side of the hand: along it and out of the palm."""
+    along, palm = palm_of(d, s)
+    a, m_ = d.at, 1.0 if s == "L" else -1.0
+    side = np.cross(palm, along) * m_
+    size = np.linalg.norm(a["fingers1." + s] - a["hand." + s])
+    skin = 0.085 * size
+    middle, least = np.array([0.92 * size, 0.17 * size + thick]), thick + skin
+    seen = lambda v: np.stack([v @ along, v @ palm], -1)
+    part = np.linspace(0.15, 1, 8)[:, None]
+
+    def clear(p, q):  # How far the skin of a stretch of a finger stays off the thing.
+        return np.linalg.norm(p + (q - p) * part - middle, axis=1).min() - least
+
+    bend, thumb = bend.copy(), thumb.copy()
+    for col, f in ((0, "index"), (2, "fingers")):
+        begin = seen(a[f + "1." + s] - a["hand." + s])
+        first = seen(a[f + "2." + s] - a[f + "1." + s])
+        long, tip = np.linalg.norm(first), d.tips[f + "2." + s]
+        zero = np.arctan2(first[1], first[0])
+
+        def at_(x, y):
+            p = begin + long * np.array([np.cos(zero + x), np.sin(zero + x)])
+            return p, p + tip * np.array([np.cos(zero + x + y), np.sin(zero + x + y)])
+
+        for i in range(len(bend)):
+            x, y = bend[i, col], bend[i, col + 1]
+            while x > 0.0 and clear(begin, at_(x, 0)[0]) < 0:
+                x -= 0.03
+            while y > 0.0 and clear(*at_(x, y)) < 0:
+                y -= 0.03
+            while y < 1.7 and clear(*at_(x, y + 0.03)) > 0:
+                y += 0.03
+            bend[i, col], bend[i, col + 1] = x, y
+    ways = np.stack([along, side, palm])
+    long = np.linalg.norm(a["thumb2." + s] - a["thumb1." + s])
+    turned = lambda v, w: np.array([v[0] * np.cos(w) - v[2] * np.sin(w), v[1], v[0] * np.sin(w) + v[2] * np.cos(w)])
+    tries = sorted(np.linspace(-1.5, 1.5, 101), key=abs)
+    for i in range(len(thumb)):
+        p = seen(a["thumb1." + s] - a["hand." + s])
+        for k, l in ((0, long), (3, d.tips["thumb2." + s])):
+            v = unit(thumb[i, k:k + 3])
+            ends = [(w, p + l * seen(turned(v, w) @ ways)) for w in tries]
+            free = [(w, q, clear(p, q)) for w, q in ends]
+            good = [f for f in free if f[2] >= 0]
+            if not good:
+                pick = max(free, key=lambda f: f[2])
+            elif k == 0:
+                pick = good[0]
+            else:  # The tip lies on it, where it can without turning far.
+                pick = min(good, key=lambda f: f[2] + 0.02 * abs(f[0]))
+            thumb[i, k:k + 3], p = turned(v, pick[0]), pick[1]
+    return bend, thumb
+
+
+def fingers(d, b, turn, at, s, n, told, holds=(), palms=False, wraps=0.0):
+    """Every finger as far bent as it was, the thumb pointing where it pointed. holds: [(how firmly in each picture, radius)].
+    palms: the hand lies flat against something. wraps: it closes round a bar of this radius whenever it is not opened."""
     grip = b.get("grip." + s)
     bend = np.tile(RELAXED, (n, 1)).astype(float)
     if grip is not None:
@@ -164,6 +247,17 @@ def fingers(d, b, turn, at, s, n, told):
         rest_ = [two(f) for f in (1, 2, 3)]
         bend = np.stack([*two(0), np.mean([q[0] for q in rest_], 0), np.mean([q[1] for q in rest_], 0), grip[:, 12] * 0.5, grip[:, 13] + 0.5 * grip[:, 14]], 1)
         told["fingers bent " + s] = [round(float(v)) for v in np.degrees([bend[:, 2:4].sum(1).min(), bend[:, 2:4].sum(1).max()])]
+    bend[:, [0, 2]] -= 0.10
+    bend = np.clip(bend, -0.2, 1.9)
+    thumb = b.get("thumb." + s, np.tile(THUMB, (n, 1))).copy()
+    if palms:
+        bend[:], thumb[:] = [0.06, 0.14, 0.08, 0.18, 0, 0], [0.80, 0.58, 0.12, 0.93, 0.36, 0.05]
+    if wraps:
+        shut = ease((np.degrees(bend[:, 2:4].sum(1)) - 62) / 22)[:, None]
+        holds = [*holds, (soft(shut, 1.5), wraps)]
+    for firm, thick in holds:
+        bend2, thumb2 = round_it(d, s, thick, bend, thumb)
+        bend, thumb = bend + (bend2 - bend) * firm, thumb + (thumb2 - thumb) * firm
     for i, f in enumerate(("index1", "index2", "fingers1", "fingers2", "thumb1", "thumb2")):
         f += "." + s
         p = d.parent[f]
@@ -171,11 +265,66 @@ def fingers(d, b, turn, at, s, n, told):
         turn[f] = turn[p] @ d.rest[p].T @ d.rest[f]
         if i > 3:
             hand = b["hand." + s], np.cross(b["palm." + s], b["hand." + s]) * (1.0 if s == "L" else -1.0), b["palm." + s]
-            v = b.get("thumb." + s, np.tile(THUMB, (n, 1)))[:, 3 * (i - 4):3 * (i - 4) + 3]
+            v = thumb[:, 3 * (i - 4):3 * (i - 4) + 3]
             want = unit(sum(hand[k] * v[:, k:k + 1] for k in range(3)))
             turn[f] = swing(turn[f][:, :, 1], want) @ turn[f]
         else:
-            turn[f] = turn[f] @ axis_turn([1, 0, 0], np.clip(bend[:, i] - (0.10 if i in (0, 2) else 0.0), -0.2, 1.9))
+            turn[f] = turn[f] @ axis_turn([1, 0, 0], bend[:, i])
+
+
+PHONE = 0.037, 0.077, 0.010  # Half as wide and long, and as thick, as tools/blender/reading.py makes it (its back is at zero), metres.
+
+
+def where_phone(d, turn, at, i):
+    """The phone in the right hand as both hands have it in picture i: between them, looking at the eyes, on the bent index fingers and under
+    the thumbs. Seen from the hand, in the axes of the resting body: place, right, up along the screen, out of the screen."""
+    long = np.linalg.norm(d.at["fingers1.R"] - d.at["hand.R"])
+    spot, ahead = {}, {}
+    for s in ("L", "R"):
+        along, palm = palm_of(d, s)
+        hand = turn["hand." + s][i] @ d.rest["hand." + s].T
+        ahead[s] = hand @ along
+        spot[s] = at["hand." + s][i] + ahead[s] * long * 0.80 + hand @ palm * 0.028
+    mid = spot["R"] * 0.6 + spot["L"] * 0.4
+    out = unit(at["head"][i] - mid)
+    away = ahead["L"] + ahead["R"]
+    away = unit(away - out * (away @ out))
+    back = (turn["hand.R"][i] @ d.rest["hand.R"].T).T
+    return back @ (mid + out * long * 0.17 - at["hand.R"][i]), back @ np.stack([np.cross(away, out), away, out], 1)
+
+
+def round_phone(d, turn, at, n):
+    """Thumbs stay over the screen and fingers under the phone, wherever they are within its edges."""
+    place, axes = d.phone
+    hand = turn["hand.R"] @ d.rest["hand.R"].T
+    mid, axes = at["hand.R"] + hand @ place, hand @ axes
+    up = axes[:, :, 2]
+    part = np.linspace(0.1, 1, 8)
+    long = np.linalg.norm(d.at["fingers1.R"] - d.at["hand.R"])
+    for s in ("L", "R"):
+        for f, m_ in (("thumb", 1.0), ("index", -1.0), ("fingers", -1.0)):
+            skin = 0.075 * long + (PHONE[2] if f == "thumb" else 0.0)
+            for k in ("1.", "2."):
+                b = f + k + s
+                at[b] = d.hang(b, turn, at)
+                size = d.tips[b] if k == "2." else np.linalg.norm(d.at[f + "2." + s] - d.at[b])
+                way = turn[b][:, :, 1]
+                axis = np.cross(way, up * m_)
+                need = np.zeros(n)
+                for i in range(n):
+                    for w in np.arange(0, 1.6, 0.05):
+                        v = way[i] if w == 0 else axis_turn(axis[i], np.array([w]))[0] @ way[i]
+                        p = (at[b][i] + v * size * part[:, None] - mid[i]) @ axes[i]
+                        inside = (np.abs(p[:, 0]) < PHONE[0] + 0.004) & (np.abs(p[:, 1]) < PHONE[1] + 0.004)
+                        need[i] = w
+                        if not (inside & (p[:, 2] * m_ < skin)).any():
+                            break
+                wide = np.pad(need, 3, "edge")
+                need = soft(np.array([wide[i:i + 7].max() for i in range(n)])[:, None], 1.5)[:, 0]
+                turned = axis_turn(axis, need) @ turn[b]
+                if k == "1.":  # The tip goes with it.
+                    turn[f + "2." + s] = turned @ np.swapaxes(turn[b], 1, 2) @ turn[f + "2." + s]
+                turn[b] = turned
 
 
 def put(clip, recipe, raw, d, out, name, body):
@@ -185,6 +334,18 @@ def put(clip, recipe, raw, d, out, name, body):
     b, facts = fit.clean(m, recipe, recipe.get("tpose", "rest" if path.endswith(".glb") else 0))
     kind = recipe["kind"]
     b, n = sample(b, facts["seconds"], kind)
+    plumb = b["pelvis"]  # As it was, for the places of the hands.
+    if d.old:  # An old body stoops, as in recorded.gd.
+        for k, by in (("pelvis", 9), ("spine", 15), ("chest", 20), ("neck", 14), ("head", 7)):
+            b[k] = fit.tilt(by, 0, 0) @ b[k]
+    for s in ("L", "R"):  # And so are the arms: lower where they were held out ahead, away from sleeves and dresses where they hang.
+        if "drop" in recipe:
+            down = axis_turn(b["chest"][:, :, 0], np.full(n, np.radians(recipe["drop"])))
+            for k in ("up.", "fore.", "hand.", "palm."):
+                b[k + s] = np.einsum("nij,nj->ni", down, b[k + s])
+        off = b["chest"][:, :, 0] * (1.0 if s == "L" else -1.0) * (max(0.0, d.out - 0.10) if "room" in recipe else d.out)
+        for k in ("up.", "fore."):
+            b[k + s] = unit(b[k + s] + off * np.maximum(0, -np.sum(b[k + s] * b["chest"][:, :, 1], 1, keepdims=True)))
     turn, at = {}, {}
     goals, held, at["hips"] = legs(d, b, n, kind)
     ways = trunk(d, (turn, at), b, n)
@@ -205,10 +366,10 @@ def put(clip, recipe, raw, d, out, name, body):
         told["collar." + s] = float(np.degrees(np.arccos(np.clip((np.trace(collar, axis1=1, axis2=2) - 1) / 2, -1, 1))).max())
     # --- Then the hands go where they were, the more so the closer they are to what they touch.
     plain = {s: wrist[s].copy() for s in wrist}
-    if kind != "gait":
+    if kind != "gait" and "drop" not in recipe:
         for s in ("L", "R"):
             low = ease((0.62 - b["high." + s][:, 0]) / 0.30)[:, None] if kind == "once" else 0.0
-            world = at["hips"] + np.einsum("nij,nj->ni", b["pelvis"], b["wrist." + s] * d.leg - (d.at["hips"] - (d.at["thigh.L"] + d.at["thigh.R"]) / 2))
+            world = at["hips"] + np.einsum("nij,nj->ni", plumb, b["wrist." + s] * d.leg - (d.at["hips"] - (d.at["thigh.L"] + d.at["thigh.R"]) / 2))
             face = at["head"] + np.einsum("nij,nj->ni", b["head"], b["face." + s] * d.leg)
             near = ease((0.42 - np.linalg.norm(b["face." + s], axis=1)) / 0.15)[:, None]
             t = np.linspace(0, facts["seconds"], n)
@@ -217,7 +378,7 @@ def put(clip, recipe, raw, d, out, name, body):
                     along0, palm0 = palm_of(d, s)
                     long = np.linalg.norm(d.at["fingers1." + s] - d.at["hand." + s])
                     middle = b["hand." + s] * long * 0.92 + b["palm." + s] * (long * 0.17 + thick)
-                    world = world + np.einsum("nij,nj->ni", b["pelvis"], (b["touch." + s] - b["wrist." + s]) * d.leg) - middle
+                    world = world + np.einsum("nij,nj->ni", plumb, (b["touch." + s] - b["wrist." + s]) * d.leg) - middle
             for side, a_, z_, _ in recipe.get("holds", []):  # [side, from, to, how thick]: seconds in which the hand takes hold of a thing, metres.
                 if side == s:
                     low = np.maximum(low, ease(1 - np.maximum(a_ - t, t - z_) / 0.45)[:, None])
@@ -269,7 +430,8 @@ def put(clip, recipe, raw, d, out, name, body):
         turn["upper_arm." + s], turn["forearm." + s], turn["hand." + s] = upper @ r_up, lower @ r_fo, hand @ r
         at["forearm." + s] = start + up * d.upper
         at["hand." + s] = at["forearm." + s] + fore * d.fore
-        fingers(d, b, turn, at, s, n, told)
+        t = np.linspace(0, facts["seconds"], n)
+        fingers(d, b, turn, at, s, n, told, [(ease(1 + np.minimum(t - h[1], h[2] - t) / 0.30)[:, None], h[3]) for h in recipe.get("holds", []) if h[0] == s], recipe.get("palms", False), recipe.get("wraps", 0.0))
         # --- The leg.
         h = d.hang("thigh." + s, turn, at)
         l1, l2 = np.linalg.norm(a["shin." + s] - a["thigh." + s]), np.linalg.norm(a["foot." + s] - a["shin." + s])
@@ -292,6 +454,10 @@ def put(clip, recipe, raw, d, out, name, body):
         turn["toes." + s] = between(level, foot, toe) @ d.rest["toes." + s]
         at["toes." + s] = d.hang("toes." + s, turn, at)
         told["knee off its place " + s] = float(np.linalg.norm(at["foot." + s] - goals[s], axis=1)[held[s]].max()) if held[s].any() else 0.0
+    if "phone" in recipe:
+        if recipe["phone"] == "here":
+            d.phone = where_phone(d, turn, at, int(round((n - 1) / facts["seconds"])))
+        round_phone(d, turn, at, n)
     bake(d, turn, at, n, facts["seconds"], name)
     # --- What came out.
     hips = at["hips"]
@@ -305,10 +471,38 @@ def put(clip, recipe, raw, d, out, name, body):
     for q in ("hand.L", "hand.R"):
         v = np.diff(at[q], 2, axis=0) * (n / facts["seconds"]) ** 2
         told["hardest jerk " + q] = float(np.linalg.norm(v, axis=1).max())
-    film(d, m, b, n, kind, os.path.join(out, "%s_%s.rec.json" % (name, body)))
-    export(d, os.path.join(out, "%s_%s.glb" % (name, body)))
+    if out:
+        film(d, m, b, n, kind, os.path.join(out, "%s_%s.rec.json" % (name, body)))
+        export(d, os.path.join(out, "%s_%s.glb" % (name, body)))
     print("CLIP", name, body, "%.2f s" % facts["seconds"], "trip %.3f" % facts.get("trip", 0), json.dumps({k: round(v, 3) if isinstance(v, float) else v for k, v in told.items()}))
-    return facts
+    return facts, n
+
+
+def told_by_blender(d, n):
+    """The baked movement as Blender plays it: turns away from rest and the way of the hips, in the axes of the game."""
+    scene, pose = bpy.context.scene, d.arm.pose.bones
+    turns, hips = np.empty((n, len(BONES), 4)), np.empty((n, 3))
+    back = [(C @ np.array(d.arm.data.bones[b].matrix_local)[:3, :3]).T for b in BONES]
+    for i in range(n):
+        scene.frame_set(i)
+        m = np.stack([np.array(pose[b].matrix) for b in BONES])
+        turns[i] = quat(np.einsum("ij,bjk,bkl->bil", C, m[:, :3, :3], np.stack(back)))
+        hips[i] = C @ m[0, :3, 3] - d.at["hips"]
+    return unit(turns), hips
+
+
+def pack(path, clips, more):
+    head, body, at = {"bones": BONES, "clips": {}, **more}, [], 0
+    for name, (turns, hips, seconds) in clips.items():
+        raw = np.round(turns * 32767).astype("<i2").tobytes() + hips.astype("<f4").tobytes()
+        head["clips"][name] = {"at": at, "n": len(turns), "seconds": round(seconds, 4)}
+        body.append(raw)
+        at += len(raw)
+    text = json.dumps(head, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(b"MIZB" + struct.pack("<I", len(text)) + text + b"".join(body))
 
 
 def bake(d, turn, at, n, seconds, name):
@@ -372,6 +566,21 @@ def film(d, m, b, n, kind, path):
 
 if __name__ == "__main__":
     job = json.load(open(sys.argv[-1]))
+    if isinstance(job["clips"], list):
+        with open(os.path.join(ROOT, "tools", "motion", "recipes.json"), encoding="utf-8") as f:
+            all_ = json.load(f)["clips"]
+        job["clips"] = {k: all_[k] for k in job["clips"]}
+    if "game" in job:
+        for body in job["bodies"]:
+            d, clips = Body(body), {}
+            for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+                bpy.data.objects.remove(o)
+            for name, recipe in sorted(job["clips"].items(), key=lambda c: c[1].get("phone") != "here"):  # The one that says where the phone lies comes first.
+                facts, n = put(None, recipe, job["raw"], d, None, name, body)
+                clips[name] = (*told_by_blender(d, n), facts["seconds"])
+            pack(os.path.join(job["game"], body + ".bin"), clips, {"phone": [np.round(v, 5).tolist() for v in d.phone]} if hasattr(d, "phone") else {})
+        print("DONE")
+        sys.exit(0)
     os.makedirs(job["out"], exist_ok=True)
     for name, recipe in job["clips"].items():
         for body in job["bodies"]:

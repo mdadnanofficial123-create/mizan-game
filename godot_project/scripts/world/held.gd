@@ -38,6 +38,9 @@ static func drop(n: Node3D) -> void:
 
 ## Where the phone lies in the right hand while both thumbs are over it, as the recorded hands are at `t` of the clip.
 static func lies(model: Node3D, id := "phone_use", t := 1.0) -> Transform3D:
+	var baked := Recorded.phone_in_hand(model, id)
+	if baked != Transform3D():
+		return baked
 	var r := Recorded.bone_at(model, id, t, "hand.R")
 	var l := Recorded.bone_at(model, id, t, "hand.L")
 	var head := Recorded.bone_at(model, id, t, "head").origin
