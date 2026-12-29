@@ -1317,7 +1317,7 @@ func belongings() -> void:
 		await wait(0.1)
 		if wet.brolly and wet.brolly.visible:
 			break
-	await wait(0.5)
+	await wait(1.4)  # Taken up, opened, lifted.
 	check(wet.brolly != null, "an umbrella in the rain (%.2f, busy %s, jamaah %s, %s, route %d, indoors %s)" % [g.crowd.rain, wet.busy, wet in g.crowd.jamaah, wet.get_meta_list(), wet.route.size(), g.world.is_indoors(wet.global_position)])
 	var seen := {}  # Only right after the hand has been laid round the shaft: outside of that the bones show the plain movement.
 	var bones: Skeleton3D = g.actions.Look.skeleton_of(wet.model)
@@ -1336,7 +1336,7 @@ func belongings() -> void:
 	var lie: Array = bl.fallen.map(func(f: Array) -> RigidBody3D: return f[0])
 	await wait(1.8)
 	for b: RigidBody3D in lie:
-		var low: float = b.global_position.y - LAWN.y
+		var low: float = (b.global_transform * Vector3(0, 0.4, 0)).y - LAWN.y  # Its middle: an umbrella may lie on its cloth, crook in the air.
 		check(is_instance_valid(b) and low > -0.05 and low < 0.75 and b.linear_velocity.length() < 1.5, "%s lies on the ground (%.2f m, %.1f m/s)" % [b.get_meta("item"), low, b.linear_velocity.length()])
 	var had: int = g.city.bag.count("umbrella")
 	var brolly: RigidBody3D = lie.filter(func(b: RigidBody3D) -> bool: return b.get_meta("item") == "umbrella")[0]
@@ -1389,6 +1389,28 @@ func belongings() -> void:
 	arms.handle()
 	await wait(0.4)
 	check(p.holds_brolly() and arms.may_open(), "and opens it again")
+	# From hanging to over the head and back: the hand never lets go, and it may turn back at any moment.
+	var sk_: Skeleton3D = g.actions.Look.skeleton_of(p.model)
+	var off := {"worst": 0.0}  # How far the shaft is from the middle of the fist, right after the arm has been led.
+	var look_ := func() -> void:
+		var fist: Vector3 = (sk_.global_transform * sk_.get_bone_global_pose(sk_.find_bone("hand.R")).origin).lerp(sk_.global_transform * sk_.get_bone_global_pose(sk_.find_bone("fingers1.R")).origin, 0.6)
+		var shaft: Transform3D = p.brolly.global_transform
+		off["worst"] = maxf(off["worst"], Geometry3D.get_closest_point_to_segment(fist, shaft * Vector3(0, -0.12, 0), shaft * Vector3(0, 0.2, 0)).distance_to(fist))
+	sk_.skeleton_updated.connect(look_)
+	key(KEY_W, true)
+	for turn in [26, 14, 40, 70, 20, 70]:
+		arms.handle()
+		for i in turn:
+			await process_frame
+	sk_.skeleton_updated.disconnect(look_)
+	var worst: float = off["worst"]
+	key(KEY_W, false)
+	check(worst < 0.09, "the umbrella stays in the hand, walking, opened, shut and turned back halfway (%.1f cm)" % (worst * 100.0))
+	check(sk_.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.has_method("set_open")).size() == 1, "and there is only one")
+	if not p.holds_brolly():
+		arms.handle()
+	await wait(1.2)
+	check(p.brolly.go >= 1.0 and (p.brolly.global_transform * Vector3(0, 0.9, 0)).y > p.global_position.y + p.tall, "over the head at last")
 	g.city.arms.ready()
 	check(not p.holds_brolly(), "a blow closes it")
 	await wait(1.9)

@@ -18,6 +18,7 @@ const Controls := preload("res://scripts/controls.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const CityWorld := preload("res://scripts/world/city_world.gd")
 const Recorded := preload("res://scripts/world/recorded.gd")
+const Brolly := preload("res://scripts/world/brolly.gd")
 const Look := preload("res://scripts/world/character_look.gd")
 
 @export var walk_speed := 2.15
@@ -517,21 +518,20 @@ func _carry_body(delta: float) -> void:
 
 ## Steps out of the way, to the side the player is moving or to the right.
 func holds_brolly() -> bool:
-	return brolly != null and brolly.visible
+	return brolly != null and is_instance_valid(brolly) and brolly.is_open()
 
-## Opens or closes the umbrella.
-func shelter(on: bool) -> void:
-	if on and brolly == null:
-		brolly = preload("res://scripts/world/walker.gd").umbrella(Color("2f4a5f"), tall)
-		model.add_child(brolly)
-		alive.shaft = brolly
-	if brolly and is_instance_valid(brolly) and brolly.visible != on:
-		brolly.visible = on
-		if on:  # It spreads from the shaft.
-			var full: float = brolly.get_meta("size", brolly.scale.y)
-			brolly.set_meta("size", full)
-			brolly.scale = Vector3(full * 0.12, full, full * 0.12)
-			brolly.create_tween().tween_property(brolly, "scale", Vector3.ONE * full, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+## The umbrella in the right hand, closed. There is one, and it stays the same when it is opened.
+func take_brolly() -> Node3D:
+	if brolly == null or not is_instance_valid(brolly) or brolly.model != model:
+		brolly = Brolly.give(model, alive, Color("2f4a5f"), tall)
+	return brolly
+
+## Opens or closes the umbrella. `fast`: shut at once, for a blow.
+func shelter(on: bool, fast := false) -> void:
+	if on:
+		take_brolly()
+	if brolly and is_instance_valid(brolly):
+		brolly.set_open(on, fast)
 
 func dodge() -> void:
 	var side := -1.0 if Input.is_action_pressed("move_left") else 1.0

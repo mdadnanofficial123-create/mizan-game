@@ -2,7 +2,7 @@ extends Node3D
 ## Anyone who can walk through the city: family members and strangers.
 
 const Look := preload("res://scripts/world/character_look.gd")
-const Things := preload("res://scripts/world/things.gd")
+const Brolly := preload("res://scripts/world/brolly.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 const Moves := preload("res://scripts/world/moves.gd")
 const Postures := preload("res://scripts/world/postures.gd")
@@ -35,7 +35,6 @@ var around := 0.0  # Seconds in which something in the way is gone round, also o
 var looks := 0.0  # Until the next look ahead.
 var hand := 1.0  # Which way round something they go.
 var brolly: Node3D  # An open umbrella, in the rain.
-var closed := -9999  # When it was last opened or closed.
 
 func dress(kind: String, look: Dictionary) -> void:
 	model = Look.person(kind, look)
@@ -81,22 +80,11 @@ func shelter(on: bool) -> void:
 	if brolly == null:
 		if not on:
 			return
-		brolly = umbrella([Color("33506e"), Color("7c2f3d"), Color("2f5d4c"), Color("3a3f48"), Color("b5822e")][get_index() % 5], tall)
-		add_child(brolly)
-		alive.shaft = brolly
-	if brolly.visible != on:
-		brolly.visible = on
-		closed = Time.get_ticks_msec()
-
-static func umbrella(color: Color, high: float) -> Node3D:
-	var n := Node3D.new()
-	n.visible = false
-	n.add_child(Things.whole("umbrella_open", color))  # From Blender. The hand is at its origin.
-	n.position = Vector3(-0.095, 0.63, 0.125) * high
-	n.rotation = Vector3(-0.12, 0, -0.13)
-	n.scale = Vector3.ONE * clampf(high / 1.75, 0.7, 1.1)
-	n.set_meta("own", color)
-	return n
+		brolly = Brolly.give(model, alive, [Color("33506e"), Color("7c2f3d"), Color("2f5d4c"), Color("3a3f48"), Color("b5822e")][get_index() % 5], tall)
+	if on:
+		brolly.set_open(true)
+	elif brolly.want:
+		brolly.leave()  # Shut, and into the bag.
 
 ## The solid body takes the shape of the pose, so that nobody walks through a person who prays, sits or lies
 ## down. Called now and then for people close to the player.

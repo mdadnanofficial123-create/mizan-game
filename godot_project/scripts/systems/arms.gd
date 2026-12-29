@@ -72,7 +72,7 @@ func ready() -> Array:
 		hand = "stick"
 	if hand == "umbrella":
 		shut = 1.6
-		game.player.shelter(false)
+		game.player.shelter(false, true)
 		_show()
 	return now()
 
@@ -118,14 +118,14 @@ func throw() -> void:
 		put_away()
 		return
 	shut = 1.6  # An open umbrella is shut first.
-	p.shelter(false)
+	p.shelter(false, true)
 	_show()
 	var ahead: Vector3 = p.model.global_basis.z.normalized()
 	p.act("throw_far")
 	await game.actions.wait(0.36)
 	if hand != what or not is_instance_valid(shown):
 		return
-	var at: Transform3D = shown.get_child(0).global_transform.orthonormalized()
+	var at: Transform3D = (shown if what == "umbrella" else shown.get_child(0)).global_transform.orthonormalized()
 	game.city.bag.take(what)
 	_empty()
 	var b: RigidBody3D = game.city.belongings.thrown(what, at)
@@ -165,9 +165,17 @@ func _empty() -> void:
 	hand = ""
 	chosen.clear()
 	by_rain = false
-	if shown and is_instance_valid(shown):
-		shown.queue_free()
+	_let(shown)
 	shown = null
+
+## The umbrella is shut first and then goes into the bag, everything else is gone at once.
+func _let(what: Variant) -> void:
+	if not is_instance_valid(what):
+		return
+	if what == game.player.brolly:
+		what.leave()
+	else:
+		what.queue_free()
 
 func _process(delta: float) -> void:
 	if not GameState.explore:
@@ -188,10 +196,11 @@ func _show() -> void:
 		put_away()
 	var p: CharacterBody3D = game.player
 	if hand != "" and (shown == null or not is_instance_valid(shown) or body != p.model):
-		if shown and is_instance_valid(shown):
-			shown.queue_free()
+		_let(shown)
 		body = p.model
-		shown = hold(p.model, hand)
+		shown = p.take_brolly() if hand == "umbrella" else hold(p.model, hand)
+		if hand == "umbrella":
+			shown.leaving = false
 		if hand == "torch":
 			var beam := SpotLight3D.new()
 			beam.name = "Beam"
@@ -201,8 +210,17 @@ func _show() -> void:
 			beam.light_energy = 5.0
 			beam.light_color = Color("fff0d2")
 			shown.get_child(0).add_child(beam)
+	var free: bool = game.rides.mode == "" and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
+	var rain: Node3D = p.brolly if is_instance_valid(p.brolly) else null
+	if rain and rain.visible and not free:  # Also one that is just being shut.
+		rain.visible = false
 	if shown and is_instance_valid(shown):
-		shown.visible = game.city.phone.held == null and game.rides.mode == "" and not p.holds_brolly() and not p.carrying and not p.swimming and p.ladder.is_empty() and p.seat.is_empty() and not game.salah.active and not game.city.grapple.active()
+		if shown == rain:
+			rain.visible = free and (rain.want or rain.go > 0.0 or game.city.phone.held == null)
+			rain.strikes = shut > 0.0 or p.stance != ""
+			rain.set_process(true)
+		else:
+			shown.visible = free and game.city.phone.held == null and not (rain and rain.visible)
 		if hand == "torch":
 			var beam: SpotLight3D = shown.get_child(0).get_node("Beam")
 			beam.visible = is_on()

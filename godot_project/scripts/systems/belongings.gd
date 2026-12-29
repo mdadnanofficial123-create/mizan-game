@@ -52,8 +52,10 @@ func let_go(n: Node3D) -> Array:
 	var out := []
 	if not n.is_visible_in_tree():
 		return out
-	if n.brolly and not n.has_meta("no_brolly") and (n.brolly.visible or Time.get_ticks_msec() - n.closed < 400):
+	if n.brolly and not n.has_meta("no_brolly") and n.brolly.visible:
 		out.append(_drop(n, "umbrella", n.brolly.global_transform, n.brolly.get_meta("own")))
+		n.brolly.want = false
+		n.brolly.go = 0.0
 		n.brolly.visible = false
 		n.set_meta("no_brolly", true)
 	var stick := Look.skeleton_of(n.model).get_node_or_null("Stick") as MeshInstance3D

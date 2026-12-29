@@ -33,6 +33,7 @@ const LEANS := ["idle", "walk", "stroll", "brisk", "talk", "talk_open", "talk_co
 var stick: MeshInstance3D
 var shaft: Node3D  # An umbrella: the right hand holds it where its origin is.
 var _holds := 0.0
+var _tilt := 0.0
 var _lean_on := 0.0
 var _clips: AnimationPlayer
 var _sides := {}  # Which way elbows and knees point: [direction, frame].
@@ -461,17 +462,31 @@ func take_stick(mesh: MeshInstance3D) -> void:
 			own.set_bind_pose(k, Transform3D.IDENTITY)
 	stick.skin = own
 
-## The umbrella goes with the body, and the hand is closed round it.
+## The umbrella is in the hand, see brolly.gd. The arm brings it up before the body, the other hand pushes the canopy open, and then it
+## goes up. The place of the hand belongs to the chest, so it breathes and swings with every step.
 func _brolly(delta: float) -> void:
-	var on := is_instance_valid(shaft) and shaft.is_visible_in_tree()
-	_holds = move_toward(_holds, 1.0 if on else 0.0, delta * 5.0)
-	if _holds <= 0.0 or not is_instance_valid(shaft):
+	if not is_instance_valid(shaft) or not shaft.is_visible_in_tree() or shaft.go <= 0.0:
+		_holds = 0.0
 		return
+	_holds = shaft.raised()
 	var H: float = d["H"]
-	var ahead := Vector3(0.15, 0.25, 0.95).normalized()
-	var palm_ := Vector3(0.98, 0.0, -0.15)
-	var goal := sk.global_transform.affine_inverse() * shaft.global_position - ahead * 0.048 * H - palm_ * 0.014 * H
-	_grasp(".R", goal, {"elbow": Vector3(-0.45, -1, -0.25), "hand": ahead, "palm": palm_, "curl": 1.0}, smoothstep(0.0, 1.0, _holds))
+	var up_: float = shaft.lifted()
+	var chest: int = ix["chest"]
+	var moved := sk.get_bone_global_pose(chest) * sk.get_bone_global_rest(chest).affine_inverse()
+	var turn := Basis.IDENTITY.slerp(moved.basis.orthonormalized(), 0.6)
+	_tilt = lerpf(_tilt, clampf(feet_speed * 0.05, 0.0, 0.3), 1.0 - exp(-delta * 4.0))  # Into the rain that comes from ahead.
+	var axis := (turn * Vector3(0.05, 0.50, 0.86).lerp(Vector3(0.13, 1.0, -0.10 + _tilt), up_)).normalized()
+	var ahead := turn * Vector3(0.96, 0.05, -0.10).lerp(Vector3(0.15, 0.1, 0.95), up_)
+	ahead = (ahead - axis * ahead.dot(axis)).normalized()
+	var palm_ := axis.cross(ahead)
+	var grip_ := moved * (Vector3(-0.05, 0.615, 0.215).lerp(Vector3(-0.115, 0.69, 0.16), up_) * H)
+	_grasp(".R", grip_ - ahead * 0.048 * H - palm_ * 0.014 * H, {"elbow": Vector3(-0.45, -1, -0.25), "hand": ahead, "palm": palm_, "curl": 1.0}, _holds)
+	var other: float = shaft.helped()
+	if other > 0.0 and stick == null:
+		var way := (turn * Vector3(-0.92, 0.25, 0.2))
+		way = (way - axis * way.dot(axis)).normalized()
+		var inside := way.cross(axis)
+		_grasp(".L", grip_ + axis * shaft.other_hand() - way * 0.048 * H - inside * 0.014 * H, {"elbow": Vector3(0.5, -1, -0.2), "hand": way, "palm": inside, "curl": 0.9}, other)
 
 ## An arm whose hand closes round something: the wrist comes to `to`, seen from the skeleton.
 func _grasp(side: String, to: Vector3, arm: Dictionary, w: float) -> void:

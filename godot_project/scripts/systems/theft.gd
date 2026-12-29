@@ -369,7 +369,7 @@ func options(n: Node3D) -> Array:
 	var out := []
 	var asleep := n.has_meta("down")
 	var hand: bool = game.city.lift.hand_free()  # One thing at a time.
-	if hand and n.brolly and n.brolly.visible:
+	if hand and n.brolly and n.brolly.is_open():
 		out.append(["Snatch the umbrella", "umbrella"])
 	if hand and str(n.model.get_meta("kind")) == "elder" and not game.actions.female(n) and not n.get_meta("no_stick", false):
 		out.append(["Take the walking stick", "stick"])
