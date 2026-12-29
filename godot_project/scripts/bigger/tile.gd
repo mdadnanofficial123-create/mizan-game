@@ -41,7 +41,10 @@ func make(ribbons: Ribbons, square: Vector2i, plots: Array, kinds: Array) -> voi
 	for list: Array in [bays, panes, pane_looks, porches, hung, towers, map_shapes, fronts]:
 		list.clear()
 
+static var done := ""  # The last part of the work that is finished, for tests/soak.gd.
+
 func _lap(what: String, from: int) -> int:
+	done = what
 	var now := Time.get_ticks_usec()
 	spent[what] = float(spent.get(what, 0.0)) + (now - from) / 1000.0
 	return now

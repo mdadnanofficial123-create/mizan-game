@@ -1,6 +1,6 @@
 extends SceneTree
 ## What every script costs in each frame and in each step of the physics, in microseconds: each is called by hand and timed.
-## <godot> --headless --path godot_project -s <this file>     Env: AT=58,22  HOUR=10  MOST=22
+## <godot> --headless --path godot_project -s <this file>     Env: TRIP=600 (names slow single calls on the way)  AT=58,22  HOUR=10  MOST=22
 func _initialize() -> void:
 	await process_frame
 	var gs := root.get_node("GameState")
@@ -27,8 +27,14 @@ func _initialize() -> void:
 		await create_timer(float(how[1])).timeout
 		print("CLOCK after breaking: tumbling ", g.city.tumble.flying.size(), " pieces ", g.city.breakage.pieces.size(), " awake ", g.city.footing.awake, " cloths ", g.city.breakage.cloths.size())
 	var sums := {}
-	for turn in 40:
+	var trip := int(OS.get_environment("TRIP")) if OS.has_environment("TRIP") else 0  # So many steps on the way of soak.gd: every single call over 2 ms is named.
+	var path := [Vector3(0, 0, 3), Vector3(-42, 0, 0), Vector3(-42, 0, 40), Vector3(40, 0, 40), Vector3(42, 0, -42), Vector3(126, 0, -84), Vector3(126, 0, 0)]
+	for turn in maxi(40, trip):
 		await physics_frame
+		if trip:
+			var along := float(turn) / trip * (path.size() - 1)
+			g.player.global_position = path[int(along)].lerp(path[int(along) + 1], fmod(along, 1.0)) + Vector3(0, 0.3, 0)
+			g.player.yaw = turn * 0.012
 		for n: Node in root.find_children("*", "", true, false):
 			var s: Script = n.get_script()
 			if s == null:
@@ -38,6 +44,8 @@ func _initialize() -> void:
 					var t := Time.get_ticks_usec()
 					n.call(kind, 1.0 / 60.0)
 					t = Time.get_ticks_usec() - t
+					if trip and t > 2000:
+						print("SPIKE %5.1f ms  %-18s %-16s step %d at %s" % [t / 1000.0, s.resource_path.get_file(), kind, turn, g.player.global_position.round()])
 					var q: Array = sums.get_or_add([kind, s.resource_path.get_file()], [0, 0, 0])
 					q[0] += t
 					q[1] += 1

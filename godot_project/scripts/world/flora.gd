@@ -163,10 +163,17 @@ static func still(plant: Node3D) -> void:
 # --- Shapes and pictures -----------------------------------------------------
 
 ## All forms of a kind: [[near, middle, far], ...]. Low plants have no far one.
+static var _known := {}  # What the main thread has asked for before: it need not wait for the lock again.
+
 static func meshes(kind: String) -> Array:
+	var main := not Kit.aside()
+	if main and _known.has(kind):
+		return _known[kind]
 	Kit.take()
 	var it := _safe_meshes(kind)
 	Kit.lock.unlock()
+	if main:
+		_known[kind] = it
 	return it
 
 static func _safe_meshes(kind: String) -> Array:

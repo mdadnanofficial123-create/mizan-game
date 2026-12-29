@@ -119,7 +119,7 @@ func _wear(on: bool) -> void:
 
 func _mark(m: Node3D, on: bool) -> void:
 	m.set_meta("unshod", not on)
-	Look.shoes(m, on)
+	Look.shoes(m, on, m != game.player.model)
 
 ## The shoes that belong to the clothes one wears now.
 func _same_pair() -> void:

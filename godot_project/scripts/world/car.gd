@@ -19,10 +19,17 @@ static var _glass: StandardMaterial3D
 
 ## The meshes of a kind, as {name: [mesh, place]}.
 static func parts(kind: String) -> Dictionary:
+	var main := not Kit.aside()
+	if main and _known.has(kind):
+		return _known[kind]
 	Kit.take()
 	var it := _safe_parts(kind)
 	Kit.lock.unlock()
+	if main:
+		_known[kind] = it
 	return it
+
+static var _known := {}  # What the main thread has asked for before: it need not wait for the lock again.
 
 ## What of it is solid: hulls that lie on the surface of the model, worked out by tests/hulls.gd. `clear`: how far from the
 ## ground it begins, for a vehicle that rolls over kerbs.

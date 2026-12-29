@@ -243,6 +243,7 @@ func _physics_process(delta: float) -> void:
 	var from := camera.global_position if camera else eye
 	var ahead := -camera.global_basis.z if camera else Vector3.FORWARD
 	tick += 1
+	Look.sew(1000)
 	_sort_into_cells()
 	var i := 0
 	for n: Node3D in everyone():
@@ -554,7 +555,7 @@ func _masjid(delta: float) -> void:
 		var there := jamaah.filter(func(n: Node3D) -> bool: return n.route.is_empty())
 		for n: Node3D in there:
 			n.home_yaw = PI
-			Look.shoes(n.model, false)
+			Look.shoes(n.model, false, true)
 		if there.size() == jamaah.size() or (there.size() > 0 and prayer_time > 40.0):
 			prayer_step = 0
 			prayer_time = 3.0
@@ -591,7 +592,7 @@ func _leave_masjid() -> void:
 	for n: Node3D in leaving:
 		Postures.release(n.model)
 		Look.show_stick(n.model, true)
-		Look.shoes(n.model, true)
+		Look.shoes(n.model, true, true)
 		n.busy = false
 		n.home_yaw = 0.0
 		if n.global_position.z > -10.5 or n.global_position.distance_to(MASJID) > 12.0:

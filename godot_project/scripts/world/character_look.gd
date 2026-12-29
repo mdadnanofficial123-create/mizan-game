@@ -205,12 +205,17 @@ static func footwear(model: Node3D) -> Array:
 	return ["shoes", Color("241f1c")]
 
 ## Shoes come off for wudu and in the masjid. Where they stand at the door ("unshod", see systems/shoes.gd) nobody gets them on again.
-static func shoes(model: Node3D, on: bool) -> void:
+## `soon`: it is worked out bit by bit over the next pictures, see sew(). For people other than the player.
+static func shoes(model: Node3D, on: bool, soon := false) -> void:
 	on = on and not model.get_meta("unshod", false)
 	var look: Dictionary = (model.get_meta("look") as Dictionary).duplicate()
 	if look.get("barefoot", false) == on:
 		look["barefoot"] = not on
-		apply(model, model.get_meta("kind"), look)
+		if soon:
+			model.set_meta("look", look)
+			_sewing.append([model, look, _job(body_name(model.get_meta("kind"), look), layers(model.get_meta("kind"), look), look.get("shape", Vector2.ZERO))])
+		else:
+			apply(model, model.get_meta("kind"), look)
 
 static func height(model: Node3D) -> float:
 	return Rig.HEIGHT[skeleton_of(model).get_meta("body")]
@@ -401,9 +406,29 @@ static func _vertices(body: String, layer: String, shape: Vector2, face: String)
 	return _bent[key]
 
 static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMesh:
+	var job := _job(body, list, shape)
+	while not _stitch(job):
+		pass
+	return job["mesh"]
+
+static var _sewing := []  # [model, look, job]: clothes that are being changed over several pictures.
+
+## Goes on with them for so many microseconds. Joining a whole person took 10 to 23 ms in one picture. Called by crowd.gd.
+static func sew(room: int) -> void:
+	var stop := Time.get_ticks_usec() + room
+	while not _sewing.is_empty() and Time.get_ticks_usec() < stop:
+		if not is_instance_valid(_sewing[0][0]):
+			_sewing.pop_front()
+		elif _stitch(_sewing[0][2]):
+			var done: Array = _sewing.pop_front()
+			if is_same(done[0].get_meta("look"), done[1]):  # Else they have changed again since.
+				(skeleton_of(done[0]).get_node("Body") as MeshInstance3D).mesh = done[2]["mesh"]
+
+## The joined body as work that can be done in steps: one layer at a time.
+static func _job(body: String, list: Array, shape: Vector2) -> Dictionary:
 	var key := body + str(list) + ("" if shape == Vector2.ZERO else str(shape))
 	if _meshes.has(key):
-		return _meshes[key]
+		return {"mesh": _meshes[key], "done": true}
 	var face := "a"
 	var solid := []
 	var hairs := []  # Hair is drawn on its own, because its shader cuts it up into single hairs.
@@ -411,15 +436,33 @@ static func _merged(body: String, list: Array, shape := Vector2.ZERO) -> ArrayMe
 		if str(l[0]).begins_with("head_"):
 			face = str(l[0]).right(1)
 		(hairs if str(l[0]).left(4) in ["hair", "bear", "brow", "lash"] else solid).append(l)
-	var mesh := ArrayMesh.new()
+	var groups := []
 	for k in 2:
 		var group: Array = [solid, hairs][k]
 		if not group.is_empty():
-			_surface(mesh, body, group, shape, face, k)
+			groups.append({"list": group, "hair": k, "next": 0})
+	return {"mesh": ArrayMesh.new(), "done": false, "key": key, "body": body, "shape": shape, "face": face, "groups": groups}
+
+## One step of it. True when the body is ready.
+static func _stitch(job: Dictionary) -> bool:
+	if job["done"]:
+		return true
+	if not job["groups"].is_empty():
+		var g: Dictionary = job["groups"][0]
+		if g["next"] == 0:
+			_lay_out(g)
+		if g["next"] < g["list"].size():
+			_add_layer(g, job["body"], g["list"][g["next"]], job["shape"], job["face"])
+			g["next"] += 1
+		else:
+			_surface(job["mesh"], g)
+			job["groups"].pop_front()
+		return false
 	# Room for raised arms and prayer, which reach past the standing shape.
-	mesh.custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))
-	_meshes[key] = mesh
-	return mesh
+	job["mesh"].custom_aabb = AABB(Vector3(-1.1, -0.2, -1.1), Vector3(2.2, 2.6, 2.2))
+	_meshes[job["key"]] = job["mesh"]
+	job["done"] = true
+	return true
 
 ## How rough a layer is. The shader also tells by this number what a layer is made of.
 static func _rough(layer: String) -> float:
@@ -434,101 +477,89 @@ static func _rough(layer: String) -> float:
 			return 0.55
 	return 0.6 if layer.begins_with("shoe") or layer.begins_with("stick") else 0.85
 
-static func _surface(mesh: ArrayMesh, body: String, list: Array, shape: Vector2, face: String, hair: int) -> void:
-	var parts: Dictionary = _body(body)["parts"]
-	var v := PackedVector3Array()
-	var made := PackedVector3Array()
-	var n := PackedVector3Array()
-	var c := PackedColorArray()
-	var uv := PackedVector2Array()
-	var pic := PackedVector2Array()  # Which picture: the set and the place in it.
-	var b := PackedInt32Array()
-	var w := PackedFloat32Array()
-	var ix := PackedInt32Array()
-	var far := []
+static func _lay_out(g: Dictionary) -> void:
+	g.merge({"v": PackedVector3Array(), "made": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(),
+		"pic": PackedVector2Array(),  # Which picture: the set and the place in it.
+		"b": PackedInt32Array(), "w": PackedFloat32Array(), "ix": PackedInt32Array(), "far": [], "worn": 0})
 	for k in FAR:
-		far.append(PackedInt32Array())
-	var worn := 0
-	for l: Array in list:
+		g["far"].append(PackedInt32Array())
+	for l: Array in g["list"]:
 		if l[0] in COVERS:
-			worn |= 1 << COVERS.find(l[0])
-	for l: Array in list:
-		var layer: String = l[0]
-		if not parts.has(layer):
-			push_error("No layer %s in %s" % [layer, body])
-			continue
-		var a := _part(body, layer)
-		var first := v.size()
-		v.append_array(_vertices(body, layer, shape, face))
-		made.append_array(a[Mesh.ARRAY_VERTEX])
-		n.append_array(a[Mesh.ARRAY_NORMAL])
-		b.append_array(a[Mesh.ARRAY_BONES])
-		w.append_array(a[Mesh.ARRAY_WEIGHTS])
-		var color: Color = (l[1] as Color).srgb_to_linear()
-		var tint: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
-		var rough := _rough(layer)
+			g["worn"] |= 1 << COVERS.find(l[0])
+
+static func _add_layer(g: Dictionary, body: String, l: Array, shape: Vector2, face: String) -> void:
+	var layer: String = l[0]
+	if not _body(body)["parts"].has(layer):
+		push_error("No layer %s in %s" % [layer, body])
+		return
+	var worn: int = g["worn"]
+	var a := _part(body, layer)
+	var first: int = g["v"].size()
+	g["v"].append_array(_vertices(body, layer, shape, face))
+	g["made"].append_array(a[Mesh.ARRAY_VERTEX])
+	g["n"].append_array(a[Mesh.ARRAY_NORMAL])
+	g["b"].append_array(a[Mesh.ARRAY_BONES])
+	g["w"].append_array(a[Mesh.ARRAY_WEIGHTS])
+	var color: Color = (l[1] as Color).srgb_to_linear()
+	var tint: PackedColorArray = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var rough := _rough(layer)
+	for i in tint.size():
+		var t := tint[i] * color
+		t.a = rough
+		tint[i] = t
+	if l.size() > 3 and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
+		var under: Color = (l[3] as Color).srgb_to_linear() * 0.8
+		var dense: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		for i in tint.size():
-			var t := tint[i] * color
-			t.a = rough
-			tint[i] = t
-		if l.size() > 3 and a[Mesh.ARRAY_TEX_UV] != null:  # At the edge of a short beard the skin shows between the hairs.
-			var under: Color = (l[3] as Color).srgb_to_linear() * 0.8
-			var dense: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-			for i in tint.size():
-				if dense[i].x < 0.0:
-					var t := under.lerp(tint[i], clampf((-dense[i].x - 1.0) * 2.4, 0.0, 1.0))
-					t.a = rough
-					tint[i] = t
-		c.append_array(tint)
-		var where: Array = l[2]
-		var at := PackedVector2Array()
-		if a[Mesh.ARRAY_TEX_UV] == null:
-			at.resize(tint.size())
-		elif where.size() > 2:  # Nine eyes share one picture.
-			at = Transform2D(0.0, Vector2(int(where[2]) % 3, int(where[2]) / 3) / 3.0) * (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
-		else:
-			at = a[Mesh.ARRAY_TEX_UV]
-		uv.append_array(at)
-		var which := PackedVector2Array()
-		which.resize(tint.size())
-		which.fill(Vector2(where[0], where[1]))
-		pic.append_array(which)
-		var bits: PackedInt32Array = a[Mesh.ARRAY_MAX + 2]
-		ix.append_array(_moved(_seen(a[Mesh.ARRAY_INDEX], bits, worn), first))
-		for k in FAR.size():
-			var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-			for f: Array in a[Mesh.ARRAY_MAX]:
-				if f[0] <= FAR[k]:
-					best = f[1]
-			var more: PackedInt32Array = far[k]  # Written back, because a cast hands out a copy.
-			more.append_array(_moved(_seen(best, bits, worn), first))
-			far[k] = more
+			if dense[i].x < 0.0:
+				var t := under.lerp(tint[i], clampf((-dense[i].x - 1.0) * 2.4, 0.0, 1.0))
+				t.a = rough
+				tint[i] = t
+	g["c"].append_array(tint)
+	var where: Array = l[2]
+	var at := PackedVector2Array()
+	if a[Mesh.ARRAY_TEX_UV] == null:
+		at.resize(tint.size())
+	elif where.size() > 2:  # Nine eyes share one picture.
+		at = Transform2D(0.0, Vector2(int(where[2]) % 3, int(where[2]) / 3) / 3.0) * (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+	else:
+		at = a[Mesh.ARRAY_TEX_UV]
+	g["uv"].append_array(at)
+	var which := PackedVector2Array()
+	which.resize(tint.size())
+	which.fill(Vector2(where[0], where[1]))
+	g["pic"].append_array(which)
+	var bits: PackedInt32Array = a[Mesh.ARRAY_MAX + 2]
+	g["ix"].append_array(_moved(_seen(a[Mesh.ARRAY_INDEX], bits, worn), first))
+	for k in FAR.size():
+		var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for f: Array in a[Mesh.ARRAY_MAX]:
+			if f[0] <= FAR[k]:
+				best = f[1]
+		g["far"][k].append_array(_moved(_seen(best, bits, worn), first))
+
+static func _surface(mesh: ArrayMesh, g: Dictionary) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_NORMAL] = n
-	arrays[Mesh.ARRAY_COLOR] = c
-	arrays[Mesh.ARRAY_BONES] = b
-	arrays[Mesh.ARRAY_WEIGHTS] = w
-	arrays[Mesh.ARRAY_INDEX] = ix
-	arrays[Mesh.ARRAY_TEX_UV] = uv
-	arrays[Mesh.ARRAY_TEX_UV2] = pic
+	arrays[Mesh.ARRAY_VERTEX] = g["v"]
+	arrays[Mesh.ARRAY_NORMAL] = g["n"]
+	arrays[Mesh.ARRAY_COLOR] = g["c"]
+	arrays[Mesh.ARRAY_BONES] = g["b"]
+	arrays[Mesh.ARRAY_WEIGHTS] = g["w"]
+	arrays[Mesh.ARRAY_INDEX] = g["ix"]
+	arrays[Mesh.ARRAY_TEX_UV] = g["uv"]
+	arrays[Mesh.ARRAY_TEX_UV2] = g["pic"]
 	# The standing shape goes along with every vertex, so that marks on the skin stay where they are.
-	var rest := PackedFloat32Array()
-	rest.resize(v.size() * 3)
-	for i in v.size():
-		rest[i * 3] = made[i].x
-		rest[i * 3 + 1] = made[i].y
-		rest[i * 3 + 2] = made[i].z
-	arrays[Mesh.ARRAY_CUSTOM0] = rest
+	arrays[Mesh.ARRAY_CUSTOM0] = (g["made"] as PackedVector3Array).to_byte_array().to_float32_array()
 	var lods := {}
-	var last := ix.size()
+	var last: int = g["ix"].size()
 	for k in FAR.size():
-		if (far[k] as PackedInt32Array).size() < last * 0.9:
-			last = (far[k] as PackedInt32Array).size()
-			lods[FAR[k]] = far[k]
+		var some: PackedInt32Array = g["far"][k]
+		if some.size() < last * 0.9:
+			last = some.size()
+			lods[FAR[k]] = some
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	mesh.surface_set_material(mesh.get_surface_count() - 1, _material(hair))
+	mesh.surface_set_material(mesh.get_surface_count() - 1, _material(g["hair"]))
 
 static func _moved(from: PackedInt32Array, by: int) -> PackedInt32Array:
 	var out := from.duplicate()  # The stored layer must stay as it is.

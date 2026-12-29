@@ -12,9 +12,10 @@ static func take() -> void:
 	if aside():
 		lock.lock()
 		return
+	var t := Time.get_ticks_usec()
 	while not lock.try_lock():
-		RenderingServer.force_sync()
-		OS.delay_usec(50)
+		if Time.get_ticks_usec() - t > 400:  # Most often it is free again at once, and making the graphics card finish is dear.
+			RenderingServer.force_sync()
 
 static func mat(color: Color, rough := 0.9, plaster := false, glow := 0.0) -> StandardMaterial3D:
 	take()
@@ -316,6 +317,7 @@ static func faceted(tris: PackedVector3Array) -> ArrayMesh:
 	return shaped(tris, normals)
 
 static func put(parent: Node, mesh: Mesh, m: Material, pos := Vector3.ZERO, solid := false) -> MeshInstance3D:
+	pace()
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = m
@@ -486,7 +488,10 @@ static func finish() -> void:
 	while _drafts.size() > 0:
 		var mesh: ArrayMesh = _drafts.pop_back()
 		if mesh.get_reference_count() > (2 if mesh.has_meta("cached") else 1):
-			real(mesh)
+			if mesh.has_meta("cached"):
+				real(mesh)
+			else:
+				_safe_real(mesh)  # Nobody else knows it yet, so nobody has to wait while it is sent.
 			# The graphics card has it now, and a second copy would only fill the memory. Not so for pieces that are used
 			# again: the city is built anew after the main menu, and is joined together from them.
 			if not mesh.has_meta("cached"):
@@ -503,6 +508,23 @@ static var rush := false  # Somebody stands where nothing is yet.
 static func breathe() -> void:
 	if not rush and aside():
 		OS.delay_usec(1200)
+
+static var _worked := 0
+
+## The second thread works in short stretches with a rest after each. Everything it makes is also entered into the lists of the
+## engine by the main thread, and a whole street of houses at once was a picture of 30 to 50 ms.
+static func pace() -> void:
+	if rush or not aside():
+		return
+	var now := Time.get_ticks_usec()
+	if now - _worked > 6000:  # It comes from a rest, or from other work.
+		_worked = now
+	elif now - _worked > STRETCH:
+		OS.delay_usec(REST)
+		_worked = Time.get_ticks_usec()
+
+const STRETCH := 1000  # Microseconds of work,
+const REST := 2000  # and of rest.
 
 static var _read := {}
 
