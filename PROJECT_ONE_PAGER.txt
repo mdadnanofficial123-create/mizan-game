@@ -31,12 +31,15 @@ NOW
   PUSHED as afda39d (77 of 77 bots, 1677 checks): T9, the far stage for people: 110 light figures walk the pavements beyond 74 m, wait at red, thin out at night; a real person of the same
   kind steps in when one comes closer (`scripts/world/afar.gd`). 84 pictures a second, 84 before.
   OPEN from T9: far vehicles as one picture each and more of them (goes with T13); figures only in the old town, not in Crescent Heights.
-  ON THE BRANCH: T12, first part, smarter people (`scripts/systems/mind.gd`): who sees a theft, a blow or a crash looks on, scolds, helps, runs or calls; the
+  PUSHED as 4f64ef4 (78 bots: 76 clean in the full run, travel and jumping after their test was mended; 1694 checks in the full run): T12, first part, smarter people (`scripts/systems/mind.gd`): who sees a theft, a blow or a crash looks on, scolds, helps, runs or calls; the
   police know only when the call is finished, and one can ask the caller to hang up. A driver after a crash gets out, looks at the dent, has a word, gets in
   again. A robbed driver runs after the car or calls; doors may be locked in time. Chasers differ and search where they lost sight. Nobody hurt or dead is
   taken away in sight. Nobody waits for ever at a junction whose lights sleep.
   OPEN from T12: hands up (M11), through a crowd (M23), people of every background (W7), goods of a snatched bag (G8), a driver who holds on.
-  THE USER ASKED FOR A PAUSE after T12 (29 December). Then: T12b hips in the walk, T12c the half tipped three-wheeler, T12d opening doors, then T13.
+  Speed: six trips each, 82.7 pictures a second new, 84.2 old; whoever runs second is slower, with the order turned round both 83.5.
+  THE USER ASKED FOR A PAUSE after T12 (29 December): now. First after it, decided by the user: T12e part A, recordings put on our bones and baked in
+  Blender, blending and reaching in Godot; a trial with three clips, shown as a film. Then T12b hips and gestures, T12e B holding things, T12d doors, T12c
+  three-wheeler, T13.
   T10 one finished street corner is shown first; T11 sounds needs a yes for downloads.
   Push 3 is out: 38f3133 on GitHub and in the user's copy. 70 of 70 bots clean, 1477 checks, 87 pictures a second (82 before).
   The user played it for a few minutes and found many faults: bad walk, a jerk when a vehicle tips over, a camera that climbs, an umbrella that
