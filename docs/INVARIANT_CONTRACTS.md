@@ -13,8 +13,8 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 | Contract | State | Main fault |
 |---|---|---|
 | [PlayerControl](#playercontrol) | BROKEN | 31 scripts freeze the player (48 places), about 50 places set their position |
-| [VehicleDoorSeat](#vehicledoorseat) | PARTLY KEPT | Stopped while getting out, one stands inside the vehicle |
-| [HeldItemOwnership](#helditemownership) | PARTLY KEPT | Four places know what is in the hand; the umbrella hangs on the body |
+| [VehicleDoorSeat](#vehicledoorseat) | MOSTLY KEPT | Whoever gets out is given back only where the whole body stands free (`rides.gd` `fits`). Open: getting in on the right and beside walls is made by hand (D11), place of the player jumps on getting in (D7) |
+| [HeldItemOwnership](#helditemownership) | MOSTLY KEPT | `arms.gd` owns what is in the hand, also in the save; one umbrella, in the hand (`brolly.gd`). Open: stick for walking and heavy things have owners of their own |
 | [GroundClothContact](#groundclothcontact) | PARTLY KEPT | Feet hold, but the walk looks wrong; small cloth faults |
 | [BreakableBudget](#breakablebudget) | KEPT | Limits stand in several files |
 | [LODCullHysteresis](#lodcullhysteresis) | PARTLY KEPT | The crowd changes nobody who is watched (step 1); people thrown out of vehicles vanish, cause not proved |
@@ -26,7 +26,7 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 
 - **Must hold:** one owner decides who moves the player. Every action can be stopped safely, and control comes back only when the body stands free.
 - **Today (read):** `player.gd` `set_frozen`; each feature freezes, moves and releases by itself (`rides.gd`, `taps.gd`, `shoes.gd`, `books.gd`, `theft.gd` and others).
-- **Since step 1:** `player.gd` `step_to` is the one way in which the game walks the player to a place: at most 2.4 m, at walking speed, against solid things, refused when blocked or down. Used by `taps.gd`. Tested by bots `taps` and `steady`.
+- **Since step 1:** `player.gd` `step_to` is the one way in which the game walks the player to a place: at most 2.4 m, at walking speed, against solid things, refused when blocked or down. Used by `taps.gd`, cupboards (`props.gd`) and knocking (`player.gd` `knock`). Tested by bots `taps`, `steady`, `homely`.
 - **Broken:** `rides.gd`, `books.gd`, `theft.gd`, seats and others still move the player by themselves.
 - **Goal:** one action runner with begin, steps, end and stop, a reachable place, and the largest distance one is led.
 
@@ -35,15 +35,15 @@ Whoever changes a system changes its entry in the same commit. "Read" means foun
 - **Must hold:** a door is shut, moving or open and is solid in each; a seat has at most one person; after any way out nobody overlaps the hull; a door left open stays where it was.
 - **Owners (read):** `rides.gd` (`mode`, `car`, `stepping`: the player), `world/panels.gd` (angle and solid shape of a door), `world/ajar.gd` (doors left open: pushed, slammed, torn off), `systems/drivers.gd` and `systems/theft.gd` (other people), `world/saddle.gd` (what one sits on astride).
 - **Branches:** ABORT getting in `_think_better`; INTERRUPT getting out: walking away ends the clip (`_step_out`, `runs`); SPEED `jump_out`; DAMAGE `thrown_off`, `let_go`.
-- **Broken:** after INTERRUPT `_let_down` sets the player where the clip was, without the question `_room_at`, so one passes through the vehicle (seen by the user). `jump_out` lets player and vehicle pass through each other for 1.2 seconds by a clock, not until they are clear. `let_go` and `thrown_off` do not ask for room either.
-- **Tests:** bots `rides`, `seats`, `jumping`, `hinges`, `tests/saddle_watch.gd`. None of them stops the way out halfway and asks whether the body is free.
+- **Mended 29 December:** `fits` asks with the whole body, `_clear_of` steps farther out until it is free, `_apart` keeps player and vehicle passable only until they no longer touch (`jump_out`, `thrown_off`); `let_go` puts one beside the vehicle. **Open:** the place of the player jumps on getting in (D7); right-hand door and walls by hand (D11).
+- **Tests:** bots `rides`, `seats`, `jumping` (stopped at four moments, no step inside; up onto the car from each side), `hinges`, `tests/saddle_watch.gd`.
 
 ## HeldItemOwnership
 
 - **Must hold:** one thing in the hand at a time; it is in exactly one of WORLD, HELD, SEATED, STORED; it hangs on the hand; when its holder falls it falls.
 - **Owners (read):** `systems/arms.gd` `hand` (tools, umbrella, torch), `systems/lift.gd` `held` (loose things), `player.gd` `carrying` (written from `courtyard.gd`, `books.gd`, `heft.gd`, `lift.gd`), `player.gd` `brolly`. `lift.gd` `hand_free()` puts three of them together. For others: `walker.gd` `brolly`, `systems/belongings.gd` when they fall.
-- **Broken:** the open umbrella is a child of the body (`player.gd` `shelter`), and the hand is bent towards it (`alive.gd` `_brolly`); so it does not swing or tilt with the arm. Opening only widens the model, closing hides it at once.
-- **Tests:** bots `belongings`, `lift`, `heft`, `brawl`. Not tested: save and load with something in the hand.
+- **Mended 29 December:** one umbrella (`world/brolly.gd`), fixed to the hand of player or passer-by, for every state from hanging to open. What is in the hand is saved (`in_hand`). **Open:** walking stick and heavy things have owners of their own; `carrying` is still written from four places.
+- **Tests:** bots `belongings` (shaft in the fist in every state; save and load), `lift`, `heft`, `brawl`.
 
 ## GroundClothContact
 

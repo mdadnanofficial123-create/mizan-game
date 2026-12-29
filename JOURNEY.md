@@ -66,4 +66,6 @@ The other ways on offer: only walk and camera as a trial; the test street in Unr
 
 **29 December 2026, night:** push `fb11849` brought the walk the user chose (three rounds of films until it was right), quiet map, shops that close at night. After it: old people with their own walk, sneaking, proper shop names, a modern map, and stutters found by asking each system by itself. Lesson: what felt like slow physics was somebody taking off their shoes.
 
+**29 December 2026, morning:** `5187f52` went out while the user slept, and the actions were begun: the umbrella became one thing in the hand, nobody ends inside a car any more, and the game can be played with a controller. Lesson: a mended thing (the forgiving jump key) can break another one (a hop after each climb); only watching the height of the feet showed it.
+
 **What only others can give:** a person of knowledge for wudu, prayer, Arabic, tawbah and texts; a recorded adhan; somebody who plays it often and says what feels wrong.

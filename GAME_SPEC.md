@@ -175,6 +175,9 @@ All paths are inside `godot_project/`.
 | Climbing | `scripts/player.gd` `mantle`: `_step_over`, `_step_up`, vault, `_wall_up` (Mixamo, everything from 0.65 m that is not vaulted), `_climb_on`, `_pull_up`, `_swing_over`; `alive.gd` `solid` keeps feet and knees out of the thing. `_balance` lets somebody fall whose middle is over nothing |
 | Walking stick | `scripts/systems/stick.gd`: item `stick`, `city.leans` (absent: in the hand). `alive.gd` `_stick` lays the arm on it while it is seen |
 | Settings, keys | `scripts/ui/settings.gd` (pages), `scripts/options.gd` (switches and values), `scripts/controls.gd` (keys). Kept in `user://options.cfg`. Ask with `Options.on("deaths")`; show a key with `Controls.named("grab")` |
+| Game controller | `scripts/pad.gd` turns buttons and sticks into the actions of the keys; which button does what stands in `controls.gd` `PAD`, by situation (foot, drive, bike, fly, heli, chute), two actions are a short and a long press. In menus the left stick moves the pointer. `Controls.named` and `words` name the button while somebody plays with it. Bot `pad` |
+| Umbrella | `scripts/world/brolly.gd`, one for player and people, fixed to the hand; the arm is led in `alive.gd` `_brolly` |
+| What was in the hand | `GameState.city["in_hand"]`, kept by `arms.gd` |
 | Loading screen | `scripts/ui/loading.gd`. `Loading.go(tree, scene)` changes scene, `Loading.step(share, words)` moves the bar |
 | Main scene, connecting places to actions | `scripts/courtyard.gd` |
 | Prayers: order, imam, khushu | `scripts/salah.gd`, `scripts/world/postures.gd` |

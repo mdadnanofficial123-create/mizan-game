@@ -1277,6 +1277,9 @@ func thrown_off(push: Vector3) -> void:
 	if GameState.explore:
 		game.city.garage.left(c)
 	player.Postures.release(player.model)
+	c.add_collision_exception_with(player)
+	player.add_collision_exception_with(c)
+	_apart(c)
 	game.city.body.throw(push, 1.6)
 	game.city.body.hurt(push.length() * 2.2, "a fall from the motorbike")
 
