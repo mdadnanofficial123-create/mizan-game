@@ -45,6 +45,8 @@ func _initialize() -> void:
 			p.yaw = PI
 			p.model.rotation.y = 0.0
 			p.walk_speed = float(pace)
+			if OS.has_environment("CROUCH"):
+				Input.action_press("crouch")
 			await create_timer(0.9).timeout
 			Input.action_press("move_forward")
 			var left: float = [5.0, 3.0, 3.0][k]

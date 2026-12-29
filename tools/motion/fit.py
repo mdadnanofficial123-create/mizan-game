@@ -635,6 +635,9 @@ def clip(m, r, tpose):
     back = np.outer(np.linspace(0, 1, frames(b)), [0, 0, facts.get("trip", 0.0)])
     facts["slid_after"] = max([float(np.linalg.norm(np.ptp((b["stand." + s] + back)[i:j, ::2], 0)))
                                for s in SIDES for i, j in runs(b["down." + s])] or [0.0])
+    facts["sits"] = float(b["hips"][:, 1].mean())
+    if "sits" in r:  # How high the hips are on average, in legs: 1 is standing. The feet stay where they are, the knees give.
+        b["hips"] = b["hips"] + [0, r["sits"] - facts["sits"], 0]
     bearing(b, r)
     return pack(b, r, facts), facts
 

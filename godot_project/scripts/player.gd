@@ -34,6 +34,7 @@ var hauled: Node3D  # The heavy thing that is pushed or pulled just now.
 var carrying := false
 var seat := {}  # The bench or chair the player is sitting on.
 var crouched := false
+var _hull: CollisionShape3D  # The one solid shape of the player: as tall as the body, lower while crouched.
 var sat := 0.0
 var stance := ""  # "guard" while somebody is angry with the player.
 var blocking := false
@@ -363,10 +364,10 @@ func _physics_process(delta: float) -> void:
 		move_dir = Vector3.ZERO
 	if blocking:
 		move_dir *= 0.35
-	crouched = Input.is_action_pressed("crouch") and is_on_floor()
+	crouched = _fit(Input.is_action_pressed("crouch") and is_on_floor())
 	sprint = Input.is_action_pressed("run") and not winded and not crouched and not blocking and move_dir.length() > 0.1 and is_on_floor()
 	var hurry := sprint or (Input.is_action_pressed("run") and not winded and not is_on_floor())
-	var speed := 1.3 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
+	var speed := 1.1 if crouched else (run_speed if hurry else walk_speed) * pace * (0.7 if limp else 1.0)
 	speed = paces.top_speed(speed, hurry)
 	# Weight: getting going takes a step, stopping a little less. From a walk into a run takes two steps.
 	var gain := 7.0 + speed * 2.2 if Vector2(velocity.x, velocity.z).length() < 1.6 else 10.0
@@ -546,6 +547,33 @@ static func shove_things(who: CharacterBody3D, force: float) -> void:
 		if thing:
 			thing.sleeping = false
 			thing.apply_impulse(-hit.get_normal() * force * minf(2.0, thing.mass / 3.0) + Vector3(0, 0.15, 0), hit.get_position() - thing.global_position)
+
+## Makes the solid shape as tall as the body stands now. Who is under something low stays down until there is room, whatever is
+## pressed: true means crouched.
+func _fit(low: bool) -> bool:
+	if _hull == null:
+		_hull = $CollisionShape3D
+	var c := _hull.shape as CapsuleShape3D
+	var high := clampf(tall * 0.96, 0.8, 1.85)
+	if low:
+		high *= 0.72
+	if absf(c.height - high) < 0.005:
+		return low
+	if high > c.height:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var over := SphereShape3D.new()
+		over.radius = c.radius - 0.03
+		q.shape = over
+		q.collision_mask = collision_mask
+		q.exclude = [get_rid()]
+		q.transform.origin = global_position + Vector3(0, c.height - c.radius, 0)
+		q.motion = Vector3(0, high - c.height, 0)
+		var room := get_world_3d().direct_space_state.cast_motion(q)
+		if room[0] < 0.999:
+			return c.height < tall * 0.9
+	c.height = high
+	_hull.position.y = high / 2.0
+	return low
 
 # --- Climbing and swimming ---------------------------------------------------
 
