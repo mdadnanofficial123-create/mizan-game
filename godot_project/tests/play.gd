@@ -4590,6 +4590,54 @@ func sports() -> void:
 		if not g.busy:
 			break
 	check(not g.busy and not p.frozen and s.runner.global_position.distance_to(s.START) < 3.0 and gs.steps.has("best_race"), "and both are back at the start")
+	for id: String in ["ride", "swim"]:
+		p.global_position = s.LAKE + Vector3(0.5, 0.1, -1.0)
+		await wait(1.0)
+		check(p.focus_prompt.begins_with("Race with"), "the friend at the lake offers a race (%s)" % p.focus_prompt)
+		await tap(KEY_E)
+		await wait(0.2)
+		popup.choose(0 if id == "ride" else 1)
+		await wait(0.4)
+		check(s.waiting == id, "the %s is agreed on" % id)
+		if id == "ride":
+			p.global_position = g.rides.bike.global_position + Vector3(1.0, 0.1, 0)
+			await wait(0.3)
+			g.rides.ride_bike()
+			for i in 80:
+				await wait(0.1)
+				if g.rides.mode == "bike" and not g.rides.stepping and p.ride:
+					break
+		p.global_position = s.RACES[id]["start"] + Vector3(-0.6, 0.1 if id == "ride" else -0.7, 0)
+		for i in 60:
+			await wait(0.1)
+			if s.racing:
+				break
+		check(s.racing, "it begins at the line")
+		var worst := 0.0
+		key(KEY_W, true)
+		for i in 1600:
+			if not s.racing or s.mine >= s.rings.size():
+				break
+			var to: Vector3 = s.rings[s.mine] - p.global_position
+			p.yaw = atan2(-to.x, -to.z)
+			key(KEY_SHIFT, not p.winded and s.wind > 0.05)
+			var was: Vector3 = s.friend.global_position
+			await wait(0.1)
+			if s.time > 1.0:
+				worst = maxf(worst, was.distance_to(s.friend.global_position))
+		key(KEY_W, false)
+		key(KEY_SHIFT, false)
+		check(s.mine == s.rings.size(), "the course can be done (%.1f s, rival at ring %d of %d)" % [s.time, s.theirs, s.rings.size()])
+		check(worst < (1.2 if id == "ride" else 0.5), "the rival moves without a jump (%.2f m in 0.1 s)" % worst)
+		check(s.theirs > s.rings.size() * 0.7, "and is a match")
+		for i in 400:
+			await wait(0.1)
+			if not g.busy and not s.friend.busy:
+				break
+		check(not g.busy and not p.frozen and gs.steps.has(s.RACES[id]["best"]) and s.friend.global_position.distance_to(s.LAKE) < 1.0, "the time is kept and the friend stands at the shore again")
+		if id == "ride":
+			g.rides.leave_bike()
+			await wait(0.5)
 
 ## Sitting, crouching, reaching, and that every body fits every prayer posture.
 func moves() -> void:

@@ -1,5 +1,6 @@
 extends Node
-## Friendly wrestling on the sand ring and a race around the pitch, both in the big park.
+## Friendly wrestling on the sand ring and a race around the pitch, both in the big park; at the lake a cycle race and a swimming race.
+## All races are one function over one table (RACES): rings to pass, a rival with a pace of their own, breath, a best time.
 ## Rules are said first, hands are shaken before and after, and nobody is hurt.
 
 const Names := preload("res://scripts/names.gd")
@@ -14,6 +15,15 @@ const RING := Vector3(-34.2, 0, 72.6)
 const START := Vector3(-41.4, 0, 51.0)
 ## Corners of the race. The last one is the finish.
 const COURSE := [Vector3(-41.4, 0, 48.6), Vector3(-81.0, 0, 48.6), Vector3(-81.0, 0, 81.0), Vector3(-41.4, 0, 81.0), Vector3(-41.4, 0, 52.0)]
+const LAKE := Vector3(-124.0, 0, 257.0)  # Where the friend at the lake stands.
+## name, start, rings, how near one has to come (reach), seconds of hurrying and of getting the breath back, the longest time, how far one may
+## stray from the middle, the rival's metres a second to each ring, height of the rings, key of the best time.
+const RACES := {
+	"run": {"start": START, "gates": COURSE, "reach": 2.4, "breath": [13.0, 22.0], "most": 120.0, "mid": Vector3(-61, 0, 65), "stray": 60.0, "paces": [5.4, 4.9, 4.4, 4.7, 5.3], "y": 0.05, "best": "best_race", "deed": "Ran a fair race"},
+	"ride": {"start": Vector3(-111.0, 0, 258.0), "gates": [Vector3(-111, 0, 284), Vector3(-114, 0, 312), Vector3(-151, 0, 315), Vector3(-187, 0, 312), Vector3(-191, 0, 284), Vector3(-187, 0, 256), Vector3(-151, 0, 253), Vector3(-115, 0, 254)],
+		"laps": 2, "reach": 4.2, "breath": [17.0, 15.0], "most": 240.0, "mid": Vector3(-151, 0, 284), "stray": 75.0, "paces": [7.4, 7.6, 7.2, 6.9, 7.1, 7.3, 6.9, 7.7], "y": 0.05, "best": "best_ride", "deed": "Rode a fair race"},
+	"swim": {"start": Vector3(-128, -0.35, 266), "gates": [Vector3(-128, 0, 282), Vector3(-130, 0, 298), Vector3(-146, 0, 299), Vector3(-160, 0, 295), Vector3(-160, 0, 277), Vector3(-144, 0, 270)],
+		"reach": 2.4, "breath": [20.0, 18.0], "most": 240.0, "mid": Vector3(-146, 0, 284), "stray": 45.0, "paces": [2.1, 1.95, 1.8, 1.85, 1.9, 2.2], "y": -0.38, "best": "best_swim", "deed": "Swam a fair race"}}
 ## What the partner does, and the key that answers it.
 const TRIES := [["pushes forward", "lean in", "move_forward", "W"], ["pulls you in", "step back", "move_back", "S"], ["turns you to the left", "step right", "move_right", "D"], ["turns you to the right", "step left", "move_left", "A"]]
 
@@ -28,7 +38,15 @@ var time := 0.0
 var wind := 1.0  # Breath left for sprinting.
 var mine := 0  # Next corner for the player.
 var theirs := 0
-var pace := 4.7
+var pedal := 0.0  # Angle of the rival's crank.
+var course := {}  # The race that is on: a line of RACES.
+var rings: Array = []  # Its rings, all laps.
+var friend: Node3D  # At the lake: rides and swims against the player.
+var second: Node3D  # Their bicycle.
+var saddle: RefCounted
+var waiting := ""  # The race that was agreed on: it begins when the player is at the start, on the bicycle or in the water.
+var left := 0.0  # Seconds until nobody waits any more.
+var fast := 0.0  # Of the rival.
 var cue := -1  # For the test player: the open try.
 
 func setup(g: Node3D) -> void:
@@ -44,6 +62,11 @@ func setup(g: Node3D) -> void:
 	ring.used.connect(func(_s: Area3D) -> void: game._guard(wrestle))
 	line = _spot("race", START, 1.8, func() -> String: return "Race around the pitch")
 	line.used.connect(func(_s: Area3D) -> void: game._guard(race))
+	friend = _partner(("woman" if girl else "man") if adult else ("girl" if girl else "boy"), LAKE + Vector3(0, 0.02, 0), 150.0)
+	second = game.rides._build_bike(false, Color("2f7d6b"))
+	game.add_child(second)
+	_stand_bike()
+	_spot("lake_races", LAKE, 2.0, func() -> String: return "Race with %s" % Names.short(friend) if friend.visible and waiting == "" else "").used.connect(func(_s: Area3D) -> void: game._guard(lake))
 	gate = Node3D.new()
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(Style.BRASS, 0.45)
@@ -175,44 +198,112 @@ func wrestle() -> void:
 
 # --- Running -----------------------------------------------------------------
 
-func race() -> void:
-	var p: CharacterBody3D = game.player
-	var with: bool = runner.visible
-	var who := Names.mid(runner)
-	var best: float = float(GameState.steps.get("best_race", 0.0))
-	var text := "Once around the football pitch. Follow the gold rings. Sprinting tires you, so save your breath for the end. Esc leaves the race."
-	if best > 0.0:
-		text += " Your best time is %.1f seconds." % best
-	var options := ["Run alone for time", "Not now"]
-	if with:
-		options.push_front("Race against " + who)
-	var pick: int = await game.popup.ask("The race", text, options, game.popup.LAST)
-	if pick == options.size() - 1:
+func _stand_bike() -> void:
+	second.reparent(game, false)
+	second.scale = Vector3.ONE * game.player.bike_size()
+	second.position = LAKE + Vector3(2.2, 0, 0.6)
+	second.rotation = Vector3(0, 0.4, 0.12)
+
+## At the lake one agrees on a race first, then fetches the bicycle or gets into the water.
+func lake() -> void:
+	var near: bool = game.rides.mode == "" and game.rides.bike.global_position.distance_to(LAKE) < 45.0
+	var says := "\"Two rounds of the lake by bicycle, or once round the buoys in the water? Hurrying costs breath, so keep some for the end. Nothing is wagered here.\""
+	for id: String in ["ride", "swim"]:
+		var best := float(GameState.steps.get(RACES[id]["best"], 0.0))
+		if best > 0.0:
+			says += " Your best %s: %.1f seconds." % ["ride" if id == "ride" else "swim", best]
+	var pick: int = await game.popup.ask(Names.short(friend), says, ["Cycle race" if near else "Cycle race (a friend brings your bicycle, 10 minutes)", "Swimming race", "Not now"], game.popup.LAST)
+	if pick == 2:
 		return
-	with = with and pick == 0
-	p.set_frozen(true)
-	p.global_position = START + Vector3(-0.5, 0.06, 0.2)
-	p.model.rotation.y = PI
-	p.spring_arm.look(0.0, -0.2, 0.9)
+	waiting = "ride" if pick == 0 else "swim"
+	left = 90.0
+	if pick == 0:
+		if not near:
+			PrayerClock.advance(10.0 / 60.0)
+			game.rides._put_bike(RACES["ride"]["start"] + Vector3(-1.6, 0, 1.0), 0.0, 0.12)
+		game.hud.show_toast("Get on your bicycle and stop at the gold ring.", 6.0)
+	else:
+		game.hud.show_toast("Get into the water and swim to the gold ring.", 6.0)
+
+func _physics_process(delta: float) -> void:
+	if waiting == "" or game.busy:
+		return
+	var p: CharacterBody3D = game.player
+	var c: Dictionary = RACES[waiting]
+	var at: Vector3 = c["start"]
+	left -= delta
+	gate.visible = true
+	gate.position = Vector3(at.x, c["y"], at.z)
+	if left <= 0.0 or p.global_position.distance_to(at) > 70.0 or p.down or not friend.visible:
+		waiting = ""
+		gate.visible = false
+		game.hud.comment("%s stops waiting. Another time." % Names.short(friend))
+		return
+	var there := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < 2.6
+	if there and (game.rides.mode == "bike" and not game.rides.stepping and p.ride_speed < 1.0 if waiting == "ride" else p.swimming):
+		var id := waiting
+		waiting = ""
+		game._guard(contest.bind(id))
+
+func race() -> void:
+	await contest("run")
+
+func contest(id: String) -> void:
+	var p: CharacterBody3D = game.player
+	var c: Dictionary = RACES[id]
+	var foe := runner if id == "run" else friend
+	var with: bool = foe.visible
+	var who := Names.mid(foe)
+	var best: float = float(GameState.steps.get(c["best"], 0.0))
+	var start: Vector3 = c["start"]
+	if id == "run":
+		var text := "Once around the football pitch. Follow the gold rings. Sprinting tires you, so save your breath for the end. Esc leaves the race."
+		if best > 0.0:
+			text += " Your best time is %.1f seconds." % best
+		var options := ["Run alone for time", "Not now"]
+		if with:
+			options.push_front("Race against " + who)
+		var pick: int = await game.popup.ask("The race", text, options, game.popup.LAST)
+		if pick == options.size() - 1:
+			return
+		with = with and pick == 0
+		p.set_frozen(true)
+		p.global_position = start + Vector3(-0.5, 0.06, 0.2)
+		p.model.rotation.y = PI
+		p.spring_arm.look(0.0, -0.2, 0.9)
+		p.act("warm_up")
+	else:
+		p.halts = true  # Nobody rolls or swims off before the word.
+	course = c
+	rings = []
+	for lap in int(c.get("laps", 1)):
+		rings.append_array(c["gates"])
+	fast = 0.0
+	mine = 0
+	theirs = 0
 	if with:
-		runner.busy = true
-		runner.global_position = START + Vector3(0.9, 0, 0.2)
-		runner.rotation.y = PI
-	p.act("warm_up")
-	if with:
-		runner.anim.play("warm_up", 0.2)
+		foe.busy = true
+		if id == "run":
+			foe.global_position = start + Vector3(0.9, 0, 0.2)
+			foe.rotation.y = PI
+			foe.anim.play("warm_up", 0.2)
+		elif id == "ride":
+			_mount()
+		else:
+			_dive()
+	racing = true
 	for s: String in ["Three", "Two", "One"]:
 		game.hud.show_lines("", s, "")
 		await game.actions.wait(0.8)
 	game.hud.show_lines("", "Bismillah, go!", "")
-	racing = true
 	time = 0.0
 	wind = 1.0
-	mine = 0
-	theirs = 0
-	p.set_frozen(false)
+	p.halts = false
+	if id == "run":
+		p.set_frozen(false)
 	game.busy = true
 	var ended := ""
+	var out := 0.0  # Off the bicycle or out of the water.
 	while ended == "":
 		await get_tree().physics_frame
 		var dt := get_physics_process_delta_time()
@@ -220,69 +311,156 @@ func race() -> void:
 		if time > 1.5:
 			game.hud.hide_lines()
 		_gate(p)
-		var fast: bool = Input.is_action_pressed("run") and Vector2(p.velocity.x, p.velocity.z).length() > 4.0
-		wind = clampf(wind - dt / 13.0 if fast else wind + dt / 22.0, 0.0, 1.0)
+		var hurry: bool = Input.is_action_pressed("run") and Vector2(p.velocity.x, p.velocity.z).length() > {"run": 4.0, "ride": 5.7, "swim": 1.6}[id]
+		wind = clampf(wind - dt / float(c["breath"][0]) if hurry else wind + dt / float(c["breath"][1]), 0.0, 1.0)
 		if wind <= 0.0:
 			p.winded = true
 		elif wind > 0.25:
 			p.winded = false
-		game.hud.meter("Breath    %.1f s" % time, wind)
-		if with and theirs < COURSE.size():
-			_rival(dt)
-		if mine >= COURSE.size():
-			ended = "won" if not with or theirs < COURSE.size() else "lost"
-		elif Input.is_action_just_pressed("ui_cancel") or time > 120.0 or p.global_position.distance_to(Vector3(-61, 0, 65)) > 60.0:
+		var place := "" if not with or id == "run" else ("1st, " if _way(p, mine) <= _way(foe, theirs) else "2nd, ")
+		game.hud.meter("%sBreath    %.1f s" % [place, time], wind)
+		if with and theirs < rings.size():
+			_rival(foe, id, dt)
+		var fit: bool = id == "run" or (game.rides.mode == "bike" if id == "ride" else p.swimming)
+		out = 0.0 if fit else out + dt
+		if mine >= rings.size():
+			ended = "won" if not with or theirs < rings.size() else "lost"
+		elif Input.is_action_just_pressed("ui_cancel") or time > float(c["most"]) or p.down or out > 2.0 or p.global_position.distance_to(c["mid"]) > float(c["stray"]):
 			ended = "left"
-	racing = false
 	p.winded = false
 	gate.visible = false
 	game.hud.meter("", 0.0)
 	game.hud.hide_lines()
 	if with:
-		while theirs < COURSE.size() and ended == "won":
+		var more := 25.0  # Whoever is far behind is not waited for.
+		while theirs < rings.size() and ended == "won" and more > 0.0:
 			await get_tree().physics_frame
-			_rival(get_physics_process_delta_time())
-		runner.anim.speed_scale = 1.0
-		runner.play("idle")
+			more -= get_physics_process_delta_time()
+			_rival(foe, id, get_physics_process_delta_time())
+		foe.anim.speed_scale = 1.0
+		if id == "run":
+			foe.play("idle")
+	racing = false
 	if ended == "left":
 		game.hud.comment("You leave the race.")
 	else:
 		if best <= 0.0 or time < best:
-			GameState.steps["best_race"] = snappedf(time, 0.1)
+			GameState.steps[c["best"]] = snappedf(time, 0.1)
 		if with:
-			await game.actions.meet(runner, 0.57 * (p.tall + runner.tall) / 2.0)
-			await _shake(runner)
-			GameState.change_trust(game.actions.id_of(runner), 2.0)
-		if game.actions.first_today("race"):
-			GameState.record("Ran a fair race", 2.0, 1.0)
-		GameState.remember("race", ended, true, [game.actions.id_of(runner)] if with else [])
+			if id == "run":
+				await game.actions.meet(foe, 0.57 * (p.tall + foe.tall) / 2.0)
+				await _shake(foe)
+			GameState.change_trust(game.actions.id_of(foe), 2.0)
+		if game.actions.first_today("race" if id == "run" else "race_" + id):
+			GameState.record(c["deed"], 2.0, 1.0)
+		if id != "run":
+			GameState.practise("fitness", 4.0)
+		GameState.remember("race" if id == "run" else "race_" + id, ended, true, [game.actions.id_of(foe)] if with else [])
 		game.hud.show_toast("%.1f seconds. %s" % [time, "A new best." if best > 0.0 and time < best else ("You were first. Alhamdulillah." if with and ended == "won" else ("%s was first today. A fair race." % who if with else "Well run."))], 5.0)
-	p.set_frozen(false)
+	if id == "run":
+		p.set_frozen(false)
 	if with:
-		runner.busy = false
-		runner.global_position = START + Vector3(1.2, 0, 1.0)
-		runner.settle_down()
+		if id != "run":
+			_back(id)
+			return
+		foe.busy = false
+		foe.global_position = START + Vector3(1.2, 0, 1.0)
+		foe.settle_down()
+
+## Metres that somebody still has to go.
+func _way(n: Node3D, next: int) -> float:
+	if next >= rings.size():
+		return 0.0
+	var far := Vector2(rings[next].x - n.global_position.x, rings[next].z - n.global_position.z).length()
+	for i in range(next + 1, rings.size()):
+		far += rings[i].distance_to(rings[i - 1])
+	return far
+
+func _mount() -> void:
+	friend.anim.speed_scale = 1.0
+	friend.global_position = course["start"] + Vector3(2.4, 0, 0)
+	friend.rotation.y = 0.0
+	second.reparent(friend.model, false)
+	second.transform = Transform3D(Basis.from_scale(Vector3.ONE * game.player.bike_size()), Vector3.ZERO)
+	saddle = load("res://scripts/world/saddle.gd").new(friend.model, second, "bicycle", game.player.bike_size())
+	saddle.sit()
+
+func _dive() -> void:
+	friend.global_position = course["start"] + Vector3(2.2, -0.7 * friend.tall, 0)
+	friend.rotation.y = 0.0
+	friend.anim.play("tread", 0.3)
+
+## The friend goes back to the shore, once nobody sees how, or at the latest after a while.
+func _back(id: String) -> void:
+	var t := 0.0
+	while t < 40.0 and is_instance_valid(friend) and (t < 1.0 or game.get_viewport().get_camera_3d().is_position_in_frustum(friend.global_position + Vector3.UP) and friend.global_position.distance_to(game.player.global_position) < 60.0):
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if id == "ride":
+			fast = move_toward(fast, 0.0, 3.0 * get_physics_process_delta_time())
+			friend.global_position += Vector3(sin(friend.rotation.y), 0, cos(friend.rotation.y)) * fast * get_physics_process_delta_time()
+			saddle.ride(get_physics_process_delta_time(), fast < 0.7, false)
+		else:
+			friend.model.rotation.x = move_toward(friend.model.rotation.x, 0.0, 2.0 * get_physics_process_delta_time())
+			friend.model.position = friend.model.position.move_toward(Vector3.ZERO, get_physics_process_delta_time())
+			friend.anim.play("tread", 0.3)
+		if racing or game.busy and t > 2.0 and waiting != "":
+			break
+	if not is_instance_valid(friend):
+		return
+	if saddle:
+		saddle.let_go()
+		saddle = null
+		load("res://scripts/world/postures.gd").release(friend.model)
+		_stand_bike()
+	friend.model.rotation = Vector3.ZERO
+	friend.model.position = Vector3.ZERO
+	friend.anim.speed_scale = 1.0
+	friend.global_position = LAKE + Vector3(0, 0.02, 0)
+	friend.rotation.y = deg_to_rad(150.0)
+	friend.busy = false
+	friend.settle_down()
 
 func _gate(p: CharacterBody3D) -> void:
-	if mine >= COURSE.size():
+	if mine >= rings.size():
 		return
 	gate.visible = true
-	gate.position = COURSE[mine] + Vector3(0, 0.05, 0)
-	var to: Vector3 = COURSE[mine] - p.global_position
-	if Vector2(to.x, to.z).length() < 2.4:
+	gate.position = Vector3(rings[mine].x, course["y"], rings[mine].z)
+	var to: Vector3 = rings[mine] - p.global_position
+	if Vector2(to.x, to.z).length() < float(course["reach"]):
 		mine += 1
 		game.sound.play("note")
 
-func _rival(dt: float) -> void:
-	var to: Vector3 = COURSE[theirs] - runner.global_position
+## One step of the rival: on foot, on the bicycle or in the water. They turn and speed up no faster than one can.
+func _rival(n: Node3D, id: String, dt: float) -> void:
+	var to: Vector3 = rings[theirs] - n.global_position
 	to.y = 0.0
-	if to.length() < 1.0:
+	if to.length() < (1.0 if id == "run" else 2.6):
 		theirs += 1
 		return
-	# Starts fast, tires in the middle and finds a little more at the end.
-	var now: float = pace + [0.7, 0.2, -0.3, 0.0, 0.6][theirs]
-	runner.global_position += to.normalized() * now * dt
-	runner.rotation.y = lerp_angle(runner.rotation.y, atan2(to.x, to.z), minf(1.0, dt * 6.0))
-	var gait := Moves.gait(runner.tall, now)
-	runner.play(gait[0])
-	runner.anim.speed_scale = gait[1]
+	var paces: Array = course["paces"]
+	var now: float = paces[theirs % paces.size()]
+	if id == "run":
+		n.global_position += to.normalized() * now * dt
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(to.x, to.z), minf(1.0, dt * 6.0))
+		var gait := Moves.gait(n.tall, now)
+		n.play(gait[0])
+		n.anim.speed_scale = gait[1]
+		return
+	fast = move_toward(fast, now, dt * (2.2 if id == "ride" else 1.0))
+	var turn := clampf(angle_difference(n.rotation.y, atan2(to.x, to.z)), -1.6 * dt, 1.6 * dt)
+	n.rotation.y += turn
+	n.global_position += Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * fast * dt
+	if id == "ride":
+		n.model.rotation.z = lerpf(n.model.rotation.z, -clampf(turn / dt * fast * 0.03, -0.25, 0.25), dt * 5.0)
+		pedal += minf(fast * 2.0, 4.2 + fast * 0.55) * dt
+		second.get_node("Pedals").rotation.x = pedal
+		second.get_node("Wheels").asked = clampf(turn / dt * 0.6, -1.0, 1.0)
+		saddle.turn_crank(pedal)
+		saddle.ride(dt, false, false)
+	else:
+		n.global_position.y = -0.35 - 0.7 * n.tall + sin(time * 2.0) * 0.04
+		n.model.rotation.x = lerpf(n.model.rotation.x, 1.32, dt * 3.0)
+		n.model.position = Vector3(0, 0.56, -0.45) * n.tall * n.model.rotation.x / 1.32
+		n.anim.play("crawl" if fast > 1.9 else "breaststroke", 0.3)
+		n.anim.speed_scale = fast / (2.1 if fast > 1.9 else 1.4)

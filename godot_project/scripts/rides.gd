@@ -139,7 +139,8 @@ func adult() -> bool:
 
 # --- Bicycle -----------------------------------------------------------------
 
-func _build_bike() -> Node3D:
+## A bicycle. `mine`: the one of the player, whose solid shape comes and goes; another one is only ridden.
+func _build_bike(mine := true, tone := Color("a83a32")) -> Node3D:
 	# The frame, the fork and the wheels are modelled in Blender. wheels.gd turns what turns.
 	var b := Node3D.new()
 	var dark := Kit.mat(Color("22252a"), 0.6)
@@ -153,7 +154,7 @@ func _build_bike() -> Node3D:
 		var mi := MeshInstance3D.new()
 		mi.mesh = all[id][0]
 		mi.transform = all[id][1]
-		mi.material_override = Car.paint(Color("a83a32"))
+		mi.material_override = Car.paint(tone)
 		if id.begins_with("wheel"):
 			wheels.add(mi, mi.mesh.get_aabb().size.y / 2.0)
 			continue
@@ -167,6 +168,8 @@ func _build_bike() -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		Kit.limb(pedals, Vector3(s * 0.05, 0, 0), Vector3(s * 0.05, s * 0.09, 0), 0.01, 0.01, steel, 5)
 		Kit.box(pedals, Vector3(0.08, 0.02, 0.06), Vector3(s * 0.09, s * 0.09, 0), dark)
+	if not mine:
+		return b
 	var solid := StaticBody3D.new()
 	bike_shape = CollisionShape3D.new()
 	var box := BoxShape3D.new()
