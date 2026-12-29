@@ -26,6 +26,10 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 | 29 Dec, night | We will push and pause before we complete the quota so need you to keep checking that before you start working on any new thing, things you have started complete it | kept: checked before each new thing |
 | 29 Dec, night | Plan the world first: After the reset I draw the new Noor Quarter map for you before the races | map drawn 29 December, waits for the yes |
 | 29 Dec, night | start now | done: map drawn before the reset |
+| 30 Dec | Police is not properly there in the current map proposal | the place was meant; see two rows below |
+| 30 Dec | That's not what i meant (about the police on the map) | see the next row |
+| 30 Dec | I meant it is not properly placed | see the next row |
+| 30 Dec | What i meant is that block is on the road | mended: station on a plot of its own; home, clinic, masjid, school, sports hall and boat sheds moved off the road too; the script now tests every building; waits for the user's eye |
 | 29 Dec, evening | Let's take a pause after this next batch, i think your plan is to push after T12, if yes then do till that then take a pausd | kept: T9 and T12 are pushed, then nothing new is begun |
 | 29 Dec, evening | Few things to note from my latest run, now add it somewhere where you think is good for you to work on this (not necessarily needs to be done next): 1. Please check 3 wheeler rolling or toppling, I was driving and it almost toppled mrore than half but got stuck there without fully toppling | worked on in T7, **open again**: T12c |
 | 29 Dec, evening | 2. Walking and running looks ok, just one more issue, during walk the guy moves his hip too much (like a girl) can we make it better | new: T12b |

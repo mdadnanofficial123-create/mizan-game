@@ -9,7 +9,9 @@ Pictures: `docs/noor_quarter_new.png` (the plan), `docs/noor_quarter_compare.png
 
 - **Fixed:** the ring line, the ways out (Rose and College Avenue north, Justice Avenue and Noor Avenue east, Noor Avenue west, two bridges at x -88 and 88) and the river.
 - **Roads by kind:** 4 avenues (about 1320 m), streets (1550 m), lanes (860 m), earth tracks (450 m), alleys on foot in the medina (590 m); three dead ends. Rose and College Avenue lean towards the middle, as they do in Crescent Heights.
-- **Middle:** market with hall and stalls between the avenues, masjid on Noor Square across from it (straight, so that the prayer rows stay as they are), library and football pitch below, home at the edge of the park.
+- **Middle:** market with hall and stalls between the avenues, masjid on Noor Square across from it (straight, so that the prayer rows stay as they are), library and football pitch below, home across the avenue from the park.
+- **Police (the user: "not properly placed"):** the station has a walled plot of its own between Justice Avenue and Station Street, set back from the road, with cells behind it, room for seven patrol cars and a drive through two gates (Justice Avenue, College Avenue). Two small posts, at the market and in the west on Noor Avenue. It is the base for wanted levels, chases and arrest. The prison stays at Deepwater Port.
+- **No building stands on a road or pavement:** the script measures every one and says so (user, 30 December).
 - **How houses stand:** terraces on the avenues, gaps and front yards in side streets, blocks of flats in the north-east, one wall to the next in the medina, crooked and scattered at the edges. About 310 houses (209 today) in the sizes there are, about 17 half built, 41 empty plots, small houses in back yards.
 - **Shops:** about 50, close together round the market and in Bazaar Street, elsewhere one here and there, at least 44 m apart (medina 34 m).
 - **Poor and unfinished:** earth tracks and half-built houses in the west and south-east, workshops, boat sheds.

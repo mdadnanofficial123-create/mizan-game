@@ -43,15 +43,16 @@ ROADS = [
 MEDINA = [[(-84, -168), (-104, -164), (-122, -154), (-142, -150), (-166, -156), (-190, -150)], [(-142, -150), (-146, -128), (-140, -96)], [(-122, -154), (-126, -178), (-116, -200)], [(-126, -178), (-154, -184), (-180, -192)], [(-166, -156), (-168, -176), (-180, -192), (-196, -178), (-190, -150), (-196, -122), (-180, -88)], [(-146, -128), (-168, -126), (-196, -122)], [(-146, -128), (-118, -126), (-100, -132), (-78, -146)], [(-118, -126), (-112, -106)], [(-154, -184), (-150, -202)]]
 OPEN = {  # Kept free of houses: outline, colour
  "park": ([(-90, 2), (-60, -12), (-30, -8), (-28, 12), (-46, 34), (-68, 54), (-96, 54), (-98, 24)], "#bfe1ab"),
- "pitch": ([(20, 40), (56, 34), (68, 60), (28, 66)], "#a9d391"),
+ "pitch": ([(20, 40), (55, 35), (67, 60), (28, 66)], "#a9d391"),
  "square": ([(-10, -16), (39, -19), (43, 2), (24, 7), (4, 10), (-13, 5)], "#f1e3c4"),
  "medina square": ([(-154, -160), (-134, -162), (-130, -146), (-150, -142)], "#f1e3c4"),
+ "police yard": ([(104.5, -95.5), (130, -89.4), (157, -83.8), (155, -67.5), (128, -67.5), (99, -77)], "#cfd4de"),
  "market": ([(-12, -72), (30, -71), (34, -36), (-6, -34)], "#f1e3c4"),
 }
 BIG = [  # name, middle, size, turned, colour of the pin
- ("Masjid", (17, -6), (18, 14), 0, "#1c8f84"), ("Home", (-31.5, 24), (13, 12), -52, "#7a2e4d"), ("School", (-124, -36), (28, 18), 52, "#5b5aa8"), ("Clinic", (28, -127), (24, 14), 3, "#d0383f"),
- ("Market hall", (13, -53), (26, 15), 2, "#3a8f45"), ("Library", (32, 24), (18, 14), -8, "#5b5aa8"), ("Sports Hall", (150, -122), (26, 18), 78, "#5b5aa8"), ("Police", (112, -114), (20, 13), -10, "#33506e"),
- ("Hospital", (118, -204), (34, 14), 0, "#d0383f"), ("City College", (54, -199), (28, 16), 12, "#5b5aa8"), ("Workshops", (185, 48), (17, 14), 8, "#8a6a3a"), ("Boat sheds", (-30, 91), (22, 8), 0, "#8a6a3a")]
+ ("Masjid", (17, -4), (18, 14), 0, "#1c8f84"), ("Home", (-15, 34), (13, 12), -56, "#7a2e4d"), ("School", (-128, -38), (28, 18), 52, "#5b5aa8"), ("Clinic", (32, -131), (24, 14), 3, "#d0383f"),
+ ("Market hall", (13, -53), (26, 15), 2, "#3a8f45"), ("Library", (32, 24), (18, 14), -8, "#5b5aa8"), ("Sports Hall", (153, -122), (26, 18), 78, "#5b5aa8"), ("Police Station", (142, -78.6), (24, 10), 11, "#2456a6"), ("Cells", (139, -70.6), (16, 4.6), 11, "#2456a6"), ("Police post", (38, -64), (8, 7), -8, "#2456a6"), ("Police post", (-150, 10), (9, 7), -4, "#2456a6"),
+ ("Hospital", (118, -204), (34, 14), 0, "#d0383f"), ("City College", (54, -199), (28, 16), 12, "#5b5aa8"), ("Workshops", (185, 48), (17, 14), 8, "#8a6a3a"), ("Boat sheds", (-30, 92.5), (22, 8), 0, "#8a6a3a")]
 HOW = {  # widths, depths, distance from the pavement, gaps, share left empty, storeys look
  "shops": ((9, 15), (10, 13), (0, .8), (0, 1.5), .06), "row": ((8, 13), (9, 12), (0, 1.5), (0, 2.5), .10), "stalls": ((5, 8), (7, 9), (0, .5), (0, .8), .05),
  "flats": ((14, 23), (12, 15), (2, 5), (4, 9), .10), "loose": ((9, 13), (8, 11), (1.5, 6), (3, 10), .22), "poor": ((6, 10), (6, 9), (.5, 5), (2, 9), .22), "medina": ((8, 12), (8, 11), (0, .3), (0, .4), .03)}
@@ -115,6 +116,7 @@ def along(line, how, half, out):
 
 roads = [(n, k, h, curve(p)) for n, k, h, p in ROADS] + [("", "walk", "medina", curve(p, 8)) for p in MEDINA]
 for n, k, h, l in roads: band(td, l, sum(KIND[k]) + .2, 255, tp, M)
+streets_only = taken.copy()  # Roads with their pavements, before anything else.
 for o, _ in OPEN.values(): td.polygon([tp(p) for p in o], fill=255)
 for n, m, z, a, t in BIG: td.polygon([tp(p) for p in box(m, z[0] + 3, z[1] + 3, math.radians(a))], fill=255)
 houses = []
@@ -156,6 +158,10 @@ for t, p, c, h in built:
     if t == "raw": a, b = pt(p[0]), pt(p[2]); d.line([a, b], fill="#a48d6c", width=4); d.line([pt(p[1]), pt(p[3])], fill="#a48d6c", width=4)
 for n, m, z, a, t in BIG:
     p = box(m, *z, math.radians(a)); d.polygon([(x + 14, y + 16) for x, y in map(pt, p)], fill="#c5c5b6"); d.polygon([pt(q) for q in p], fill="#e9dcc4", outline=t, width=8)
+d.line([pt(p) for p in OPEN["police yard"][0] + OPEN["police yard"][0][:1]], fill="#7d8597", width=9, joint="curve")  # The wall, and its two gates.
+for l in ([(127.6, -96), (125, -88), (117, -82), (102, -80), (88, -83)],): band(d, curve(l), 1.9, "#ffffff", pt, S)
+for x, z in ((107, -92.5), (111, -91.4), (115, -90.3), (119, -89.2), (113, -75), (117, -73.8), (121, -72.6)):  # Patrol cars in the yard.
+    d.polygon([pt(p) for p in box((x, z), 2, 4.6, .26)], fill="#2456a6", outline="#ffffff", width=3)
 # The pitch, trees, stalls on the market square.
 d.polygon([pt(p) for p in box((43, 50), 32, 20, -.12)], outline="#ffffff", width=6)
 for _ in range(900):
@@ -191,5 +197,11 @@ for c, s in (("#fbe3a0", "Avenue"), ("#ffffff", "Street, lane"), ("#d9c08c", "Ea
 leg.save("docs/noor_quarter_new.png")
 old = Image.open("docs/noor_quarter_plan.png").convert("RGB").crop((40, 90, 1184, 948)); new = big.resize((1144, 858), Image.LANCZOS)
 two = Image.new("RGB", (2408, 980), "#ffffff"); two.paste(old, (40, 90)); two.paste(new, (1224, 90)); g = ImageDraw.Draw(two); g.text((40, 26), "Today", font=font(40), fill="#2b2b33"); g.text((1224, 26), "Proposal: laid out anew", font=font(40), fill="#2b2b33"); two.save("docs/noor_quarter_compare.png")
+def on_road(p):
+    from PIL import ImageChops
+    m = Image.new("L", streets_only.size, 0); ImageDraw.Draw(m).polygon([tp(q) for q in p], fill=255)
+    return round(sum(ImageChops.multiply(m, streets_only).histogram()[128:]) / M / M, 1)
+bad = [(n, m, on_road(box(m, *z, math.radians(a)))) for n, m, z, a, t in BIG] + [(n, "", on_road(o)) for n, (o, c) in OPEN.items() if n in ("police yard", "pitch")]  # Squares and the park lie under their roads. + [(h, c, on_road(p)) for t, p, c, h in built]
+print("on a road or pavement, square metres:", [b for b in bad if b[2] > 0] or "nothing")
 L = {k: round(sum(sum(math.dist(a, b) for a, b in zip(l, l[1:])) for n, kk, h, l in roads if kk == k)) for k in KIND}
 print("houses", len(built), "of them half built", sum(h[0] == "raw" for h in built), "empty plots", len(houses) - len(built), "shops", len(shops), "metres of road", L)
