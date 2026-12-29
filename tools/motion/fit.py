@@ -77,7 +77,64 @@ def body(m, tpose, askew=True):
         inward = unit(inward - rest * (inward @ rest))
         turn = turned(ix["hand." + s])
         b["hand." + s], b["palm." + s] = turn @ rest, turn @ inward
+    b.update(finer(m, at0, at, turned, b))
     return b
+
+
+def finer(m, at0, at, turned, b):
+    """What the clips of the game leave out and the bodies in Blender take (tools/blender/onto_body.py): the middle of the back and the
+    neck as measured, the collar bones, every finger, and where the hands are. The turns are told from what they hang on, so that they
+    stay right when the bearing is changed later."""
+    small = skeletons.finer(m.names)
+    ix, out = skeletons.find(m.names), {}
+    back = lambda v: np.swapaxes(v, 1, 2)
+    if "middle" in small:
+        out["bend"] = back(b["spine"]) @ turned(small["middle"])
+    if "nape" in small:
+        out["nape"] = back(b["neck"]) @ turned(small["nape"])
+    for s in SIDES:
+        m_ = 1.0 if s == "L" else -1.0
+        if "collar." + s in small:
+            c = back(b["chest"]) @ turned(small["collar." + s])
+            low = np.einsum("nji,nj->ni", b["chest"], b["up." + s])[:, 1] < -0.85  # The arm hangs: that is how our bodies are modelled.
+            measured = np.trace(c, axis1=1, axis2=2).min() < 2.9997  # In all of CMU the joint is there but was never measured.
+            if measured and low.sum() > 5:
+                q = quat(c[low])
+                c = c @ mat(np.median(q * np.sign(q @ q[0])[:, None], 0)).T
+            if measured:
+                out["collar." + s] = c
+        hand = turned(ix["hand." + s])
+        grip = []
+        for finger in ("index", "middle", "ring", "pinky", "thumb"):
+            chain = [small.get("%s%d.%s" % (finger, i, s)) for i in (1, 2, 3)]
+            if None in chain:
+                break
+            before = hand
+            for bone in chain:
+                now = turned(bone)
+                own = back(before) @ now
+                if finger == "thumb":  # How far each joint is bent, whichever way.
+                    grip.append(np.arccos(np.clip((np.trace(own, axis1=1, axis2=2) - 1) / 2, -1, 1)))
+                else:  # The hand lies flat with the palm down in the pose it is measured from. Bent is towards the palm.
+                    grip.append(np.arctan2(-own[:, 1, 0] * m_, own[:, 0, 0]))
+                before = now
+        if len(grip) == 15:
+            out["grip." + s] = np.stack(grip, 1)
+        thumb = [small.get("thumb%d.%s" % (i, s)) for i in (2, 3, 4)]
+        if None not in thumb and "middle2." + s in small:
+            # The last two bones of the thumb, told along the hand, towards the side of the thumb and out of the palm.
+            axes = np.stack([b["hand." + s], np.cross(b["palm." + s], b["hand." + s]) * m_, b["palm." + s]], 1)
+            out["thumb." + s] = np.concatenate([np.einsum("nij,nj->ni", axes, unit(at[:, thumb[i + 1]] - at[:, thumb[i]])) for i in (0, 1)], 1)
+            # The middle of the grip: between the second joint of the middle finger and the last of the thumb.
+            mid = (at[:, small["middle2." + s]] + at[:, thumb[1]]) / 2
+            out["touch." + s] = np.einsum("nji,nj->ni", b["pelvis"], mid - b["hips"])
+        # Where the wrist is: seen from the hips, from the head, and how high over the ground.
+        wrist = at[:, ix["hand." + s]]
+        out["wrist." + s] = np.einsum("nji,nj->ni", b["pelvis"], wrist - b["hips"])
+        out["face." + s] = np.einsum("nji,nj->ni", b["head"], wrist - at[:, ix["head"]])
+        out["high." + s] = wrist[:, 1:2]
+    out["apart"] = np.einsum("nji,nj->ni", b["chest"], at[:, ix["hand.R"]] - at[:, ix["hand.L"]])
+    return out
 
 
 def frames(b):
@@ -85,7 +142,13 @@ def frames(b):
 
 
 def turns_in(b):
-    return TRUNK + ["foot.L", "foot.R"]
+    """Every turn there is. The last four are told from what they hang on, so whoever turns the whole person leaves them alone."""
+    return TRUNK + ["foot.L", "foot.R"] + [k for k in ("bend", "nape", "collar.L", "collar.R") if k in b]
+
+
+def rest_in(b):
+    """Numbers that only have to be led over the seam of a loop."""
+    return [k for k in ("grip.L", "grip.R", "thumb.L", "thumb.R", "touch.L", "touch.R", "wrist.L", "wrist.R", "face.L", "face.R", "high.L", "high.R", "apart") if k in b]
 
 
 def arrows_in(b):
@@ -104,8 +167,10 @@ def mirror(b):
         to = k[:-1] + other[k[-1]] if k[-2:] in (".L", ".R") else k
         if not isinstance(v, np.ndarray) or k.startswith("shape"):
             out[to] = v
-        elif v.ndim == 1:
+        elif v.ndim == 1 or k[:4] in ("grip", "high", "thum"):
             out[to] = v
+        elif k == "apart":  # From the left hand to the right one: seen in the mirror it goes the other way.
+            out[to] = -(v @ flip)
         elif v.ndim == 3:
             out[to] = flip @ v @ flip
         else:
@@ -119,7 +184,9 @@ def calm(b, seconds):
     for k in turns_in(b):
         b[k] = soft_turn(b[k], s)
     for k in arrows_in(b):
-        b[k] = unit(soft(b[k], s * (2 if k[:4] in ("hand", "palm") else 1)))
+        b[k] = unit(soft(b[k], s * (b.get("shaky", 2) if k[:4] in ("hand", "palm") else 1)))
+    for k in rest_in(b):
+        b[k] = soft(b[k], s)
     for k in ("hips", "ankle.L", "ankle.R"):
         b[k] = soft(b[k], s)
 
@@ -246,7 +313,7 @@ def feet(b, r):
 def turn_all(b, by):
     """Turns the whole recording about the upright axis."""
     t = yaw_turn(by)
-    for k in turns_in(b):
+    for k in TRUNK + ["foot.L", "foot.R"]:
         b[k] = t @ b[k]
     for k in arrows_in(b) + ["hips", "stand.L", "stand.R"]:
         b[k] = b[k] @ t.T
@@ -401,7 +468,7 @@ def loop(b, least, most, still):
         c[key][-fade - 1:] = between(c[key][-fade - 1:], before[key], k)
     for key in arrows_in(b):
         c[key][-fade - 1:] = unit(c[key][-fade - 1:] * (1 - k)[:, None] + before[key] * k[:, None])
-    for key in ("hips", "stand.L", "stand.R"):
+    for key in ["hips", "stand.L", "stand.R"] + rest_in(b):
         c[key][-fade - 1:] = c[key][-fade - 1:] * (1 - k)[:, None] + before[key] * k[:, None]
     if still:
         for s in SIDES:
@@ -531,7 +598,7 @@ def straight(b):
     front = soft(b["pelvis"][:, :, 2], 0.05 * b["fps"])
     b["yaw"] = np.unwrap(yaw_of(front)) - yaw_of(front[0])
     t = yaw_turn(-b["yaw"])
-    for k in turns_in(b):
+    for k in TRUNK + ["foot.L", "foot.R"]:
         b[k] = t @ b[k]
     for k in arrows_in(b):
         b[k] = np.einsum("fab,fb->fa", t, b[k])
@@ -544,7 +611,7 @@ def along(b):
     go = b["hips"][-1] - b["hips"][0]
     a = -np.arctan2(go[0], go[2])
     t = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
-    for k in turns_in(b):
+    for k in TRUNK + ["foot.L", "foot.R"]:
         b[k] = t @ b[k]
     for k in arrows_in(b) + ["hips", "stand.L", "stand.R", "ankle.L", "ankle.R"]:
         b[k] = b[k] @ t.T
@@ -584,7 +651,15 @@ def travel(b, r, fps):
 
 def clip(m, r, tpose):
     """One clip. r is its recipe: kind "gait", "loop" or "once", and what README.md lists."""
+    b, facts = clean(m, r, tpose)
+    return pack(b, r, facts), facts
+
+
+def clean(m, r, tpose):
+    """The recording made clean, still with everything that was measured."""
     b = body(m, tpose, r.get("askew", True))
+    b["shaky"] = r.get("shaky", 2)
+    b["frame"] = np.arange(len(m.at) - frames(b), len(m.at), dtype=float)  # Which picture of the recording this is.
     fps = b["fps"] = r.get("fps", b["fps"])
     if "from" in r or "to" in r:
         b = cut(b, int(r.get("from", 0) * fps), int(r["to"] * fps) if "to" in r else frames(b))
@@ -639,7 +714,7 @@ def clip(m, r, tpose):
     if "sits" in r:  # How high the hips are on average, in legs: 1 is standing. The feet stay where they are, the knees give.
         b["hips"] = b["hips"] + [0, r["sits"] - facts["sits"], 0]
     bearing(b, r)
-    return pack(b, r, facts), facts
+    return b, facts
 
 
 def bearing(b, r):

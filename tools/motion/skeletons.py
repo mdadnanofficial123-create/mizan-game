@@ -43,3 +43,26 @@ def find(names):
     if missing:
         raise ValueError("bones not found: %s\nThe file has: %s" % (", ".join(missing), ", ".join(names)))
     return out
+
+
+def finer(names):
+    """The small bones, where the recording has them: the middle of the back, the lower neck, collar bones and fingers."""
+    have = {}
+    for i, n in enumerate(names):
+        have.setdefault(plain(n), i)
+    big, out = find(names), {}
+    chain = [k for k in ("lowerback", "spine", "spine1", "spine2", "spine3", "chest", "chest2", "chest3", "chest4") if k in have]
+    if big["chest"] in [have[k] for k in chain]:
+        below = [have[k] for k in chain if have[k] < big["chest"]]
+        if below:
+            out["middle"] = below[-1]
+    if "neck" in have and have["neck"] != big["chest"]:
+        out["nape"] = have["neck"]
+    for side, word in (("L", "left"), ("R", "right")):
+        if word + "shoulder" in have and have[word + "shoulder"] != big["shoulder." + side]:
+            out["collar." + side] = have[word + "shoulder"]
+        for finger in ("index", "middle", "ring", "pinky", "thumb"):
+            for i in (1, 2, 3, 4):
+                if "%shand%s%d" % (word, finger, i) in have:
+                    out["%s%d.%s" % (finger, i, side)] = have["%shand%s%d" % (word, finger, i)]
+    return out

@@ -35,6 +35,14 @@ The clips hold no body. `scripts/world/recorded.gd` puts them on ours when the g
 stand, so they are planted whatever the length of the legs; hips lowered where a foot would be out of reach; arms and
 trunk by direction. New bodies with the same bone names need no new fitting. The result is kept in `user://clips`.
 
+## Baked in Blender (trial, 29 December 2026)
+
+`tools/blender/onto_body.py` takes the same cleaned recording (`fit.clean`) and puts it on the real skeleton of a body, with what the clips above leave
+out: middle of the back, lower neck, collar bones, every finger, the direction of the thumb, and hands that go where they were. `holds`: [["R", 0.85, 1.6, 0.033]]
+says that the right hand takes hold of a thing 3.3 cm in radius between those seconds. `shaky`: how much more hands are smoothed than the rest (1 there, 2 here).
+Where a recording has no collar bones or fingers (all of CMU) the shoulder follows the arm and the hand rests as a recorded resting hand does.
+Not used by the game yet.
+
 ## Recipes
 
 `kind`: `gait` (one pair of steps, on the spot), `loop` (standing, talking) or `once`.

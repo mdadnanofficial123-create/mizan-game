@@ -37,7 +37,8 @@ NOW
   taken away in sight. Nobody waits for ever at a junction whose lights sleep.
   OPEN from T12: hands up (M11), through a crowd (M23), people of every background (W7), goods of a snatched bag (G8), a driver who holds on.
   Speed: six trips each, 82.7 pictures a second new, 84.2 old; whoever runs second is slower, with the order turned round both 83.5.
-  THE USER ASKED FOR A PAUSE after T12 (29 December): now. First after it, decided by the user: T12e part A, recordings put on our bones and baked in
+  TRIAL BUILT (T12e part A): recordings baked onto our skeletons in Blender (`tools/blender/onto_body.py`), film for the user; the game is unchanged.
+  THE USER ASKED FOR A PAUSE after T12 (29 December): over since they asked for the trial. First after it, decided by the user: T12e part A, recordings put on our bones and baked in
   Blender, blending and reaching in Godot; a trial with three clips, shown as a film. Then T12b hips and gestures, T12e B holding things, T12d doors, T12c
   three-wheeler, T13.
   T10 one finished street corner is shown first; T11 sounds needs a yes for downloads.
