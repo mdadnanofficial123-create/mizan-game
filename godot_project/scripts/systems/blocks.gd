@@ -176,12 +176,7 @@ func knock(kind: String, i: int) -> void:
 		return
 	var h: Dictionary = game.world.halls[kind]["doors"][i]
 	var p: CharacterBody3D = game.player
-	p.face(h["pos"] + Vector3(sin(h["yaw"]), 0, cos(h["yaw"])))
-	p.act("knock")
-	await game.actions.wait(0.33)
-	for q in 3:
-		game.sound.play("thud", h["pos"], -7.0, 1.8)
-		await game.actions.wait(0.22)
+	await p.knock(h["pos"], Vector3(sin(h["yaw"]), 0, cos(h["yaw"])), func() -> void: game.sound.play("thud", h["pos"], -7.0, 1.8))
 	await game.actions.wait(0.8)
 	var key := "%d.%d.%d" % [int(now["front"]), int(now["floor"]), i]
 	if PrayerClock.hour < 7.5 or PrayerClock.hour > 21.5:

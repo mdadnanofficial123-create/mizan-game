@@ -49,12 +49,8 @@ func knock(id: String) -> void:
 	while true:
 		var count: int = knocks.get(id, 0) + 1
 		knocks[id] = count
-		p.face(game.world.doors[id].global_position)
-		p.act("knock")
-		await game.actions.wait(0.33)
-		for i in 3:
-			game.sound.play("thud", game.world.doors[id].global_position, -7.0, 1.8)
-			await game.actions.wait(0.22)
+		var door: Node3D = game.world.doors[id]
+		await p.knock(door.global_position, door.global_basis.z, func() -> void: game.sound.play("thud", door.global_position, -7.0, 1.8))
 		await game.actions.wait(0.9)
 		var answers: bool = n != null and not n.has_meta("dead") and not n.has_meta("down") and not late() and GameState.trust(game.actions.id_of(n)) > -35.0 and count <= 3
 		if answers and count == 1 and absi(hash(id + str(GameState.day))) % 3 == 0:

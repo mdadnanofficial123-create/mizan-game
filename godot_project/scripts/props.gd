@@ -25,9 +25,8 @@ func use(p: Area3D) -> void:
 		get_tree().create_timer(1.8).timeout.connect(func() -> void: game.sound.water(false))
 	else:
 		game.sound.play({"light": "click", "switch": "click", "open": "latch", "wardrobe": "door_open", "daily": "page", "swing": "cloth"}.get(d["kind"], "cloth"))
-	if p.lid and d["kind"] in ["open", "wardrobe"]:
-		game.player.act("cabinet_shut" if p.on else "cabinet_open")
-	else:
+	var door: bool = p.lid != null and d["kind"] in ["open", "wardrobe"]
+	if not door:
 		game.player.act(d.get("act", "interact"))
 	if p.place_id == "desk":  # The schoolbooks are really taken up. The Qur'an gets an animation of its own later.
 		await get_tree().create_timer(0.45, false).timeout
@@ -36,7 +35,8 @@ func use(p: Area3D) -> void:
 		return
 	var at := p.global_position
 	at.y = clampf(at.y, game.player.global_position.y + 0.5, game.player.global_position.y + game.player.tall)
-	game.player.touch(at)
+	if not door:
+		game.player.touch(at)
 	match d["kind"]:
 		"rest":
 			await game._rest()
@@ -58,7 +58,6 @@ func use(p: Area3D) -> void:
 		"wardrobe":
 			await _swing(p, true)
 			await game.clothes.change()
-			game.player.act("cabinet_shut")
 			_swing(p, false)
 		"look":
 			_say(p)
@@ -86,31 +85,54 @@ func use(p: Area3D) -> void:
 
 ## The door follows the hand: it moves once the hand is there.
 func _swing(p: Area3D, wide: bool) -> void:
-	await get_tree().create_timer(0.42, false).timeout
+	var one: Node3D = game.player
+	var first: Node3D = p.leaves[0]
+	var was: bool = one.frozen
+	if wide:  # A step up to it, a little beyond the edge that opens.
+		var edge := first.to_global(edge_of(first))
+		var out := first.get_parent_node_3d().global_basis.z
+		var stand := edge + out * 0.42 + first.get_parent_node_3d().global_basis.x * -signf(first.wide) * (0.12 if p.leaves.size() == 1 else 0.0)
+		await one.step_to(stand, atan2(edge.x - stand.x, edge.z - stand.z) if p.leaves.size() == 1 else atan2(-out.x, -out.z))
+	else:
+		one.set_frozen(true)
+	one.act("cabinet_open" if wide else "cabinet_shut")
+	one.touch(first.to_global(edge_of(first)), 0.3)
+	await get_tree().create_timer(0.34, false).timeout
 	if wide:
 		for n: Node3D in p.inside:
 			n.visible = true
 	for i in p.leaves.size():  # One hand after the other.
 		p.leaves[i].swing(1.0 if wide else 0.0)
+		if i == 0:
+			one.lead(first, edge_of(first))
 		if i < p.leaves.size() - 1:
 			await get_tree().create_timer(0.16, false).timeout
 	await p.leaves[-1].arrived
+	if not was and one.frozen and not one.down:
+		one.set_frozen(false)
 	if not wide and not p.on:
 		for n: Node3D in p.inside:
 			n.visible = absf(p.leaves[0].rotation.y) > 0.02
+
+## Where a hand takes this leaf: the edge away from the hinge, in front, as high as a hand is.
+func edge_of(leaf: Node3D) -> Vector3:
+	if not leaf.has_meta("edge"):
+		var box := AABB()
+		for m: MeshInstance3D in leaf.find_children("*", "MeshInstance3D", true, false):
+			var its := leaf.global_transform.affine_inverse() * m.global_transform * m.get_aabb()
+			box = its if box.size == Vector3.ZERO else box.merge(its)
+		leaf.set_meta("edge", Vector3(box.end.x - 0.05 if leaf.wide < 0.0 else box.position.x + 0.05, clampf(game.player.tall * 0.62, box.position.y + 0.1, box.end.y - 0.1), box.end.z))
+	return leaf.get_meta("edge")
 
 ## In the open city food, water and stalls are real. Returns true when it has been dealt with.
 func _in_the_city(p: Area3D) -> bool:
 	match p.place_id:
 		"fridge":
 			game.sound.play("latch")
-			game.player.act("cabinet_open")
-			game.player.touch(p.lid.to_global(Vector3(0.86, 1.1, 0.11)))
 			await _swing(p, true)
 			p.glow.visible = true
 			if not game.city.promises.bring_home():
 				await game.city.kitchen.fridge()
-			game.player.act("cabinet_shut")
 			_swing(p, false)
 			p.glow.visible = false
 			return true

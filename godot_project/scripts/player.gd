@@ -225,6 +225,57 @@ func touch(at: Vector3, hold := 0.2) -> void:
 	if Vector2(at.x - shoulder.x, at.z - shoulder.z).length() < tall * 0.75:
 		alive.touch(at, hold)
 
+## The hand on the edge of a door that turns (hinged.gd): from the grip until it stands still or the arm is too short for it.
+## `edge` is the place on the leaf, as the leaf sees it.
+func lead(leaf: Node3D, edge: Vector3) -> void:
+	var here: Vector3 = alive.sk.global_transform.affine_inverse() * leaf.to_global(edge)
+	var side := ".L" if here.x > 0.0 else ".R"
+	while is_instance_valid(leaf) and leaf.is_physics_processing() and not down:
+		var at := leaf.to_global(edge)
+		var arm := at - (global_position + Vector3(0, tall * 0.8, 0))
+		var near := arm.length() < tall * 0.43 and arm.dot(model.global_basis.z) > 0.0
+		alive.grips = {side: at} if near else {}
+		alive.grip = 1.0 if near else 0.0
+		await get_tree().physics_frame
+	alive.grips = {}
+	alive.grip = 0.0
+
+## Three knocks on the door itself. `at` is a place on the ground before it, `out` the way it faces. `heard` is called at each one.
+## Whoever stands too far off or askew takes the steps there first.
+func knock(at: Vector3, out: Vector3, heard: Callable) -> void:
+	out = out.slide(Vector3.UP).normalized()
+	if out.dot(global_position - at) < 0.0:
+		out = -out
+	var was := frozen
+	await step_to(at + out * 0.5, atan2(-out.x, -out.z))
+	var right := out.cross(Vector3.UP)  # Of whoever faces the door.
+	var spot := Vector3(at.x, global_position.y + tall * 0.80, at.z) + right * 0.10 + out * 0.03
+	if Vector2(global_position.x - spot.x, global_position.z - spot.z).length() > tall * 0.5:
+		act("knock")  # Something stands before it: the plain gesture.
+		await get_tree().create_timer(0.33, false).timeout
+		for i in 3:
+			heard.call()
+			await get_tree().create_timer(0.22, false).timeout
+	else:
+		set_frozen(true)
+		alive.grip_of = {}
+		var t := 0.0
+		var done := 0
+		while t < 1.15 and not down:
+			# The knuckles go to the wood, a hand's breadth back, and there again.
+			var beat := (t - 0.34) / 0.22
+			var back := 0.09 * absf(sin(PI * clampf(beat, 0.0, 2.0))) if t > 0.34 and beat < 2.0 else 0.09 * (1.0 - smoothstep(0.2, 0.34, t)) + 0.09 * smoothstep(0.80, 0.95, t)
+			alive.grips = {".R": spot + out * back}
+			alive.grip = 1.0 if t < 0.95 else 0.0
+			if done < 3 and t >= 0.34 + 0.22 * done:
+				done += 1
+				heard.call()
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		alive.grips = {}
+		alive.grip = 0.0
+	set_frozen(was)
+
 func set_frozen(value: bool) -> void:
 	frozen = value
 	velocity = Vector3.ZERO
