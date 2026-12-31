@@ -186,6 +186,12 @@ Standing rule (user, 28 December 2026): *"Always keep all feedback in some file 
 | 28 Dec 00:45 | So you see few tasks are small and can be completed fast, we are going to put them in parallel. The working style of how you are going to handle task is also important, you are going to batch multiple steps and then do a full test that include all changes by those multiple steps to check for any issue, crash or bug. Also you have to be very efficient in terms of tokens, you have to make things modular and reusable and follow best practices, you have to check screenshots animations and judge if they are working properly when you do the test and implementation check, you push stable versions after the full multi step implementation test both into the local repo for me to run the game through godot and also to github. /  / Let's start with all stage 1-3 work together. Parallelize wherever you think we can distribute the work and they are small and faster to implement | rule in CLAUDE.md |
 | 28 Dec 00:39 | 1. Should the GitHub repository be private? Keep it public. / 2. What comes after this batch? Half built stuffs should be completed tested and pushed. Then assets and collisions and after that we sorted all the remaining work in order of quickest and highest ROI items / 3. Should haze, blur, grain and bloom be on by default? They are now. I'd decide after you've seen pictures and the speed test. - Yes test it because they were not tested just built / 4. Do you want shadows that get softer further away? An earlier try made shadow edges flicker, so I'd leave it for later. We have a lot of glitches, flickers, bugs and gameplay issues but we are working on each of them as soon as i play and test and feedbacks and bot tests and screenshots and all. /  / Before you start work, tell in detail the order that you are going to work and what are all the tasks that we are going to do, order of priority should also be there | rule; tuned effects since decided |
 
+## 31 December 2026
+
+- **The laptop hung (Unreal version)**
+  - "My laptop hanged last time so you continue but before that see what is implemented till now and is UE even able to open the game"
+  - Status: in work. Cause: three people made in one launch of Unreal took 50 GB of memory. Now one per launch, under `tools/guard.py` in `C:/MizanUnreal`.
+
 ## Earlier feedback, collected from the other notes
 
 What is open of it is in THE COMPLETE LIST. The place named has the details and the status.
